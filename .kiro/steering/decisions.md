@@ -1,0 +1,658 @@
+# Solfa Studio — Decision Log
+
+**Project:** Solfa Studio — Kiroween 2026  
+**Date created:** 2026-11-11  
+**Purpose:** Record significant architectural, musical, and product decisions, their rationale, and their implementation impact. Unresolved choices are logged here so they are visible and cannot be silently skipped.
+
+---
+
+## How to Use This Log
+
+**Rule:** Every significant decision — architectural, musical, product, or dependency — must be recorded here before or immediately after it is acted on.
+
+**What counts as significant:**
+- Choosing or ruling out a dependency.
+- Defining a musical convention that affects the conversion engine.
+- Settling an architectural pattern that spans more than one module.
+- Changing a previously accepted decision.
+- Deciding not to implement a feature for v1.
+
+**Entry format:**
+
+| Field | Meaning |
+|---|---|
+| **ID** | Sequential identifier, e.g. `D-001`. Never reuse an ID. |
+| **Date** | Date the decision was made or recorded. |
+| **Title** | One line summarising the decision or question. |
+| **Status** | `Accepted` · `Proposed` · `Unresolved` |
+| **Decision** | What was decided, or what options remain open. |
+| **Rationale** | Why this choice was made (or why it is still open). |
+| **Impact** | What must be done, avoided, or deferred as a result. |
+| **Source** | The steering document section or event that records this decision. |
+
+**Statuses:**
+- `Accepted` — decided and in force; implement as stated.
+- `Proposed` — provisional default; implement but flag for review.
+- `Unresolved` — not yet decided; do not implement the affected feature until resolved. Update status here when confirmed.
+
+---
+
+## Accepted Decisions
+
+---
+
+### D-001 — Client-side only; no backend
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Solfa Studio has no backend, database, authentication or server-side processing of any kind. All score files are read and processed entirely in the browser. No score content is transmitted to any external service. |
+| **Rationale** | Privacy: choir scores may be unpublished. Simplicity: a backend would add infrastructure cost, latency, and complexity. Offline support: a fully client-side app is simpler to cache. The target users are choir members practising on their own devices. |
+| **Impact** | No server-side code may be written. All file I/O goes through browser APIs (FileReader, ArrayBuffer). Score data may be persisted only in browser storage (memory, localStorage, IndexedDB). |
+| **Source** | `product.md` §Purpose; `tech.md` §1 |
+
+---
+
+### D-002 — React 19 + TypeScript 6 + Vite 8
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The application is built with React 19, TypeScript ~6.0.3 and Vite ^8.3.6, as scaffolded. These versions are fixed by the existing `package.json`. |
+| **Rationale** | The scaffold was created for this project. No reason to deviate from it. These are current, well-supported versions. |
+| **Impact** | All new code must be compatible with these versions. Do not downgrade or replace them. |
+| **Source** | `tech.md` §Scaffold; `package.json` |
+
+---
+
+### D-003 — TypeScript strict mode
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 (Proposed); 2026-11-12 (Accepted) |
+| **Status** | Accepted |
+| **Decision** | TypeScript strict mode (`"strict": true`) is enabled in `tsconfig.app.json`. `any` is prohibited; use `unknown` with type guards where the type is genuinely uncertain. |
+| **Rationale** | Musical conversion logic involves many typed transformations. Strict mode catches a large class of errors at compile time and makes the domain model trustworthy. |
+| **Impact** | All modules must pass strict type checking. The build step (`tsc -b && vite build`) enforces this. `tsconfig.app.json` was inspected during the 2026-11-11 reconciliation and `"strict": true` was absent. |
+| **Source** | `tech.md` §7; `tsconfig.app.json` inspected 2026-11-11 (no `strict` option present) |
+| **Accepted** | 2026-11-12, task 1.1. Evidence: `tsconfig.app.json` re-inspected and confirmed to lack `strict`; `"strict": true` added to `compilerOptions` (the only change to that file). `tsconfig.node.json` was not changed. `pnpm exec tsc -b` with strict enabled: exit code 0, no errors. `pnpm run build` (`tsc -b && vite build`, Vite 8.3.7): exit code 0, built in 7.70s. The scaffold had no pre-existing strict-mode errors. |
+
+---
+
+### D-004 — Musical logic is pure TypeScript, separate from React
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | All sol-fa conversion, rhythm interpretation, transposition, SATB identification and score parsing live in `src/music/` and `src/import/` as pure TypeScript modules. These modules have no React imports and no DOM dependencies. |
+| **Rationale** | Musical rules must be testable independently of rendering. Keeping them pure functions makes them deterministic, composable, and framework-agnostic. |
+| **Impact** | React components never call sol-fa logic directly. They receive pre-converted data. `src/music/convert.ts` is the sole entry point for syllable assignment. All functions in `src/music/` are synchronous and side-effect-free. |
+| **Source** | `tech.md` §4; `structure.md` §Guiding Principles |
+| **Amended** | 2026-11-11 — Only `src/music/` is free of React and DOM. `src/import/` is React-free but may use browser-native APIs (DOMParser, DecompressionStream, File) in isolated stages. See D-026. Status unchanged. |
+
+---
+
+### D-005 — Movable-do sol-fa system
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Solfa Studio uses movable-do (not fixed-do). Do always represents the tonic of the current key. The seven diatonic syllables are: Do Re Mi Fa Sol La Ti. The seventh degree is Ti (not Si). |
+| **Rationale** | Movable-do is the standard for English-language choir practice and tonic sol-fa education. It expresses a note's function in the key rather than its absolute pitch, which is more useful for choir members learning their part. |
+| **Impact** | The conversion engine must resolve the active key signature before assigning any syllable. Key is read from MusicXML `<key>` elements (`<fifths>` + `<mode>`). Syllable assignment re-runs from scratch after any key change. |
+| **Source** | `solfa-rules.md` §1, §2 |
+
+---
+
+### D-006 — Diatonic major-key syllable mapping
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The seven scale degrees in a major key map to: 1→Do, 2→Re, 3→Mi, 4→Fa, 5→Sol, 6→La, 7→Ti. This table is fixed for all 12 major keys under movable-do. |
+| **Rationale** | This is the established movable-do major scale. It is not in dispute. |
+| **Impact** | `src/music/solfa/majorKey.ts` implements this mapping. Tests must cover all 12 major keys × 7 diatonic notes (84 cases minimum). |
+| **Source** | `solfa-rules.md` §2 |
+
+---
+
+### D-007 — MusicXML duration type as primary duration label
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The conversion engine uses the MusicXML `<type>` element (whole / half / quarter / eighth / 16th / 32nd) as the primary note duration label. `<duration>` (divisions-relative integer) is used together with `<divisions>` for beat-grid placement. A single `<dot/>` multiplies duration by 1.5; double dots by 1.75. |
+| **Rationale** | `<type>` gives a human-readable, notation-consistent duration label. `<duration>` is a performance-time quantity useful for scheduling but not for display labels. |
+| **Impact** | `src/music/rhythm/duration.ts` implements this. `<divisions>` must be read from measure attributes before interpreting any `<duration>` values. |
+| **Source** | `solfa-rules.md` §6 |
+| **Amended** | 2026-11-11 — `durationTicks` (the MusicXML `<duration>` integer) is the authoritative timing of every note and rest; `durationType` and `dotCount` are written-notation attributes only. When `<type>` is absent it is inferred exactly from the ticks. See D-023. Status unchanged. |
+
+---
+
+### D-008 — Rests are preserved and displayed
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Rests are never silently omitted. MusicXML `<note><rest/></note>` elements are preserved in the beat grid and rendered as a visible cell in the score display. |
+| **Rationale** | Silently dropping rests would corrupt the rhythmic structure and mislead singers about where their notes fall. |
+| **Impact** | The beat-grid builder must allocate a cell for every rest. The score view must render rest cells distinctly from note cells. |
+| **Source** | `solfa-rules.md` §6 |
+
+---
+
+### D-009 — SATB part identification by name, with positional fallback
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Parts are identified as S/A/T/B by matching `<part-name>` and `<part-abbreviation>` case-insensitively against known identifiers (Soprano/S/Sop, Alto/A/Alt, Tenor/T/Ten, Bass/B/Bas). If names do not match, parts are assigned by position: 1→S, 2→A, 3→T, 4→B. |
+| **Rationale** | Most SATB scores from Sibelius, Finale or MuseScore use standard part names. Positional fallback covers scores with non-standard naming. |
+| **Impact** | Implemented in `src/music/satb/identifyParts.ts`. Scores with unusual naming should show the user the detected part assignments and allow correction (future enhancement). |
+| **Source** | `solfa-rules.md` §8 |
+
+---
+
+### D-010 — Lyric alignment: sol-fa above, lyric below, same beat cell
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Each beat cell displays the sol-fa syllable on the top line and the lyric syllable (if present) on the line below. Notes with no lyric show an empty lyric line. Multi-syllable words use hyphenation derived from MusicXML `<syllabic>` values (begin/middle → append hyphen; end/single → no hyphen). |
+| **Rationale** | This is the natural reading layout for singers: they see the syllable to sing and the word it belongs to in one glance. The hyphenation rule directly reflects the MusicXML encoding. |
+| **Impact** | `src/components/ScoreView/BeatCell.tsx` renders both lines. `src/music/lyrics.ts` extracts and aligns lyric data from the domain model. |
+| **Source** | `solfa-rules.md` §9 |
+
+---
+
+### D-011 — Key changes: re-calculate syllables from point of change
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | When a MusicXML `<key>` element appears mid-score, the active key is updated and all subsequent syllable assignments use the new tonic as Do. Prior syllable assignments are not retroactively changed. |
+| **Rationale** | This is the correct behaviour of movable-do. A note that was Do in the old key may become Re or Mi in the new key — that is the intended result of a key change, not an error. |
+| **Impact** | The conversion engine must carry an `activeKey` state variable through the score and reset it on each key-change event. The domain model must record the key at every measure boundary. |
+| **Source** | `solfa-rules.md` §10 |
+
+---
+
+### D-012 — Web Audio API preferred; no audio library installed yet
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The browser's native Web Audio API is the preferred audio engine. No audio library is installed. The decision to install one is explicitly deferred until it is clear the Web Audio API cannot meet the requirements without unreasonable complexity. |
+| **Rationale** | The Web Audio API can handle multi-part SATB playback, tempo control, per-part gain (mute/solo), looping and lookahead scheduling without any external dependency. Installing a library now would add bundle size and RAM usage for an unconfirmed benefit. |
+| **Impact** | `src/audio/` uses only browser-native Web Audio APIs. `src/audio/engine.ts` is lazy-loaded via `import()` only after the user starts playback. `setInterval`-based note triggering is prohibited; use the lookahead scheduler pattern. |
+| **Source** | `tech.md` §5 |
+
+---
+
+### D-013 — Lazy-load heavy modules; do not import at startup
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The MusicXML parser and the audio engine are loaded via dynamic `import()` only when the user triggers the relevant action (file import or playback start). They are not in the initial bundle. |
+| **Rationale** | The development machine has 8 GB RAM. A large initial bundle increases parse time, memory usage, and startup cost on mobile devices. Features not yet needed should not be loaded. |
+| **Impact** | `src/import/parseMusicXml.ts` and `src/audio/engine.ts` must be in separate chunk boundaries. Vite handles this automatically with dynamic imports. |
+| **Source** | `tech.md` §2; `structure.md` §Guiding Principles |
+| **Amended** | 2026-11-11 — The dynamic-import specifier form is fixed by D-029. Bundled sample score XML is also kept out of the initial bundle through a dynamically loaded registry (D-027). Status unchanged. |
+
+---
+
+### D-015 — Print/PDF via window.print(); no PDF library
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Printing and PDF export use `window.print()` with a dedicated `@media print` CSS stylesheet. No PDF generation library is installed. If browser print-to-PDF proves insufficient, the decision must be revisited and documented here with the reason. |
+| **Rationale** | `window.print()` produces a PDF on all modern browsers without any JavaScript library. It keeps the bundle lightweight and requires no additional dependency. |
+| **Impact** | `src/print/PrintView.tsx` and `src/print/printStyles.css` implement this. PDF libraries (e.g. jsPDF, pdfmake) must not be added without an explicit decision entry here. |
+| **Source** | `tech.md` §6; `product.md` §Printing/PDF |
+
+---
+
+### D-017 — Five-stage MusicXML import pipeline
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | File import is split into five discrete, separately testable stages: (1) file reading, (2) decompression (`.mxl` only), (3) XML validation, (4) structural parsing, (5) musical interpretation. Each stage is a separate module in `src/import/`. Musical interpretation (stage 5) lives in `src/music/buildScore.ts`, not in `src/import/`. |
+| **Rationale** | Separating stages makes each one independently testable and replaceable. It also isolates the boundary between raw MusicXML structure and the domain model. |
+| **Impact** | Errors from each stage carry a typed error class from `src/import/errors.ts` with a user-readable message. No stage may silently swallow an error or discard musical data. |
+| **Source** | `tech.md` §3; `structure.md` §import |
+
+---
+
+### D-021 — Implicit (pickup) measures are allowed
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | `<measure implicit="yes">` is recorded as `RawMeasure.implicit` and `Measure.isImplicit`. Expected duration is E = beats × divisionsPerQuarter × 4 / beatType (integer cross-multiplication, no floats). A non-implicit measure must have a duration sum S equal to E, otherwise the import fails with `MEASURE_DURATION_MISMATCH`. An implicit measure is accepted when 0 < S ≤ E, with no error and no warning; S > E or S = 0 is `MEASURE_DURATION_MISMATCH`. `buildBeatGrid` reports a `duration_mismatch` warning rather than throwing, and `buildScore` converts any such warning into the thrown error. An implicit measure still has `beatCount` cells; cells after the last occupied beat are unoccupied. |
+| **Rationale** | Pickup bars are common in choral music and a strict equality check would reject valid scores. |
+| **Impact** | A short final bar that is NOT marked implicit is rejected (documented limitation). How implicit measures are displayed is not decided. |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C4 |
+
+---
+
+### D-022 — One voice per part; chords and multiple voices rejected
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The first implementation supports exactly one musical voice per MusicXML `<part>`, with no flattening or merging. Any `<chord/>` on a note is rejected with `UNSUPPORTED_CHORD`. More than one distinct `<voice>` value among a part's notes and rests, or any `<backup>` or `<forward>` element, is rejected with `UNSUPPORTED_VOICE_STRUCTURE`. The whole import fails (no partial Score) and the message (≤200 characters) names the part id/name and the first offending measure number. The parser (stage 4) must reject these elements rather than skip them. As defence in depth, `RawNote.isChord` and a string `voice` (normalised to `"1"` when absent) are part of `RawScore`, and `buildScore` repeats both checks. |
+| **Rationale** | Silently merging or dropping simultaneous voices would produce wrong sol-fa and wrong timing. Rejection is safer than guessing. |
+| **Impact** | Shared S/A or T/B parts are rejected, not split. U-009 stays Unresolved and `splitSharedPart.ts` stays blocked. Notes without `<duration>` (e.g. grace notes) are rejected under D-030. |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C5 |
+
+---
+
+### D-023 — Written duration type inferred from durationTicks; ticks authoritative
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | `durationTicks` (the MusicXML `<duration>` integer, > 0) is the authoritative timing of every note and rest, including rests and tuplets. `durationType` and `dotCount` are written-notation attributes only. All duration sums, beat placement and the measure-duration check use `durationTicks`. `inferDurationType(durationTicks, divisionsPerQuarter)` in `src/music/rhythm/duration.ts` returns `{ durationType, dotCount } \| null` using exact integer rational arithmetic (reduce by gcd and compare with the 18 reduced fractions of type × dots 0..2, which are all distinct). It returns null for non-integer or non-positive input or when there is no exact match. In `buildScore`, a recognised raw `<type>` is used as written; a raw null type is inferred (raw dotCount is ignored then); a null result throws `DURATION_UNKNOWN_TYPE` naming part id and measure number, for notes and rests alike (rests are not defaulted to `whole`); an unrecognised non-null type string throws `DURATION_UNKNOWN_TYPE`; a raw dotCount above 2 throws `DURATION_INVALID_DOT_COUNT`. Inference never changes `durationTicks`. |
+| **Rationale** | Ticks are the performed timing; written type can be absent or inconsistent in real files. Exact integer arithmetic avoids floating-point error. |
+| **Impact** | Known limitation: a typeless whole-measure rest whose length is not a single supported duration (e.g. 5/4) is rejected. Extends D-007. |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C2, C3 |
+
+---
+
+### D-024 — A time signature is exactly one of simple or compound
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | `classifyTimeSignature(ts)` in `src/music/rhythm/timeSignature.ts` evaluates two independent predicates: simple when beatType < 8 OR beats % 3 ≠ 0; compound when beatType ≥ 8 AND beats % 3 = 0. The exported pure helper `resolveClassification(isSimple, isCompound)` throws `InvalidTimeSignatureError` when both are true or neither is true. `buildBeatGrid` also throws `InvalidTimeSignatureError` for beats < 1 or beatType not a power of two in 1..64. Beat count is `beats` for simple time and `beats / 3` for compound time. |
+| **Rationale** | A single, testable rule prevents a time signature from being treated as both. |
+| **Impact** | `InvalidTimeSignatureError extends ImportError` with code `TIME_SIG_INVALID`. Refines D-020 (which stays Proposed). |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C7 |
+
+---
+
+### D-025 — Divisions are per part, per measure; no score-wide value
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | There is no score-wide divisions value. `Measure.divisionsPerQuarter` (positive integer) is the divisions value in force for that part at that measure, carried forward per part and never shared between parts. If a part reaches its first measure containing events with no divisions declared, the import fails with `ImportError` code `SCORE_BUILD_ERROR`; the value is not guessed. |
+| **Rationale** | MusicXML declares divisions per part and may change them mid-part. A shared or guessed value would mis-time notes. |
+| **Impact** | Beat-grid and duration code receives `divisionsPerQuarter` explicitly. Clarifies D-007. |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C1 |
+
+---
+
+### D-026 — Test environments and the happy-dom dependency
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | The Vitest default environment is `node`. Tests of modules that use browser APIs (DOMParser etc.) select `happy-dom` per file with a `// @vitest-environment happy-dom` header comment. `happy-dom` is an approved devDependency, installed with an exact pin (`--save-exact`). Tests import vitest APIs explicitly (`tsconfig.app.json` has `types: ["vite/client"]` and no globals). The Vitest version and the exact happy-dom pin are decided in D-031. Only `src/import/` modules may use browser-native APIs (DOMParser, DecompressionStream, File); `src/music/` is free of React and DOM. |
+| **Rationale** | A node default keeps tests light for the 8 GB constraint; a DOM environment is paid for only by files that need it. |
+| **Impact** | Vitest 5.1.0 and happy-dom 21.0.4 were installed in task 1.1 on 2026-11-12; the installation record is on D-031. The test runner choice is D-031 (formerly U-016). |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C8 |
+
+---
+
+### D-027 — Sample scores: simple, chord-free, single-voice, licence-documented
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | Bundled samples are simple SATB: four separate parts, one voice per part, no chords, no `<backup>`/`<forward>`, no implicit/pickup measures, at least 8 measures, at least one key and one time signature, lyrics present, `<type>` present on notes. Only public-domain, permissively licensed, or hand-encoded original encodings are used. Provenance (title, composer/author, arranger/encoder, source URL if any, licence or public-domain basis for the specific encoding, retrieval date) is documented in `src/import/samples/SOURCES.md`. A tiny static `src/import/samples/catalogue.ts` exposes names and display names for the UI list. XML content lives in `src/import/samples/index.ts` (Vite `?raw` imports), loaded only through a dynamic `import()` inside `loadSampleScore`. |
+| **Rationale** | Samples must pass the first-implementation import limits (D-022) and must not bloat the initial bundle (D-013). |
+| **Impact** | Sample XML is not in the initial bundle. Sample provenance summary: to be added here when the samples are chosen. |
+| **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C12 |
+
+---
+
+### D-028 — Domain enums are string-literal unions with const objects
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | `SatbVoice` is NOT a TypeScript `enum`. It is the string-literal union `'Soprano' \| 'Alto' \| 'Tenor' \| 'Bass'` with a same-named `as const` object, so `SatbVoice.Soprano` still works. |
+| **Rationale** | `tsconfig.app.json` sets `erasableSyntaxOnly: true`, which disallows `enum`. Evidence: `tsconfig.app.json` inspected 2026-11-11. |
+| **Impact** | The same form applies to any other domain enumeration. Imports of types use `import type` because `verbatimModuleSyntax` is on. |
+| **Source** | `tsconfig.app.json`; contract C13, C15 |
+
+---
+
+### D-029 — Dynamic import specifier uses `.ts`; parser stays in its own chunk
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Accepted |
+| **Decision** | `parseMusicXml.ts` is reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts`. The specifier uses the `.ts` extension because `tsconfig.app.json` sets `allowImportingTsExtensions: true` and `moduleResolution: "bundler"` (this replaces the earlier `.js` snippet). Any third-party parser library is imported only inside `parseMusicXml.ts`. The stub's parameter is named `_xml` because `noUnusedParameters` is on. |
+| **Rationale** | A static-string dynamic import lets Vite split the parser into its own chunk (D-013). |
+| **Impact** | Task 8 verifies in the production build output (`dist/assets`) that neither the parser nor any parser library is in the entry chunk. |
+| **Source** | `tsconfig.app.json`; contract C11 |
+
+---
+
+### D-030 — Grace notes and notes without `<duration>` are unsupported
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-12 |
+| **Status** | Accepted |
+| **Decision** | Grace notes, and any note or rest lacking a MusicXML `<duration>`, are unsupported in the first implementation. They are detected and rejected for the whole import (no partial Score) with the typed `ImportError` code `UNSUPPORTED_NOTE_DURATION` (a new code; `ImportErrorCode` now has 22 codes: FILE_UNSUPPORTED_EXTENSION, FILE_EMPTY, FILE_TOO_LARGE, MXL_INVALID_ZIP, MXL_MISSING_CONTAINER, MXL_NO_ROOTFILE, MXL_ROOTFILE_NOT_FOUND, XML_MALFORMED, XML_NOT_MUSICXML, XML_TIMEWISE_UNSUPPORTED, DURATION_UNKNOWN_TYPE, DURATION_INVALID_DOT_COUNT, TIME_SIG_INVALID, SAMPLE_NOT_FOUND, SCORE_BUILD_ERROR, MEASURE_DURATION_MISMATCH, PARSER_NOT_IMPLEMENTED, PARSER_LOAD_FAILED, UNSUPPORTED_CHORD, UNSUPPORTED_VOICE_STRUCTURE, UNSUPPORTED_NOTE_DURATION, INTERNAL_ERROR). Detection happens in the parser (stage 4), with a `buildScore` defence that rejects a RawNote/RawRest whose `duration` is not a positive integer. The message (≤200 characters) names the part and the first offending measure. Such notes are never silently omitted, never given an invented duration and never mis-timed. |
+| **Rationale** | Avoids mis-timing or dropping notes, and keeps the first implementation to one voice and plain durations. |
+| **Impact** | Future grace-note support is out of scope for the current implementation. Task 7.1's only decision gate is task 1.2 (U-013). |
+| **Source** | User confirmation; resolves former U-018. Extends D-022. |
+
+---
+
+### D-031 — Test runner: Vitest 5.1.0, exact pin
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-12 |
+| **Status** | Accepted |
+| **Decision** | The test runner is Vitest, version `5.1.0`, pinned exactly (no `^` or `~`). `happy-dom` is pinned exactly at `21.0.4`. The earlier "Vitest ^3.0.0" and "Vitest 4.x, unverified" statements are superseded. |
+| **Rationale** | Evidence from npm registry metadata for vitest@5.1.0, checked 2026-11-12: `peerDependencies.vite` = "^6.4.0 \|\| ^7.0.0 \|\| ^8.0.0" (installed Vite 8.3.7); `engines.node` = "^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0" (installed Node v24.21.0); optional peer `@types/node` "^22.0.0 \|\| >=24.0.0" (project ^24.19.2); `happy-dom` is an optional peer. happy-dom 21.0.4: `engines.node` >=20.0.0 (metadata checked 2026-11-12). |
+| **Impact** | Installed in task 1.1 on 2026-11-12 (see the Installation record below). Before installing, task 1.1 re-verified the registry metadata and the installed Node and Vite versions, and would have stopped and reported a blocker if compatibility could not be established; no substitute version was used. The test-environment approach of D-026 applies (node default, per-file happy-dom). The Installation record below was appended by task 1.1. |
+| **Source** | User confirmation; resolves former U-016; registry evidence above. |
+| **Installation record** | 2026-11-12, task 1.1. Pre-install re-check: `node --version` = v24.21.0; `node_modules/vite/package.json` version = 8.3.7; pnpm 12.6.0; `pnpm view vitest@5.1.0 peerDependencies engines --json` returned `peerDependencies.vite` = "^6.4.0 \|\| ^7.0.0 \|\| ^8.0.0" (includes 8.3.7), `engines.node` = "^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0" (includes v24.21.0), `@types/node` "^22.0.0 \|\| >=24.0.0", `happy-dom` "*"; `pnpm view happy-dom@21.0.4 engines --json` returned `node` ">=20.0.0" (includes v24.21.0). All checks passed. Installed with `pnpm add -D --save-exact vitest@5.1.0 happy-dom@21.0.4` (+23 packages). Installed versions read from `node_modules/vitest/package.json` = 5.1.0 and `node_modules/happy-dom/package.json` = 21.0.4; `package.json` holds `"vitest": "5.1.0"` and `"happy-dom": "21.0.4"` (no `^`/`~`). Peer-warning outcome: no unmet-peer-dependency warning (for `vite` or any other package); the only pnpm warnings were registry network timeouts/slow requests, retried successfully. `pnpm exec vitest --version` = `vitest/5.1.0 win32-x64 node-v24.21.0`. Config: `vite.config.ts` uses `defineConfig` from `vitest/config` with `test.environment: 'node'` and `test.include: ['src/**/*.test.ts']`, no globals; scripts `test` = `vitest --run`, `test:watch` = `vitest`. Justification for happy-dom (Req 16.5): `DOMParser` is unavailable in the `node` environment; DOM-dependent test files opt in per file (D-026). |
+
+---
+
+## Proposed Defaults (Confirm Before Finalising)
+
+These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
+
+---
+
+### D-014 — PWA offline via vite-plugin-pwa; not installed yet
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Proposed |
+| **Decision** | Offline support will use a service worker with a cache-first strategy for static assets, generated by `vite-plugin-pwa`. The plugin is not installed yet; it is added when the offline feature is implemented. |
+| **Rationale** | `vite-plugin-pwa` integrates directly with Vite's build pipeline and generates a service worker without manual configuration. It is the standard choice for Vite-based PWAs. |
+| **Impact** | `public/manifest.json` and `src/pwa/registerSW.ts` are created when this feature is started. Imported scores must remain in browser storage and are never cached by the service worker. |
+| **Source** | `tech.md` §6; `structure.md` §pwa |
+
+---
+
+### D-016 — State management: React context + useReducer initially
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Proposed |
+| **Decision** | Application state (score, playback, preferences) is managed with React context and `useReducer`. No external state library is installed. If complexity grows to a point where this is unworkable, Zustand is the preferred candidate — but this requires a new decision entry. |
+| **Rationale** | The application starts with a clean scaffold. React's built-in primitives are sufficient for the initial scope. Adding a library before the state shape is known would be premature. |
+| **Impact** | `src/state/` stores use React context. No Zustand, Redux or MobX imports. Revisit when state interactions become difficult to reason about. |
+| **Source** | `tech.md` §8; `structure.md` §state |
+
+---
+
+### D-018 — Raised chromatic syllables: Di Ri Fi Si Li
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Proposed |
+| **Decision** | Raised (sharpened) chromatic syllables are: Do♯→Di, Re♯→Ri, Fa♯→Fi, Sol♯→Si, La♯→Li. Mi♯ and Ti♯ are treated as Fa and Do respectively. |
+| **Rationale** | These are the most widely documented raised chromatic syllables in English movable-do literature. |
+| **Impact** | `src/music/solfa/chromatic.ts` implements this table. **Do not ship chromatic display until the lowered syllable set (U-002) is also confirmed.** |
+| **Source** | `solfa-rules.md` §3 |
+
+---
+
+### D-019 — Octave display: neutral by default; dot notation unconfirmed
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Proposed |
+| **Decision** | Sol-fa syllables are displayed without octave markers by default. The MusicXML `<octave>` value is used for audio synthesis only. Superscript/subscript dot notation for high/low octaves is not implemented until confirmed. |
+| **Rationale** | Most printed choir sol-fa sheets do not mark octaves explicitly for voices that stay within a single octave range. Dot notation adds visual complexity and its convention varies. |
+| **Impact** | The audio engine receives octave data for correct pitch synthesis. The display layer does not render octave markers until this decision is confirmed. |
+| **Source** | `solfa-rules.md` §5 |
+
+---
+
+### D-020 — Beat subdivision: simple vs compound time grouping
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-11 |
+| **Status** | Proposed |
+| **Decision** | In simple time (2/4, 3/4, 4/4), one beat = one quarter note. In compound time (6/8, 9/8, 12/8), one beat = one dotted quarter note. Notes shorter than the beat unit are grouped into the same beat cell. The visual separator between sub-beat notes within a cell is unconfirmed. |
+| **Rationale** | This is the standard theoretical grouping for simple and compound time. The separator character cannot be finalised without verification against a real choir sol-fa sheet. |
+| **Impact** | `src/music/rhythm/beatGrid.ts` implements the grouping. The separator in `BeatCell.tsx` is a placeholder until confirmed (see unresolved item U-008). |
+| **Source** | `solfa-rules.md` §7 |
+| **Amended** | 2026-11-11 — A time signature is classified as exactly one of simple or compound under a single rule; any other outcome is an `InvalidTimeSignatureError`. See D-024. Status remains Proposed. |
+
+---
+
+## Unresolved Decisions
+
+These items must not be implemented until each is resolved. When a decision is made, move the entry to the Accepted or Proposed section above, record the date and rationale, and update `solfa-rules.md`.
+
+---
+
+### U-001 — "Sol" vs "So" spelling
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Should the fifth scale degree be displayed as **Sol** or **So**? |
+| **Options** | "Sol" (international standard); "So" (used on some South African and UK choir sheets). |
+| **Blocked feature** | Sol-fa display rendering — `BeatCell.tsx` and the syllable constant in `src/music/solfa/syllables.ts`. |
+| **Source** | `solfa-rules.md` §2 |
+
+---
+
+### U-002 — Lowered chromatic syllable set
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Which lowered chromatic syllables does the target choir community use? (Me vs Ma, Te vs Ta, Se vs Sa, Le vs Lo.) |
+| **Options** | Multiple competing traditions; see `solfa-rules.md` §3 for the full table. |
+| **Blocked feature** | `src/music/solfa/chromatic.ts` — do not ship chromatic display until resolved. |
+| **Source** | `solfa-rules.md` §3 |
+
+---
+
+### U-003 — Minor key convention: La-based vs Do-based
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | In minor keys, does Do remain on the relative major tonic (La-based/relative-do), or does Do shift to the minor tonic (Do-based/tonic-do)? |
+| **Options** | Option A: La-based (A minor → La = A, Do = C). Option B: Do-based (A minor → Do = A, Me = C). Both are used in English-speaking traditions. |
+| **Blocked feature** | `src/music/solfa/minorKey.ts` — do not implement until resolved. |
+| **Source** | `solfa-rules.md` §4 |
+
+---
+
+### U-004 — Octave dot notation
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Should Solfa Studio display superscript/subscript dots to mark notes above or below the central octave (e.g. ṡ, ḍ)? |
+| **Options** | Show dots; do not show dots (octave-neutral display). |
+| **Blocked feature** | Display layer for multi-octave passages. |
+| **Source** | `solfa-rules.md` §5 |
+
+---
+
+### U-005 — Tied-note display
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | How is a tied continuation note displayed in the beat grid? |
+| **Options** | (A) Dash `—`; (B) Repeated syllable in parentheses; (C) Blank cell. |
+| **Blocked feature** | Tie rendering in `BeatCell.tsx`; tie handling in `src/music/rhythm/beatGrid.ts`. |
+| **Source** | `solfa-rules.md` §6 |
+
+---
+
+### U-006 — Rest display symbol
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | What symbol is used to display a rest cell — `—`, `z`, or something else? |
+| **Blocked feature** | Rest rendering in `BeatCell.tsx`. |
+| **Source** | `solfa-rules.md` §6 |
+
+---
+
+### U-007 — Fermata (hold) audio extension factor
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | By what factor should a held note (fermata) extend during audio playback? |
+| **Blocked feature** | Fermata handling in the audio scheduler (`src/audio/scheduler.ts`). |
+| **Source** | `solfa-rules.md` §6 |
+
+---
+
+### U-008 — Beat-cell sub-beat separator
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | When multiple notes fall within one beat cell, what character separates them? (e.g. space, `·`, `/`) |
+| **Blocked feature** | Sub-beat rendering in `BeatCell.tsx`. |
+| **Source** | `solfa-rules.md` §7 |
+
+---
+
+### U-009 — Shared-part splitting (S/A or T/B on one MusicXML part)
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | When Soprano and Alto share a single `<part>` (two voices on one grand staff), how are they split into separate SATB channels? |
+| **Blocked feature** | `src/music/satb/splitSharedPart.ts` — do not implement until resolved. Until then, shared parts are rejected on import with `UNSUPPORTED_VOICE_STRUCTURE` (D-022). |
+| **Source** | `solfa-rules.md` §8 |
+
+---
+
+### U-010 — Melisma display
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | When multiple notes carry the same lyric syllable (melisma), how is this shown — extend line, dash, or blank for continuation notes? |
+| **Blocked feature** | Lyric rendering in `BeatCell.tsx`; melisma handling in `src/music/lyrics.ts`. |
+| **Source** | `solfa-rules.md` §9 |
+
+---
+
+### U-011 — Multi-verse display
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Are multiple lyric verses shown simultaneously (stacked rows) or is one verse selected at a time? |
+| **Blocked feature** | Multi-verse layout in `ScoreGrid.tsx` and `PartRow.tsx`. |
+| **Source** | `solfa-rules.md` §9 |
+
+---
+
+### U-012 — Key-change display notation
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | What marker appears at a mid-score key change? Options: bracketed label `[G]` or `[Do = G]`; a "Do =" insertion line; no marker. |
+| **Blocked feature** | Key-change rendering in `ScoreGrid.tsx`. |
+| **Source** | `solfa-rules.md` §10 |
+
+---
+
+### U-013 — MusicXML parsing strategy
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Should `src/import/parseMusicXml.ts` use a lightweight third-party MusicXML parser library, or a custom parser targeting only the SATB subset needed? |
+| **Options** | (A) Third-party library (smaller implementation effort, larger bundle, potential over-fetch of unused MusicXML features). (B) Custom targeted parser (smaller bundle, full control, more implementation effort). |
+| **Blocked feature** | `src/import/parseMusicXml.ts` — decide before writing the import pipeline. |
+| **Source** | `tech.md` §3 |
+
+---
+
+### U-014 — Audio synthesis approach
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | How should SATB parts be synthesised for playback — oscillator-based, sampled instruments, or a lightweight soundfont? |
+| **Options** | (A) Oscillator (simplest, lowest fidelity). (B) Sampled instruments (higher fidelity, larger assets). (C) Lightweight soundfont via a small library (balance of fidelity and size). |
+| **Blocked feature** | `src/audio/synthesiser.ts` — placeholder only until resolved. |
+| **Source** | `tech.md` §5 |
+
+---
+
+### U-015 — Score sharing encoding strategy
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | How is a score shared without a server? Options: encode in a URL fragment (size-limited); export as a local file for manual sharing. |
+| **Blocked feature** | Sharing feature; no module exists for it yet. |
+| **Source** | `tech.md` §6; `product.md` §Sharing |
+
+---
+
+### U-017 — Routing: React Router vs single-view state navigation
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Does Solfa Studio need a client-side router (e.g. React Router), or is a single-view approach using React state to switch between the import screen and the score view sufficient? |
+| **Options** | (A) Single-view state navigation — `App.tsx` holds a state flag (e.g. `scoreLoaded`) and conditionally renders `HomePage` or `ScorePage`. No router dependency required. (B) React Router — adds a dependency, enables URL-based navigation, back-button support, and deep linking to a loaded score view. |
+| **Blocked feature** | `App.tsx` navigation logic; `src/pages/` wiring; potential installation of a routing library. Do not install a router or implement navigation logic until this is resolved. |
+| **Source** | `tech.md` §8 ("Routing — Not installed — assess need"); `structure.md` §pages routing note |
+
+---
+
+## Decision Count Summary
+
+Counted from the entries actually present in this file.
+
+| Category | Count |
+|---|---|
+| Accepted | 26 (D-001 – D-013, D-015, D-017, D-021 – D-031) |
+| Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
+| Unresolved | 16 (U-001 – U-015, U-017) |
+| **Total entries** | **47** |

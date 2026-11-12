@@ -1,0 +1,318 @@
+# Solfa Studio — Sol-Fa Musical Convention Rules
+
+**Project:** Solfa Studio — Kiroween 2026  
+**Date created:** 2026-11-11  
+**Purpose:** Define the musical conventions used when converting MusicXML into movable-do tonic sol-fa for display and practice.  
+**Audience:** Developers implementing the conversion engine.
+
+> **Legend used in this document**
+> - ✅ **CONFIRMED** — established musical principle; implement as stated.
+> - 🔵 **PROPOSED DEFAULT** — a reasonable convention not yet verified against real choir practice; implement provisionally but flag for review.
+> - ⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET** — do not implement until resolved.
+
+---
+
+## 1. Movable-Do Principles
+
+✅ **CONFIRMED**
+
+- Solfa Studio uses the **movable-do** system, not fixed-do.
+- In movable-do, **Do always represents the tonic** of the current key, regardless of the concert pitch of that tonic.
+- The sol-fa syllables express a note's **function within the key**, not its absolute pitch.
+- When the key is C major, Do = C. When the key is G major, Do = G. When the key is E♭ major, Do = E♭.
+- The same interval structure (Do Re Mi Fa Sol La Ti Do) applies in every major key.
+- Consequence for implementation: the conversion engine must know the **active key signature** at every point in the score before it can assign a syllable to any note.
+- Key signatures are read from MusicXML `<key>` elements. The `<fifths>` value determines the key; `<mode>` determines major or minor.
+
+---
+
+## 2. The Seven Basic Syllables
+
+✅ **CONFIRMED**
+
+The seven diatonic scale degrees and their syllables in a major key:
+
+| Scale degree | Interval from tonic | Syllable |
+|---|---|---|
+| 1 | Unison (tonic) | **Do** |
+| 2 | Major 2nd | **Re** |
+| 3 | Major 3rd | **Mi** |
+| 4 | Perfect 4th | **Fa** |
+| 5 | Perfect 5th | **Sol** |
+| 6 | Major 6th | **La** |
+| 7 | Major 7th | **Ti** |
+
+- These seven syllables cover all notes in any major diatonic scale.
+- Spelling note: the seventh degree is **Ti** (not "Si"). This is the convention used in English-language choir practice and the one Solfa Studio will use.
+- **Sol** is spelled with an **l** (not "So"). ⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: some printed South African and UK choir sheets abbreviate it as **So**. Confirm which spelling the target choir community uses before finalising the display string.
+
+---
+
+## 3. Chromatic Notes and Accidental Notation
+
+🔵 **PROPOSED DEFAULT** — verify against a real choir sol-fa sheet before finalising.
+
+When a note is chromatically altered (raised or lowered by a semitone from the diatonic scale degree), a modified syllable is used.
+
+### Raised (sharpened) chromatic syllables
+
+| Diatonic syllable | Raised by semitone | Chromatic syllable |
+|---|---|---|
+| Do | ♯ | **Di** |
+| Re | ♯ | **Ri** |
+| Fa | ♯ | **Fi** |
+| Sol | ♯ | **Si** |
+| La | ♯ | **Li** |
+
+> Mi♯ and Ti♯ are enharmonic equivalents of Fa and Do respectively; treat them as Fa and Do unless the score explicitly requires otherwise.
+
+### Lowered (flattened) chromatic syllables
+
+| Diatonic syllable | Lowered by semitone | Chromatic syllable |
+|---|---|---|
+| Re | ♭ | **Ra** |
+| Mi | ♭ | **Me** (or **Ma**) |
+| Sol | ♭ | **Se** (or **Sa**) |
+| La | ♭ | **Le** (or **Lo**) |
+| Ti | ♭ | **Te** (or **Ta**) |
+
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: The exact lowered-chromatic syllables vary between traditions (e.g. Me vs Ma, Te vs Ta). Confirm which set the target choir community recognises before implementing. Do not ship chromatic display until this is resolved.
+
+### Accidentals in MusicXML
+
+- MusicXML encodes accidentals via `<alter>` (e.g. `1` = sharp, `-1` = flat) on the `<pitch>` element, and via `<accidental>` for courtesy accidentals.
+- The conversion engine must use the **sounding pitch** (step + alter) relative to the active key signature to determine the chromatic syllable, not the printed accidental mark alone.
+
+---
+
+## 4. Major and Minor Key Handling
+
+### Major keys
+✅ **CONFIRMED**
+
+- Use the syllable table in Section 2 directly. Do = tonic of the major key.
+
+### Minor keys
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**
+
+Minor key sol-fa has two common approaches in choir practice:
+
+**Option A — Relative-do (La-based minor):** Do stays on the relative major tonic. The minor scale therefore starts on **La**. Example: A minor uses the C major syllables, so A = La, B = Ti, C = Do.
+
+**Option B — Tonic-do (Do-based minor):** Do shifts to the minor tonic. The minor scale uses modified syllables for the flatted 3rd, 6th and 7th degrees. Example: A minor has Do = A, Re = B, Me = C, Fa = D, Sol = E, Le = F, Te = G.
+
+Both conventions are used in English-speaking choral traditions. **Do not implement minor key handling until the preferred convention is confirmed.** Record the decision here when made.
+
+- MusicXML signals minor mode via `<mode>minor</mode>` in the `<key>` element.
+
+---
+
+## 5. Octave Representation and Reference Pitch
+
+🔵 **PROPOSED DEFAULT**
+
+- Sol-fa syllables are inherently octave-neutral — the same syllable names are used regardless of which octave the note sounds in.
+- For display purposes, Solfa Studio will **not** show an octave number alongside the syllable by default, matching common choir sheet practice.
+- MusicXML provides the octave via the `<octave>` element (scientific notation, middle C = C4). The engine must use this for audio synthesis (correct pitch frequency) even if it is not displayed in the sol-fa view.
+
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: Some sol-fa notations mark notes above or below the central octave with a superscript or subscript dot (e.g. ṡ for high Sol, ḍ for low Do). Confirm whether Solfa Studio should support this for multi-octave passages. Do not implement until confirmed.
+
+---
+
+## 6. Note Durations, Dotted Rhythms, Ties, Rests and Holds
+
+### Duration values
+✅ **CONFIRMED** (MusicXML mapping)
+
+MusicXML encodes duration with `<type>` (note type name) and `<duration>` (divisions-relative integer). The conversion engine should use `<type>` as the primary duration label and `<divisions>` from the measure attributes to interpret `<duration>` values.
+
+| MusicXML `<type>` | Common name |
+|---|---|
+| `whole` | Semibreve |
+| `half` | Minim |
+| `quarter` | Crotchet |
+| `eighth` | Quaver |
+| `16th` | Semiquaver |
+| `32nd` | Demisemiquaver |
+
+### Grace notes and notes without `<duration>`
+✅ **CONFIRMED** (MusicXML mapping, `decisions.md` D-030)
+
+- Grace notes, and any note or rest lacking a MusicXML `<duration>`, are unsupported in the first implementation. The whole import is rejected with a typed error (`UNSUPPORTED_NOTE_DURATION`).
+- ⚠️ **UNDECIDED**: how such notes would be sung or displayed is not decided here.
+
+### Dotted notes
+🔵 **PROPOSED DEFAULT**
+
+- A `<dot/>` element in MusicXML indicates a dotted note (duration × 1.5).
+- Display: show the dot after the duration marker if duration markers are displayed.
+- Double dots (`<dot/><dot/>`) increase duration by 1.75×.
+
+### Ties
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**
+
+A tie connects two notes of the same pitch; the second note is not re-articulated. MusicXML marks ties with `<tie type="start"/>` and `<tie type="stop"/>`.
+
+Display options for the tied (continuation) note:
+- **Option A:** Show a dash `—` in place of the syllable.
+- **Option B:** Repeat the syllable in parentheses, e.g. *(Do)*.
+- **Option C:** Show nothing (blank beat cell).
+
+**Do not implement tie display until the preferred convention is confirmed.**
+
+### Written duration when `<type>` is absent
+✅ **CONFIRMED** (MusicXML mapping, `decisions.md` D-023)
+
+- `<duration>` ticks are authoritative for timing. If `<type>` is absent, the written type and dot count are inferred exactly from the ticks and the divisions in force; inference never changes the ticks.
+- If no exact match exists, the import fails with a typed error rather than guessing.
+
+### Pickup (implicit) measures
+✅ **CONFIRMED** (MusicXML mapping, `decisions.md` D-021)
+
+- A measure marked `implicit="yes"` is accepted when it is shorter than the nominal measure duration, but it may not exceed it. Other measures must match the nominal duration exactly.
+- ⚠️ **UNDECIDED**: how a pickup measure is DISPLAYED (for example, where its beats sit in the bar) is not decided here.
+
+### Rests
+✅ **CONFIRMED** (principle)
+
+- MusicXML rests are encoded as `<note>` elements containing `<rest/>` with no `<pitch>`.
+- Rests must be preserved in the beat grid and displayed visibly (not silently omitted).
+
+🔵 **PROPOSED DEFAULT** — display symbol: use `—` or `z` for a rest cell. ⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: confirm the rest symbol used on the target choir's printed sheets.
+
+### Holds (fermatas)
+🔵 **PROPOSED DEFAULT**
+
+- MusicXML fermatas are encoded as `<notations><fermata/></notations>`.
+- Display a fermata indicator (e.g. `𝄐` or the word "hold") above the syllable.
+- Audio: pause or extend the note duration by a fixed factor. ⚠️ **UNDECIDED**: the exact extension factor for audio playback is not confirmed.
+
+---
+
+## 7. Time Signatures and Beat Interpretation
+
+✅ **CONFIRMED** (MusicXML mapping)
+
+- Time signatures are read from `<time>` elements: `<beats>` (numerator) and `<beat-type>` (denominator).
+- Common examples: 4/4, 3/4, 6/8, 2/2.
+- The beat grid divides each measure into beats according to the time signature.
+- For display, each beat cell in a measure shows the sol-fa syllable(s) that fall on or within that beat.
+
+🔵 **PROPOSED DEFAULT** — beat subdivision display:
+
+- Simple time (2/4, 3/4, 4/4): one beat = one quarter note. Notes shorter than a quarter note within the same beat are grouped in the same cell, separated by a space or small separator.
+- Compound time (6/8, 9/8, 12/8): one beat = one dotted quarter note (three eighth notes).
+
+✅ **CONFIRMED** (mapping, `decisions.md` D-024): a time signature is exactly one of simple or compound. If the classification rules yield both (or neither), the import fails with `InvalidTimeSignatureError`.
+
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: The exact visual grouping convention for subdivided beats (e.g. two quavers on a single beat shown as `Do Re` or `Do·Re`) is not confirmed. Confirm before implementing the beat-cell renderer.
+
+---
+
+## 8. SATB Voice Identification and Part Separation
+
+✅ **CONFIRMED** (MusicXML mapping principles)
+
+MusicXML represents parts via `<part>` elements, each with a unique `id`. Each part may contain one or more voices via `<voice>` elements within notes.
+
+### Part identification strategy
+
+1. Read `<part-list>` → `<score-part>` → `<part-name>` and `<part-abbreviation>`.
+2. Match part names case-insensitively against known SATB identifiers:
+   - Soprano: `Soprano`, `S`, `Sop`
+   - Alto: `Alto`, `A`, `Alt`
+   - Tenor: `Tenor`, `T`, `Ten`
+   - Bass: `Bass`, `B`, `Bas`
+3. If names do not match, fall back to part order: in a standard 4-part SATB score, parts are ordered S → A → T → B.
+
+⚠️ **UNDECIDED**: Scores where Soprano and Alto share one `<part>` (two voices on a grand staff) and Tenor and Bass share another are common. The strategy for splitting shared parts into separate SATB channels is not yet defined. Do not implement shared-part splitting until this is resolved.
+
+### First-implementation scope: one voice per part
+✅ **CONFIRMED** (scope, `decisions.md` D-022)
+
+- The first implementation supports one voice per MusicXML `<part>`. Chords, more than one `<voice>`, `<backup>` and `<forward>` are rejected on import with typed errors (`UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`).
+- Shared S/A or T/B parts are therefore rejected, not split. The shared-part strategy and the voice-number default below remain UNDECIDED, exactly as stated.
+
+### Voice numbers within a part
+
+- MusicXML `<voice>` elements within a part are numbered (typically 1 and 2 for a two-voice staff).
+- 🔵 **PROPOSED DEFAULT**: voice 1 = upper voice (e.g. Soprano on the S/A part), voice 2 = lower voice (e.g. Alto).
+- This convention must be confirmed against real SATB MusicXML files before it is relied upon.
+
+---
+
+## 9. Lyrics and Their Alignment with Notes
+
+✅ **CONFIRMED** (MusicXML mapping)
+
+- MusicXML lyrics are stored as `<lyric>` child elements of `<note>`.
+- Each `<lyric>` contains `<syllabic>` (begin / middle / end / single) and `<text>`.
+- The `<number>` attribute on `<lyric>` identifies the verse (verse 1, verse 2, etc.).
+
+### Alignment rules
+
+- Each lyric syllable is aligned to the note it belongs to in the beat grid.
+- The sol-fa syllable and the lyric syllable occupy the same beat cell, displayed on separate lines (sol-fa above, lyric below — or as configured by the UI).
+- Notes with no lyric show an empty lyric line for that cell.
+
+### Multi-syllable words
+
+🔵 **PROPOSED DEFAULT**
+
+- `syllabic = begin`: start of a hyphenated word — append a hyphen after the text.
+- `syllabic = middle`: continuation — append a hyphen.
+- `syllabic = end`: last syllable of a hyphenated word — no hyphen.
+- `syllabic = single`: complete word on one note — no hyphen.
+
+⚠️ **UNDECIDED**: Melismas (multiple notes on one lyric syllable) are encoded in MusicXML but their display treatment (extend line, dash, blank) is not confirmed for Solfa Studio.
+
+### Multiple verses
+
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: Whether to display all verses simultaneously (stacked rows) or allow the user to select a verse is not decided. Do not implement multi-verse display until confirmed.
+
+---
+
+## 10. Modulation and Key Changes
+
+✅ **CONFIRMED** (MusicXML mapping)
+
+- MusicXML signals a key change mid-score with a new `<key>` element inside a `<measure>` → `<attributes>` block.
+- The conversion engine must track the **active key** throughout the score and update it whenever a `<key>` element is encountered.
+- All notes after the key change use the new key's Do as their reference tonic.
+
+### Display of key changes
+
+🔵 **PROPOSED DEFAULT**: Insert a visible key-change marker in the sol-fa display at the bar where the new key begins (e.g. `[New key: G major — Do = G]`).
+
+⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: The exact notation for a key change on a printed choir sol-fa sheet is not confirmed. Options include:
+- A bracketed label above the bar: `[G]` or `[Do = G]`
+- A new "Do =" line inserted between rows
+- No explicit marker (relying on the user knowing the score)
+
+**Do not implement the key-change display until the preferred convention is confirmed.**
+
+### Consequence for syllable assignment
+
+- Notes that were Do in the old key may become Re, Mi, etc. in the new key — this is correct and expected in movable-do.
+- The engine must re-calculate syllables from the point of the key change onward; it must not carry over syllable assignments from the previous key.
+
+---
+
+## Open Decisions Summary
+
+The following items are unresolved and must not be implemented until each is confirmed against real choir sol-fa practice:
+
+| # | Item | Section |
+|---|---|---|
+| 1 | "Sol" vs "So" spelling | §2 |
+| 2 | Lowered chromatic syllable set (Me/Ma, Te/Ta, etc.) | §3 |
+| 3 | Minor key convention: La-based vs Do-based | §4 |
+| 4 | Octave dot notation for high/low notes | §5 |
+| 5 | Tied-note display: dash, repeated syllable, or blank | §6 |
+| 6 | Rest display symbol (— vs z vs other) | §6 |
+| 7 | Fermata audio extension factor | §6 |
+| 8 | Beat-cell subdivision separator for sub-beat notes | §7 |
+| 9 | Shared-part (S/A, T/B on one MusicXML part) splitting strategy | §8 |
+| 10 | Melisma display treatment | §9 |
+| 11 | Multi-verse display (stacked vs selectable) | §9 |
+| 12 | Key-change display notation | §10 |
