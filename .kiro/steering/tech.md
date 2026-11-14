@@ -72,7 +72,7 @@ No application logic has been written yet. The scaffold is clean.
 - **ZIP safety (`.mxl`):** Reject if uncompressed output exceeds 50 MB, measured on bytes actually produced; only compression methods 0 (stored) and 8 (deflate); ZIP64 unsupported; bounds-check the end-of-central-directory record, entry count, central-directory offset/size, local-header offsets and name/extra lengths; reject encrypted entries and corrupt or truncated deflate data. All map to `MXL_INVALID_ZIP` with distinct messages.
 - **Lazy loading:** `parseMusicXml.ts` is reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts`. The `.ts` extension is used because `allowImportingTsExtensions` is on (D-029). Any parser library is imported only inside `parseMusicXml.ts`. The production build output is checked to confirm the parser is not in the entry chunk.
 - **Sample scores:** A tiny static catalogue lists sample names; sample XML lives in a registry loaded only through a dynamic `import()` inside `loadSampleScore` (D-027).
-- **MusicXML library:** No parser library is installed yet. **Unresolved:** whether to use a lightweight third-party MusicXML parser or write a targeted parser for the SATB subset needed. Decide before implementing the import feature.
+- **MusicXML parser strategy: Accepted (D-032, 2026-11-13).** A custom, targeted TypeScript parser using the browser's native `DOMParser`, with targeted direct-child iteration only (no `getElementsByTagName` or other broad descendant searches). No third-party parser dependency is adopted and none is installed. The parser stays isolated from React and is loaded only through the existing lazy-loading pipeline. Real-browser smoke testing is required in addition to automated tests before the parser is accepted. The parser rules for attribute ordering, string measure numbers, traditional keys only, unpitched and multi-staff rejection, lyric joining, error precedence and the title source are fixed by D-033 (formerly U-019).
 
 ---
 
@@ -109,10 +109,10 @@ No application logic has been written yet. The scaffold is clean.
 
 ## 6. Offline and Sharing
 
-- **PWA offline support:** Plan for a service worker with a cache-first strategy for static assets. Use Vite's PWA plugin (`vite-plugin-pwa`) when implementing this feature. Not installed yet.
+- **PWA offline support:** Implemented with a dependency-free service worker generated at build time by `build/serviceWorkerPlugin.ts` (D-038, superseding the proposed `vite-plugin-pwa`).
 - **Score data locality:** Imported scores stay in the browser (memory or `localStorage`/`IndexedDB`). They are never uploaded.
 - **Printing and PDF:** Use `window.print()` with a print-specific CSS stylesheet. Avoid a PDF generation library unless browser print-to-PDF proves insufficient.
-- **Sharing:** Score sharing must not require a server. Acceptable approaches: encode the score in a URL fragment, export to a local file for manual sharing. Decide when implementing the sharing feature.
+- **Sharing:** Implemented per D-039: the user's own score file is shared through the system share sheet or downloaded; links exist only for bundled samples with view settings; user score content never goes into a URL.
 
 ---
 
@@ -132,31 +132,34 @@ No application logic has been written yet. The scaffold is clean.
 
 ---
 
+- **Release gate:** the real toolchain must pass `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` and `pnpm run build` with installed dependencies (`implementation-manifesto.md` §6). Passed on 2026-11-14.
+- **Property tests:** fast-check 4.10.2, exact pin (D-040); files named `*.pbt.test.ts`.
+- **DOM helpers:** import stages find XML elements with `src/import/xmlDom.ts` (walk by `localName`), not `getElementsByTagNameNS('*', …)`, which happy-dom 21 does not support.
+
+---
+
 ## 8. Technical Decision Discipline
 
 - **Dependency rule:** No package is added without a written justification recorded here or in a companion ADR (Architecture Decision Record) note.
 - **Decision log:** Record significant choices and their rationale in this document or in `.kiro/steering/decisions.md` as the project grows.
 - **Unresolved choices:** Explicitly flag unresolved decisions rather than making arbitrary guesses. The current open items are:
-  - MusicXML parsing strategy (targeted vs. library-based).
   - Movable-do chromatic convention.
   - Key-change display notation (U-012).
   - Tied-note display convention.
   - Multi-voice-per-staff handling (shared parts are rejected meanwhile; U-009).
   - Audio synthesis approach.
-  - Score sharing encoding strategy.
-  - PWA plugin (vite-plugin-pwa presumed, not yet installed).
 
 ---
 
 ## What Is Not Decided Yet
 
-The following are **not installed, not chosen, and not assumed**:
+The following are **not installed**. Unless a row says otherwise they are also not chosen and not assumed:
 
 | Concern | Status |
 |---|---|
-| MusicXML parser | Not installed — approach unresolved |
+| MusicXML parser | Not installed, by decision — approach accepted (D-032): custom targeted parser on native `DOMParser`, no third-party parser dependency; rules in D-033 |
 | Audio engine | Not installed — Web Audio API preferred, library deferred |
 | State management | Not installed — assess need when feature complexity justifies it |
 | Routing | Not installed — assess need; may not be required for a single-view app |
-| PWA plugin | Not installed — add when implementing offline support |
+| PWA plugin | Not used — offline support is a dependency-free build-time service worker (D-038) |
 | PDF generation | Not installed — browser print preferred |

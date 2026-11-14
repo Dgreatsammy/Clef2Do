@@ -44,7 +44,7 @@ The seven diatonic scale degrees and their syllables in a major key:
 
 - These seven syllables cover all notes in any major diatonic scale.
 - Spelling note: the seventh degree is **Ti** (not "Si"). This is the convention used in English-language choir practice and the one Solfa Studio will use.
-- **Sol** is spelled with an **l** (not "So"). ⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: some printed South African and UK choir sheets abbreviate it as **So**. Confirm which spelling the target choir community uses before finalising the display string.
+- **Sol** is spelled with an **l**. ✅ **CONFIRMED** (`decisions.md` D-035, 2026-11-14): Solfa Studio displays **Sol**, never "So".
 
 ---
 
@@ -300,11 +300,10 @@ MusicXML represents parts via `<part>` elements, each with a unique `id`. Each p
 
 ## Open Decisions Summary
 
-The following items are unresolved and must not be implemented until each is confirmed against real choir sol-fa practice:
+The following items are unresolved and must not be implemented until each is confirmed against real choir sol-fa practice (the former item 1, "Sol" vs "So", is resolved as Sol by D-035):
 
 | # | Item | Section |
 |---|---|---|
-| 1 | "Sol" vs "So" spelling | §2 |
 | 2 | Lowered chromatic syllable set (Me/Ma, Te/Ta, etc.) | §3 |
 | 3 | Minor key convention: La-based vs Do-based | §4 |
 | 4 | Octave dot notation for high/low notes | §5 |

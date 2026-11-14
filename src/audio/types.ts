@@ -1,0 +1,134 @@
+// Shared audio types (playback spec, tasks 1.1-1.3). Types only: no DOM or Web Audio use.
+
+/** One sounding note on the beat grid. Ties are already merged (D-036 item 3). */
+export interface TimelineNote {
+  /** Start position in displayed beats from the start of the score. */
+  startBeat: number;
+  /** Length in displayed beats. */
+  lengthBeats: number;
+  /** Hertz, 12-tone equal temperament, A4 = 440. */
+  frequency: number;
+  /** Measure (index in Part.measures) where the note starts. */
+  measureIndex: number;
+  /** Beat cell (BeatCell.beatIndex) where the note starts. */
+  beatIndex: number;
+}
+
+export interface PartTimeline {
+  /** Index in Score.parts. */
+  partIndex: number;
+  notes: TimelineNote[];
+}
+
+export interface BeatStart {
+  measureIndex: number;
+  beatIndex: number;
+  startBeat: number;
+}
+
+export interface Timeline {
+  parts: PartTimeline[];
+  /** Start beat of each measure; one entry per measure index. */
+  measureStartBeats: number[];
+  totalBeats: number;
+  /** Every beat cell, in time order. */
+  beatStarts: BeatStart[];
+}
+
+export interface TimelineOptions {
+  transposeSemitones?: number;
+}
+
+/** Mute and solo state of one part (D-036 item 6). */
+export interface PartMixState {
+  muted: boolean;
+  soloed: boolean;
+}
+
+/** The beat cell that is sounding. */
+export interface BeatPosition {
+  measureIndex: number;
+  beatIndex: number;
+}
+
+export interface PlaybackPosition extends BeatPosition {
+  /** Position in beats from the start of the score. */
+  beat: number;
+}
+
+/** Whole measures, zero-based, both ends inclusive. */
+export interface LoopRange {
+  startMeasure: number;
+  endMeasure: number;
+}
+
+/** A note handed to the sink; times are on the audio clock, in seconds. */
+export interface ScheduledNote {
+  partIndex: number;
+  frequency: number;
+  startTime: number;
+  duration: number;
+}
+
+export interface NoteSink {
+  schedule(note: ScheduledNote): void;
+  cancelAll(): void;
+}
+
+export interface Clock {
+  now(): number;
+}
+
+export interface SchedulerOptions {
+  timeline: Timeline;
+  clock: Clock;
+  sink: NoteSink;
+  /** Starts a one-shot timer. The handle is passed back to clearTimer unchanged. */
+  setTimer: (callback: () => void, delayMs: number) => unknown;
+  clearTimer: (handle: unknown) => void;
+  /** Seconds of audio scheduled ahead of the clock. Default 0.25. */
+  lookahead?: number;
+  /** Seconds between scheduler runs. Default 0.025. */
+  interval?: number;
+  /** Seconds between play() and the first note, so no note is scheduled in the past. Default 0.05. */
+  startDelay?: number;
+  /** Starting tempo in beats per minute. Default 80. */
+  tempo?: number;
+  /** Called when the beat cell changes, and with null on stop. */
+  onBeat?: (position: BeatPosition | null) => void;
+  /** Called when playback reaches the end of the score with looping off. */
+  onEnd?: () => void;
+}
+
+export interface Scheduler {
+  play(fromBeat?: number): void;
+  pause(): void;
+  stop(): void;
+  setTempo(bpm: number): void;
+  setLoop(range: LoopRange | null): void;
+  getPosition(): PlaybackPosition;
+  isPlaying(): boolean;
+}
+
+export interface PlaybackEngine {
+  /** Replaces the score. Stops anything that is playing. */
+  load(timeline: Timeline, partCount: number): void;
+  /** Starts playing. The caller has already resumed the AudioContext inside the user gesture. */
+  play(fromBeat?: number): Promise<void>;
+  pause(): void;
+  stop(): void;
+  setTempo(bpm: number): void;
+  setLoop(range: LoopRange | null): void;
+  setMix(states: PartMixState[], myPart: number | null): void;
+  /** Called when the beat cell changes, and with null on stop. Returns an unsubscribe function. */
+  onBeat(listener: (position: BeatPosition | null) => void): () => void;
+  /** Called when playback reaches the end of the score. Returns an unsubscribe function. */
+  onEnd(listener: () => void): () => void;
+  dispose(): void;
+}
+
+/** Shape of the dynamically imported `engine.ts` module. */
+export interface EngineModule {
+  /** Takes the AudioContext created (and resumed) in the Play click handler. */
+  createEngine: (context: AudioContext) => PlaybackEngine;
+}

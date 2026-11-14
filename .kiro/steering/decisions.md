@@ -326,7 +326,7 @@
 | **Status** | Accepted |
 | **Decision** | Bundled samples are simple SATB: four separate parts, one voice per part, no chords, no `<backup>`/`<forward>`, no implicit/pickup measures, at least 8 measures, at least one key and one time signature, lyrics present, `<type>` present on notes. Only public-domain, permissively licensed, or hand-encoded original encodings are used. Provenance (title, composer/author, arranger/encoder, source URL if any, licence or public-domain basis for the specific encoding, retrieval date) is documented in `src/import/samples/SOURCES.md`. A tiny static `src/import/samples/catalogue.ts` exposes names and display names for the UI list. XML content lives in `src/import/samples/index.ts` (Vite `?raw` imports), loaded only through a dynamic `import()` inside `loadSampleScore`. |
 | **Rationale** | Samples must pass the first-implementation import limits (D-022) and must not bloat the initial bundle (D-013). |
-| **Impact** | Sample XML is not in the initial bundle. Sample provenance summary: to be added here when the samples are chosen. |
+| **Impact** | Sample XML is not in the initial bundle. Sample provenance summary (2026-11-13): two original compositions with original lyrics, hand-encoded for Solfa Studio — `alleluia` ("Alleluia (sample)", G major, 4/4, 8 measures) and `evening-song` ("Evening Song (sample)", F major, 3/4, 8 measures). No source URL; contributed to the project as original work. Full details in `src/import/samples/SOURCES.md`. `evening-song` replaces the planned `abide-with-me`, for which no public-domain encoding could be obtained offline. |
 | **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C12 |
 
 ---
@@ -363,9 +363,9 @@
 |---|---|
 | **Date** | 2026-11-12 |
 | **Status** | Accepted |
-| **Decision** | Grace notes, and any note or rest lacking a MusicXML `<duration>`, are unsupported in the first implementation. They are detected and rejected for the whole import (no partial Score) with the typed `ImportError` code `UNSUPPORTED_NOTE_DURATION` (a new code; `ImportErrorCode` now has 22 codes: FILE_UNSUPPORTED_EXTENSION, FILE_EMPTY, FILE_TOO_LARGE, MXL_INVALID_ZIP, MXL_MISSING_CONTAINER, MXL_NO_ROOTFILE, MXL_ROOTFILE_NOT_FOUND, XML_MALFORMED, XML_NOT_MUSICXML, XML_TIMEWISE_UNSUPPORTED, DURATION_UNKNOWN_TYPE, DURATION_INVALID_DOT_COUNT, TIME_SIG_INVALID, SAMPLE_NOT_FOUND, SCORE_BUILD_ERROR, MEASURE_DURATION_MISMATCH, PARSER_NOT_IMPLEMENTED, PARSER_LOAD_FAILED, UNSUPPORTED_CHORD, UNSUPPORTED_VOICE_STRUCTURE, UNSUPPORTED_NOTE_DURATION, INTERNAL_ERROR). Detection happens in the parser (stage 4), with a `buildScore` defence that rejects a RawNote/RawRest whose `duration` is not a positive integer. The message (≤200 characters) names the part and the first offending measure. Such notes are never silently omitted, never given an invented duration and never mis-timed. |
+| **Decision** | Grace notes, and any note or rest lacking a MusicXML `<duration>`, are unsupported in the first implementation. They are detected and rejected for the whole import (no partial Score) with the typed `ImportError` code `UNSUPPORTED_NOTE_DURATION` (a new code; `ImportErrorCode` then had 22 codes, and D-033 adds a 23rd, `UNSUPPORTED_NOTATION`: FILE_UNSUPPORTED_EXTENSION, FILE_EMPTY, FILE_TOO_LARGE, MXL_INVALID_ZIP, MXL_MISSING_CONTAINER, MXL_NO_ROOTFILE, MXL_ROOTFILE_NOT_FOUND, XML_MALFORMED, XML_NOT_MUSICXML, XML_TIMEWISE_UNSUPPORTED, DURATION_UNKNOWN_TYPE, DURATION_INVALID_DOT_COUNT, TIME_SIG_INVALID, SAMPLE_NOT_FOUND, SCORE_BUILD_ERROR, MEASURE_DURATION_MISMATCH, PARSER_NOT_IMPLEMENTED, PARSER_LOAD_FAILED, UNSUPPORTED_CHORD, UNSUPPORTED_VOICE_STRUCTURE, UNSUPPORTED_NOTE_DURATION, INTERNAL_ERROR). Detection happens in the parser (stage 4), with a `buildScore` defence that rejects a RawNote/RawRest whose `duration` is not a positive integer. The message (≤200 characters) names the part and the first offending measure. Such notes are never silently omitted, never given an invented duration and never mis-timed. |
 | **Rationale** | Avoids mis-timing or dropping notes, and keeps the first implementation to one voice and plain durations. |
-| **Impact** | Future grace-note support is out of scope for the current implementation. Task 7.1's only decision gate is task 1.2 (U-013). |
+| **Impact** | Future grace-note support is out of scope for the current implementation. Task 7.1's decision gates, task 1.2 (U-013, satisfied by D-032) and the U-019 specification issues (resolved by D-033), are both satisfied. |
 | **Source** | User confirmation; resolves former U-018. Extends D-022. |
 
 ---
@@ -384,6 +384,124 @@
 
 ---
 
+### D-032 — MusicXML parsing strategy: custom targeted parser on native DOMParser (Option B)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-13 |
+| **Status** | Accepted |
+| **Decision** | `src/import/parseMusicXml.ts` will be a custom, targeted TypeScript parser built on the browser's native `DOMParser` (Option B). No third-party MusicXML parser library is adopted and none is to be installed. The parser walks the document by targeted traversal using direct-child iteration only (`children` / `childNodes` of a known parent, filtered by `localName`). Broad descendant searches such as `getElementsByTagName`, `getElementsByTagNameNS`, `querySelector` and `querySelectorAll` are not to be used to locate musical content, so that an element nested in an unexpected place is never mistaken for a structural one. The parser is isolated from React and stays in `src/import/`, where browser-native APIs are permitted (D-004 amended, D-026). It remains reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts` (D-013, D-029), so it stays in its own chunk outside the entry bundle. Its contract is unchanged: `parseMusicXml(xml: string): RawScore` as a named export, producing a JSON-serialisable `RawScore`, and rejecting (not skipping) `<chord/>`, more than one distinct `<voice>`, `<backup>`, `<forward>`, `<grace/>` and any note or rest without `<duration>`, using the existing codes `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE` and `UNSUPPORTED_NOTE_DURATION` (D-022, D-030). Handled elements (Req 5.3): `<score-partwise>`, `<part-list>`, `<score-part>` (`<part-name>`, `<part-abbreviation>`), `<part>`, `<measure>` (including `implicit`), `<attributes>` (`<divisions>`, `<key>` with `<fifths>` and `<mode>`, `<time>` with `<beats>` and `<beat-type>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`, `<chord>`, `<grace>`), and `<backup>` / `<forward>` (detected for rejection only). Other child elements that carry no information the domain model needs are skipped child by child (Req 6.8), never by skipping a parent. Before the parser is accepted, automated tests (Req 17.13, task 9.7) must be supplemented by real-browser smoke testing: the two bundled sample scores and at least one real-world export must be imported in an actual browser engine, not only in happy-dom. Automated tests alone do not suffice for acceptance, because happy-dom may differ from real browsers in namespace, `DOCTYPE` and `parsererror` handling. |
+| **Rationale** | The requirements are rejection-driven. D-022 and D-030 require the whole import to fail with a specific code and a message naming the part and the first offending measure, which a library adapter could not provide without walking the full tree itself. No library was verified as suitable: the registry and package pages could not be reached from the review environment, so versions, licences, dependency trees and bundle sizes were not confirmed, and the one candidate whose licence appeared in search results (`musicxml-interfaces`) was listed as AGPL-3.0 and had not been published for about three years. The dependency rule (`tech.md` §2 and §8) requires a written justification for every package, and none could be given. `DOMParser` is already used by stage 3, so it adds no bundle weight, and the design already describes this approach. Costs accepted: more code and tests to write and maintain; a second parse of the document, because stage 3 and stage 4 each parse the string (acceptable for typical score sizes, and stage 3's 10 MB budget bounds the worst case); and edge-case risk against real-world exports, which D-033 (formerly U-019) and the real-browser smoke test address. |
+| **Impact** | No dependency is added, so `package.json` and the lockfile are unchanged by this decision. Bundle-size statement (Req 5.1(d)): the decision does not increase the initial bundle, and the parser code lives only in the lazy chunk, which task 8 must verify in `dist/assets`. This entry satisfies the decision-recording part of task 1.2. It does not authorise implementation of task 7.1, any package installation or any change to application source; `parseMusicXml.ts` stays the stub defined in Req 5.4. The specification issues formerly recorded in U-019 are resolved by D-033. |
+| **Source** | User approval, 2026-11-13, of the U-013 decision brief; resolves former U-013. Extends D-017, D-022, D-029 and D-030. |
+
+---
+
+### D-033 — Parser and RawScore specification rules (resolves U-019)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-13 |
+| **Status** | Accepted |
+| **Decision** | Resolves the nine parser and `RawScore` specification gaps formerly recorded as U-019. All rejections fail the whole import with no partial `RawScore` or `Score`, using a message of at most 200 characters that names the part (id or name) and the measure number. One new `ImportError` code is added, `UNSUPPORTED_NOTATION`, so `ImportErrorCode` has 23 codes. (1) **Attribute ordering.** `RawKey` and `RawTime` record `eventIndex`, the number of notes and rests that precede the element in its measure, so ordering is preserved. A `<key>` with `eventIndex` 0 applies from the start of its measure; a `<key>` after one or more events applies from the next measure (Req 8.3). A `<time>` or `<divisions>` that appears after the first note or rest of a measure is rejected with `UNSUPPORTED_NOTATION`, because it would change the meter or the meaning of ticks mid-measure. When a measure holds several values of the same kind before its first event, the last one in document order is used. (2) **Measure numbers.** `RawMeasure.number` and `Measure.number` are strings holding the original `number` attribute verbatim, including non-numeric values such as `"X1"`. A missing or empty attribute is recorded as `#` followed by the measure's 1-based position in its part (for example `"#3"`), so messages stay unambiguous; no numeric value is invented. (3) **Key signatures.** Only traditional keys are supported: a `<key>` must contain `<fifths>` with an integer from −7 to +7. A nontraditional key (`<key-step>` / `<key-alter>` without `<fifths>`) or an out-of-range or non-integer `<fifths>` is rejected with `UNSUPPORTED_NOTATION`. `<cancel>` is ignored. A `<mode>` other than `major` or `minor` is recorded verbatim in `RawKey.mode` and becomes `"unknown"` in the domain model. (4) **Unpitched notes.** A `<note>` containing `<unpitched>`, or one with none of `<pitch>`, `<rest>` or `<unpitched>`, is rejected with `UNSUPPORTED_NOTATION`. (5) **Staves.** One staff per part is supported. A `<staves>` value greater than 1, or a `<staff>` value other than 1 on a note, is rejected with `UNSUPPORTED_NOTATION`. (6) **Lyrics.** A `<lyric>` is recorded only when it contains at least one non-empty `<text>`. Several `<text>` segments are joined in order with the text of the `<elision>` element between them, or `‿` (U+203F) when that element is empty or absent. `syllabic` is taken from the last `<syllabic>` in the lyric (it governs the trailing hyphen) and defaults to `"single"`. The verse is the `number` attribute when it is a positive integer and 1 when absent; any other `number` value is rejected with `UNSUPPORTED_NOTATION`. A lyric with no `<text>` (only `<extend/>`, `<laughing/>` or `<humming/>`) is not a syllable and is not recorded; melisma display stays unresolved (U-010). (7) **Precedence within a part.** Each part is validated in a single pass in document order, and the first offending element is reported. (8) **Precedence across parts.** Parts are processed in `<part-list>` order (the `<score-part>` order), which is also the order of `RawScore.parts`, and the first offending part is reported. A `<part>` with no matching `<score-part>`, or a `<score-part>` with no `<part>`, is rejected with `XML_NOT_MUSICXML`. (9) **Title.** `RawScore.title` is the trimmed text of `<work><work-title>`, else the trimmed text of `<movement-title>`, else `null`; an empty or whitespace-only value counts as absent. A missing title never fails the import, and `<credit-words>` is not used. |
+| **Rationale** | Items 1 to 3, 7 and 8 follow the direction the user gave when U-019 was opened. The remaining items take the most conservative choice that keeps timing and sol-fa correct, consistent with D-022 and D-030: reject what cannot be represented faithfully rather than guess. Elided lyrics are joined rather than rejected because they are common in hymn texts. Work title is preferred because it names the piece; movement title is the usual fallback written by notation software for single-movement scores. |
+| **Impact** | Unblocks task 7.1. Amends the `RawScore` and `Measure` types in `design.md` §7 and the domain model (measure numbers become strings; `RawKey` and `RawTime` gain `eventIndex`), the error-code set (task 2.1), the parser (task 7.1) and the Score Builder (task 6.6). Where `requirements.md` or `design.md` say 22 codes or describe numeric measure numbers, this entry takes precedence. Recorded by the agent under the 2026-11-13 execution directive that delegates routine specification decisions; the user may override any item. |
+| **Source** | Resolves U-019 (opened 2026-11-13). Extends D-022, D-023, D-030 and D-032. |
+| **Amended** | 2026-11-14, after independent review. (a) A `<transpose>` with a non-zero or non-numeric `<chromatic>` or `<diatonic>` is rejected with `UNSUPPORTED_NOTATION`, because MusicXML pitches are sounding pitch while `<key>` is written, so a transposed part would give wrong sol-fa; an octave-only transpose is accepted. (b) Cue notes (`<cue/>`) are rejected with `UNSUPPORTED_NOTATION`. (c) `<staves>` below 1 is rejected like `<staves>` above 1. (d) `RawKey.mode` stays verbatim, but the conversion to the domain model trims it and compares case-insensitively, so `Minor` becomes `minor`. (e) Precedence detail: within one `<note>` the checks run in a fixed order (grace, chord, cue, unpitched, duration, staff, voice, pitch) rather than child order; part-list mismatches are reported before any musical error; parser errors in any part are reported before Score Builder errors. (f) A failed load of the sample registry chunk is reported with `PARSER_LOAD_FAILED` and a sample-specific message, since both are failures to load a lazy chunk with the same remedy. |
+
+---
+
+### D-034 — Sol-fa engine output and keys without a mode
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | The movable-do engine (`src/music/solfa/`, entry point `convert.ts`) returns a display-neutral result per pitched note: the scale degree 1–7 relative to the active key's tonic and the chromatic alteration in semitones relative to that diatonic degree (0 for a diatonic note). It does not return display strings, so display spelling is applied only by the display layer: Sol for the fifth degree (D-035, formerly U-001), while the lowered chromatic syllables (U-002) stay undecided. A key whose mode is `minor` yields an `unsupported` result with reason `minor-key` until U-003 is resolved. A key whose mode is `unknown` (MusicXML `<mode>` absent or not major/minor) is converted as major, and the result is flagged `modeAssumed: true` so the display can say so. A pitch with a fractional `alter` (microtone) yields `unsupported` with reason `microtonal`. |
+| **Rationale** | Many exporters omit `<mode>` for major keys, so refusing them would block most real files, while flagging keeps the assumption visible. Degree-based output lets the confirmed logic (D-005, D-006, D-011) ship and be tested without pre-empting unresolved spelling decisions. |
+| **Impact** | Any display of converted sol-fa MUST show a visible notice when `modeAssumed` is true, so a minor piece without `<mode>` is never silently presented as major. The display layer applies the solfa-rules §3 enharmonic rule (Mi♯ and Ti♯ shown as Fa and Do; likewise Fa♭ and Do♭ as Mi and Ti) because the engine reports letter-based degrees. `syllables.ts` holds the diatonic display strings with Sol (D-035); `chromatic.ts` and `minorKey.ts` remain blocked (U-002, U-003). Tests cover all 15 key signatures (fifths −7..+7) × 7 diatonic degrees, chromatic alterations, key changes and the unsupported cases. |
+| **Source** | Agent decision under the 2026-11-13 execution directive; extends D-005, D-006, D-011 and D-018. The user may override. |
+
+---
+
+### D-035 — Sol-fa fifth-degree spelling: Sol
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | The fifth scale degree is displayed as **Sol**. "So" is not used anywhere in the interface, printed output or tests. The seven diatonic display syllables are therefore Do, Re, Mi, Fa, Sol, La, Ti (D-005). |
+| **Rationale** | Confirmed by the user. Sol is the international spelling and matches D-005 and D-006. |
+| **Impact** | Resolves U-001. The diatonic syllable table in `src/music/solfa/syllables.ts` uses Sol; display code and tests must use that table rather than literal strings. Chromatic syllables (U-002), minor keys (U-003) and the other display conventions stay unresolved. |
+| **Source** | User decision, 2026-11-14; resolves U-001. |
+
+---
+
+### D-036 — Playback rules for the first implementation
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | (1) **Tempo** is set in beats per minute of the displayed beat (the beat-grid cell: the `beat-type` note in simple time, the dotted `beat-type × 3` group in compound time), from 30 to 240, default 80. The score's own tempo markings are not read yet. (2) **Timing** comes only from `durationTicks` and each measure's `divisionsPerQuarter` and time signature; repeats are not expanded (written order, as displayed). (3) **Ties:** a note with `tieStart` joined to following notes of the same pitch with `tieStop` sounds once, for the summed duration, and is not re-articulated (solfa-rules §6). (4) **Pitch** is the sounding MusicXML pitch in 12-tone equal temperament, A4 = 440 Hz. (5) **Sound:** until U-014 is resolved, each part uses a simple oscillator voice with a short attack and release, labelled in code as a placeholder; no samples or soundfonts. Fermatas are not extended (U-007). (6) **Mix:** each part has mute and solo. When any part is soloed, only soloed parts sound; otherwise all unmuted parts sound. "My part" practice plays the chosen part at full level and the other parts at one quarter of full gain. (7) **Looping** repeats a contiguous range of whole measures. (8) **Highlighting:** the display follows the beat cell currently sounding, updated once per beat, not every animation frame. (9) **Loading:** the audio engine is created only when the user first presses Play (D-013) and the AudioContext is resumed from that user gesture. |
+| **Rationale** | These follow the project's accepted rules (D-012, D-013, tech.md §5, solfa-rules §6) and fill the remaining routine gaps conservatively without deciding U-014 or U-007. |
+| **Impact** | Implemented in `src/audio/` and the playback controls. A later decision on U-014 replaces only the synthesiser module. |
+| **Source** | Agent decision under the implementation mandate (`implementation-manifesto.md`); the user may override. |
+
+---
+
+### D-037 — Transposition and printing rules
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | (1) **Transposition** shifts the whole score by −6 to +6 semitones (default 0). It is applied to the `Score` by `src/music/transpose.ts`: every pitch moves by one diatonic interval (letter steps plus semitones) and every key signature moves by the matching number of fifths. Sol-fa syllables are therefore unchanged (movable do, D-005), while the key label (`Do = X`), letter-name fallbacks and playback pitch change. (2) **Target key spelling:** of the two enharmonic choices for the first key of the score, the one with fewer sharps or flats is used; when both have six (F♯/G♭ major, D♯/E♭ minor), sharps are used when transposing up and flats when transposing down. The same interval is applied to every later key; if any key would then need more than seven sharps or flats, the other enharmonic interval is used, and if neither fits, that transposition is not offered. (3) **Printing** uses `window.print()` with a print stylesheet (D-015): the import panel and playback controls are hidden, the title, key (`Do = X`, with the transposition noted), time signature and the parts chosen for printing (all parts or one part) are shown in black and white with measures kept whole across page breaks. |
+| **Rationale** | Transposing the written notes keeps every display and playback path consistent and makes "syllables unchanged" a testable property. Fewer accidentals is the usual engraving convention; the six-accidental tie-break is arbitrary but predictable. |
+| **Impact** | Playback uses the transposed score (the timeline's own transposition parameter stays at 0). Print output contains no colour-only meaning. |
+| **Source** | Agent decision under the implementation mandate; the user may override. |
+
+---
+
+### D-038 — Offline support with a dependency-free service worker (supersedes D-014)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | Offline support uses a hand-written service worker generated at build time by a small Vite plugin kept in the repository (`build/serviceWorkerPlugin.ts`), not `vite-plugin-pwa`. After `vite build`, the plugin lists every emitted file (including lazily loaded chunks such as the parser, the sample registry and the audio engine, and the files copied from `public/`), derives a cache version from their contents and writes `sw.js`. The worker precaches those files on install, serves them cache-first, answers navigations with the cached app shell, deletes old caches on activation, and passes every other request to the network without caching it. A new version takes over on the next load; the app shows a notice that an update is ready. The worker is registered only in production builds. A web app manifest (`public/manifest.webmanifest`) and an app icon make the app installable. Imported score files are never cached: they are read from the user's device and never fetched. |
+| **Rationale** | Meets the offline requirement with about one hundred lines and no new dependency, keeping the build lean for an 8 GB machine; `vite-plugin-pwa` (with Workbox) is far larger than needed. Precaching the lazy chunks fixes the limitation recorded for D-013 and D-027. |
+| **Impact** | D-014 (Proposed) is superseded. Offline behaviour is verified against the real production build once dependencies install. |
+| **Source** | Agent decision under the implementation mandate; the user may override. |
+
+---
+
+### D-039 — Sharing without a server (resolves U-015)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | (1) **Share the score file:** a "Share score" action offers the score the user loaded, unchanged (the original file bytes, or the sample's MusicXML as a `.musicxml` file), through the system share sheet (`navigator.share` with files) where the browser supports sharing files, and otherwise as a download. The recipient imports it in their own copy of Solfa Studio. (2) **Practice links:** for bundled samples only, "Copy link" copies a URL whose fragment holds the sample name and view settings (transposition shift and "my part"), for example `#sample=alleluia&shift=2&part=Alto`; opening it loads that sample with those settings. (3) **Never in URLs:** the content of a user's own score is never put in a URL, a query string or any network request. |
+| **Rationale** | The privacy architecture (D-001) rules out uploads. Encoding user scores in URLs would put unpublished music into browser history, chat previews and server logs of whatever service carries the link, and long URLs break in many apps. Sharing the file the user already holds is private, works offline and keeps the original quality. |
+| **Impact** | Resolves U-015. Links for user scores are out of scope for V1. |
+| **Source** | Agent decision under the implementation mandate at the user's request to choose the safest practical V1 behaviour; the user may override. |
+
+---
+
+### D-040 — Property-based testing library: fast-check 4.10.2, exact pin
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | Property-based tests (score-model-import Req 18.7, tasks 10.1–10.8) use `fast-check`, version `4.10.2`, pinned exactly as a dev dependency. Property tests run under Vitest with the project's normal `pnpm test` and report the failing seed and path on failure (fast-check's default). |
+| **Rationale** | Native TypeScript types, no Vitest plugin needed, shrinking and reproducible seeds. Registry metadata checked 2026-11-14 with `npm view fast-check@4.10.2 license engines dependencies`: licence MIT, `engines.node` ">=12.17.0" (project Node v22.23.4), one runtime dependency `pure-rand` ^8.0.0. `npm view fast-check version` returned 4.10.2 as the latest release. Dev-only, so no bundle impact. |
+| **Impact** | Completes task 1.3 of score-model-import. Installed with `pnpm add -D --save-exact fast-check` (+2 packages: fast-check 4.10.2 and pure-rand); `package.json` holds `"fast-check": "4.10.2"` with no `^`/`~`. |
+| **Source** | Release-gate runbook (implementation-manifesto §6 step 1); design.md "PBT library" note. |
+
+---
+
 ## Proposed Defaults (Confirm Before Finalising)
 
 These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
@@ -395,7 +513,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | Field | |
 |---|---|
 | **Date** | 2026-11-11 |
-| **Status** | Proposed |
+| **Status** | Superseded by D-038 (2026-11-14) |
 | **Decision** | Offline support will use a service worker with a cache-first strategy for static assets, generated by `vite-plugin-pwa`. The plugin is not installed yet; it is added when the offline feature is implemented. |
 | **Rationale** | `vite-plugin-pwa` integrates directly with Vite's build pipeline and generates a service worker without manual configuration. It is the standard choice for Vite-based PWAs. |
 | **Impact** | `public/manifest.json` and `src/pwa/registerSW.ts` are created when this feature is started. Imported scores must remain in browser storage and are never cached by the service worker. |
@@ -459,18 +577,6 @@ These entries are reasonable working assumptions but have not been verified agai
 ## Unresolved Decisions
 
 These items must not be implemented until each is resolved. When a decision is made, move the entry to the Accepted or Proposed section above, record the date and rationale, and update `solfa-rules.md`.
-
----
-
-### U-001 — "Sol" vs "So" spelling
-
-| Field | |
-|---|---|
-| **Status** | Unresolved |
-| **Question** | Should the fifth scale degree be displayed as **Sol** or **So**? |
-| **Options** | "Sol" (international standard); "So" (used on some South African and UK choir sheets). |
-| **Blocked feature** | Sol-fa display rendering — `BeatCell.tsx` and the syllable constant in `src/music/solfa/syllables.ts`. |
-| **Source** | `solfa-rules.md` §2 |
 
 ---
 
@@ -599,18 +705,6 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
-### U-013 — MusicXML parsing strategy
-
-| Field | |
-|---|---|
-| **Status** | Unresolved |
-| **Question** | Should `src/import/parseMusicXml.ts` use a lightweight third-party MusicXML parser library, or a custom parser targeting only the SATB subset needed? |
-| **Options** | (A) Third-party library (smaller implementation effort, larger bundle, potential over-fetch of unused MusicXML features). (B) Custom targeted parser (smaller bundle, full control, more implementation effort). |
-| **Blocked feature** | `src/import/parseMusicXml.ts` — decide before writing the import pipeline. |
-| **Source** | `tech.md` §3 |
-
----
-
 ### U-014 — Audio synthesis approach
 
 | Field | |
@@ -620,17 +714,6 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Options** | (A) Oscillator (simplest, lowest fidelity). (B) Sampled instruments (higher fidelity, larger assets). (C) Lightweight soundfont via a small library (balance of fidelity and size). |
 | **Blocked feature** | `src/audio/synthesiser.ts` — placeholder only until resolved. |
 | **Source** | `tech.md` §5 |
-
----
-
-### U-015 — Score sharing encoding strategy
-
-| Field | |
-|---|---|
-| **Status** | Unresolved |
-| **Question** | How is a score shared without a server? Options: encode in a URL fragment (size-limited); export as a local file for manual sharing. |
-| **Blocked feature** | Sharing feature; no module exists for it yet. |
-| **Source** | `tech.md` §6; `product.md` §Sharing |
 
 ---
 
@@ -652,7 +735,8 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 26 (D-001 – D-013, D-015, D-017, D-021 – D-031) |
-| Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
-| Unresolved | 16 (U-001 – U-015, U-017) |
-| **Total entries** | **47** |
+| Accepted | 35 (D-001 – D-013, D-015, D-017, D-021 – D-040) |
+| Proposed (pending verification) | 4 (D-016, D-018 – D-020) |
+| Superseded | 1 (D-014, by D-038) |
+| Unresolved | 13 (U-002 – U-012, U-014, U-017) |
+| **Total entries** | **53** |

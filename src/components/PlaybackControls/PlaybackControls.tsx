@@ -1,0 +1,305 @@
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import type { Dispatch, ReactElement } from 'react'
+// engine.ts and synthesiser.ts are reached solely through loadEngine (D-013); only types are imported here.
+import { createAudioContext } from '../../audio/context.ts'
+import { buildTimeline } from '../../audio/timeline.ts'
+import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
+import type { Score } from '../../music/types.ts'
+import type { ScoreView } from '../../presentation/scoreViewModel.ts'
+import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
+import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
+import PartMixer from './PartMixer.tsx'
+
+interface PlaybackControlsProps {
+  /** The score to sound; the transposed score when a key shift is active. */
+  score: Score
+  /**
+   * The score as imported. A different `sourceScore` resets tempo, loop and mix (Req 5.3); a new
+   * `score` with the same `sourceScore` (a key change) only stops playback and loads the new pitches.
+   */
+  sourceScore: Score
+  view: ScoreView
+  state: PlaybackState
+  dispatch: Dispatch<PlaybackAction>
+  /** "My part" chosen by a practice link for this `sourceScore`, applied by the reset (D-039). */
+  initialMyPart: number | null
+  /** Dynamic import of the audio engine; called when Play is first pressed. */
+  loadEngine: () => Promise<EngineModule>
+}
+
+const LOAD_FAILED_MESSAGE =
+  'Playback could not be loaded. Check your connection and try again. The score is still available.'
+const PLAY_FAILED_MESSAGE = 'Playback could not start. The score is still available.'
+const RESUME_TIMEOUT_MESSAGE = 'Tap Play again to start audio.'
+/** How long Play waits for the AudioContext to resume before asking the user to tap again. */
+const RESUME_TIMEOUT_MS = 3000
+
+/** True when `resume` settled successfully within `ms`; false on timeout or rejection. */
+function settledWithin(resume: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    const timer = window.setTimeout(() => resolve(false), ms)
+    resume.then(
+      () => {
+        window.clearTimeout(timer)
+        resolve(true)
+      },
+      () => {
+        window.clearTimeout(timer)
+        resolve(false)
+      },
+    )
+  })
+}
+
+function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMyPart, loadEngine }: PlaybackControlsProps): ReactElement {
+  const ids = useId()
+  const tempoId = `${ids}-tempo`
+  const startId = `${ids}-start`
+  const endId = `${ids}-end`
+
+  const engineRef = useRef<PlaybackEngine | null>(null)
+  /** Created synchronously in the first Play click (iOS user gesture) and handed to the engine. */
+  const contextRef = useRef<AudioContext | null>(null)
+  /** Bumped by Pause and Stop, so a Play that is still waiting knows it was cancelled. */
+  const cancelRef = useRef(0)
+  const mountedRef = useRef(false)
+  /** Bumped when a new score loads, so a Play that was waiting for the engine can tell it is stale. */
+  const generationRef = useRef(0)
+  const latestRef = useRef(state)
+
+  const timeline = useMemo(() => buildTimeline(score), [score])
+  const partCount = score.parts.length
+  const measureCount = timeline.measureStartBeats.length
+
+  useEffect(() => {
+    latestRef.current = state
+  })
+
+  // Create and dispose with the component (StrictMode runs this twice; the engine is created later).
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (engineRef.current !== null) engineRef.current.dispose()
+      else void contextRef.current?.close().catch(() => undefined)
+      engineRef.current = null
+      contextRef.current = null
+    }
+  }, [])
+
+  // A new score resets playback state and stops any playback of the old one (Req 5.3).
+  useEffect(() => {
+    dispatch({ type: 'reset', partCount, measureCount, myPart: initialMyPart })
+  }, [sourceScore, partCount, measureCount, initialMyPart, dispatch])
+
+  // A new timeline (new score, or the same score in another key) stops playback of the old one and
+  // loads the new one. Tempo, loop and mix are kept on a key change.
+  useEffect(() => {
+    generationRef.current += 1
+    cancelRef.current += 1
+    dispatch({ type: 'stopped' })
+    engineRef.current?.load(timeline, partCount)
+    return () => {
+      engineRef.current?.stop()
+    }
+  }, [timeline, partCount, dispatch])
+
+  const loopEnabled = state.loop.enabled
+  const loopStart = state.loop.startMeasure
+  const loopEnd = state.loop.endMeasure
+  useEffect(() => {
+    engineRef.current?.setTempo(state.tempo)
+  }, [state.tempo])
+  useEffect(() => {
+    engineRef.current?.setLoop(loopEnabled ? { startMeasure: loopStart, endMeasure: loopEnd } : null)
+  }, [loopEnabled, loopStart, loopEnd])
+  useEffect(() => {
+    engineRef.current?.setMix(state.parts, state.myPart)
+  }, [state.parts, state.myPart])
+
+  const startPlayback = useCallback(async (): Promise<void> => {
+    const token = generationRef.current
+    const cancelled = cancelRef.current
+    const alive = (): boolean => mountedRef.current && generationRef.current === token && cancelRef.current === cancelled
+
+    // Everything up to the first await runs inside the click, which iOS Safari requires: create
+    // the AudioContext on the first Play and call resume() without waiting for it.
+    let audio = contextRef.current
+    if (audio === null) {
+      try {
+        audio = createAudioContext()
+      } catch (error: unknown) {
+        dispatch({ type: 'failed', message: error instanceof Error ? error.message : PLAY_FAILED_MESSAGE })
+        return
+      }
+      contextRef.current = audio
+    }
+    // Wrapped at once so a rejection is never unhandled while the engine is still loading.
+    let resumed: Promise<boolean> | null = null
+    if (audio.state !== 'running') {
+      let resume: Promise<void>
+      try {
+        resume = audio.resume()
+      } catch {
+        resume = Promise.reject(new Error('resume failed'))
+      }
+      resumed = settledWithin(resume, RESUME_TIMEOUT_MS)
+    }
+    if (engineRef.current === null || resumed !== null) dispatch({ type: 'engineLoading' })
+
+    let engine = engineRef.current
+    if (engine === null) {
+      let loaded: EngineModule
+      try {
+        loaded = await loadEngine()
+      } catch {
+        if (alive()) dispatch({ type: 'failed', message: LOAD_FAILED_MESSAGE })
+        return
+      }
+      if (!alive()) return
+      let created: PlaybackEngine
+      try {
+        created = loaded.createEngine(audio)
+      } catch (error: unknown) {
+        if (alive()) dispatch({ type: 'failed', message: error instanceof Error ? error.message : PLAY_FAILED_MESSAGE })
+        return
+      }
+      created.onBeat((position) => dispatch({ type: 'position', position }))
+      created.onEnd(() => dispatch({ type: 'stopped' }))
+      created.load(timeline, partCount)
+      const current = latestRef.current
+      created.setTempo(current.tempo)
+      created.setLoop(
+        current.loop.enabled ? { startMeasure: current.loop.startMeasure, endMeasure: current.loop.endMeasure } : null,
+      )
+      created.setMix(current.parts, current.myPart)
+      engineRef.current = created
+      engine = created
+    }
+
+    if (resumed !== null) {
+      const running = await resumed
+      if (!alive()) return
+      if (!running) {
+        // Play is enabled again (status 'error' is not 'loading-engine').
+        dispatch({ type: 'failed', message: RESUME_TIMEOUT_MESSAGE })
+        return
+      }
+    }
+
+    try {
+      await engine.play()
+    } catch {
+      if (alive()) dispatch({ type: 'failed', message: PLAY_FAILED_MESSAGE })
+      return
+    }
+    if (!alive()) {
+      engine.stop()
+      return
+    }
+    dispatch({ type: 'playing' })
+  }, [dispatch, loadEngine, timeline, partCount])
+
+  const onPlayPause = (): void => {
+    if (state.status === 'playing') {
+      cancelRef.current += 1
+      engineRef.current?.pause()
+      dispatch({ type: 'paused' })
+      return
+    }
+    void startPlayback()
+  }
+
+  const onStop = (): void => {
+    cancelRef.current += 1
+    engineRef.current?.stop()
+    dispatch({ type: 'stopped' })
+  }
+
+  const loading = state.status === 'loading-engine'
+  const active = state.status === 'playing' || state.status === 'paused'
+  const names = view.summary.parts.map((p) => p.name)
+
+  const measureOptions = view.measures.map((measure, index) => (
+    <option key={index} value={index}>
+      {`Measure ${measure.number}`}
+    </option>
+  ))
+
+  return (
+    <>
+      <div className="transport" role="group" aria-label="Transport">
+        <button type="button" className="pb-button pb-button--primary" onClick={onPlayPause} disabled={loading}>
+          {loading ? 'Loading…' : state.status === 'playing' ? 'Pause' : 'Play'}
+        </button>
+        <button type="button" className="pb-button" onClick={onStop} disabled={!active && !loading}>
+          Stop
+        </button>
+        <div className="transport__tempo">
+          <label htmlFor={tempoId}>Tempo (beats per minute)</label>
+          <div className="transport__tempo-input">
+            <input
+              id={tempoId}
+              type="range"
+              min={MIN_TEMPO}
+              max={MAX_TEMPO}
+              step={1}
+              value={state.tempo}
+              aria-valuetext={`${state.tempo} beats per minute`}
+              onChange={(event) => dispatch({ type: 'setTempo', bpm: Number(event.currentTarget.value) })}
+            />
+            {/* Not a live region: the slider's own value text is read when it is focused. */}
+            <output htmlFor={tempoId} aria-live="off">
+              {state.tempo} BPM
+            </output>
+          </div>
+        </div>
+      </div>
+
+      <section className="playback" aria-labelledby={`${ids}-title`}>
+        <h2 id={`${ids}-title`}>Playback</h2>
+
+        <div className="playback__loop">
+          <label className="pb-choice">
+            <input
+              type="checkbox"
+              checked={state.loop.enabled}
+              onChange={(event) => dispatch({ type: 'setLoopEnabled', enabled: event.currentTarget.checked })}
+            />
+            Loop
+          </label>
+          <div className="pb-select">
+            <label htmlFor={startId}>Loop from</label>
+            <select
+              id={startId}
+              value={state.loop.startMeasure}
+              onChange={(event) => dispatch({ type: 'setLoopStart', measure: Number(event.currentTarget.value) })}
+            >
+              {measureOptions}
+            </select>
+          </div>
+          <div className="pb-select">
+            <label htmlFor={endId}>Loop to</label>
+            <select
+              id={endId}
+              value={state.loop.endMeasure}
+              onChange={(event) => dispatch({ type: 'setLoopEnd', measure: Number(event.currentTarget.value) })}
+            >
+              {measureOptions}
+            </select>
+          </div>
+        </div>
+
+        <PartMixer names={names} parts={state.parts} myPart={state.myPart} dispatch={dispatch} />
+
+        {state.error !== null ? (
+          <p className="playback__error" role="alert">
+            {state.error}
+          </p>
+        ) : null}
+      </section>
+    </>
+  )
+}
+
+export default PlaybackControls

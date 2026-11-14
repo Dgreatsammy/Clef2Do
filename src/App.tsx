@@ -1,121 +1,209 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
+import type { ReactElement } from 'react'
+import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
+import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
+import type { EngineModule } from './audio/types.ts'
+import ScoreView from './components/ScoreView/ScoreView.tsx'
+import TransposeControl from './components/ScoreView/TransposeControl.tsx'
+import PrintControls from './components/Print/PrintControls.tsx'
+import OfflineStatus from './components/OfflineStatus.tsx'
+import ShareControls from './components/ShareControls.tsx'
+import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
+import { parsePracticeLink } from './share/practiceLink.ts'
+import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
+import type { PipelineResult } from './import/pipeline.ts'
+import type { ImportSource } from './state/importState.ts'
+import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
+import { importReducer, initialImportState } from './state/importState.ts'
+import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
+import { availableShifts, firstKeyOf, transposeScore } from './music/transpose.ts'
+import { solfaForScore } from './music/solfa/convert.ts'
+import { SatbVoice } from './music/types.ts'
+import type { Score } from './music/types.ts'
+import { DEFAULT_CONVENTIONS } from './presentation/conventions.ts'
+import { buildScoreView } from './presentation/scoreViewModel.ts'
 import './App.css'
+import './print/printStyles.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+// The audio engine is loaded only when Play is first pressed (D-013).
+function loadEngine(): Promise<EngineModule> {
+  return import('./audio/engine.ts')
+}
+
+function App(): ReactElement {
+  const [state, dispatch] = useReducer(importReducer, initialImportState)
+  const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
+  const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
+  const lastRequestId = useRef(0)
+  const linkChecked = useRef(false)
+
+  // The shift belongs to one imported score; a new import shows the original key (Req 2.4).
+  const source = state.score
+  const shiftOptions = useMemo(() => (source === null ? [] : availableShifts(source)), [source])
+  const requested = shiftFor(transposeState, source)
+  const shift = shiftOptions.some((option) => option.shift === requested && option.available) ? requested : 0
+  const shown = useMemo(() => {
+    if (source === null || shift === 0) return null
+    const moved = transposeScore(source, shift)
+    const original = firstKeyOf(source)
+    if (moved === null || original === null) return null
+    return { score: moved, view: buildScoreView(moved, solfaForScore(moved), DEFAULT_CONVENTIONS, { semitones: shift, original }) }
+  }, [source, shift])
+  const playScore = shown?.score ?? source
+  const playView = shown?.view ?? state.view
+
+  const run = useCallback(
+    async (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
+      lastRequestId.current += 1
+      const requestId = lastRequestId.current
+      dispatch({ type: 'start', requestId, source })
+      try {
+        const result = await start()
+        if (result.ok) {
+          const score = result.value
+          const view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS)
+          dispatch({ type: 'success', requestId, score, view })
+          return true
+        } else {
+          dispatch({
+            type: 'failure',
+            requestId,
+            error: { code: result.error.code, message: result.error.message },
+          })
+          return false
+        }
+      } catch {
+        dispatch({
+          type: 'failure',
+          requestId,
+          error: { code: 'INTERNAL_ERROR', message: 'Something went wrong while showing this score.' },
+        })
+        return false
+      }
+    },
+    [],
+  )
+
+  const importFile = useCallback(
+    (file: File): void => {
+      void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file))
+    },
+    [run],
+  )
+
+  const loadSample = useCallback(
+    (name: string, displayName: string, practice?: ImportSource['practice']): Promise<boolean> =>
+      run(
+        practice === undefined
+          ? { kind: 'sample', label: displayName, sampleName: name }
+          : { kind: 'sample', label: displayName, sampleName: name, practice },
+        () => loadSampleScore(name),
+      ),
+    [run],
+  )
+
+  // A sample click is a new import; it carries no practice-link settings.
+  const importSample = useCallback(
+    (name: string, displayName: string): void => {
+      void loadSample(name, displayName)
+    },
+    [loadSample],
+  )
+
+  // A practice link (#sample=...&shift=...&part=...) loads that sample on start. Invalid values are ignored.
+  useEffect(() => {
+    if (linkChecked.current) return
+    linkChecked.current = true
+    const settings = parsePracticeLink(window.location.hash, {
+      samples: SAMPLE_CATALOGUE.map((entry) => entry.name),
+      partNames: Object.values(SatbVoice),
+    })
+    const entry = settings === null ? undefined : SAMPLE_CATALOGUE.find((candidate) => candidate.name === settings.sample)
+    if (settings === null || entry === undefined) return
+    // The settings travel with this import only, so a later or failed import cannot pick them up.
+    void loadSample(entry.name, entry.displayName, { shift: settings.shift, part: settings.part })
+  }, [loadSample])
+
+  // Practice-link settings belong to the import that carried them (D-039). "My part" is applied by the
+  // playback reset itself, so a repeated reset (StrictMode) cannot lose it; the shift is set once per
+  // loaded score, and setting the same shift again is harmless.
+  const loadedSource = state.loadedSource
+  const practice = loadedSource?.practice
+  const initialMyPart = useMemo(() => {
+    if (source === null || practice === undefined || practice.part === null) return null
+    const index = source.parts.findIndex((part) => part.voice === practice.part)
+    return index >= 0 ? index : null
+  }, [source, practice])
+  useEffect(() => {
+    if (source === null || practice === undefined) return
+    transposeDispatch({ type: 'set', score: source, shift: practice.shift })
+  }, [source, practice])
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
+      <header className="app__header">
+        <h1>
+          <span className="app__logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" focusable="false">
+              <ellipse cx="8" cy="18" rx="4" ry="3" transform="rotate(-20 8 18)" />
+              <rect x="10.8" y="3" width="2" height="14.5" />
+              <path d="M12.8 3c.8 4.2 6.2 4.4 6.2 10.2 0-2.6-2.4-4.4-6.2-5z" />
+            </svg>
+          </span>
+          Solfa Studio
+        </h1>
+        <p className="app__tagline">Sol-fa practice for choir singers, one part at a time.</p>
+      </header>
 
-      <div className="ticks"></div>
+      <main className="app__main">
+        <ImportPanel
+          status={state.status}
+          source={state.source}
+          error={state.error}
+          hasScore={state.view !== null}
+          onImportFile={importFile}
+          onImportSample={importSample}
+        />
+        {source !== null && playScore !== null && playView !== null ? (
+          <PlaybackControls
+            score={playScore}
+            sourceScore={source}
+            view={playView}
+            state={playback}
+            dispatch={playbackDispatch}
+            initialMyPart={initialMyPart}
+            loadEngine={loadEngine}
+          />
+        ) : null}
+        {source !== null && playView !== null ? (
+          <>
+            <section className="tools" aria-label="Key and printing">
+              <TransposeControl
+                options={shiftOptions}
+                shift={shift}
+                onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
+              />
+              <PrintControls parts={playView.summary.parts} />
+            </section>
+            {loadedSource !== null ? (
+              <section className="tools" aria-label="Share">
+                <ShareControls
+                  source={loadedSource}
+                  shift={shift}
+                  part={playback.myPart === null ? null : (source.parts[playback.myPart]?.voice ?? null)}
+                />
+              </section>
+            ) : null}
+            <ScoreView view={playView} position={playback.position} />
+          </>
+        ) : null}
+      </main>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <footer className="app__footer">
+        <OfflineStatus />
+        <p>Works in your browser. Designed for private, on-device score practice.</p>
+      </footer>
+    </div>
   )
 }
 

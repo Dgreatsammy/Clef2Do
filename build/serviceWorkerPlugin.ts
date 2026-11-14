@@ -1,0 +1,47 @@
+// Vite plugin that writes sw.js after a production build (D-038, offline-share Req 1.1).
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import type { Plugin, ResolvedConfig } from 'vite';
+import { serviceWorkerSource } from './serviceWorkerSource.ts';
+
+const WORKER_FILE = 'sw.js';
+
+function listFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...listFiles(full));
+    else if (entry.isFile()) found.push(full);
+  }
+  return found;
+}
+
+export function serviceWorkerPlugin(): Plugin {
+  let outDir = '';
+  return {
+    name: 'solfa-service-worker',
+    apply: 'build',
+    enforce: 'post',
+    configResolved(config: ResolvedConfig): void {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    writeBundle(): void {
+      // A failed build may not have produced the output directory; do not mask its error.
+      if (!existsSync(outDir)) return;
+      const files = listFiles(outDir)
+        .map((full) => relative(outDir, full).split(sep).join('/'))
+        .filter((name) => name !== WORKER_FILE && !name.endsWith('.map'))
+        .sort();
+      const hash = createHash('sha256');
+      for (const name of files) {
+        hash.update(name);
+        hash.update('\0');
+        hash.update(readFileSync(join(outDir, name)));
+        hash.update('\0');
+      }
+      const version = hash.digest('hex').slice(0, 16);
+      writeFileSync(join(outDir, WORKER_FILE), serviceWorkerSource({ version, files }));
+    },
+  };
+}

@@ -1,0 +1,109 @@
+// UI state for playback (playback spec Req 5; D-036). Pure: no React, DOM or Web Audio.
+import { MAX_TEMPO, MIN_TEMPO } from '../audio/tempo.ts';
+import type { BeatPosition, PartMixState } from '../audio/types.ts';
+
+export { MAX_TEMPO, MIN_TEMPO };
+export const DEFAULT_TEMPO = 80;
+
+export interface PlaybackState {
+  status: 'idle' | 'loading-engine' | 'playing' | 'paused' | 'error';
+  /** Beats per minute of the displayed beat (D-036 item 1). */
+  tempo: number;
+  loop: { enabled: boolean; startMeasure: number; endMeasure: number };
+  parts: PartMixState[];
+  /** Index of the part chosen as "my part", or null for all parts. */
+  myPart: number | null;
+  measureCount: number;
+  /** The beat cell being sounded, or null when stopped. */
+  position: BeatPosition | null;
+  error: string | null;
+}
+
+export type PlaybackAction =
+  /** `myPart` lets a practice link choose the part as part of the reset itself, so a repeated reset (StrictMode) cannot lose it. */
+  | { type: 'reset'; partCount: number; measureCount: number; myPart?: number | null }
+  | { type: 'engineLoading' }
+  | { type: 'playing' }
+  | { type: 'paused' }
+  | { type: 'stopped' }
+  | { type: 'failed'; message: string }
+  | { type: 'setTempo'; bpm: number }
+  | { type: 'setLoopEnabled'; enabled: boolean }
+  | { type: 'setLoopStart'; measure: number }
+  | { type: 'setLoopEnd'; measure: number }
+  | { type: 'toggleMute'; part: number }
+  | { type: 'toggleSolo'; part: number }
+  | { type: 'setMyPart'; part: number | null }
+  | { type: 'position'; position: BeatPosition | null };
+
+export const initialPlaybackState: PlaybackState = {
+  status: 'idle',
+  tempo: DEFAULT_TEMPO,
+  loop: { enabled: false, startMeasure: 0, endMeasure: 0 },
+  parts: [],
+  myPart: null,
+  measureCount: 0,
+  position: null,
+  error: null,
+};
+
+function clampMeasure(state: PlaybackState, measure: number): number {
+  return Math.min(Math.max(0, state.measureCount - 1), Math.max(0, Math.round(measure)));
+}
+
+function updatePart(state: PlaybackState, part: number, change: (p: PartMixState) => PartMixState): PlaybackState {
+  if (part < 0 || part >= state.parts.length) return state;
+  return { ...state, parts: state.parts.map((p, i) => (i === part ? change(p) : p)) };
+}
+
+/** A new score resets everything, including the tempo and loop (Req 5.3). */
+export function playbackReducer(state: PlaybackState, action: PlaybackAction): PlaybackState {
+  switch (action.type) {
+    case 'reset':
+      return {
+        ...initialPlaybackState,
+        parts: Array.from({ length: action.partCount }, () => ({ muted: false, soloed: false })),
+        measureCount: action.measureCount,
+        loop: { enabled: false, startMeasure: 0, endMeasure: Math.max(0, action.measureCount - 1) },
+        myPart:
+          action.myPart !== undefined && action.myPart !== null && Number.isInteger(action.myPart) && action.myPart >= 0 && action.myPart < action.partCount
+            ? action.myPart
+            : null,
+      };
+    case 'engineLoading':
+      return { ...state, status: 'loading-engine', error: null };
+    case 'playing':
+      return { ...state, status: 'playing', error: null };
+    case 'paused':
+      return { ...state, status: 'paused' };
+    case 'stopped':
+      return { ...state, status: 'idle', position: null };
+    case 'failed':
+      return { ...state, status: 'error', position: null, error: action.message };
+    case 'setTempo': {
+      const bpm = Number.isFinite(action.bpm) ? Math.round(action.bpm) : DEFAULT_TEMPO;
+      return { ...state, tempo: Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, bpm)) };
+    }
+    case 'setLoopEnabled':
+      return { ...state, loop: { ...state.loop, enabled: action.enabled } };
+    case 'setLoopStart': {
+      const startMeasure = clampMeasure(state, action.measure);
+      return { ...state, loop: { ...state.loop, startMeasure, endMeasure: Math.max(startMeasure, state.loop.endMeasure) } };
+    }
+    case 'setLoopEnd': {
+      const endMeasure = clampMeasure(state, action.measure);
+      return { ...state, loop: { ...state.loop, endMeasure, startMeasure: Math.min(endMeasure, state.loop.startMeasure) } };
+    }
+    case 'toggleMute':
+      return updatePart(state, action.part, (p) => ({ ...p, muted: !p.muted }));
+    case 'toggleSolo':
+      return updatePart(state, action.part, (p) => ({ ...p, soloed: !p.soloed }));
+    case 'setMyPart':
+      if (action.part !== null && (action.part < 0 || action.part >= state.parts.length)) return state;
+      return { ...state, myPart: action.part };
+    case 'position':
+      // A late beat event after Stop or an error must not bring the highlight back.
+      if (state.status === 'idle' || state.status === 'error') return state;
+      return { ...state, position: action.position };
+  }
+}
