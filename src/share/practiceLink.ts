@@ -40,7 +40,7 @@ export function parsePracticeLink(hash: string, context: PracticeLinkContext): P
   const rawShift = params.get('shift');
   if (rawShift !== null && /^[+-]?\d{1,2}$/.test(rawShift)) {
     const value = Number(rawShift);
-    if (value >= MIN_SHIFT && value <= MAX_SHIFT) shift = value;
+    if (value >= MIN_SHIFT && value <= MAX_SHIFT) shift = value === 0 ? 0 : value; // normalises -0
   }
 
   const rawPart = params.get('part');

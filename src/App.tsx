@@ -10,7 +10,6 @@ import OfflineStatus from './components/OfflineStatus.tsx'
 import ShareControls from './components/ShareControls.tsx'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
 import { parsePracticeLink } from './share/practiceLink.ts'
-import type { PracticeSettings } from './share/practiceLink.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
@@ -36,8 +35,6 @@ function App(): ReactElement {
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
   const lastRequestId = useRef(0)
-  // Settings from an opened practice link, applied once its sample has loaded (D-039).
-  const pendingPractice = useRef<PracticeSettings | null>(null)
   const linkChecked = useRef(false)
 
   // The shift belongs to one imported score; a new import shows the original key (Req 2.4).
@@ -56,7 +53,7 @@ function App(): ReactElement {
   const playView = shown?.view ?? state.view
 
   const run = useCallback(
-    async (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<void> => {
+    async (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
       lastRequestId.current += 1
       const requestId = lastRequestId.current
       dispatch({ type: 'start', requestId, source })
@@ -66,12 +63,14 @@ function App(): ReactElement {
           const score = result.value
           const view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS)
           dispatch({ type: 'success', requestId, score, view })
+          return true
         } else {
           dispatch({
             type: 'failure',
             requestId,
             error: { code: result.error.code, message: result.error.message },
           })
+          return false
         }
       } catch {
         dispatch({
@@ -79,6 +78,7 @@ function App(): ReactElement {
           requestId,
           error: { code: 'INTERNAL_ERROR', message: 'Something went wrong while showing this score.' },
         })
+        return false
       }
     },
     [],
@@ -91,11 +91,23 @@ function App(): ReactElement {
     [run],
   )
 
+  const loadSample = useCallback(
+    (name: string, displayName: string, practice?: ImportSource['practice']): Promise<boolean> =>
+      run(
+        practice === undefined
+          ? { kind: 'sample', label: displayName, sampleName: name }
+          : { kind: 'sample', label: displayName, sampleName: name, practice },
+        () => loadSampleScore(name),
+      ),
+    [run],
+  )
+
+  // A sample click is a new import; it carries no practice-link settings.
   const importSample = useCallback(
     (name: string, displayName: string): void => {
-      void run({ kind: 'sample', label: displayName, sampleName: name }, () => loadSampleScore(name))
+      void loadSample(name, displayName)
     },
-    [run],
+    [loadSample],
   )
 
   // A practice link (#sample=...&shift=...&part=...) loads that sample on start. Invalid values are ignored.
@@ -108,21 +120,24 @@ function App(): ReactElement {
     })
     const entry = settings === null ? undefined : SAMPLE_CATALOGUE.find((candidate) => candidate.name === settings.sample)
     if (settings === null || entry === undefined) return
-    pendingPractice.current = settings
-    importSample(entry.name, entry.displayName)
-  }, [importSample])
+    // The settings travel with this import only, so a later or failed import cannot pick them up.
+    void loadSample(entry.name, entry.displayName, { shift: settings.shift, part: settings.part })
+  }, [loadSample])
 
-  // Runs after PlaybackControls has reset its state for the new score (child effects run first).
+  // Practice-link settings belong to the import that carried them (D-039). "My part" is applied by the
+  // playback reset itself, so a repeated reset (StrictMode) cannot lose it; the shift is set once per
+  // loaded score, and setting the same shift again is harmless.
   const loadedSource = state.loadedSource
+  const practice = loadedSource?.practice
+  const initialMyPart = useMemo(() => {
+    if (source === null || practice === undefined || practice.part === null) return null
+    const index = source.parts.findIndex((part) => part.voice === practice.part)
+    return index >= 0 ? index : null
+  }, [source, practice])
   useEffect(() => {
-    const pending = pendingPractice.current
-    if (pending === null || source === null || loadedSource?.sampleName !== pending.sample) return
-    pendingPractice.current = null
-    transposeDispatch({ type: 'set', score: source, shift: pending.shift })
-    if (pending.part === null) return
-    const index = source.parts.findIndex((part) => part.voice === pending.part)
-    if (index >= 0) playbackDispatch({ type: 'setMyPart', part: index })
-  }, [source, loadedSource])
+    if (source === null || practice === undefined) return
+    transposeDispatch({ type: 'set', score: source, shift: practice.shift })
+  }, [source, practice])
 
   return (
     <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
@@ -156,6 +171,7 @@ function App(): ReactElement {
             view={playView}
             state={playback}
             dispatch={playbackDispatch}
+            initialMyPart={initialMyPart}
             loadEngine={loadEngine}
           />
         ) : null}

@@ -1,7 +1,7 @@
 // Vite plugin that writes sw.js after a production build (D-038, offline-share Req 1.1).
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { serviceWorkerSource } from './serviceWorkerSource.ts';
 
@@ -24,9 +24,11 @@ export function serviceWorkerPlugin(): Plugin {
     apply: 'build',
     enforce: 'post',
     configResolved(config: ResolvedConfig): void {
-      outDir = join(config.root, config.build.outDir);
+      outDir = resolve(config.root, config.build.outDir);
     },
-    closeBundle(): void {
+    writeBundle(): void {
+      // A failed build may not have produced the output directory; do not mask its error.
+      if (!existsSync(outDir)) return;
       const files = listFiles(outDir)
         .map((full) => relative(outDir, full).split(sep).join('/'))
         .filter((name) => name !== WORKER_FILE && !name.endsWith('.map'))

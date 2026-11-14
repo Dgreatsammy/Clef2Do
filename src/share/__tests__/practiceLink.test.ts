@@ -53,4 +53,8 @@ describe('parsePracticeLink', () => {
   it('works without a leading #', () => {
     expect(parsePracticeLink('sample=alleluia', context)).toEqual({ sample: 'alleluia', shift: 0, part: null });
   });
+  it('normalises a negative zero shift to zero', () => {
+    const parsed = parsePracticeLink('#sample=alleluia&shift=-0', context);
+    expect(Object.is(parsed?.shift, 0)).toBe(true);
+  });
 });

@@ -21,12 +21,28 @@ const PRECACHED = new Set(FILES);
 const APP_SHELL = new URL('index.html', SCOPE).href;
 const ORIGIN = new URL(SCOPE).origin;
 
+// addAll is atomic: if any file fails, nothing is stored and the install fails. Redirected responses
+// cannot answer navigations, so any that were stored are re-wrapped as plain responses afterwards.
+function precache(cache) {
+  return cache
+    .addAll(FILES.map(function (url) { return new Request(url, { cache: 'reload' }); }))
+    .then(function () { return cache.keys(); })
+    .then(function (requests) {
+      return Promise.all(
+        requests.map(function (request) {
+          return cache.match(request).then(function (response) {
+            if (!response || !response.redirected) return undefined;
+            return response.blob().then(function (body) {
+              return cache.put(request, new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers }));
+            });
+          });
+        }),
+      );
+    });
+}
+
 self.addEventListener('install', function (event) {
-  event.waitUntil(
-    caches.open(CACHE).then(function (cache) {
-      return cache.addAll(FILES.map(function (url) { return new Request(url, { cache: 'reload' }); }));
-    }),
-  );
+  event.waitUntil(caches.open(CACHE).then(precache));
 });
 
 self.addEventListener('activate', function (event) {

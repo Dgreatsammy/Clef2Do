@@ -21,6 +21,8 @@ interface PlaybackControlsProps {
   view: ScoreView
   state: PlaybackState
   dispatch: Dispatch<PlaybackAction>
+  /** "My part" chosen by a practice link for this `sourceScore`, applied by the reset (D-039). */
+  initialMyPart: number | null
   /** Dynamic import of the audio engine; called when Play is first pressed. */
   loadEngine: () => Promise<EngineModule>
 }
@@ -49,7 +51,7 @@ function settledWithin(resume: Promise<void>, ms: number): Promise<boolean> {
   })
 }
 
-function PlaybackControls({ score, sourceScore, view, state, dispatch, loadEngine }: PlaybackControlsProps): ReactElement {
+function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMyPart, loadEngine }: PlaybackControlsProps): ReactElement {
   const ids = useId()
   const tempoId = `${ids}-tempo`
   const startId = `${ids}-start`
@@ -87,8 +89,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, loadEngin
 
   // A new score resets playback state and stops any playback of the old one (Req 5.3).
   useEffect(() => {
-    dispatch({ type: 'reset', partCount, measureCount })
-  }, [sourceScore, partCount, measureCount, dispatch])
+    dispatch({ type: 'reset', partCount, measureCount, myPart: initialMyPart })
+  }, [sourceScore, partCount, measureCount, initialMyPart, dispatch])
 
   // A new timeline (new score, or the same score in another key) stops playback of the old one and
   // loads the new one. Tempo, loop and mix are kept on a key change.

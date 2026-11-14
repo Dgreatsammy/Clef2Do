@@ -10,6 +10,8 @@ export interface ImportSource {
   file?: File;
   /** The catalogue name for a sample, used for practice links. */
   sampleName?: string;
+  /** Settings from a practice link that loaded this sample (D-039): applied once the score is shown. */
+  practice?: { shift: number; /** A validated voice name such as 'Alto', or null for all parts. */ part: string | null };
 }
 
 export interface ImportFailure {

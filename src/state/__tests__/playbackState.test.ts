@@ -119,3 +119,19 @@ describe('playbackReducer', () => {
     expect(run(empty, { type: 'setLoopEnd', measure: 3 }).loop.endMeasure).toBe(0);
   });
 });
+
+describe('playbackReducer reset with a practice-link part (D-039)', () => {
+  it('applies a valid myPart and keeps it when the same reset is repeated (StrictMode)', () => {
+    const once = run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: 1 });
+    expect(once.myPart).toBe(1);
+    const twice = run(once, { type: 'setMyPart', part: 3 }, { type: 'reset', partCount: 4, measureCount: 8, myPart: 1 });
+    expect(twice.myPart).toBe(1);
+  });
+  it('ignores a missing, null or out-of-range myPart', () => {
+    expect(run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8 }).myPart).toBeNull();
+    expect(run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: null }).myPart).toBeNull();
+    expect(run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: 4 }).myPart).toBeNull();
+    expect(run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: -1 }).myPart).toBeNull();
+    expect(run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: 1.5 }).myPart).toBeNull();
+  });
+});

@@ -7,6 +7,10 @@ const PREFIX = 'solfa-studio-';
 
 interface FakeResponse {
   from: string;
+  ok?: boolean;
+  status?: number;
+  redirected?: boolean;
+  rewrapped?: boolean;
 }
 type Listener = (event: FakeEvent) => void;
 interface FakeEvent {
@@ -16,7 +20,23 @@ interface FakeEvent {
   respondWith?: (promise: Promise<FakeResponse>) => void;
 }
 
-function createWorker(version: string, stores: Map<string, Map<string, FakeResponse>>) {
+interface WorkerOptions {
+  redirect?: string;
+  failing?: string;
+}
+
+class FakeResponseClass {
+  from: string;
+  ok = true;
+  status: number;
+  rewrapped = true;
+  constructor(body: { from: string }, init: { status: number }) {
+    this.from = body.from;
+    this.status = init.status;
+  }
+}
+
+function createWorker(version: string, stores: Map<string, Map<string, FakeResponse>>, options: WorkerOptions = {}) {
   const listeners = new Map<string, Listener>();
   const fetched: string[] = [];
   const state = { online: true, skipWaiting: 0, claimed: 0 };
@@ -28,23 +48,41 @@ function createWorker(version: string, stores: Map<string, Map<string, FakeRespo
         stores.set(name, store);
       }
       const target = store;
+      const keyOf = (key: string | { url: string }) => (typeof key === 'string' ? key : key.url);
       return {
-        addAll: async (requests: Request[]) => {
-          for (const request of requests) {
-            if (request.cache !== 'reload') throw new Error('precache request must use cache: reload');
-            target.set(request.url, { from: 'cache:' + request.url });
-          }
+        addAll: async (requests: { url: string; cache?: string }[]) => {
+          const responses = await Promise.all(requests.map((request) => fetchFake(request)));
+          const bad = responses.findIndex((response) => response.ok === false);
+          if (bad !== -1) throw new TypeError('addAll failed for ' + requests[bad]?.url);
+          requests.forEach((request, index) => {
+            const response = responses[index];
+            if (response !== undefined) target.set(request.url, response);
+          });
         },
-        match: async (key: string) => target.get(key),
+        keys: async () => [...target.keys()].map((url) => ({ url })),
+        put: async (key: string | { url: string }, response: FakeResponse) => {
+          target.set(keyOf(key), response);
+        },
+        match: async (key: string | { url: string }) => target.get(keyOf(key)),
       };
     },
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
   };
-  const fetchFake = async (request: { url: string }): Promise<FakeResponse> => {
+  const fetchFake = async (request: { url: string; cache?: string }): Promise<FakeResponse> => {
     fetched.push(request.url);
     if (!state.online) throw new TypeError('offline');
+    if (request.cache === 'reload') {
+      if (request.url === options.failing) return { from: 'error', ok: false, status: 404 };
+      if (request.url === options.redirect) {
+        return { from: 'cache:' + request.url, ok: true, status: 200, redirected: true, blob: async () => ({ from: 'cache:' + request.url }) } as FakeResponse;
+      }
+      return { from: 'cache:' + request.url, ok: true, redirected: false };
+    }
     return { from: 'network:' + request.url };
+  };
+  const requestFake = function (url: string, init: { cache: string }) {
+    return { url, cache: init.cache };
   };
   const self = {
     registration: { scope: SCOPE },
@@ -61,7 +99,7 @@ function createWorker(version: string, stores: Map<string, Map<string, FakeRespo
     },
   };
   const source = serviceWorkerSource({ version, files: FILES });
-  new Function('self', 'caches', 'fetch', source)(self, caches, fetchFake);
+  new Function('self', 'caches', 'fetch', 'Request', 'Response', source)(self, caches, fetchFake, requestFake, FakeResponseClass);
 
   async function dispatch(type: string, event: FakeEvent): Promise<void> {
     const listener = listeners.get(type);
@@ -95,7 +133,7 @@ describe('serviceWorkerSource', () => {
   });
 
   it('is valid JavaScript', () => {
-    expect(() => new Function('self', 'caches', 'fetch', source)).not.toThrow();
+    expect(() => new Function('self', 'caches', 'fetch', 'Request', 'Response', source)).not.toThrow();
   });
 
   it('calls skipWaiting only from the SKIP_WAITING message handler', () => {
@@ -118,25 +156,49 @@ describe('generated worker behaviour', () => {
     return { stores, worker };
   }
 
-  it('precaches every file on install, resolved against the scope', async () => {
+  it('precaches every file on install with addAll, resolved against the scope', async () => {
     const { stores } = await installed();
     const cache = stores.get(PREFIX + 'v1');
     expect(cache).toBeDefined();
     expect([...(cache ?? new Map()).keys()].sort()).toEqual(FILES.map((file) => SCOPE + file).sort());
   });
 
+  it('stores a redirected response as a fresh, non-redirected one', async () => {
+    const stores = new Map<string, Map<string, FakeResponse>>();
+    const worker = createWorker('v1', stores, { redirect: SCOPE + 'index.html' });
+    await worker.dispatch('install', {});
+    const cache = stores.get(PREFIX + 'v1') ?? new Map<string, FakeResponse>();
+    expect(cache.get(SCOPE + 'index.html')?.rewrapped).toBe(true);
+    expect(cache.get(SCOPE + 'icon.svg')?.rewrapped).toBeUndefined();
+  });
+
+  it('aborts the install and stores nothing when any file fails', async () => {
+    const stores = new Map<string, Map<string, FakeResponse>>();
+    const worker = createWorker('v1', stores, { failing: SCOPE + 'icon.svg' });
+    let message = '';
+    try {
+      await worker.dispatch('install', {});
+    } catch (error) {
+      message = error instanceof Error ? error.message : '';
+    }
+    expect(message).toContain('icon.svg');
+    expect(stores.get(PREFIX + 'v1')?.size ?? 0).toBe(0);
+    expect([...(stores.get(PREFIX + 'v1') ?? new Map()).keys()]).toEqual([]);
+  });
+
   it('serves a precached file from the cache without the network', async () => {
     const { worker } = await installed();
+    const afterInstall = worker.fetched.length;
     const answer = await worker.request(SCOPE + 'assets/parser-def.js');
-    expect(await answer).toEqual({ from: 'cache:' + SCOPE + 'assets/parser-def.js' });
-    expect(worker.fetched).toHaveLength(0);
+    expect((await answer)?.from).toBe('cache:' + SCOPE + 'assets/parser-def.js');
+    expect(worker.fetched).toHaveLength(afterInstall);
   });
 
   it('answers a navigation with the cached index.html while offline', async () => {
     const { worker } = await installed();
     worker.state.online = false;
     const answer = await worker.request(SCOPE + '?x=1', 'navigate');
-    expect(await answer).toEqual({ from: 'cache:' + SCOPE + 'index.html' });
+    expect((await answer)?.from).toBe('cache:' + SCOPE + 'index.html');
   });
 
   it('leaves other requests to the network and does not cache them', async () => {

@@ -22,7 +22,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
     const element = scrollRef.current
     if (element === null) return undefined
     const check = (): void => setOverflows(element.scrollWidth > element.clientWidth)
-    check()
+    // No setState in the effect body: ResizeObserver fires once on observe, and the fallback measures on resize.
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', check)
       return () => window.removeEventListener('resize', check)

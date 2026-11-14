@@ -20,7 +20,8 @@ export interface PlaybackState {
 }
 
 export type PlaybackAction =
-  | { type: 'reset'; partCount: number; measureCount: number }
+  /** `myPart` lets a practice link choose the part as part of the reset itself, so a repeated reset (StrictMode) cannot lose it. */
+  | { type: 'reset'; partCount: number; measureCount: number; myPart?: number | null }
   | { type: 'engineLoading' }
   | { type: 'playing' }
   | { type: 'paused' }
@@ -64,6 +65,10 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
         parts: Array.from({ length: action.partCount }, () => ({ muted: false, soloed: false })),
         measureCount: action.measureCount,
         loop: { enabled: false, startMeasure: 0, endMeasure: Math.max(0, action.measureCount - 1) },
+        myPart:
+          action.myPart !== undefined && action.myPart !== null && Number.isInteger(action.myPart) && action.myPart >= 0 && action.myPart < action.partCount
+            ? action.myPart
+            : null,
       };
     case 'engineLoading':
       return { ...state, status: 'loading-engine', error: null };
