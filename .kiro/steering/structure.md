@@ -43,6 +43,7 @@ solfa-studio/
 │   ├── music/                🔵 Domain types and all musical logic
 │   ├── audio/                🔵 Web Audio API playback engine
 │   ├── state/                🔵 Application-level state (score, preferences, playback)
+│   ├── presentation/         ✅ Pure display layer: sol-fa labels, display conventions, score view model (no React)
 │   ├── print/                🔵 Print layout helpers and PDF export
 │   ├── pwa/                  🔵 Service worker registration and offline cache logic
 │   └── utils/                🔵 General-purpose utilities (no domain knowledge)
@@ -174,6 +175,21 @@ src/music/
 - `convert.ts` is the only entry point for sol-fa assignment; components never call lower-level syllable functions directly.
 - All functions in `music/` are pure and synchronous (no side effects, no async).
 - Unresolved conventions (chromatic, minor, shared parts) must not be implemented. The corresponding files (`chromatic.ts`, `minorKey.ts`, `splitSharedPart.ts`) are blocked until the decisions in `decisions.md` (U-002, U-003, U-009) are confirmed. Do not create these files as stubs that could be mistaken for provisional implementations.
+
+---
+
+### `src/presentation/` — Display Layer (pure)
+✅ Added for the score-presentation spec. Pure TypeScript, no React or DOM. Turns a `Score` plus the sol-fa engine output into display data.
+
+```
+src/presentation/
+├── conventions.ts            SolfaConventions: every display convention, decided (decision ID) or unresolved (U-number) with its neutral fallback
+├── formatNote.ts             Note label from the engine result (Sol per D-035; letter-name fallback for undecided conventions)
+├── scoreViewModel.ts         Score summary, notices and the measure-by-measure grid with accessible labels
+└── __tests__/
+```
+
+Components render this output and contain no musical logic (D-004). Unresolved conventions are changed only in `conventions.ts`.
 
 ---
 

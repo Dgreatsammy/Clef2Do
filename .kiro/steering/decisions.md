@@ -417,10 +417,23 @@
 |---|---|
 | **Date** | 2026-11-14 |
 | **Status** | Accepted |
-| **Decision** | The movable-do engine (`src/music/solfa/`, entry point `convert.ts`) returns a display-neutral result per pitched note: the scale degree 1–7 relative to the active key's tonic and the chromatic alteration in semitones relative to that diatonic degree (0 for a diatonic note). It does not return display strings, so the Sol/So spelling (U-001) and the lowered chromatic syllables (U-002) stay undecided and are applied only by the display layer once resolved. A key whose mode is `minor` yields an `unsupported` result with reason `minor-key` until U-003 is resolved. A key whose mode is `unknown` (MusicXML `<mode>` absent or not major/minor) is converted as major, and the result is flagged `modeAssumed: true` so the display can say so. A pitch with a fractional `alter` (microtone) yields `unsupported` with reason `microtonal`. |
+| **Decision** | The movable-do engine (`src/music/solfa/`, entry point `convert.ts`) returns a display-neutral result per pitched note: the scale degree 1–7 relative to the active key's tonic and the chromatic alteration in semitones relative to that diatonic degree (0 for a diatonic note). It does not return display strings, so display spelling is applied only by the display layer: Sol for the fifth degree (D-035, formerly U-001), while the lowered chromatic syllables (U-002) stay undecided. A key whose mode is `minor` yields an `unsupported` result with reason `minor-key` until U-003 is resolved. A key whose mode is `unknown` (MusicXML `<mode>` absent or not major/minor) is converted as major, and the result is flagged `modeAssumed: true` so the display can say so. A pitch with a fractional `alter` (microtone) yields `unsupported` with reason `microtonal`. |
 | **Rationale** | Many exporters omit `<mode>` for major keys, so refusing them would block most real files, while flagging keeps the assumption visible. Degree-based output lets the confirmed logic (D-005, D-006, D-011) ship and be tested without pre-empting unresolved spelling decisions. |
-| **Impact** | Any display of converted sol-fa MUST show a visible notice when `modeAssumed` is true, so a minor piece without `<mode>` is never silently presented as major. The display layer applies the solfa-rules §3 enharmonic rule (Mi♯ and Ti♯ shown as Fa and Do; likewise Fa♭ and Do♭ as Mi and Ti) because the engine reports letter-based degrees. `syllables.ts` display strings, `chromatic.ts` and `minorKey.ts` remain blocked (U-001, U-002, U-003). Tests cover all 15 key signatures (fifths −7..+7) × 7 diatonic degrees, chromatic alterations, key changes and the unsupported cases. |
+| **Impact** | Any display of converted sol-fa MUST show a visible notice when `modeAssumed` is true, so a minor piece without `<mode>` is never silently presented as major. The display layer applies the solfa-rules §3 enharmonic rule (Mi♯ and Ti♯ shown as Fa and Do; likewise Fa♭ and Do♭ as Mi and Ti) because the engine reports letter-based degrees. `syllables.ts` holds the diatonic display strings with Sol (D-035); `chromatic.ts` and `minorKey.ts` remain blocked (U-002, U-003). Tests cover all 15 key signatures (fifths −7..+7) × 7 diatonic degrees, chromatic alterations, key changes and the unsupported cases. |
 | **Source** | Agent decision under the 2026-11-13 execution directive; extends D-005, D-006, D-011 and D-018. The user may override. |
+
+---
+
+### D-035 — Sol-fa fifth-degree spelling: Sol
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | The fifth scale degree is displayed as **Sol**. "So" is not used anywhere in the interface, printed output or tests. The seven diatonic display syllables are therefore Do, Re, Mi, Fa, Sol, La, Ti (D-005). |
+| **Rationale** | Confirmed by the user. Sol is the international spelling and matches D-005 and D-006. |
+| **Impact** | Resolves U-001. The diatonic syllable table in `src/music/solfa/syllables.ts` uses Sol; display code and tests must use that table rather than literal strings. Chromatic syllables (U-002), minor keys (U-003) and the other display conventions stay unresolved. |
+| **Source** | User decision, 2026-11-14; resolves U-001. |
 
 ---
 
@@ -499,18 +512,6 @@ These entries are reasonable working assumptions but have not been verified agai
 ## Unresolved Decisions
 
 These items must not be implemented until each is resolved. When a decision is made, move the entry to the Accepted or Proposed section above, record the date and rationale, and update `solfa-rules.md`.
-
----
-
-### U-001 — "Sol" vs "So" spelling
-
-| Field | |
-|---|---|
-| **Status** | Unresolved |
-| **Question** | Should the fifth scale degree be displayed as **Sol** or **So**? |
-| **Options** | "Sol" (international standard); "So" (used on some South African and UK choir sheets). |
-| **Blocked feature** | Sol-fa display rendering — `BeatCell.tsx` and the syllable constant in `src/music/solfa/syllables.ts`. |
-| **Source** | `solfa-rules.md` §2 |
 
 ---
 
@@ -680,7 +681,7 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 29 (D-001 – D-013, D-015, D-017, D-021 – D-034) |
+| Accepted | 30 (D-001 – D-013, D-015, D-017, D-021 – D-035) |
 | Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
-| Unresolved | 15 (U-001 – U-012, U-014, U-015, U-017) |
+| Unresolved | 14 (U-002 – U-012, U-014, U-015, U-017) |
 | **Total entries** | **49** |

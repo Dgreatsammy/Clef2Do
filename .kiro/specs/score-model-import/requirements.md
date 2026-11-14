@@ -408,7 +408,6 @@ The following unresolved decisions are **not addressed** by this spec and must n
 
 | Decision | Why out of scope |
 |---|---|
-| U-001 — "Sol" vs "So" spelling | Sol-fa display is out of scope for this spec. |
 | U-002 — Lowered chromatic syllable set | `chromatic.ts` is blocked. |
 | U-003 — Minor key convention | `minorKey.ts` is blocked. |
 | U-005 — Tied-note display | Display rendering is out of scope; ties are preserved in the model. |
