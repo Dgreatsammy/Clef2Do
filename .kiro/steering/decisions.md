@@ -437,6 +437,19 @@
 
 ---
 
+### D-036 — Playback rules for the first implementation
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | (1) **Tempo** is set in beats per minute of the displayed beat (the beat-grid cell: the `beat-type` note in simple time, the dotted `beat-type × 3` group in compound time), from 30 to 240, default 80. The score's own tempo markings are not read yet. (2) **Timing** comes only from `durationTicks` and each measure's `divisionsPerQuarter` and time signature; repeats are not expanded (written order, as displayed). (3) **Ties:** a note with `tieStart` joined to following notes of the same pitch with `tieStop` sounds once, for the summed duration, and is not re-articulated (solfa-rules §6). (4) **Pitch** is the sounding MusicXML pitch in 12-tone equal temperament, A4 = 440 Hz. (5) **Sound:** until U-014 is resolved, each part uses a simple oscillator voice with a short attack and release, labelled in code as a placeholder; no samples or soundfonts. Fermatas are not extended (U-007). (6) **Mix:** each part has mute and solo. When any part is soloed, only soloed parts sound; otherwise all unmuted parts sound. "My part" practice plays the chosen part at full level and the other parts at one quarter of full gain. (7) **Looping** repeats a contiguous range of whole measures. (8) **Highlighting:** the display follows the beat cell currently sounding, updated once per beat, not every animation frame. (9) **Loading:** the audio engine is created only when the user first presses Play (D-013) and the AudioContext is resumed from that user gesture. |
+| **Rationale** | These follow the project's accepted rules (D-012, D-013, tech.md §5, solfa-rules §6) and fill the remaining routine gaps conservatively without deciding U-014 or U-007. |
+| **Impact** | Implemented in `src/audio/` and the playback controls. A later decision on U-014 replaces only the synthesiser module. |
+| **Source** | Agent decision under the implementation mandate (`implementation-manifesto.md`); the user may override. |
+
+---
+
 ## Proposed Defaults (Confirm Before Finalising)
 
 These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
@@ -681,7 +694,7 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 30 (D-001 – D-013, D-015, D-017, D-021 – D-035) |
+| Accepted | 31 (D-001 – D-013, D-015, D-017, D-021 – D-036) |
 | Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
 | Unresolved | 14 (U-002 – U-012, U-014, U-015, U-017) |
-| **Total entries** | **49** |
+| **Total entries** | **50** |
