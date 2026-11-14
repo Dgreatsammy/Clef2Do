@@ -11,7 +11,13 @@ import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts
 import PartMixer from './PartMixer.tsx'
 
 interface PlaybackControlsProps {
+  /** The score to sound; the transposed score when a key shift is active. */
   score: Score
+  /**
+   * The score as imported. A different `sourceScore` resets tempo, loop and mix (Req 5.3); a new
+   * `score` with the same `sourceScore` (a key change) only stops playback and loads the new pitches.
+   */
+  sourceScore: Score
   view: ScoreView
   state: PlaybackState
   dispatch: Dispatch<PlaybackAction>
@@ -43,7 +49,7 @@ function settledWithin(resume: Promise<void>, ms: number): Promise<boolean> {
   })
 }
 
-function PlaybackControls({ score, view, state, dispatch, loadEngine }: PlaybackControlsProps): ReactElement {
+function PlaybackControls({ score, sourceScore, view, state, dispatch, loadEngine }: PlaybackControlsProps): ReactElement {
   const ids = useId()
   const tempoId = `${ids}-tempo`
   const startId = `${ids}-start`
@@ -81,13 +87,20 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
 
   // A new score resets playback state and stops any playback of the old one (Req 5.3).
   useEffect(() => {
-    generationRef.current += 1
     dispatch({ type: 'reset', partCount, measureCount })
+  }, [sourceScore, partCount, measureCount, dispatch])
+
+  // A new timeline (new score, or the same score in another key) stops playback of the old one and
+  // loads the new one. Tempo, loop and mix are kept on a key change.
+  useEffect(() => {
+    generationRef.current += 1
+    cancelRef.current += 1
+    dispatch({ type: 'stopped' })
     engineRef.current?.load(timeline, partCount)
     return () => {
       engineRef.current?.stop()
     }
-  }, [timeline, partCount, measureCount, dispatch])
+  }, [timeline, partCount, dispatch])
 
   const loopEnabled = state.loop.enabled
   const loopStart = state.loop.startMeasure

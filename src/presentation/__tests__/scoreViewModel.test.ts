@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { BeatCell, KeySignature, Measure, NoteEvent, Part, Pitch, RestEvent, Score } from '../../music/types.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
 import { DEFAULT_CONVENTIONS } from '../conventions.ts';
-import { buildScoreView, keyName, keySummaryText, listMeasures } from '../scoreViewModel.ts';
+import { buildScoreView, keyName, keySummaryText, listMeasures, shiftLabel } from '../scoreViewModel.ts';
 import type { ScoreView } from '../scoreViewModel.ts';
 import { majorTonic } from '../../music/solfa/majorKey.ts';
 
@@ -258,5 +258,37 @@ describe('conventions drive the view (Req 5.7)', () => {
   it('has no ariaLabel on cells, only on the items that BeatCell renders', () => {
     expect(JSON.stringify(cells)).not.toContain('Beat 1');
     expect(cells?.[0]?.items[0]?.ariaLabel).toBe('Re, lyric a');
+  });
+});
+
+describe('transposed summary', () => {
+  const aMajor = measure('1', [cell(0, [note(p('A'))])], major(3));
+  const score: Score = { title: 'Hymn', parts: [part('P1', 'Soprano', [aMajor])] };
+  const build = (from?: { semitones: number; original: KeySignature }): ScoreView =>
+    buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS, from);
+
+  it('names the original key when transposed', () => {
+    expect(build({ semitones: 2, original: major(1) }).summary.key).toBe('A major · Do = A (from G major)');
+  });
+
+  it('shows the plain key for shift 0 or no transposition', () => {
+    expect(build().summary.key).toBe('A major · Do = A');
+    expect(build({ semitones: 0, original: major(3) }).summary.key).toBe('A major · Do = A');
+  });
+
+  it('names a minor original without Do', () => {
+    const minor = measure('1', [cell(0, [note(p('B'))])], { fifths: 2, mode: 'minor' });
+    const s: Score = { title: null, parts: [part('P1', 'Soprano', [minor])] };
+    const v = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS, {
+      semitones: 2,
+      original: { fifths: 0, mode: 'minor' },
+    });
+    expect(v.summary.key).toBe('B minor (from A minor)');
+  });
+
+  it('labels shifts with the resulting key', () => {
+    expect(shiftLabel(2, major(3))).toBe('+2: A major');
+    expect(shiftLabel(-6, major(-5))).toBe('−6: D♭ major');
+    expect(shiftLabel(0, major(1))).toBe('0: G major');
   });
 });

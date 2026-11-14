@@ -664,3 +664,57 @@ h3 {
     flex-direction: column;
   }
 }
+
+/* ---------- Key and printing controls ---------- */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.tool__field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tool__field label {
+  font-weight: 600;
+}
+
+.tool__field select {
+  min-height: 44px;
+  max-width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.tool__hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.tool .pb-button:focus-visible,
+.tool__field select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

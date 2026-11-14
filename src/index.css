@@ -16,7 +16,8 @@
   --b: #5b4bb0;
 
   color-scheme: light dark;
-  font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Symbol fonts last so ♯ ♭ 𝄪 𝄫 render where the text font lacks them. */
+  font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Noto Music', 'DejaVu Sans';
   color: var(--text);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;

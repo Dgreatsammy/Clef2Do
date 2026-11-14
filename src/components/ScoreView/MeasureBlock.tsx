@@ -61,6 +61,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
           return (
             <div
               key={row.partId}
+              data-part-id={row.partId}
               role="group"
               aria-label={row.fullName}
               className={row.voice === null ? 'row' : `row row--${row.voice.toLowerCase()}`}

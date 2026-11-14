@@ -1,19 +1,24 @@
-import { useCallback, useReducer, useRef } from 'react'
+import { useCallback, useMemo, useReducer, useRef } from 'react'
 import type { ReactElement } from 'react'
 import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
 import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
 import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
+import TransposeControl from './components/ScoreView/TransposeControl.tsx'
+import PrintControls from './components/Print/PrintControls.tsx'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
+import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
+import { availableShifts, firstKeyOf, transposeScore } from './music/transpose.ts'
 import { solfaForScore } from './music/solfa/convert.ts'
 import type { Score } from './music/types.ts'
 import { DEFAULT_CONVENTIONS } from './presentation/conventions.ts'
 import { buildScoreView } from './presentation/scoreViewModel.ts'
 import './App.css'
+import './print/printStyles.css'
 
 // The audio engine is loaded only when Play is first pressed (D-013).
 function loadEngine(): Promise<EngineModule> {
@@ -23,7 +28,23 @@ function loadEngine(): Promise<EngineModule> {
 function App(): ReactElement {
   const [state, dispatch] = useReducer(importReducer, initialImportState)
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
+  const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
   const lastRequestId = useRef(0)
+
+  // The shift belongs to one imported score; a new import shows the original key (Req 2.4).
+  const source = state.score
+  const shiftOptions = useMemo(() => (source === null ? [] : availableShifts(source)), [source])
+  const requested = shiftFor(transposeState, source)
+  const shift = shiftOptions.some((option) => option.shift === requested && option.available) ? requested : 0
+  const shown = useMemo(() => {
+    if (source === null || shift === 0) return null
+    const moved = transposeScore(source, shift)
+    const original = firstKeyOf(source)
+    if (moved === null || original === null) return null
+    return { score: moved, view: buildScoreView(moved, solfaForScore(moved), DEFAULT_CONVENTIONS, { semitones: shift, original }) }
+  }, [source, shift])
+  const playScore = shown?.score ?? source
+  const playView = shown?.view ?? state.view
 
   const run = useCallback(
     async (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<void> => {
@@ -93,16 +114,29 @@ function App(): ReactElement {
           onImportFile={importFile}
           onImportSample={importSample}
         />
-        {state.score !== null && state.view !== null ? (
+        {source !== null && playScore !== null && playView !== null ? (
           <PlaybackControls
-            score={state.score}
-            view={state.view}
+            score={playScore}
+            sourceScore={source}
+            view={playView}
             state={playback}
             dispatch={playbackDispatch}
             loadEngine={loadEngine}
           />
         ) : null}
-        {state.view !== null ? <ScoreView view={state.view} position={playback.position} /> : null}
+        {source !== null && playView !== null ? (
+          <>
+            <section className="tools" aria-label="Key and printing">
+              <TransposeControl
+                options={shiftOptions}
+                shift={shift}
+                onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
+              />
+              <PrintControls parts={playView.summary.parts} />
+            </section>
+            <ScoreView view={playView} position={playback.position} />
+          </>
+        ) : null}
       </main>
 
       <footer className="app__footer">

@@ -104,6 +104,23 @@ export function keySummaryText(key: KeySignature): string {
   return tonic === undefined ? keyName(key) : `${keyName(key)} · Do = ${tonic}`;
 }
 
+/** Shift and original key of a transposed score (D-037); shown in the summary key text. */
+export interface TransposedFrom {
+  semitones: number;
+  original: KeySignature;
+}
+
+/** "+2: A major", "−6: D♭ major" (true minus sign). */
+export function shiftLabel(shift: number, key: KeySignature): string {
+  const sign = shift > 0 ? '+' : shift < 0 ? '−' : '';
+  return `${sign}${Math.abs(shift)}: ${keyName(key)}`;
+}
+
+function summaryKeyText(key: KeySignature, from: TransposedFrom | undefined): string {
+  const text = keySummaryText(key);
+  return from === undefined || from.semitones === 0 ? text : `${text} (from ${keyName(from.original)})`;
+}
+
 function sameKey(a: KeySignature, b: KeySignature): boolean {
   return a.fifths === b.fifths && a.mode === b.mode;
 }
@@ -262,7 +279,13 @@ function buildCell(
   return { beatIndex: cell.beatIndex, kind, items, separator };
 }
 
-export function buildScoreView(score: Score, solfa: SolfaScore, conventions: SolfaConventions): ScoreView {
+export function buildScoreView(
+  score: Score,
+  solfa: SolfaScore,
+  conventions: SolfaConventions,
+  /** Pass for a transposed score so the summary names the original key (transpose-print Req 2.2). */
+  transposedFrom?: TransposedFrom,
+): ScoreView {
   const firstPart = score.parts[0];
   const firstMeasure = firstPart?.measures[0];
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
@@ -355,7 +378,7 @@ export function buildScoreView(score: Score, solfa: SolfaScore, conventions: Sol
       title: score.title !== null && score.title.trim() !== '' ? score.title : 'Untitled score',
       measureCount,
       timeSignature: firstMeasure ? `${firstMeasure.timeSignature.beats}/${firstMeasure.timeSignature.beatType}` : null,
-      key: firstMeasure ? keySummaryText(firstMeasure.activeKey) : null,
+      key: firstMeasure ? summaryKeyText(firstMeasure.activeKey, transposedFrom) : null,
       parts: score.parts.map((part) => ({
         id: part.id,
         name: partLabel(part).fullName,

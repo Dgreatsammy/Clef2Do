@@ -1,0 +1,158 @@
+/* Print stylesheet (D-015, D-037 item 3): black on white, no colour-only meaning, whole measures. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  :root {
+    --bg: #fff;
+    --surface: #fff;
+    --text: #000;
+    --text-muted: #000;
+    --border: #555;
+    --accent: #000;
+    --accent-strong: #000;
+    --accent-soft: #fff;
+    --barline: #000;
+    --s: #000;
+    --a: #000;
+    --t: #000;
+    --b: #000;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  /* Not printed: header, import panel, playback panel, transport, key and print controls, footer. */
+  .app__header,
+  .app__footer,
+  .import,
+  .playback,
+  .transport,
+  .tools,
+  .no-print {
+    display: none;
+  }
+
+  /* No fixed bar, so no space reserved for it. */
+  .app,
+  .app--has-transport {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    display: block;
+  }
+
+  .app__main {
+    display: block;
+  }
+
+  .score {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .score h2 {
+    font-size: 1.5rem;
+    color: #000;
+  }
+
+  .summary__facts dt,
+  .summary__facts dd {
+    color: #000;
+  }
+
+  /* Notices (assumed major, minor, chromatic, key change, verses) change how the score is read. */
+  .notice {
+    background: #fff;
+    color: #000;
+    border: 1px solid #000;
+    border-left-width: 4px;
+    break-inside: avoid;
+  }
+
+  .measures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 0.5rem;
+  }
+
+  .measure {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* A printed measure never scrolls or clips. */
+  .measure__scroll {
+    overflow: visible;
+    border-left: 2px solid #000;
+    border-right: 2px solid #000;
+  }
+
+  /* Parts not chosen for printing (marked by triggerPrint.ts only while the dialog is open). */
+  .row[data-print-hide] {
+    display: none;
+  }
+
+  .row {
+    border-top: 1px solid #555;
+  }
+
+  .row:first-child,
+  .row[data-print-hide] + .row:not([data-print-hide]) {
+    border-top: 0;
+  }
+
+  .row__label {
+    color: #000;
+    border-right: 2px solid #000;
+  }
+
+  .beat {
+    border-left: 1px solid #999;
+    min-height: 0;
+    color: #000;
+  }
+
+  .beat:first-child {
+    border-left: 0;
+  }
+
+  /* Cells carry meaning by shape, not colour: grey hatching for rests, a black bar for held cells. */
+  .beat--notes,
+  .beat--active {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .beat--rest {
+    background: repeating-linear-gradient(135deg, transparent 0 4px, #777 4px 5px);
+  }
+
+  .beat--held::before {
+    background: #000;
+  }
+
+  .note--letter .note__text {
+    border-bottom: 2px dotted #000;
+  }
+
+  .note__tied,
+  .note__lyric {
+    color: #000;
+  }
+
+  /* Backgrounds and the rest hatching are kept when the browser allows it. */
+  .beat--rest,
+  .beat--held::before {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
