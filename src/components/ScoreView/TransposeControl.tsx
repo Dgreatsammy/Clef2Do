@@ -32,7 +32,15 @@ function TransposeControl({ options, shift, onChange }: TransposeControlProps): 
           ))}
         </select>
       </div>
-      <button type="button" className="pb-button" disabled={shift === 0} onClick={() => onChange(0)}>
+      <button
+        type="button"
+        className="pb-button"
+        aria-disabled={shift === 0}
+        onClick={() => {
+          // aria-disabled (not disabled) keeps keyboard focus on the button after it resets the key.
+          if (shift !== 0) onChange(0)
+        }}
+      >
         Original key
       </button>
     </div>

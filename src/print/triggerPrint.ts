@@ -1,39 +1,87 @@
 // Opens the browser print dialog for the score (D-015, D-037 item 3).
-// For a single part, the other parts' rows are marked hidden only while printing; the marks are
-// removed on 'afterprint' and again after window.print() returns, so the screen is never changed
-// once the dialog closes (transpose-print Req 3.4). The print stylesheet reads the marks.
+//
+// Design: for a single part, the rows of the other parts get `data-print-hide`. The attribute has
+// NO effect on screen: only a rule inside `@media print` (printStyles.css) reads it. Marks are
+// therefore never timed. They are replaced at the start of every print (so "All parts" clears any
+// earlier marks), removed on 'afterprint', and, as a safety net for browsers that skip
+// 'afterprint', removed on the next pointerdown or keydown after print() returned (which also runs
+// before a browser-menu or Ctrl+P print). A mark can only matter while a print preview is open, so
+// there is no timing race to lose.
 
 const PART_ATTRIBUTE = 'data-part-id';
 const HIDE_ATTRIBUTE = 'data-print-hide';
-/** Fallback for browsers where print() returns before the dialog closes and 'afterprint' is late. */
-const CLEAR_FALLBACK_MS = 1000;
 
-function markRows(root: ParentNode, partId: string | null): void {
-  if (partId === null) return;
-  for (const row of root.querySelectorAll<HTMLElement>(`[${PART_ATTRIBUTE}]`)) {
+/** The few element operations needed; satisfied by DOM elements. */
+export interface MarkableRow {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+}
+
+export interface PrintRoot {
+  querySelectorAll(selector: string): Iterable<MarkableRow>;
+}
+
+/** Browser services used by printScore; injectable so tests need no DOM. */
+export interface PrintEnvironment {
+  root: PrintRoot;
+  print(): void;
+  addListener(type: string, listener: () => void): void;
+  removeListener(type: string, listener: () => void): void;
+}
+
+const SAFETY_EVENTS = ['pointerdown', 'keydown'];
+
+function browserEnvironment(): PrintEnvironment {
+  return {
+    root: document,
+    print: () => window.print(),
+    addListener: (type, listener) => window.addEventListener(type, listener),
+    removeListener: (type, listener) => window.removeEventListener(type, listener),
+  };
+}
+
+let clearActive: (() => void) | null = null;
+
+function markRows(root: PrintRoot, partId: string): void {
+  for (const row of root.querySelectorAll(`[${PART_ATTRIBUTE}]`)) {
     if (row.getAttribute(PART_ATTRIBUTE) !== partId) row.setAttribute(HIDE_ATTRIBUTE, 'true');
   }
 }
 
-function clearRows(root: ParentNode): void {
-  for (const row of root.querySelectorAll<HTMLElement>(`[${HIDE_ATTRIBUTE}]`)) {
-    row.removeAttribute(HIDE_ATTRIBUTE);
-  }
+function clearRows(root: PrintRoot): void {
+  for (const row of root.querySelectorAll(`[${HIDE_ATTRIBUTE}]`)) row.removeAttribute(HIDE_ATTRIBUTE);
 }
 
-/** Prints the whole score (`partId` null) or one part. `root` defaults to the document. */
-export function printScore(partId: string | null, root: ParentNode = document): void {
-  markRows(root, partId);
+/** Removes any print marks left by the last printScore call. Safe to call at any time. */
+export function clearPrintMarks(): void {
+  clearActive?.();
+}
+
+/** Prints the whole score (`partId` null) or one part. */
+export function printScore(partId: string | null, env: PrintEnvironment = browserEnvironment()): void {
+  clearPrintMarks();
+  if (partId === null) {
+    env.print();
+    return;
+  }
+
+  let cleared = false;
   const clear = (): void => {
-    window.removeEventListener('afterprint', clear);
-    clearRows(root);
+    if (cleared) return;
+    cleared = true;
+    env.removeListener('afterprint', clear);
+    for (const type of SAFETY_EVENTS) env.removeListener(type, clear);
+    clearRows(env.root);
+    if (clearActive === clear) clearActive = null;
   };
-  window.addEventListener('afterprint', clear);
+  clearActive = clear;
+  markRows(env.root, partId);
+  env.addListener('afterprint', clear);
   try {
-    window.print();
+    env.print();
   } finally {
-    // Blocking browsers have already fired 'afterprint'; others get a short grace period.
-    if (partId === null) clear();
-    else window.setTimeout(clear, CLEAR_FALLBACK_MS);
+    // Registered after print() returns so the click that started printing cannot clear the marks.
+    if (!cleared) for (const type of SAFETY_EVENTS) env.addListener(type, clear);
   }
 }

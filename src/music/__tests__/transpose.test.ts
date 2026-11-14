@@ -239,6 +239,122 @@ describe('transposeScore: synthetic scores', () => {
   });
 });
 
+describe('transposeScore: exhaustive keys and shifts', () => {
+  const mod12 = (v: number): number => ((v % 12) + 12) % 12;
+  const keys: KeySignature[] = [];
+  for (let f = -7; f <= 7; f++) {
+    keys.push({ fifths: f, mode: 'major' }, { fifths: f, mode: 'minor' });
+  }
+
+  /** Independent statement of D-037 item 2: congruent to f0 + 7n (mod 12), |f| <= 7, fewer accidentals, tie by direction. */
+  function expectedFifths(f0: number, n: number): number {
+    if (n === 0) return f0; // the original key is kept as written
+    const candidates: number[] = [];
+    for (let f = -7; f <= 7; f++) if (mod12(f - (f0 + 7 * n)) === 0) candidates.push(f);
+    const fewest = Math.min(...candidates.map((f) => Math.abs(f)));
+    const best = candidates.filter((f) => Math.abs(f) === fewest);
+    if (best.length === 1) return best[0] as number;
+    return n > 0 ? Math.max(...best) : Math.min(...best);
+  }
+
+  // No notes, so no pitch can force an enharmonic fallback: the key rule is tested alone.
+  const keyOnly = (key: KeySignature): Score => scoreOf(measure('1', key, []), measure('2', key, []));
+
+  it('covers 15 major and 15 minor starting keys', () => {
+    expect(keys.filter((k) => k.mode === 'major')).toHaveLength(15);
+    expect(keys.filter((k) => k.mode === 'minor')).toHaveLength(15);
+  });
+
+  it('offers the target key required by the congruence, range, fewer-accidentals and tie rules', () => {
+    for (const key of keys) {
+      const options = availableShifts(keyOnly(key));
+      expect(options.map((o) => o.shift)).toEqual([-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]);
+      for (const option of options) {
+        expect(option.available).toBe(true);
+        const target = option.key as KeySignature;
+        expect(target.mode).toBe(key.mode);
+        expect(Math.abs(target.fifths)).toBeLessThanOrEqual(7);
+        expect(mod12(target.fifths - (key.fifths + 7 * option.shift))).toBe(0);
+        expect(target.fifths).toBe(expectedFifths(key.fifths, option.shift));
+      }
+    }
+  });
+
+  it('breaks the six-accidental tie by direction from every key that reaches it', () => {
+    for (const key of keys) {
+      for (const n of [-6, 6]) {
+        const f = expectedFifths(key.fifths, n);
+        if (Math.abs(f) !== 6) continue;
+        const found = availableShifts(keyOnly(key)).find((o) => o.shift === n);
+        expect(found?.key?.fifths).toBe(n > 0 ? 6 : -6);
+      }
+    }
+  });
+
+  it('moves every pitch by exactly n semitones with alterations of -2..+2 and the offered key', () => {
+    for (const key of keys) {
+      // Includes altered notes; scores near the double-accidental limit may be unavailable.
+      const score = scoreOf(
+        measure('1', key, [note('C', 0, 4), note('E', 0, 4), note('G', 0, 4), note('B', 0, 4)]),
+        measure('2', key, [note('F', 1, 3), note('A', -1, 4), note('D', 0, 5), note('C', 0, 5)]),
+      );
+      const before = pitchesOf(score);
+      for (const option of availableShifts(score)) {
+        const moved = transposeScore(score, option.shift);
+        expect(moved === null).toBe(!option.available);
+        if (moved === null) continue;
+        const after = pitchesOf(moved);
+        expect(after).toHaveLength(before.length);
+        after.forEach((p, i) => {
+          expect(midi(p) - midi(before[i] as Pitch)).toBe(option.shift);
+          expect(p.alter).toBeGreaterThanOrEqual(-2);
+          expect(p.alter).toBeLessThanOrEqual(2);
+        });
+        expect(firstKeyOf(moved)).toEqual(option.key);
+      }
+    }
+  });
+
+  it('keeps the octave right across the B/C boundary for B sharp and C flat', () => {
+    // B#3 sounds as C4, C flat 4 sounds as B3.
+    const bSharp = { step: 'B', alter: 1, octave: 3 } as const;
+    const cFlat = { step: 'C', alter: -1, octave: 4 } as const;
+    expect(transposePitch(bSharp, 1, 1)).toEqual({ step: 'C', alter: 1, octave: 4 });
+    expect(transposePitch(bSharp, 0, 0)).toEqual(bSharp);
+    expect(transposePitch(bSharp, 0, 2)).toBeNull(); // would be B triple sharp
+    expect(transposePitch(cFlat, 0, 1)).toEqual({ step: 'C', alter: 0, octave: 4 });
+    expect(transposePitch(cFlat, -1, -1)).toEqual({ step: 'B', alter: -1, octave: 3 });
+    expect(transposePitch(cFlat, -1, -2)).toEqual({ step: 'B', alter: -2, octave: 3 });
+    // Whole-score: every shift keeps the exact interval.
+    const score = scoreOf(measure('1', majorKey(0), [note('B', 1, 3), note('C', -1, 4)]));
+    for (const option of availableShifts(score)) {
+      if (!option.available) continue;
+      const moved = must(transposeScore(score, option.shift));
+      const before = pitchesOf(score);
+      pitchesOf(moved).forEach((p, i) => expect(midi(p) - midi(before[i] as Pitch)).toBe(option.shift));
+    }
+  });
+
+  it('uses the other enharmonic key when a pitch would need a triple accidental', () => {
+    // Six flats (G flat major) with D sharp 4 and +5: the fewer-accidentals key (5 sharps) would
+    // need a triple sharp for the D sharp, so the 7-flat spelling is offered instead.
+    const score = scoreOf(measure('1', majorKey(-6), [note('D', 1, 4)]));
+    const option = availableShifts(score).find((o) => o.shift === 5);
+    expect(option).toEqual({ shift: 5, key: { fifths: -7, mode: 'major' }, available: true });
+    const moved = must(transposeScore(score, 5));
+    expect(pitchesOf(moved)).toEqual([{ step: 'G', alter: 1, octave: 4 }]);
+    expect(midi(pitchesOf(moved)[0] as Pitch)).toBe(midi({ step: 'D', alter: 1, octave: 4 }) + 5);
+  });
+
+  it('reports a shift unavailable when a pitch overflows in both enharmonic spellings', () => {
+    // C double flat 4 down 4 semitones needs a triple flat whichever way it is spelled.
+    const score = scoreOf(measure('1', majorKey(0), [note('C', -2, 4)]));
+    const option = availableShifts(score).find((o) => o.shift === -4);
+    expect(option).toEqual({ shift: -4, key: null, available: false });
+    expect(transposeScore(score, -4)).toBeNull();
+  });
+});
+
 describe('transposePitch', () => {
   it('spells by letter steps and checks the alteration range', () => {
     expect(transposePitch({ step: 'B', alter: 0, octave: 4 }, 1, 1)).toEqual({ step: 'C', alter: 0, octave: 5 });
