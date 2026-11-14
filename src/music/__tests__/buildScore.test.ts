@@ -184,6 +184,20 @@ describe('key signatures', () => {
     expect(ms.map((m) => m.activeKey.mode)).toEqual(['major', 'minor', 'unknown', 'unknown']);
   });
 
+  it('compares mode case-insensitively after trimming (RawKey.mode stays verbatim)', () => {
+    const modes = ['Minor', ' MAJOR ', 'mInOr\n', 'Dorian'];
+    const raw = score(
+      part(
+        'P1',
+        modes.map((mode, i) =>
+          measure(String(i + 1), fourQuarters(), { divisions: i === 0 ? 1 : null, keys: [key(0, 0, mode)] }),
+        ),
+      ),
+    );
+    const ms = buildScore(raw).parts[0]?.measures ?? [];
+    expect(ms.map((m) => m.activeKey.mode)).toEqual(['minor', 'major', 'minor', 'unknown']);
+  });
+
   it('rejects fifths outside -7..7 or not an integer with UNSUPPORTED_NOTATION', () => {
     for (const f of [8, -8, 1.5, Number.NaN]) {
       const raw = score(part('P1', [measure('1', fourQuarters(), { divisions: 1, keys: [key(f)] })]));

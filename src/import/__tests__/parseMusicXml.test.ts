@@ -93,7 +93,7 @@ describe('parseMusicXml: structure', () => {
       measureXml(
         '1',
         '<print new-system="yes"/><direction><direction-type><words>x</words></direction-type></direction>' +
-          '<attributes><divisions>1</divisions><clef><sign>G</sign></clef><transpose><chromatic>0</chromatic></transpose><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' +
+          '<attributes><divisions>1</divisions><clef><sign>G</sign></clef><foo-unknown><bar>1</bar></foo-unknown><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' +
           '<harmony><root><root-step>C</root-step></root></harmony><barline><bar-style>light-heavy</bar-style></barline><sound tempo="90"/>' +
           '<note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><stem>up</stem><notations><slur type="start"/></notations><beam>begin</beam><type>quarter</type></note>' +
           noteXml('', 'E'),
@@ -175,10 +175,85 @@ describe('parseMusicXml: key and time', () => {
     }
   });
 
+  it('staves 0 or negative -> UNSUPPORTED_NOTATION', () => {
+    for (const n of ['0', '-1']) {
+      const xml = singlePart(measureXml('1', `<attributes><divisions>1</divisions><staves>${n}</staves></attributes>` + noteXml()));
+      expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    }
+  });
+
   it('staves > 1 -> UNSUPPORTED_NOTATION; staves 1 is fine', () => {
     const s = (n: string): string => singlePart(measureXml('1', `<attributes><divisions>1</divisions><staves>${n}</staves></attributes>` + noteXml()));
     expect(caught(() => parseMusicXml(s('2')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
     expect(parseMusicXml(s('1')).parts).toHaveLength(1);
+  });
+});
+
+describe('parseMusicXml: transpose (M1)', () => {
+  const t = (inner: string): string => singlePart(measureXml('4', `<attributes><divisions>1</divisions>${inner}</attributes>` + noteXml()));
+
+  it('rejects a non-zero chromatic, naming part and measure, message <= 200 chars', () => {
+    for (const inner of ['<transpose><chromatic>-2</chromatic></transpose>', '<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic><octave-change>-1</octave-change></transpose>']) {
+      expect(caught(() => parseMusicXml(t(inner)))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+      const m = msg(() => parseMusicXml(t(inner)));
+      expect(m).toContain('Transposed parts are not supported');
+      expect(m).toContain('P1');
+      expect(m).toContain('measure 4');
+      expect(m.length).toBeLessThanOrEqual(200);
+    }
+  });
+
+  it('rejects a non-zero diatonic with chromatic 0, and a non-numeric chromatic', () => {
+    expect(caught(() => parseMusicXml(t('<transpose><diatonic>1</diatonic><chromatic>0</chromatic></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(caught(() => parseMusicXml(t('<transpose><chromatic>x</chromatic></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(caught(() => parseMusicXml(t('<transpose><chromatic></chromatic></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+  });
+
+  it('checks every transpose element (per-staff numbers)', () => {
+    const inner = '<transpose number="1"><chromatic>0</chromatic></transpose><transpose number="2"><chromatic>2</chromatic></transpose>';
+    expect(caught(() => parseMusicXml(t(inner)))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+  });
+
+  it('accepts octave-change only, chromatic 0 / diatonic 0, and an empty transpose', () => {
+    for (const inner of ['<transpose><octave-change>-1</octave-change></transpose>', '<transpose><diatonic>0</diatonic><chromatic>0</chromatic></transpose>', '<transpose><chromatic>0</chromatic><octave-change>1</octave-change></transpose>', '<transpose/>']) {
+      expect(parseMusicXml(t(inner)).parts).toHaveLength(1);
+    }
+  });
+});
+
+describe('parseMusicXml: nested decoys are not structural (L2)', () => {
+  const decoys = '<chord/><grace/><voice>2</voice><staff>2</staff><cue/><key><fifths>5</fifths></key><time><beats>7</beats><beat-type>8</beat-type></time><backup><duration>4</duration></backup><forward><duration>4</duration></forward>';
+
+  it('inside <notations> of a note', () => {
+    const xml = one(`<note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type><notations>${decoys}</notations></note>` + noteXml());
+    const m = firstMeasure(xml);
+    expect(m.events).toHaveLength(2);
+    expect(m.keys).toEqual([]);
+    expect(m.times).toHaveLength(1);
+    expect(firstNote(xml)).toMatchObject({ isChord: false, voice: '1', pitch: { step: 'D' } });
+  });
+
+  it('inside <direction>/<direction-type> and other non-structural containers', () => {
+    const xml = one(
+      `<direction><direction-type><words>x</words>${decoys}</direction-type>${decoys}</direction>` +
+        `<harmony>${decoys}</harmony><barline>${decoys}</barline><print>${decoys}</print>` +
+        noteXml() + noteXml(),
+    );
+    const m = firstMeasure(xml);
+    expect(m.events).toHaveLength(2);
+    expect(m.keys).toEqual([]);
+    expect(m.times).toHaveLength(1);
+    expect(m.times[0]).toMatchObject({ beats: 4, beatType: 4 });
+  });
+
+  it('inside <lyric> and <attributes> sub-containers', () => {
+    const xml = singlePart(
+      measureXml('1', `<attributes><divisions>4</divisions><clef>${decoys}</clef><time><beats>4</beats><beat-type>4</beat-type></time></attributes>` + noteXml(`<lyric><text>la</text><extend>${decoys}</extend></lyric>`)),
+    );
+    const m = firstMeasure(xml);
+    expect(m.keys).toEqual([]);
+    expect(m.times[0]).toMatchObject({ beats: 4, beatType: 4 });
+    expect(m.events).toHaveLength(1);
   });
 });
 
@@ -356,7 +431,8 @@ describe('parseMusicXml: documents and output', () => {
     const spec = 'node:fs';
     const fs: unknown = await import(/* @vite-ignore */ spec);
     const read = (fs as { readFileSync?: (p: URL, enc: string) => string }).readFileSync;
-    if (read === undefined) return;
+    // Vitest runs on Node, so node:fs must exist; a missing readFileSync is a real problem.
+    if (typeof read !== 'function') throw new Error('node:fs.readFileSync is unavailable in the test environment');
     const src = read(new URL('../parseMusicXml.ts', import.meta.url), 'utf8');
     for (const api of ['getElementsByTagName', 'getElementsByTagNameNS', 'querySelector', 'querySelectorAll']) {
       expect(src).not.toContain(api);

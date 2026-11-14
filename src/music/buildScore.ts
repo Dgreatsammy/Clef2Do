@@ -39,7 +39,8 @@ function isPositiveInteger(value: unknown): value is number {
 }
 
 function toKeySignature(key: RawKey): KeySignature {
-  const mode = key.mode === 'major' || key.mode === 'minor' ? key.mode : 'unknown';
+  const m = typeof key.mode === 'string' ? key.mode.trim().toLowerCase() : '';
+  const mode = m === 'major' || m === 'minor' ? m : 'unknown';
   return { fifths: key.fifths, mode };
 }
 

@@ -16,19 +16,33 @@ function fail(code: ImportErrorCode, message: string): ImportError {
 
 // ---- direct-child helpers -------------------------------------------------------------------
 
-function kids(parent: Element): Element[] {
-  return Array.from(parent.children);
-}
-
+// Index loops over the live `children` collection: no per-lookup array allocation (M6).
 function child(parent: Element, name: string): Element | null {
-  for (const c of kids(parent)) {
+  const list = parent.children;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i] as Element;
     if (c.localName === name) return c;
   }
   return null;
 }
 
 function childrenNamed(parent: Element, name: string): Element[] {
-  return kids(parent).filter((c) => c.localName === name);
+  const out: Element[] = [];
+  const list = parent.children;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i] as Element;
+    if (c.localName === name) out.push(c);
+  }
+  return out;
+}
+
+function countChildren(parent: Element, name: string): number {
+  let n = 0;
+  const list = parent.children;
+  for (let i = 0; i < list.length; i++) {
+    if ((list[i] as Element).localName === name) n += 1;
+  }
+  return n;
 }
 
 function textOf(el: Element): string {
@@ -99,7 +113,8 @@ function readLyrics(note: Element, at: string): RawLyric[] {
     let hasText = false;
     let pendingElision: string | null = null;
     let syllabic: RawLyric['syllabic'] = 'single';
-    for (const c of kids(lyric)) {
+    for (let i = 0; i < lyric.children.length; i++) {
+      const c = lyric.children[i] as Element;
       if (c.localName === 'syllabic') {
         const s = textOf(c).trim();
         syllabic = (SYLLABIC as readonly string[]).includes(s) ? (s as RawLyric['syllabic']) : 'single';
@@ -170,7 +185,7 @@ function readNote(note: Element, part: PartCtx, measureNumber: string, voices: {
   }
   const typeText = childText(note, 'type');
   const durationType = typeText === '' ? null : typeText;
-  const dotCount = childrenNamed(note, 'dot').length;
+  const dotCount = countChildren(note, 'dot');
 
   if (restEl !== null) {
     const rest: RawRest = { kind: 'rest', duration, durationType, dotCount, voice };
@@ -232,9 +247,22 @@ function readTime(time: Element, number: string, eventIndex: number): RawTime {
   return { beats, beatType, measureNumber: number, eventIndex };
 }
 
+/** Sounding pitch would differ from written pitch, so transposed parts are rejected (M1). */
+function checkTranspose(transpose: Element, at: string): void {
+  const reject = (): ImportError =>
+    fail('UNSUPPORTED_NOTATION', `Transposed parts are not supported. A transposition was found in ${at}.`);
+  for (const name of ['chromatic', 'diatonic']) {
+    const el = child(transpose, name);
+    if (el === null) continue;
+    const v = parseNumber(textOf(el));
+    if (v === null || v !== 0) throw reject();
+  }
+}
+
 function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: string): void {
   const at = where(part, number);
-  for (const c of kids(attrs)) {
+  for (let i = 0; i < attrs.children.length; i++) {
+    const c = attrs.children[i] as Element;
     const started = acc.events.length > 0;
     if (c.localName === 'divisions') {
       if (started) {
@@ -254,9 +282,11 @@ function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: 
       acc.times.push(readTime(c, number, acc.events.length));
     } else if (c.localName === 'staves') {
       const s = parseInteger(textOf(c));
-      if (s === null || s > 1) {
+      if (s === null || s < 1 || s > 1) {
         throw fail('UNSUPPORTED_NOTATION', `${at} declares ${textOf(c).trim().slice(0, 10)} staves. Only one staff per part is supported.`);
       }
+    } else if (c.localName === 'transpose') {
+      checkTranspose(c, at);
     }
   }
 }
@@ -267,13 +297,15 @@ function readPart(partEl: Element, ctx: PartCtx): RawPart {
   const measures: RawMeasure[] = [];
   const voices: { first: string | null } = { first: null };
   let position = 0;
-  for (const m of kids(partEl)) {
+  for (let pi = 0; pi < partEl.children.length; pi++) {
+    const m = partEl.children[pi] as Element;
     if (m.localName !== 'measure') continue;
     position += 1;
     const numAttr = m.getAttribute('number');
     const number = numAttr === null || numAttr === '' ? `#${position}` : numAttr;
     const acc: MeasureAcc = { divisions: null, keys: [], times: [], events: [] };
-    for (const c of kids(m)) {
+    for (let mi = 0; mi < m.children.length; mi++) {
+      const c = m.children[mi] as Element;
       if (c.localName === 'attributes') {
         readAttributes(c, acc, ctx, number);
       } else if (c.localName === 'note') {

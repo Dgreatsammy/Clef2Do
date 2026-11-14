@@ -68,14 +68,19 @@ export async function loadSampleScore(name: string): Promise<PipelineResult<Scor
   if (!SAMPLE_CATALOGUE.some((entry) => entry.name === name)) {
     return {
       ok: false,
-      error: new ImportError('SAMPLE_NOT_FOUND', 'That sample score is not available.'),
+      error: new ImportError('SAMPLE_NOT_FOUND', `The sample score "${name.slice(0, 40)}" is not available.`),
     };
   }
   const xml = await runStage(async () => {
-    const { SAMPLE_SCORES } = await import('./samples/index.ts');
+    const { SAMPLE_SCORES } = await import('./samples/index.ts').catch(() => {
+      throw new ImportError(
+        'PARSER_LOAD_FAILED',
+        'Could not load the sample scores. Check your connection and reload the page.',
+      );
+    });
     const content = Object.hasOwn(SAMPLE_SCORES, name) ? SAMPLE_SCORES[name] : undefined;
     if (content === undefined) {
-      throw new ImportError('SAMPLE_NOT_FOUND', 'That sample score is not available.');
+      throw new ImportError('SAMPLE_NOT_FOUND', `The sample score "${name.slice(0, 40)}" is not available.`);
     }
     return content;
   });

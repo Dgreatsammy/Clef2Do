@@ -442,6 +442,7 @@ Scope rules that apply to every task:
   - Typeless rests whose length is not a single supported duration (for example 5/4) are rejected.
   - Short final bars not marked `implicit="yes"` are rejected.
   - ZIP64 archives are unsupported (out of scope).
+  - Known v1 limitations recorded after independent review (2026-11-14): closed-score SATB (two staves, or S/A and T/B sharing a part) is rejected, which is the most common hymnal export shape (D-022, U-009); repeats, volta endings, D.C. and D.S. are not expanded, so measures appear once in written order; transposed parts and cue notes are rejected (D-033 amendment); fermatas, tempo marks, slurs and `<tied>` notations are not represented; a note with `print-object="no"` is still treated as sung; when offline support (D-014) is added, the parser and sample-registry chunks must be precached.
   - D-033 resolves the former U-019 parser and `RawScore` specification issues.
 
 ## Task Dependency Graph

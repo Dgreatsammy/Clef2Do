@@ -20,6 +20,7 @@ function failure<T>(result: PipelineResult<T>): ImportError {
 
 afterEach(() => {
   vi.doUnmock('../parseMusicXml.ts');
+  vi.doUnmock('../samples/index.ts');
 });
 
 describe('runImportPipeline success', () => {
@@ -167,5 +168,36 @@ describe('loadSampleScore', () => {
     expect(failure(await loadSampleScore('')).code).toBe('SAMPLE_NOT_FOUND');
     expect(failure(await loadSampleScore('constructor')).code).toBe('SAMPLE_NOT_FOUND');
     expect(failure(await loadSampleScore('__proto__')).code).toBe('SAMPLE_NOT_FOUND');
+  });
+
+  it('SAMPLE_NOT_FOUND names the unknown sample, truncated, within 200 chars', async () => {
+    const error = failure(await loadSampleScore('no-such-sample'));
+    expect(error.message).toContain('no-such-sample');
+    const long = failure(await loadSampleScore('z'.repeat(500)));
+    expect(long.message).toContain('z'.repeat(40));
+    expect(long.message).not.toContain('z'.repeat(41));
+    expect(long.message.length).toBeLessThanOrEqual(200);
+  });
+
+  it('does not load the sample registry for an unknown name', async () => {
+    vi.doMock('../samples/index.ts', () => {
+      throw new Error('registry must not load');
+    });
+    try {
+      expect(failure(await loadSampleScore('nope')).code).toBe('SAMPLE_NOT_FOUND');
+    } finally {
+      vi.doUnmock('../samples/index.ts');
+    }
+  });
+
+  it('a failed registry import for a valid name is a typed PARSER_LOAD_FAILED with a sample message', async () => {
+    vi.doMock('../samples/index.ts', () => {
+      throw new Error('chunk load failed');
+    });
+    const error = failure(await loadSampleScore('alleluia'));
+    expect(error.code).toBe('PARSER_LOAD_FAILED');
+    expect(error.message).toContain('sample');
+    expect(error.message).not.toContain('chunk load failed');
+    expect(error.message.length).toBeLessThanOrEqual(200);
   });
 });
