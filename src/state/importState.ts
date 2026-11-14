@@ -6,6 +6,10 @@ import type { ScoreView } from '../presentation/scoreViewModel.ts';
 export interface ImportSource {
   kind: 'file' | 'sample';
   label: string;
+  /** The original file for a file import, kept so "Share score" can share it unchanged (D-039). */
+  file?: File;
+  /** The catalogue name for a sample, used for practice links. */
+  sampleName?: string;
 }
 
 export interface ImportFailure {
@@ -22,6 +26,8 @@ export interface ImportState {
   view: ScoreView | null;
   error: ImportFailure | null;
   source: ImportSource | null;
+  /** The source of the score now in `score`; unlike `source`, a pending or failed import does not change it. */
+  loadedSource: ImportSource | null;
   requestId: number;
 }
 
@@ -36,6 +42,7 @@ export const initialImportState: ImportState = {
   view: null,
   error: null,
   source: null,
+  loadedSource: null,
   requestId: 0,
 };
 
@@ -89,7 +96,14 @@ export function importReducer(state: ImportState, action: ImportAction): ImportS
       return { ...state, status: 'loading', error: null, source: action.source, requestId: action.requestId };
     case 'success':
       if (action.requestId !== state.requestId || state.status !== 'loading') return state;
-      return { ...state, status: 'loaded', score: action.score, view: action.view, error: null };
+      return {
+        ...state,
+        status: 'loaded',
+        score: action.score,
+        view: action.view,
+        error: null,
+        loadedSource: state.source,
+      };
     case 'failure':
       if (action.requestId !== state.requestId || state.status !== 'loading') return state;
       return {

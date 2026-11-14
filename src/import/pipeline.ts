@@ -64,26 +64,35 @@ export async function runImportPipeline(file: File): Promise<PipelineResult<Scor
   return runXmlStages(xml.value);
 }
 
-export async function loadSampleScore(name: string): Promise<PipelineResult<Score>> {
+/** Reads a bundled sample's MusicXML through the lazily loaded registry (D-013, D-027). */
+async function readSampleXml(name: string): Promise<string> {
   if (!SAMPLE_CATALOGUE.some((entry) => entry.name === name)) {
-    return {
-      ok: false,
-      error: new ImportError('SAMPLE_NOT_FOUND', `The sample score "${name.slice(0, 40)}" is not available.`),
-    };
+    throw new ImportError('SAMPLE_NOT_FOUND', `The sample score "${name.slice(0, 40)}" is not available.`);
   }
-  const xml = await runStage(async () => {
-    const { SAMPLE_SCORES } = await import('./samples/index.ts').catch(() => {
-      throw new ImportError(
-        'PARSER_LOAD_FAILED',
-        'Could not load the sample scores. Check your connection and reload the page.',
-      );
-    });
-    const content = Object.hasOwn(SAMPLE_SCORES, name) ? SAMPLE_SCORES[name] : undefined;
-    if (content === undefined) {
-      throw new ImportError('SAMPLE_NOT_FOUND', `The sample score "${name.slice(0, 40)}" is not available.`);
-    }
-    return content;
+  const { SAMPLE_SCORES } = await import('./samples/index.ts').catch(() => {
+    throw new ImportError(
+      'PARSER_LOAD_FAILED',
+      'Could not load the sample scores. Check your connection and reload the page.',
+    );
   });
+  const content = Object.hasOwn(SAMPLE_SCORES, name) ? SAMPLE_SCORES[name] : undefined;
+  if (content === undefined) {
+    throw new ImportError('SAMPLE_NOT_FOUND', `The sample score "${name.slice(0, 40)}" is not available.`);
+  }
+  return content;
+}
+
+/** The sample's MusicXML text for sharing, or null when it cannot be loaded. */
+export async function loadSampleXml(name: string): Promise<string | null> {
+  try {
+    return await readSampleXml(name);
+  } catch {
+    return null;
+  }
+}
+
+export async function loadSampleScore(name: string): Promise<PipelineResult<Score>> {
+  const xml = await runStage(() => readSampleXml(name));
   if (!xml.ok) return xml;
 
   return runXmlStages(xml.value);

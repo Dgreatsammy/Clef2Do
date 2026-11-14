@@ -1,0 +1,96 @@
+import { useId, useRef, useState } from 'react'
+import type { ReactElement } from 'react'
+import { loadSampleXml } from '../import/pipeline.ts'
+import type { ImportSource } from '../state/importState.ts'
+import { buildPracticeLink } from '../share/practiceLink.ts'
+import { browserShareDeps, shareOrDownload } from '../share/shareScore.ts'
+
+interface ShareControlsProps {
+  /** The source of the score on screen. */
+  source: ImportSource
+  /** Current key shift in semitones. */
+  shift: number
+  /** Voice name of "my part", or null for all parts or an unidentified voice. */
+  part: string | null
+}
+
+const SAMPLE_MIME = 'application/vnd.recordare.musicxml+xml'
+
+function ShareControls({ source, shift, part }: ShareControlsProps): ReactElement {
+  const ids = useId()
+  const linkId = `${ids}-link`
+  const [message, setMessage] = useState('')
+  const [manualLink, setManualLink] = useState<string | null>(null)
+  const busy = useRef(false)
+  const sampleName = source.kind === 'sample' ? source.sampleName : undefined
+
+  const share = async (): Promise<void> => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      let file: File | null = null
+      if (source.file !== undefined) file = source.file
+      else if (sampleName !== undefined) {
+        const xml = await loadSampleXml(sampleName)
+        if (xml !== null) file = new File([xml], `${sampleName}.musicxml`, { type: SAMPLE_MIME })
+      }
+      if (file === null) {
+        setMessage('This score could not be prepared for sharing.')
+        return
+      }
+      const outcome = await shareOrDownload(file, browserShareDeps())
+      setMessage(outcome === 'shared' ? 'Score shared.' : outcome === 'downloaded' ? 'Score file downloaded.' : '')
+    } catch {
+      setMessage('Sharing did not work. Please try again.')
+    } finally {
+      busy.current = false
+    }
+  }
+
+  const copyLink = async (): Promise<void> => {
+    if (sampleName === undefined) return
+    const url = buildPracticeLink(window.location.origin + window.location.pathname, { sample: sampleName, shift, part })
+    try {
+      await navigator.clipboard.writeText(url)
+      setManualLink(null)
+      setMessage('Link copied')
+    } catch {
+      setManualLink(url)
+      setMessage('Could not copy automatically. Copy the link below.')
+    }
+  }
+
+  return (
+    <div className="tool share-controls no-print">
+      <button type="button" className="pb-button" onClick={() => void share()}>
+        Share score
+      </button>
+      {sampleName !== undefined ? (
+        <button type="button" className="pb-button" onClick={() => void copyLink()}>
+          Copy link
+        </button>
+      ) : null}
+      <p className="tool__hint">
+        Shares the score file itself.
+        {sampleName !== undefined ? ' The link opens this sample with your key and part.' : ''}
+      </p>
+      <p className="share-controls__message" role="status" aria-live="polite">
+        {message}
+      </p>
+      {manualLink !== null ? (
+        <div className="tool__field">
+          <label htmlFor={linkId}>Link</label>
+          <input
+            id={linkId}
+            type="text"
+            readOnly
+            value={manualLink}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export default ShareControls

@@ -65,6 +65,27 @@ describe('importReducer', () => {
     expect(done.status).toBe('loaded');
   });
 
+  it('keeps the original File and sample name with the loaded score only', () => {
+    const original = new File(['<x/>'], 'a.mxl');
+    const fileSource = { kind: 'file' as const, label: 'a.mxl', file: original };
+    let s = importReducer(initialImportState, { type: 'start', requestId: 1, source: fileSource });
+    expect(s.loadedSource).toBeNull();
+    s = importReducer(s, { type: 'success', requestId: 1, score, view });
+    expect(s.loadedSource?.file).toBe(original);
+
+    // A pending import and a failed import leave the loaded score's source alone.
+    const sampleSource = { kind: 'sample' as const, label: 'Alleluia (sample)', sampleName: 'alleluia' };
+    s = importReducer(s, { type: 'start', requestId: 2, source: sampleSource });
+    expect(s.loadedSource?.file).toBe(original);
+    s = importReducer(s, { type: 'failure', requestId: 2, error: err });
+    expect(s.loadedSource?.file).toBe(original);
+
+    s = importReducer(s, { type: 'start', requestId: 3, source: sampleSource });
+    s = importReducer(s, { type: 'success', requestId: 3, score, view });
+    expect(s.loadedSource).toEqual(sampleSource);
+    expect(s.loadedSource?.file).toBeUndefined();
+  });
+
   it('does not mutate the previous state', () => {
     const before = { ...initialImportState };
     importReducer(initialImportState, { type: 'start', requestId: 1, source: file });

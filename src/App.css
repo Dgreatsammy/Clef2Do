@@ -719,3 +719,29 @@ h3 {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* ---------- Share and offline status ---------- */
+
+.share-controls__message {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  margin: 0;
+}
+
+.share-controls input[type='text'] {
+  min-height: 44px;
+  min-width: min(100%, 24rem);
+  font: inherit;
+}
+
+.offline-status {
+  min-height: 1.5em;
+}
+
+.offline-status p {
+  margin: 0;
+}
+
+.offline-status__update {
+  margin-top: 0.5rem;
+}

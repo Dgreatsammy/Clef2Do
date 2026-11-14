@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import type { ReactElement } from 'react'
 import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
 import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
@@ -6,6 +6,11 @@ import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
 import TransposeControl from './components/ScoreView/TransposeControl.tsx'
 import PrintControls from './components/Print/PrintControls.tsx'
+import OfflineStatus from './components/OfflineStatus.tsx'
+import ShareControls from './components/ShareControls.tsx'
+import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
+import { parsePracticeLink } from './share/practiceLink.ts'
+import type { PracticeSettings } from './share/practiceLink.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
@@ -14,6 +19,7 @@ import { importReducer, initialImportState } from './state/importState.ts'
 import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
 import { availableShifts, firstKeyOf, transposeScore } from './music/transpose.ts'
 import { solfaForScore } from './music/solfa/convert.ts'
+import { SatbVoice } from './music/types.ts'
 import type { Score } from './music/types.ts'
 import { DEFAULT_CONVENTIONS } from './presentation/conventions.ts'
 import { buildScoreView } from './presentation/scoreViewModel.ts'
@@ -30,6 +36,9 @@ function App(): ReactElement {
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
   const lastRequestId = useRef(0)
+  // Settings from an opened practice link, applied once its sample has loaded (D-039).
+  const pendingPractice = useRef<PracticeSettings | null>(null)
+  const linkChecked = useRef(false)
 
   // The shift belongs to one imported score; a new import shows the original key (Req 2.4).
   const source = state.score
@@ -77,17 +86,43 @@ function App(): ReactElement {
 
   const importFile = useCallback(
     (file: File): void => {
-      void run({ kind: 'file', label: file.name }, () => runImportPipeline(file))
+      void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file))
     },
     [run],
   )
 
   const importSample = useCallback(
     (name: string, displayName: string): void => {
-      void run({ kind: 'sample', label: displayName }, () => loadSampleScore(name))
+      void run({ kind: 'sample', label: displayName, sampleName: name }, () => loadSampleScore(name))
     },
     [run],
   )
+
+  // A practice link (#sample=...&shift=...&part=...) loads that sample on start. Invalid values are ignored.
+  useEffect(() => {
+    if (linkChecked.current) return
+    linkChecked.current = true
+    const settings = parsePracticeLink(window.location.hash, {
+      samples: SAMPLE_CATALOGUE.map((entry) => entry.name),
+      partNames: Object.values(SatbVoice),
+    })
+    const entry = settings === null ? undefined : SAMPLE_CATALOGUE.find((candidate) => candidate.name === settings.sample)
+    if (settings === null || entry === undefined) return
+    pendingPractice.current = settings
+    importSample(entry.name, entry.displayName)
+  }, [importSample])
+
+  // Runs after PlaybackControls has reset its state for the new score (child effects run first).
+  const loadedSource = state.loadedSource
+  useEffect(() => {
+    const pending = pendingPractice.current
+    if (pending === null || source === null || loadedSource?.sampleName !== pending.sample) return
+    pendingPractice.current = null
+    transposeDispatch({ type: 'set', score: source, shift: pending.shift })
+    if (pending.part === null) return
+    const index = source.parts.findIndex((part) => part.voice === pending.part)
+    if (index >= 0) playbackDispatch({ type: 'setMyPart', part: index })
+  }, [source, loadedSource])
 
   return (
     <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
@@ -134,12 +169,22 @@ function App(): ReactElement {
               />
               <PrintControls parts={playView.summary.parts} />
             </section>
+            {loadedSource !== null ? (
+              <section className="tools" aria-label="Share">
+                <ShareControls
+                  source={loadedSource}
+                  shift={shift}
+                  part={playback.myPart === null ? null : (source.parts[playback.myPart]?.voice ?? null)}
+                />
+              </section>
+            ) : null}
             <ScoreView view={playView} position={playback.position} />
           </>
         ) : null}
       </main>
 
       <footer className="app__footer">
+        <OfflineStatus />
         <p>Works in your browser. Designed for private, on-device score practice.</p>
       </footer>
     </div>
