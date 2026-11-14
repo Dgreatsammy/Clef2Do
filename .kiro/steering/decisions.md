@@ -410,6 +410,19 @@
 
 ---
 
+### D-034 — Sol-fa engine output and keys without a mode
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | The movable-do engine (`src/music/solfa/`, entry point `convert.ts`) returns a display-neutral result per pitched note: the scale degree 1–7 relative to the active key's tonic and the chromatic alteration in semitones relative to that diatonic degree (0 for a diatonic note). It does not return display strings, so the Sol/So spelling (U-001) and the lowered chromatic syllables (U-002) stay undecided and are applied only by the display layer once resolved. A key whose mode is `minor` yields an `unsupported` result with reason `minor-key` until U-003 is resolved. A key whose mode is `unknown` (MusicXML `<mode>` absent or not major/minor) is converted as major, and the result is flagged `modeAssumed: true` so the display can say so. A pitch with a fractional `alter` (microtone) yields `unsupported` with reason `microtonal`. |
+| **Rationale** | Many exporters omit `<mode>` for major keys, so refusing them would block most real files, while flagging keeps the assumption visible. Degree-based output lets the confirmed logic (D-005, D-006, D-011) ship and be tested without pre-empting unresolved spelling decisions. |
+| **Impact** | `syllables.ts` display strings, `chromatic.ts` and `minorKey.ts` remain blocked (U-001, U-002, U-003). Tests cover all 15 key signatures (fifths −7..+7) × 7 diatonic degrees, chromatic alterations, key changes and the unsupported cases. |
+| **Source** | Agent decision under the 2026-11-13 execution directive; extends D-005, D-006, D-011 and D-018. The user may override. |
+
+---
+
 ## Proposed Defaults (Confirm Before Finalising)
 
 These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
@@ -666,7 +679,7 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 28 (D-001 – D-013, D-015, D-017, D-021 – D-033) |
+| Accepted | 29 (D-001 – D-013, D-015, D-017, D-021 – D-034) |
 | Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
 | Unresolved | 15 (U-001 – U-012, U-014, U-015, U-017) |
-| **Total entries** | **48** |
+| **Total entries** | **49** |
