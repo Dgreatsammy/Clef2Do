@@ -54,15 +54,16 @@
 
 ### Release gate status (2026-11-14)
 
-**Open — blocked by sandbox network policy.** The session sandbox reports network mode `INTEGRATIONS_ONLY`; a request to `https://registry.npmjs.org/react` at 09:54 UTC returned `CONNECT tunnel failed, response 403` with `X-Squid-Error: ERR_ACCESS_DENIED`. None of the four gate commands has been run with real dependencies. V1 is therefore **not complete**.
+**Passed.** With registry access restored, `pnpm install --frozen-lockfile` installed the locked dependencies (pnpm 12.18.0, Node v22.23.4; React 19.3.1, Vite 8.3.7, Vitest 5.1.0, happy-dom 21.0.4, TypeScript 6.0.3, ESLint 10.14.0). fast-check 4.10.2 was added with an exact pin (D-040).
 
-Runbook for the first session with registry access (on branch `feat/first-screen-and-parser-decision`):
+First real run, before fixes: `tsc -b` passed; `lint` failed (1 error, `no-useless-assignment` in `src/share/shareScore.ts`); `pnpm test` failed (24 of 611 tests in 4 files). Causes and fixes (commit bac778e and later):
+- happy-dom 21.0.4's `getElementsByTagNameNS('*', …)` matches nothing, and its XML parser does not emit `parsererror` for these inputs the way browsers do, so `.mxl` container lookup and malformed-XML detection failed. `src/import/xmlDom.ts` now walks the tree by `localName` (`findDescendant`, `hasParserError`); `validateXml.ts` and `decompressMxl.ts` use it. Behaviour in Chromium was re-verified against the real build (namespaced `.mxl` imported, malformed XML rejected).
+- A test read its source with `new URL(..., import.meta.url)`, which is not a `file:` URL under Vitest 5; it now uses `import.meta.dirname`.
+- The lint error was a redundant initial assignment.
 
-1. `pnpm install --frozen-lockfile` (the lockfile already pins Vitest 5.1.0, happy-dom 21.0.4, Vite 8.3.7 and the rest); then `pnpm add -D --save-exact fast-check@<current>` (task 1.3 of score-model-import) and record it in `decisions.md`.
-2. Run, separately, and fix every genuine failure without weakening settings or tests: `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test`, `pnpm run build`.
-3. Write the property-based tests of score-model-import tasks 10.1–10.8 with fast-check and run them.
-4. Check `dist/`: separate chunks for the parser, the sample registry and the audio engine (task 8); `dist/sw.js` lists every output file.
-5. `pnpm run preview` and verify in a real browser against `dist/`: imports (.musicxml, .mxl), SATB display, playback and controls, transposition, printing, mobile layout, offline reload and the update notice.
+Final run (all four commands separately, no settings or tests weakened): `pnpm exec tsc -b` exit 0; `pnpm run lint` exit 0; `pnpm test` 41 files, 643 tests passed (including the eight property-test files of score-model-import task 10); `pnpm run build` exit 0 with separate parser, sample and audio-engine chunks, and `dist/sw.js` lists every output file. Browser verification of the real build (offline reload, update notice, sharing, practice links, imports, playback, 320 px layout) is recorded in `offline-share/tasks.md` task 4.
+
+Not verified: installability, Safari/Firefox, `navigator.share` on a real phone, printing from the real build.
 
 ## 7. Source control
 

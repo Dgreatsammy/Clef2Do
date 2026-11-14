@@ -132,7 +132,9 @@ No application logic has been written yet. The scaffold is clean.
 
 ---
 
-- **Release gate:** V1 is not complete until the real toolchain passes `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` and `pnpm run build` with installed dependencies (`implementation-manifesto.md` §6). Offline checks do not count towards it.
+- **Release gate:** the real toolchain must pass `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` and `pnpm run build` with installed dependencies (`implementation-manifesto.md` §6). Passed on 2026-11-14.
+- **Property tests:** fast-check 4.10.2, exact pin (D-040); files named `*.pbt.test.ts`.
+- **DOM helpers:** import stages find XML elements with `src/import/xmlDom.ts` (walk by `localName`), not `getElementsByTagNameNS('*', …)`, which happy-dom 21 does not support.
 
 ---
 
