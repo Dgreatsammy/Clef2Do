@@ -50,7 +50,7 @@ Scope rules that apply to every task:
     - _Requirements: 18.7_
 
 - [ ] 2. Core type definitions
-  - [ ] 2.1 Create `src/import/errors.ts` — ImportError class and all error codes
+  - [x] 2.1 Create `src/import/errors.ts` — ImportError class and all error codes
     - Define and export `ImportErrorCode` as the union: `FILE_UNSUPPORTED_EXTENSION`, `FILE_EMPTY`, `FILE_TOO_LARGE`, `MXL_INVALID_ZIP`, `MXL_MISSING_CONTAINER`, `MXL_NO_ROOTFILE`, `MXL_ROOTFILE_NOT_FOUND`, `XML_MALFORMED`, `XML_NOT_MUSICXML`, `XML_TIMEWISE_UNSUPPORTED`, `DURATION_UNKNOWN_TYPE`, `DURATION_INVALID_DOT_COUNT`, `TIME_SIG_INVALID`, `SAMPLE_NOT_FOUND`, `SCORE_BUILD_ERROR`, `MEASURE_DURATION_MISMATCH`, `PARSER_NOT_IMPLEMENTED`, `PARSER_LOAD_FAILED`, `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`, `UNSUPPORTED_NOTE_DURATION` (D-030: grace notes and notes or rests lacking a positive-integer `<duration>`), `UNSUPPORTED_NOTATION` (D-033: nontraditional keys, unpitched notes, multiple staves, mid-measure time or divisions changes, invalid lyric numbers), `INTERNAL_ERROR` (23 codes in total)
     - Define and export `class ImportError extends Error` with an explicit field declaration `readonly code: ImportErrorCode;` assigned in the constructor body (no parameter properties, because of `erasableSyntaxOnly`); the constructor `(code, message)` sets `this.name = 'ImportError'`
     - Define and export `class InvalidTimeSignatureError extends ImportError` whose code is always `TIME_SIG_INVALID`
@@ -59,7 +59,7 @@ Scope rules that apply to every task:
     - _Requirements: 14.1, 14.4, 14.7_
     - (14.4 lists 22 codes; D-033 adds `UNSUPPORTED_NOTATION` as the 23rd)
 
-  - [ ] 2.2 Create `src/import/types.ts` — RawScore and all raw MusicXML types
+  - [x] 2.2 Create `src/import/types.ts` — RawScore and all raw MusicXML types
     - Define and export: `RawLyric`, `RawPitch`, `RawNote` (kind: 'note'), `RawRest` (kind: 'rest'), `RawEvent = RawNote | RawRest`, `RawKey`, `RawTime`, `RawMeasure`, `RawPart`, `RawScore`
     - All fields are plain JSON-serialisable values: no class instances, no `undefined` fields, no circular references (Req 6.9)
     - `RawNote` includes: `pitch`, `duration`, `durationType: string | null`, `dotCount`, `tieStart`, `tieStop`, `isChord: boolean`, `voice: string`, `lyrics: RawLyric[]`
@@ -69,7 +69,7 @@ Scope rules that apply to every task:
     - `RawMeasure` includes: `number`, `implicit: boolean` (true when `<measure implicit="yes">`), `divisions: number | null`, `keys: RawKey[]`, `times: RawTime[]`, `events: RawEvent[]`
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.9, 6.10, 6.11_
 
-  - [ ] 2.3 Create `src/music/types.ts` — Score domain model types
+  - [x] 2.3 Create `src/music/types.ts` — Score domain model types
     - Define and export `SatbVoice` as a string-literal union `'Soprano' | 'Alto' | 'Tenor' | 'Bass'` plus a same-named `as const` object (`export const SatbVoice = { Soprano: 'Soprano', Alto: 'Alto', Tenor: 'Tenor', Bass: 'Bass' } as const;`) so `SatbVoice.Soprano` works. Do not use a TypeScript `enum` (`erasableSyntaxOnly`)
     - Define and export: `Pitch`, `KeySignature`, `TimeSignature`, `LyricSyllable`, `NoteEvent` (kind: 'note'), `RestEvent` (kind: 'rest'), `BeatCell`, `Measure`, `MeasureWarning`, `Part`, `Score`
     - No imports from React, DOM, or any browser API (Req 7.2)
@@ -82,7 +82,7 @@ Scope rules that apply to every task:
     - All types are plain interfaces or type aliases (Req 7.11)
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14_
 
-  - [ ] 2.4 Create `src/utils/mathUtils.ts` — integer helpers used by rhythm logic
+  - [x] 2.4 Create `src/utils/mathUtils.ts` — integer helpers used by rhythm logic
     - Export a pure function `gcd(a: number, b: number): number` using the Euclidean algorithm (non-negative integers)
     - Export `lcm(a: number, b: number): number`
     - Export `clamp(value: number, min: number, max: number): number`
@@ -90,7 +90,7 @@ Scope rules that apply to every task:
     - _Requirements: 9.3, 9.4, 9.10, 10.10_
 
 - [ ] 3. Import pipeline — stages 1–3
-  - [ ] 3.1 Create `src/import/readFile.ts` — Stage 1: file reading and validation
+  - [x] 3.1 Create `src/import/readFile.ts` — Stage 1: file reading and validation
     - Export `SupportedExtension = 'mxl' | 'musicxml' | 'xml'`
     - Export `FileContent` discriminated union: `{ kind: 'binary'; data: ArrayBuffer; extension: 'mxl' }` | `{ kind: 'text'; data: string; extension: 'musicxml' | 'xml' }`
     - Export `MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024`
@@ -100,7 +100,7 @@ Scope rules that apply to every task:
     - No file content is sent to a remote server
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
 
-  - [ ] 3.2 Create `src/import/decompressMxl.ts` — Stage 2: MXL decompression
+  - [x] 3.2 Create `src/import/decompressMxl.ts` — Stage 2: MXL decompression
     - Export `async function decompressMxl(data: ArrayBuffer): Promise<string>`
     - Parse the ZIP central directory from the ArrayBuffer directly (no third-party ZIP library); use `DecompressionStream('deflate-raw')` for method 8 entries and read method 0 entries directly
     - Parse `META-INF/container.xml` using `DOMParser`; use the first `<rootfile full-path="...">` in document order (Req 3.7)
@@ -114,7 +114,7 @@ Scope rules that apply to every task:
       - Reject encrypted entries (general-purpose flag bit 0) and corrupt or truncated deflate data
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13, 3.14_
 
-  - [ ] 3.3 Create `src/import/validateXml.ts` — Stage 3: MusicXML document validation
+  - [x] 3.3 Create `src/import/validateXml.ts` — Stage 3: MusicXML document validation
     - Export `function validateXml(xml: string): string` (synchronous)
     - If `xml.trim() === ''` → throw `ImportError('XML_MALFORMED', 'The document is empty.')`
     - Parse with `DOMParser.parseFromString(xml, 'text/xml')`; a `parsererror` element → `XML_MALFORMED`
@@ -124,7 +124,7 @@ Scope rules that apply to every task:
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
 
 - [ ] 4. MusicXML parser stub and pipeline coordinator
-  - [ ] 4.1 Create `src/import/parseMusicXml.ts` — Stage 4 stub (retained until task 7.1; strategy decided in D-032)
+  - [x] 4.1 Create `src/import/parseMusicXml.ts` — Stage 4 stub (retained until task 7.1; strategy decided in D-032)
     - Export named function `parseMusicXml(_xml: string): RawScore` (underscore prefix because `noUnusedParameters` is on); use `import type { RawScore }`
     - Body throws `new ImportError('PARSER_NOT_IMPLEMENTED', 'The MusicXML parser has not been implemented yet.')`
     - No XML traversal, no additional exports, no parsing logic (Req 5.4)
@@ -157,7 +157,7 @@ Scope rules that apply to every task:
     - _Requirements: 2.1, 2.2, 2.3, 2.7, 2.9, 15.7_
 
 - [ ] 6. Domain logic modules
-  - [ ] 6.1 Create `src/music/satb/identifyParts.ts` — SATB part identification
+  - [x] 6.1 Create `src/music/satb/identifyParts.ts` — SATB part identification
     - Export `interface PartNameInput { partName: string; partAbbreviation: string }`
     - Export `function identifyParts(parts: PartNameInput[]): (SatbVoice | null)[]`
     - Case-insensitive table: Soprano/S/Sop → Soprano, Alto/A/Alt → Alto, Tenor/T/Ten → Tenor, Bass/B/Bas → Bass
@@ -167,7 +167,7 @@ Scope rules that apply to every task:
     - Pure function; no DOM; no React
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
 
-  - [ ] 6.2 Create `src/music/rhythm/duration.ts` — Duration interpreter and inference
+  - [x] 6.2 Create `src/music/rhythm/duration.ts` — Duration interpreter and inference
     - Export `type DurationType = 'whole' | 'half' | 'quarter' | 'eighth' | '16th' | '32nd'` and `interface BeatFraction { numerator: number; denominator: number }`
     - Export `function interpretDuration(type: DurationType, dotCount: 0 | 1 | 2): BeatFraction` — a table lookup. Base fractions: whole 4/1, half 2/1, quarter 1/1, eighth 1/2, 16th 1/4, 32nd 1/8 (Req 9.2); `dotCount` 1 multiplies by 3/2, 2 by 7/4; results reduced with `gcd` (Req 9.3, 9.4)
     - Unrecognised type → `ImportError('DURATION_UNKNOWN_TYPE', ...)` (Req 9.6); `dotCount` outside 0–2 → `ImportError('DURATION_INVALID_DOT_COUNT', ...)` (Req 9.7)
@@ -176,7 +176,7 @@ Scope rules that apply to every task:
     - Pure functions; no side effects
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12_
 
-  - [ ] 6.3 Create `src/music/rhythm/timeSignature.ts` — Time signature parsing and classification
+  - [x] 6.3 Create `src/music/rhythm/timeSignature.ts` — Time signature parsing and classification
     - Export `function parseTimeSignature(beats: number | null, beatType: number | null): TimeSignature`; called only when a `RawTime` exists. `beats` must be an integer in [1, 32] and `beatType` in `{1, 2, 4, 8, 16, 32}`; null or invalid → `ImportError('TIME_SIG_INVALID', ...)` (Req 11.2, 11.3, 11.5, 11.6)
     - Export `function defaultTimeSignature(): TimeSignature` returning `{ beats: 4, beatType: 4 }`. A wholly absent `<time>` (no `RawTime` seen in the part) uses this default in `buildScore` without calling the parser (Req 11.4); a present `<time>` with a null child is always `TIME_SIG_INVALID`
     - Export `function classifyTimeSignature(ts: TimeSignature): 'simple' | 'compound'`. It evaluates independent predicates (simple: `beatType < 8 || beats % 3 !== 0`; compound: `beatType >= 8 && beats % 3 === 0`) and passes them to an exported pure helper `resolveClassification(isSimple: boolean, isCompound: boolean): 'simple' | 'compound'`
@@ -184,7 +184,7 @@ Scope rules that apply to every task:
     - Pure functions; no side effects
     - _Requirements: 10.1, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-  - [ ] 6.4 Create `src/music/rhythm/beatGrid.ts` — Beat grid builder
+  - [x] 6.4 Create `src/music/rhythm/beatGrid.ts` — Beat grid builder
     - Export `interface BeatGridResult { cells: BeatCell[]; warning: MeasureWarning | null }`
     - Export `function buildBeatGrid(events: (NoteEvent | RestEvent)[], timeSig: TimeSignature, divisionsPerQuarter: number, options?: { isImplicit: boolean }): BeatGridResult`. It is pure and reports; it does not throw for duration mismatch
     - Throw `InvalidTimeSignatureError` for `beats < 1` or `beatType` not a power of two in 1..64, and use `classifyTimeSignature` (Req 10.1, 10.8). Beat count: simple → `beats`; compound → `beats / 3`
@@ -198,14 +198,14 @@ Scope rules that apply to every task:
     - Depends on 6.3
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10_
 
-  - [ ] 6.5 Create `src/music/lyrics.ts` — Lyric extractor
+  - [x] 6.5 Create `src/music/lyrics.ts` — Lyric extractor
     - Export `function extractLyrics(note: NoteEvent): LyricSyllable[]`
     - `syllabic` `'begin'` or `'middle'` → append `-` to `text` (always) (Req 13.2); `'end'` or `'single'` → `text` verbatim (Req 13.3)
     - Empty `lyrics` → `[]` (Req 13.4); returns exactly `note.lyrics.length` entries in input order (Req 13.5)
     - Pure function; no DOM; no React (Req 13.6)
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6_
 
-  - [ ] 6.6 Create `src/music/buildScore.ts` — Stage 5: musical interpretation (Score Builder)
+  - [x] 6.6 Create `src/music/buildScore.ts` — Stage 5: musical interpretation (Score Builder)
     - Export `function buildScore(raw: RawScore): Score`. All failures are `ImportError` instances with the specified code; there are no other error classes except `InvalidTimeSignatureError`
     - Guard: `raw` null/undefined or missing `parts` → `ImportError('SCORE_BUILD_ERROR', ...)`, message naming the absent field (Req 8.10)
     - Single voice per part (defence in depth): any `RawNote.isChord === true` → `UNSUPPORTED_CHORD`; more than one distinct `voice` string among a part's events → `UNSUPPORTED_VOICE_STRUCTURE`. Messages (≤ 200 chars) name the part id/name and first offending measure number. No partial `Score` is returned (Req 8.12)
@@ -245,34 +245,34 @@ Scope rules that apply to every task:
   - Ask the user if any questions arise before proceeding to tests.
 
 - [ ] 9. Unit tests
-  - [ ] 9.1 Write `src/import/__tests__/decompressMxl.test.ts`
+  - [x] 9.1 Write `src/import/__tests__/decompressMxl.test.ts`
     - Use `// @vitest-environment happy-dom` (container.xml step uses `DOMParser`); import Vitest APIs explicitly. Verify `DecompressionStream` availability in the environment; if absent, build inputs with stored (method 0) entries
     - (a) valid archive → UTF-8 string equal to the file at the `full-path`; (b) missing `META-INF/container.xml` → `MXL_MISSING_CONTAINER`; (c) no `<rootfile>` → `MXL_NO_ROOTFILE`; (d) rootfile path absent → `MXL_ROOTFILE_NOT_FOUND`; (e) not a ZIP → `MXL_INVALID_ZIP`
     - (f) output above 50 MB with header-declared sizes understated → `MXL_INVALID_ZIP`; (g) unsupported compression method → `MXL_INVALID_ZIP` naming unsupported compression; (h) ZIP64 sentinel or ZIP64 EOCD record → `MXL_INVALID_ZIP` stating ZIP64 unsupported; (i) out-of-bounds EOCD entry count, central-directory offset/size, local-header offset, or name/extra length → `MXL_INVALID_ZIP`; (j) corrupt/truncated deflate data → `MXL_INVALID_ZIP`; (k) encrypted entry → `MXL_INVALID_ZIP`; (l) first of several `<rootfile>` elements is used
     - Inputs are in-memory `ArrayBuffer`s, no filesystem reads
     - _Requirements: 17.1, 3.10, 3.11, 3.12, 3.13, 3.14_
 
-  - [ ] 9.2 Write `src/import/__tests__/validateXml.test.ts`
+  - [x] 9.2 Write `src/import/__tests__/validateXml.test.ts`
     - `// @vitest-environment happy-dom`
     - (a) `<score-partwise>` → returned unchanged; (b) other root → `XML_NOT_MUSICXML`; (c) malformed → `XML_MALFORMED`; (d) `<score-timewise>` → `XML_TIMEWISE_UNSUPPORTED`; (e) empty string → `XML_MALFORMED`
     - _Requirements: 17.2_
 
-  - [ ] 9.3 Write `src/music/__tests__/identifyParts.test.ts`
+  - [x] 9.3 Write `src/music/__tests__/identifyParts.test.ts`
     - All 12 name variants (Soprano, S, Sop, Alto, A, Alt, Tenor, T, Ten, Bass, B, Bas), at least 12 assertions
     - Abbreviation fallback; `partName` wins over a conflicting abbreviation; exactly 4 unmatched → positional fallback; 3 or 5 unmatched → all `null`; mixed matched/unmatched → no fallback
     - _Requirements: 17.3_
 
-  - [ ] 9.4 Write `src/music/__tests__/duration.test.ts`
-    - 6 types × 3 `dotCount` values = 18 `interpretDuration` cases with exact reduced fractions; spot-check `quarter`/0 → 1/1, `quarter`/1 → 3/2, `eighth`/2 → 7/16
+  - [x] 9.4 Write `src/music/__tests__/duration.test.ts`
+    - 6 types × 3 `dotCount` values = 18 `interpretDuration` cases with exact reduced fractions; spot-check `quarter`/0 → 1/1, `quarter`/1 → 3/2, `eighth`/2 → 7/8 (and `16th`/2 → 7/16)
     - Unrecognised type → `DURATION_UNKNOWN_TYPE`; invalid `dotCount` → `DURATION_INVALID_DOT_COUNT`
     - `inferDurationType`: all 18 (type, dots) pairs round trip at several `divisionsPerQuarter` values; tuplet or otherwise unmatched ticks → `null`; non-integer, zero, or negative input → `null`; large `divisionsPerQuarter` (for example 960) works; verify integer-only arithmetic (no float rounding, for example ticks 3 at `divisionsPerQuarter` 2 → dotted quarter)
     - _Requirements: 17.4, 17.11_
 
-  - [ ] 9.5 Write `src/music/__tests__/lyrics.test.ts`
+  - [x] 9.5 Write `src/music/__tests__/lyrics.test.ts`
     - (a) empty `lyrics` → `[]`; (b–e) one lyric at each of `begin`, `middle`, `end`, `single` (hyphen only for `begin`/`middle`); (f) two verses → 2 results in ascending verse order
     - _Requirements: 17.5_
 
-  - [ ] 9.6a Write `src/import/__tests__/readFile.test.ts`
+  - [x] 9.6a Write `src/import/__tests__/readFile.test.ts`
     - Accepted extensions `.mxl`, `.musicxml`, `.xml`; case-insensitive extension check (for example `.MXL`)
     - Unsupported extension → `FILE_UNSUPPORTED_EXTENSION`; zero bytes → `FILE_EMPTY`; over 20 MB (mock size, no real allocation) → `FILE_TOO_LARGE`
     - `.mxl` → `kind: 'binary'`; `.musicxml`/`.xml` → `kind: 'text'`; `fetch` is never called
@@ -288,7 +288,7 @@ Scope rules that apply to every task:
     - Depends on 4.2
     - _Requirements: 14.2, 14.3, 15.4, 2.4, 17.7_
 
-  - [ ] 9.6c Write `src/music/__tests__/buildScore.test.ts`
+  - [x] 9.6c Write `src/music/__tests__/buildScore.test.ts`
     - Hand-built `RawScore` fixtures, environment `node`
     - Guard: `null`/`undefined`/missing `parts` → `SCORE_BUILD_ERROR`
     - Rests preserved; tied notes preserved; default C major key; key change effective from the next measure
@@ -301,14 +301,14 @@ Scope rules that apply to every task:
     - Lyrics ordered by ascending verse, `[]` when none; voice assignment including positional fallback for four unmatched parts
     - _Requirements: 8.1–8.14, 11.4, 17.8, 17.12_
 
-  - [ ] 9.6d Write `src/music/__tests__/timeSignature.test.ts`
+  - [x] 9.6d Write `src/music/__tests__/timeSignature.test.ts`
     - Valid combinations return the `TimeSignature`; `beats` null, 0, negative, or > 32 → `TIME_SIG_INVALID`; `beatType` null, 0, or outside `{1, 2, 4, 8, 16, 32}` → `TIME_SIG_INVALID`; a present `<time>` with one null child → `TIME_SIG_INVALID`
     - `defaultTimeSignature()` returns `{ beats: 4, beatType: 4 }`
     - `classifyTimeSignature`: 2/4, 3/4, 4/4 → simple; 6/8, 9/8, 12/8 → compound; 2/8 → simple
     - `resolveClassification(true, true)` and `resolveClassification(false, false)` → `InvalidTimeSignatureError` (code `TIME_SIG_INVALID`)
     - _Requirements: 10.1, 11.1–11.6, 17.9_
 
-  - [ ] 9.6e Write `src/music/__tests__/beatGrid.test.ts`
+  - [x] 9.6e Write `src/music/__tests__/beatGrid.test.ts`
     - Simple (4/4) and compound (6/8) cell counts and placement
     - Event spanning beats: stored once in the originating cell; continuation cells have `events: []`, `isContinuation: true`, `originBeatIndex` set; no double counting; event starting mid-beat and crossing a boundary
     - Event running past the measure end → warning, no truncation, no cells beyond `beatCount`
@@ -419,6 +419,7 @@ Scope rules that apply to every task:
 - Tasks marked with `*` are optional and can be skipped for a faster MVP (none are currently marked).
 - Prerequisites, matching the dependency graph: 1.1 before every test task (9.x, 10.x, 11.1); 1.3 before 10.x; 1.2 before 7.1; 2.1 before any module that throws `ImportError`; 2.3 before `src/music/` modules; 2.4 before 6.2; 3.1, 3.2, 3.3, 4.1, 5.2, 6.6 before 4.2; 6.3 before 6.4; 6.1, 6.2, 6.3, 6.4, 6.5 before 6.6; 4.2 and 7.1 before checkpoint 8; checkpoint 8 before all tests (9.x, 10.x, 11.1); 9.6b after 4.2; 9.7 after 7.1; 11.1 after 4.2, 5.1, 5.2, 6.6, 7.1.
 - Task 7.1 depends on 1.2, 2.2, 4.1. Its gates are satisfied: task 1.2 (D-032) is complete and the former U-019 issues are resolved by D-033, which also amends tasks 2.1, 2.2, 2.3 and 6.6 (string measure numbers, `eventIndex` on keys and times, the `UNSUPPORTED_NOTATION` code).
+- **Verification evidence (2026-11-13).** Tasks 2.1–2.4, 3.1–3.3, 4.1, 6.1–6.6 and their tests (9.1–9.5, 9.6a, 9.6c–9.6e) are marked complete on this evidence: strict `tsc` 5.9.2 over `src/import`, `src/music` and `src/utils` with the project's compiler flags, and the Vitest-syntax tests run on Node 22's `node:test` through a Vitest-compatible shim (jsdom standing in for happy-dom). The sandbox could not reach the npm registry, so `node_modules` is not installed and `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` (real Vitest 5.1.0 with happy-dom) and `pnpm run build` have **not** been run. They must be run and pass once dependencies can be installed; until then this is outstanding verification debt.
 - D-032 requires real-browser smoke testing in addition to the automated tests before the parser is accepted. No task below performs it yet; it is to be scheduled when task 7.1 is authorised.
 - Blocked modules NOT included: `minorKey.ts` (U-003), `chromatic.ts` (U-002), `splitSharedPart.ts` (U-009). Shared S/A or T/B parts are rejected (`UNSUPPORTED_VOICE_STRUCTURE`), not split.
 - Reconciled decisions (recorded in `decisions.md` as D-021 to D-033):
