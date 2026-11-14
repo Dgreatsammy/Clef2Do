@@ -1,5 +1,6 @@
 // Stage 3: MusicXML document validation (task 3.3; Req 4). No network or external resources.
 import { ImportError } from './errors.ts';
+import { hasParserError } from './xmlDom.ts';
 
 export function validateXml(xml: string): string {
   if (xml.trim() === '') {
@@ -7,11 +8,7 @@ export function validateXml(xml: string): string {
   }
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
   const root = doc.documentElement as Element | null;
-  if (
-    root === null ||
-    root.localName === 'parsererror' ||
-    doc.getElementsByTagNameNS('*', 'parsererror').length > 0
-  ) {
+  if (root === null || hasParserError(doc)) {
     throw new ImportError('XML_MALFORMED', 'The file is not well-formed XML. It may be damaged or incomplete.');
   }
   if (root.localName === 'score-timewise') {

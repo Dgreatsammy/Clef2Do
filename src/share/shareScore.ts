@@ -45,7 +45,7 @@ function download(file: File, deps: ShareDeps): void {
 export async function shareOrDownload(file: File, deps: ShareDeps): Promise<ShareOutcome> {
   const { share, canShare } = deps.navigator;
   if (share !== undefined && canShare !== undefined) {
-    let supported = false;
+    let supported: boolean;
     try {
       supported = canShare.call(deps.navigator, { files: [file] });
     } catch {

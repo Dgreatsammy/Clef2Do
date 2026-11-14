@@ -430,10 +430,10 @@ describe('parseMusicXml: documents and output', () => {
   it('source contains no descendant-search APIs', async () => {
     const spec = 'node:fs';
     const fs: unknown = await import(/* @vite-ignore */ spec);
-    const read = (fs as { readFileSync?: (p: URL, enc: string) => string }).readFileSync;
+    const read = (fs as { readFileSync?: (p: string, enc: string) => string }).readFileSync;
     // Vitest runs on Node, so node:fs must exist; a missing readFileSync is a real problem.
     if (typeof read !== 'function') throw new Error('node:fs.readFileSync is unavailable in the test environment');
-    const src = read(new URL('../parseMusicXml.ts', import.meta.url), 'utf8');
+    const src = read(`${(import.meta as ImportMeta & { dirname: string }).dirname}/../parseMusicXml.ts`, 'utf8');
     for (const api of ['getElementsByTagName', 'getElementsByTagNameNS', 'querySelector', 'querySelectorAll']) {
       expect(src).not.toContain(api);
     }

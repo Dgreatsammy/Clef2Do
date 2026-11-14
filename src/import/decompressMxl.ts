@@ -1,6 +1,7 @@
 // Stage 2: MXL decompression (task 3.2; Req 3). Hand-written ZIP directory reader plus the
 // native DecompressionStream('deflate-raw'). Archives are untrusted input (C10).
 import { ImportError } from './errors.ts';
+import { findDescendant, hasParserError } from './xmlDom.ts';
 
 /** Maximum total uncompressed output (50 MB, Req 3.10), counted on bytes actually produced. */
 const MAX_OUTPUT_BYTES = 50 * 1024 * 1024;
@@ -292,14 +293,10 @@ export async function decompressMxl(data: ArrayBuffer): Promise<string> {
   const containerText = decodeDocument(await extract(bytes, containerEntry, budget), 'container.xml');
   const containerDoc = new DOMParser().parseFromString(containerText, 'text/xml');
   const containerRoot = containerDoc.documentElement as Element | null;
-  if (
-    containerRoot === null ||
-    containerRoot.localName === 'parsererror' ||
-    containerDoc.getElementsByTagNameNS('*', 'parsererror').length > 0
-  ) {
+  if (containerRoot === null || hasParserError(containerDoc)) {
     throw new ImportError('MXL_NO_ROOTFILE', 'META-INF/container.xml is not valid XML, so the score cannot be located.');
   }
-  const rootfile = containerDoc.getElementsByTagNameNS('*', 'rootfile')[0] as Element | undefined;
+  const rootfile = findDescendant(containerRoot, 'rootfile') ?? undefined;
   const fullPath = rootfile?.getAttribute('full-path')?.trim() ?? '';
   if (fullPath === '') {
     throw new ImportError('MXL_NO_ROOTFILE', 'META-INF/container.xml does not name a root score file.');
