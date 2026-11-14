@@ -51,13 +51,13 @@ Scope rules that apply to every task:
 
 - [ ] 2. Core type definitions
   - [ ] 2.1 Create `src/import/errors.ts` — ImportError class and all error codes
-    - Define and export `ImportErrorCode` as the union: `FILE_UNSUPPORTED_EXTENSION`, `FILE_EMPTY`, `FILE_TOO_LARGE`, `MXL_INVALID_ZIP`, `MXL_MISSING_CONTAINER`, `MXL_NO_ROOTFILE`, `MXL_ROOTFILE_NOT_FOUND`, `XML_MALFORMED`, `XML_NOT_MUSICXML`, `XML_TIMEWISE_UNSUPPORTED`, `DURATION_UNKNOWN_TYPE`, `DURATION_INVALID_DOT_COUNT`, `TIME_SIG_INVALID`, `SAMPLE_NOT_FOUND`, `SCORE_BUILD_ERROR`, `MEASURE_DURATION_MISMATCH`, `PARSER_NOT_IMPLEMENTED`, `PARSER_LOAD_FAILED`, `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`, `UNSUPPORTED_NOTE_DURATION` (D-030: grace notes and notes or rests lacking a positive-integer `<duration>`), `INTERNAL_ERROR` (22 codes in total)
+    - Define and export `ImportErrorCode` as the union: `FILE_UNSUPPORTED_EXTENSION`, `FILE_EMPTY`, `FILE_TOO_LARGE`, `MXL_INVALID_ZIP`, `MXL_MISSING_CONTAINER`, `MXL_NO_ROOTFILE`, `MXL_ROOTFILE_NOT_FOUND`, `XML_MALFORMED`, `XML_NOT_MUSICXML`, `XML_TIMEWISE_UNSUPPORTED`, `DURATION_UNKNOWN_TYPE`, `DURATION_INVALID_DOT_COUNT`, `TIME_SIG_INVALID`, `SAMPLE_NOT_FOUND`, `SCORE_BUILD_ERROR`, `MEASURE_DURATION_MISMATCH`, `PARSER_NOT_IMPLEMENTED`, `PARSER_LOAD_FAILED`, `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`, `UNSUPPORTED_NOTE_DURATION` (D-030: grace notes and notes or rests lacking a positive-integer `<duration>`), `UNSUPPORTED_NOTATION` (D-033: nontraditional keys, unpitched notes, multiple staves, mid-measure time or divisions changes, invalid lyric numbers), `INTERNAL_ERROR` (23 codes in total)
     - Define and export `class ImportError extends Error` with an explicit field declaration `readonly code: ImportErrorCode;` assigned in the constructor body (no parameter properties, because of `erasableSyntaxOnly`); the constructor `(code, message)` sets `this.name = 'ImportError'`
     - Define and export `class InvalidTimeSignatureError extends ImportError` whose code is always `TIME_SIG_INVALID`
     - These are the only named error classes. Do not create `MeasureDurationMismatchError` or `ScoreBuildError`; those conditions are `ImportError` instances with code `MEASURE_DURATION_MISMATCH` and `SCORE_BUILD_ERROR`
     - Verify: every error message is a human-readable English sentence of at most 200 characters
     - _Requirements: 14.1, 14.4, 14.7_
-    - (14.4 now lists all 22 codes, including `UNSUPPORTED_NOTE_DURATION`)
+    - (14.4 lists 22 codes; D-033 adds `UNSUPPORTED_NOTATION` as the 23rd)
 
   - [ ] 2.2 Create `src/import/types.ts` — RawScore and all raw MusicXML types
     - Define and export: `RawLyric`, `RawPitch`, `RawNote` (kind: 'note'), `RawRest` (kind: 'rest'), `RawEvent = RawNote | RawRest`, `RawKey`, `RawTime`, `RawMeasure`, `RawPart`, `RawScore`
@@ -222,9 +222,9 @@ Scope rules that apply to every task:
     - Depends on 6.1, 6.2, 6.3, 6.4, 6.5
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 11.4_
 
-- [ ] 7. Full MusicXML parser implementation (strategy decided in D-032 via task 1.2; blocked by the unresolved U-019 specification issues)
+- [ ] 7. Full MusicXML parser implementation (strategy D-032; specification rules D-033)
   - [ ] 7.1 Implement `src/import/parseMusicXml.ts` — Stage 4: full structural parser
-    - **GATE: task 1.2 (D-032, formerly U-013) is complete, but this task remains BLOCKED by the unresolved specification issues recorded as U-019 in `decisions.md`. They must be reviewed, decided and approved, and any resulting spec or type amendments applied, before this task begins. Task 1.2 is no longer the only gate.** Handling of grace notes and notes without `<duration>` is decided (D-030) and is not a gate
+    - **GATE: satisfied. Task 1.2 is complete (D-032, formerly U-013) and the specification issues formerly recorded as U-019 are resolved by D-033, whose rules this task implements.** Handling of grace notes and notes without `<duration>` is decided (D-030) and is not a gate
     - Replace the stub body with the implementation chosen in D-032, Option B (custom): `DOMParser` with targeted traversal using direct-child iteration only (no `getElementsByTagName` or other broad descendant searches) over `<part-list>`, `<score-part>`, `<part>`, `<measure>`, `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`). Option A (library) was not chosen (D-032); no third-party parser library is used
     - Every `<part>`, `<measure>`, `<note>`, `<pitch>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<lyric>`, `<key>`, `<time>`, `<divisions>` in the source is represented in `RawScore`; none silently discarded (Req 6.1)
     - Unrecognised child elements are skipped, unrecognised parents are not (Req 6.8), with this carve-out: the parser REJECTS rather than skips (a) any `<chord/>` on a note → `ImportError('UNSUPPORTED_CHORD', ...)`; (b) more than one distinct `<voice>` value among a part's notes and rests, or any `<backup>`, or any `<forward>` → `ImportError('UNSUPPORTED_VOICE_STRUCTURE', ...)`. Messages (≤ 200 chars) name the part id/name and first offending measure number; the whole import fails with no partial `Score` (Req 6.10, 6.12, 14.6)
@@ -233,7 +233,7 @@ Scope rules that apply to every task:
     - Rests: `kind: 'rest'`, preserve `duration`, `durationType: null` when `<type>` absent (Req 6.2); ties: both `tieStart` and `tieStop` when both present (Req 6.3); lyrics: `syllabic`, `text`, `verse` (Req 6.4); keys: `fifths`, `mode` (`'unknown'` when absent), `measureNumber` (Req 6.5); times: `beats`, `beatType`, `measureNumber` (Req 6.6); divisions per measure (Req 6.7)
     - `JSON.parse(JSON.stringify(rawScore))` yields a structurally equivalent object (Req 6.9)
     - Emitted as a separate Vite chunk, absent from the entry bundle; reachable only through the dynamic import in `pipeline.ts` (Req 15.1, 15.5, 15.6)
-    - Depends on 1.2, 2.2, 4.1; also blocked by the unresolved U-019 issues (see GATE above)
+    - Depends on 1.2, 2.2, 4.1; implements D-033
     - _Requirements: 5.1, 5.2, 5.3, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 14.6, 15.1, 15.5, 15.6_
 
 - [ ] 8. Checkpoint — type check, build, and chunk verification
@@ -418,10 +418,10 @@ Scope rules that apply to every task:
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP (none are currently marked).
 - Prerequisites, matching the dependency graph: 1.1 before every test task (9.x, 10.x, 11.1); 1.3 before 10.x; 1.2 before 7.1; 2.1 before any module that throws `ImportError`; 2.3 before `src/music/` modules; 2.4 before 6.2; 3.1, 3.2, 3.3, 4.1, 5.2, 6.6 before 4.2; 6.3 before 6.4; 6.1, 6.2, 6.3, 6.4, 6.5 before 6.6; 4.2 and 7.1 before checkpoint 8; checkpoint 8 before all tests (9.x, 10.x, 11.1); 9.6b after 4.2; 9.7 after 7.1; 11.1 after 4.2, 5.1, 5.2, 6.6, 7.1.
-- Task 7.1 depends on 1.2, 2.2, 4.1. Task 1.2 (D-032, formerly U-013) is complete but is no longer its only gate: task 7.1, and the type, error-code and builder tasks that the U-019 issues may affect (2.1, 2.2, 2.3, 6.6), are blocked pending review and approval of the unresolved specification issues in U-019. This note changes no task status.
+- Task 7.1 depends on 1.2, 2.2, 4.1. Its gates are satisfied: task 1.2 (D-032) is complete and the former U-019 issues are resolved by D-033, which also amends tasks 2.1, 2.2, 2.3 and 6.6 (string measure numbers, `eventIndex` on keys and times, the `UNSUPPORTED_NOTATION` code).
 - D-032 requires real-browser smoke testing in addition to the automated tests before the parser is accepted. No task below performs it yet; it is to be scheduled when task 7.1 is authorised.
 - Blocked modules NOT included: `minorKey.ts` (U-003), `chromatic.ts` (U-002), `splitSharedPart.ts` (U-009). Shared S/A or T/B parts are rejected (`UNSUPPORTED_VOICE_STRUCTURE`), not split.
-- Reconciled decisions (recorded in `decisions.md` as D-021 to D-032):
+- Reconciled decisions (recorded in `decisions.md` as D-021 to D-033):
   - D-021 implicit measures
   - D-022 single voice per part
   - D-023 duration inference
@@ -434,11 +434,12 @@ Scope rules that apply to every task:
   - D-030 grace notes and notes without `<duration>` unsupported (`UNSUPPORTED_NOTE_DURATION`)
   - D-031 Vitest 5.1.0 exact pin (formerly U-016), with `happy-dom` 21.0.4
   - D-032 parsing strategy (formerly U-013): custom targeted parser on native `DOMParser`, no third-party parser library
+  - D-033 parser and `RawScore` rules (formerly U-019): attribute ordering, string measure numbers, traditional keys only, unpitched and multi-staff rejection, lyric joining, error precedence, title source
 - Genuinely open items:
   - Typeless rests whose length is not a single supported duration (for example 5/4) are rejected.
   - Short final bars not marked `implicit="yes"` are rejected.
   - ZIP64 archives are unsupported (out of scope).
-  - U-019 (unresolved): eight parser and `RawScore` specification issues awaiting separate review and approval; they block task 7.1.
+  - D-033 resolves the former U-019 parser and `RawScore` specification issues.
 
 ## Task Dependency Graph
 
@@ -482,3 +483,4 @@ Scope rules that apply to every task:
 | E1 Grace notes and missing `<duration>` (D-030, `UNSUPPORTED_NOTE_DURATION`; Req 6.13, 8.14, 14.4, 14.6, 17.12, 17.13) | 2.1 (22 codes), 6.6 (defence, cites 8.14), 7.1 (parser rejection, cites 6.13; GATE 2 removed, single gate is 1.2), 9.6c (non-positive-integer duration case), 9.7 (`<grace/>` and missing-`<duration>` cases), Notes (two-gates bullet and open item removed; D-030 added) |
 | E2 Vitest 5.1.0 + happy-dom 21.0.4 exact pins (D-031, formerly U-016; Req 16.1–16.6) | 1.1 (retitled; steps a–g: precondition check, stop condition, install, verify pins, config, strict mode, installation record), Notes (Vitest/Vite open item removed; D-031 added; "D-021 to D-031") |
 | E3 Parsing strategy resolved (D-032, formerly U-013); U-019 opened | 1.2 (marked complete; title and completion note), 4.1 (title; stub message no longer cites U-013), 7 and 7.1 (header, GATE now cites U-019, Option B wording, dependency line), 8 (library check), Notes (7.1 gate bullet, smoke-test bullet, D-032 in reconciled list, U-019 open item), this log |
+| E4 U-019 resolved as D-033 | 2.1 (23rd code `UNSUPPORTED_NOTATION`), 7 and 7.1 (header, GATE satisfied, dependency line), Notes (7.1 gate bullet, D-033 in reconciled list, U-019 open item removed), this log |
