@@ -132,6 +132,10 @@ No application logic has been written yet. The scaffold is clean.
 
 ---
 
+- **Release gate:** V1 is not complete until the real toolchain passes `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` and `pnpm run build` with installed dependencies (`implementation-manifesto.md` §6). Offline checks do not count towards it.
+
+---
+
 ## 8. Technical Decision Discipline
 
 - **Dependency rule:** No package is added without a written justification recorded here or in a companion ADR (Architecture Decision Record) note.

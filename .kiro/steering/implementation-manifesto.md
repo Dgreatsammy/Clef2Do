@@ -45,7 +45,14 @@
 - Run the available tests, type checks, lint and production builds, and address failures rather than only reporting them.
 - Maintain accurate task status and evidence of verification in the spec task lists.
 
-## 6. Source control
+## 6. Release gate (owner directive, 2026-11-14)
+
+- V1 SHALL NOT be marked complete until the project's real dependencies install from the npm registry and the real React/Vite project passes, with no errors: `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` (Vitest 5.1.0 with happy-dom) and `pnpm run build` (including the chunk checks of score-model-import task 8).
+- Offline evidence (the global `tsc`, the Vitest-compatible `node:test` shim, minimal React declarations and the React-compatible browser runtime) supports development but does not satisfy this gate.
+- Dependency access uses only narrowly scoped npm registry access (the "Common dependencies" level or an allow-list entry for the registry). Unrestricted internet access is not requested.
+- While the registry stays blocked, independent work continues, and each report states the precise blocker instead of claiming verification.
+
+## 7. Source control
 
 - Preserve all existing work and do not overwrite unrelated changes.
 - Commit approved work to the existing feature branch and keep its pull request (PR #1) up to date. The sandbox policy does not permit direct commits to `main`; work reaches `main` by merging the pull request.

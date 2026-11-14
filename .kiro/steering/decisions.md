@@ -450,6 +450,19 @@
 
 ---
 
+### D-037 — Transposition and printing rules
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | (1) **Transposition** shifts the whole score by −6 to +6 semitones (default 0). It is applied to the `Score` by `src/music/transpose.ts`: every pitch moves by one diatonic interval (letter steps plus semitones) and every key signature moves by the matching number of fifths. Sol-fa syllables are therefore unchanged (movable do, D-005), while the key label (`Do = X`), letter-name fallbacks and playback pitch change. (2) **Target key spelling:** of the two enharmonic choices for the first key of the score, the one with fewer sharps or flats is used; when both have six (F♯/G♭ major, D♯/E♭ minor), sharps are used when transposing up and flats when transposing down. The same interval is applied to every later key; if any key would then need more than seven sharps or flats, the other enharmonic interval is used, and if neither fits, that transposition is not offered. (3) **Printing** uses `window.print()` with a print stylesheet (D-015): the import panel and playback controls are hidden, the title, key (`Do = X`, with the transposition noted), time signature and the parts chosen for printing (all parts or one part) are shown in black and white with measures kept whole across page breaks. |
+| **Rationale** | Transposing the written notes keeps every display and playback path consistent and makes "syllables unchanged" a testable property. Fewer accidentals is the usual engraving convention; the six-accidental tie-break is arbitrary but predictable. |
+| **Impact** | Playback uses the transposed score (the timeline's own transposition parameter stays at 0). Print output contains no colour-only meaning. |
+| **Source** | Agent decision under the implementation mandate; the user may override. |
+
+---
+
 ## Proposed Defaults (Confirm Before Finalising)
 
 These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
@@ -694,7 +707,7 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 31 (D-001 – D-013, D-015, D-017, D-021 – D-036) |
+| Accepted | 32 (D-001 – D-013, D-015, D-017, D-021 – D-037) |
 | Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
 | Unresolved | 14 (U-002 – U-012, U-014, U-015, U-017) |
-| **Total entries** | **50** |
+| **Total entries** | **51** |
