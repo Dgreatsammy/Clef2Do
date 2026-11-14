@@ -223,7 +223,7 @@ Scope rules that apply to every task:
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 11.4_
 
 - [ ] 7. Full MusicXML parser implementation (strategy D-032; specification rules D-033)
-  - [ ] 7.1 Implement `src/import/parseMusicXml.ts` — Stage 4: full structural parser
+  - [x] 7.1 Implement `src/import/parseMusicXml.ts` — Stage 4: full structural parser
     - **GATE: satisfied. Task 1.2 is complete (D-032, formerly U-013) and the specification issues formerly recorded as U-019 are resolved by D-033, whose rules this task implements.** Handling of grace notes and notes without `<duration>` is decided (D-030) and is not a gate
     - Replace the stub body with the implementation chosen in D-032, Option B (custom): `DOMParser` with targeted traversal using direct-child iteration only (no `getElementsByTagName` or other broad descendant searches) over `<part-list>`, `<score-part>`, `<part>`, `<measure>`, `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`). Option A (library) was not chosen (D-032); no third-party parser library is used
     - Every `<part>`, `<measure>`, `<note>`, `<pitch>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<lyric>`, `<key>`, `<time>`, `<divisions>` in the source is represented in `RawScore`; none silently discarded (Req 6.1)
@@ -317,7 +317,7 @@ Scope rules that apply to every task:
     - `isRest` and `isTieContinuation` flags; invalid time signature → `InvalidTimeSignatureError`
     - _Requirements: 10.1–10.10, 17.10_
 
-  - [ ] 9.7 Write `src/import/__tests__/parseMusicXml.test.ts` (gated on 7.1)
+  - [x] 9.7 Write `src/import/__tests__/parseMusicXml.test.ts` (gated on 7.1)
     - `// @vitest-environment happy-dom` if the chosen parser relies on `DOMParser`
     - Rest without `<type>` → `durationType: null`; note with both tie starts and stops → `tieStart` and `tieStop` true; absent `<mode>` → `'unknown'`; absent `<beats>`/`<beat-type>` children → `null`; `implicit="yes"` → `implicit: true`; `<divisions>` recorded per measure; unknown child skipped without discarding siblings; absent `<voice>` → `"1"`
     - Rejection cases: `<chord/>` → `UNSUPPORTED_CHORD`; two distinct voices in a part → `UNSUPPORTED_VOICE_STRUCTURE`; `<backup>` → `UNSUPPORTED_VOICE_STRUCTURE`; `<forward>` → `UNSUPPORTED_VOICE_STRUCTURE`; messages name part and first offending measure; `isChord` recorded as `false` on normal notes
@@ -420,6 +420,7 @@ Scope rules that apply to every task:
 - Prerequisites, matching the dependency graph: 1.1 before every test task (9.x, 10.x, 11.1); 1.3 before 10.x; 1.2 before 7.1; 2.1 before any module that throws `ImportError`; 2.3 before `src/music/` modules; 2.4 before 6.2; 3.1, 3.2, 3.3, 4.1, 5.2, 6.6 before 4.2; 6.3 before 6.4; 6.1, 6.2, 6.3, 6.4, 6.5 before 6.6; 4.2 and 7.1 before checkpoint 8; checkpoint 8 before all tests (9.x, 10.x, 11.1); 9.6b after 4.2; 9.7 after 7.1; 11.1 after 4.2, 5.1, 5.2, 6.6, 7.1.
 - Task 7.1 depends on 1.2, 2.2, 4.1. Its gates are satisfied: task 1.2 (D-032) is complete and the former U-019 issues are resolved by D-033, which also amends tasks 2.1, 2.2, 2.3 and 6.6 (string measure numbers, `eventIndex` on keys and times, the `UNSUPPORTED_NOTATION` code).
 - **Verification evidence (2026-11-13).** Tasks 2.1–2.4, 3.1–3.3, 4.1, 6.1–6.6 and their tests (9.1–9.5, 9.6a, 9.6c–9.6e) are marked complete on this evidence: strict `tsc` 5.9.2 over `src/import`, `src/music` and `src/utils` with the project's compiler flags, and the Vitest-syntax tests run on Node 22's `node:test` through a Vitest-compatible shim (jsdom standing in for happy-dom). The sandbox could not reach the npm registry, so `node_modules` is not installed and `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` (real Vitest 5.1.0 with happy-dom) and `pnpm run build` have **not** been run. They must be run and pass once dependencies can be installed; until then this is outstanding verification debt.
+- **Task 7.1 acceptance (D-032).** The parser (7.1) and its tests (9.7) are complete on the same offline evidence (jsdom DOMParser). D-032 acceptance additionally requires the real-browser smoke test, which has not been run; the parser is implemented but not yet accepted.
 - D-032 requires real-browser smoke testing in addition to the automated tests before the parser is accepted. No task below performs it yet; it is to be scheduled when task 7.1 is authorised.
 - Blocked modules NOT included: `minorKey.ts` (U-003), `chromatic.ts` (U-002), `splitSharedPart.ts` (U-009). Shared S/A or T/B parts are rejected (`UNSUPPORTED_VOICE_STRUCTURE`), not split.
 - Reconciled decisions (recorded in `decisions.md` as D-021 to D-033):

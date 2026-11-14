@@ -1,0 +1,394 @@
+// @vitest-environment happy-dom
+import { describe, it, expect } from 'vitest';
+import { caught } from './testHelpers.ts';
+import { parseMusicXml } from '../parseMusicXml.ts';
+import { buildScore } from '../../music/buildScore.ts';
+import { ATTRS, measureXml, noteXml, partXml, restXml, scorePartXml, scoreXml, simpleMeasure, singlePart } from './musicXmlBuilders.ts';
+import type { RawMeasure, RawNote } from '../types.ts';
+
+function firstMeasure(xml: string): RawMeasure {
+  const m = parseMusicXml(xml).parts[0]?.measures[0];
+  if (m === undefined) throw new Error('no measure');
+  return m;
+}
+
+function firstNote(xml: string): RawNote {
+  const e = firstMeasure(xml).events[0];
+  if (e === undefined || e.kind !== 'note') throw new Error('no note');
+  return e;
+}
+
+function msg(fn: () => unknown): string {
+  const e = caught(fn);
+  return e instanceof Error ? e.message : '';
+}
+
+const one = (body: string, number: string | null = '1'): string => singlePart(measureXml(number, ATTRS + body));
+
+describe('parseMusicXml: structure', () => {
+  it('parses parts, measures, pitch, rests and attributes', () => {
+    const xml = singlePart(
+      measureXml('1', '<attributes><divisions>2</divisions><key><fifths>-1</fifths><mode>major</mode></key><time><beats>3</beats><beat-type>4</beat-type></time></attributes>' +
+        '<note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>2</duration><type>quarter</type><dot/></note>' + restXml('', 4, 'half')),
+    );
+    const r = parseMusicXml(xml);
+    expect(r.parts).toHaveLength(1);
+    expect(r.parts[0]).toMatchObject({ id: 'P1', name: 'Soprano', abbreviation: 'S.' });
+    expect(r.parts[0]?.measures[0]).toStrictEqual({
+      number: '1',
+      implicit: false,
+      divisions: 2,
+      keys: [{ fifths: -1, mode: 'major', measureNumber: '1', eventIndex: 0 }],
+      times: [{ beats: 3, beatType: 4, measureNumber: '1', eventIndex: 0 }],
+      events: [
+        { kind: 'note', pitch: { step: 'B', alter: -1, octave: 3 }, duration: 2, durationType: 'quarter', dotCount: 1, tieStart: false, tieStop: false, isChord: false, voice: '1', lyrics: [] },
+        { kind: 'rest', duration: 4, durationType: 'half', dotCount: 0, voice: '1' },
+      ],
+    });
+  });
+
+  it('missing part-name and abbreviation become empty strings; parts follow score-part order', () => {
+    const xml = scoreXml({
+      list: scorePartXml('B') + scorePartXml('A', 'Alto', 'A.'),
+      parts: partXml('A', simpleMeasure()) + partXml('B', simpleMeasure()),
+    });
+    const r = parseMusicXml(xml);
+    expect(r.parts.map((p) => p.id)).toEqual(['B', 'A']);
+    expect(r.parts[0]).toMatchObject({ name: '', abbreviation: '' });
+  });
+
+  it('decimal alter is recorded as parsed; absent alter is 0', () => {
+    expect(firstNote(one('<note><pitch><step>C</step><alter>0.5</alter><octave>4</octave></pitch><duration>4</duration></note>')).pitch.alter).toBe(0.5);
+    expect(firstNote(one(noteXml())).pitch.alter).toBe(0);
+  });
+
+  it('typeless rest keeps durationType null', () => {
+    const e = firstMeasure(one('<note><rest measure="yes"/><duration>4</duration></note>')).events[0];
+    expect(e).toStrictEqual({ kind: 'rest', duration: 4, durationType: null, dotCount: 0, voice: '1' });
+  });
+
+  it('records both ties', () => {
+    const n = firstNote(one(noteXml('<tie type="stop"/><tie type="start"/>')));
+    expect(n.tieStart).toBe(true);
+    expect(n.tieStop).toBe(true);
+    expect(firstNote(one(noteXml())).tieStart).toBe(false);
+  });
+
+  it('records implicit and per-measure divisions (null when absent)', () => {
+    const xml = singlePart(
+      measureXml('0', ATTRS + noteXml(), ' implicit="yes"') + measureXml('1', '<attributes><divisions>8</divisions></attributes>' + noteXml()) + measureXml('2', noteXml()),
+    );
+    const ms = parseMusicXml(xml).parts[0]?.measures ?? [];
+    expect(ms.map((m) => m.implicit)).toEqual([true, false, false]);
+    expect(ms.map((m) => m.divisions)).toEqual([4, 8, null]);
+  });
+
+  it('last divisions before the first event wins', () => {
+    const xml = singlePart(measureXml('1', '<attributes><divisions>2</divisions></attributes><attributes><divisions>4</divisions></attributes>' + noteXml()));
+    expect(firstMeasure(xml).divisions).toBe(4);
+  });
+
+  it('skips unknown children of measure, attributes and note without losing siblings', () => {
+    const xml = singlePart(
+      measureXml(
+        '1',
+        '<print new-system="yes"/><direction><direction-type><words>x</words></direction-type></direction>' +
+          '<attributes><divisions>1</divisions><clef><sign>G</sign></clef><transpose><chromatic>0</chromatic></transpose><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' +
+          '<harmony><root><root-step>C</root-step></root></harmony><barline><bar-style>light-heavy</bar-style></barline><sound tempo="90"/>' +
+          '<note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><stem>up</stem><notations><slur type="start"/></notations><beam>begin</beam><type>quarter</type></note>' +
+          noteXml('', 'E'),
+      ),
+    );
+    const m = firstMeasure(xml);
+    expect(m.divisions).toBe(1);
+    expect(m.times).toHaveLength(1);
+    expect(m.events).toHaveLength(2);
+    expect(firstNote(xml).durationType).toBe('quarter');
+  });
+
+  it('nested elements are not mistaken for structural ones', () => {
+    // <duration> nested inside <notations> must not satisfy the note's own duration.
+    const e = caught(() => parseMusicXml(one('<note><pitch><step>C</step><octave>4</octave></pitch><notations><duration>4</duration></notations></note>')));
+    expect(e).toMatchObject({ code: 'UNSUPPORTED_NOTE_DURATION' });
+  });
+});
+
+describe('parseMusicXml: measure numbers', () => {
+  it('keeps the attribute verbatim, including "X1"', () => {
+    const xml = singlePart(simpleMeasure('X1') + simpleMeasure('12', false));
+    expect(parseMusicXml(xml).parts[0]?.measures.map((m) => m.number)).toEqual(['X1', '12']);
+  });
+
+  it('missing or empty number becomes "#" plus 1-based position', () => {
+    const xml = singlePart(simpleMeasure('1') + simpleMeasure(null, false) + simpleMeasure('', false));
+    expect(parseMusicXml(xml).parts[0]?.measures.map((m) => m.number)).toEqual(['1', '#2', '#3']);
+  });
+});
+
+describe('parseMusicXml: key and time', () => {
+  it('mode defaults to "unknown"; other modes are verbatim; cancel is ignored', () => {
+    const k = (inner: string): RawMeasure => firstMeasure(singlePart(measureXml('1', `<attributes><divisions>1</divisions><key>${inner}</key></attributes>` + noteXml())));
+    expect(k('<cancel>1</cancel><fifths>2</fifths>').keys[0]).toMatchObject({ fifths: 2, mode: 'unknown' });
+    expect(k('<fifths>0</fifths><mode>dorian</mode>').keys[0]).toMatchObject({ mode: 'dorian' });
+    expect(k('<fifths>-3</fifths><mode>minor</mode>').keys[0]).toMatchObject({ fifths: -3, mode: 'minor' });
+  });
+
+  it('a mid-measure key is recorded with eventIndex > 0', () => {
+    const xml = one(noteXml() + noteXml() + '<attributes><key><fifths>1</fifths></key></attributes>' + noteXml());
+    expect(firstMeasure(xml).keys).toStrictEqual([{ fifths: 1, mode: 'unknown', measureNumber: '1', eventIndex: 2 }]);
+  });
+
+  it('rejects out-of-range, non-integer and missing fifths with UNSUPPORTED_NOTATION', () => {
+    for (const inner of ['<fifths>8</fifths>', '<fifths>-8</fifths>', '<fifths>1.5</fifths>', '<fifths>x</fifths>', '<key-step>C</key-step><key-alter>1</key-alter>', '']) {
+      const xml = singlePart(measureXml('3', `<attributes><divisions>1</divisions><key>${inner}</key></attributes>` + noteXml()));
+      const e = caught(() => parseMusicXml(xml));
+      expect(e).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+      expect(msg(() => parseMusicXml(xml))).toContain('P1');
+      expect(msg(() => parseMusicXml(xml))).toContain('measure 3');
+    }
+  });
+
+  it('time children are null when missing or non-numeric', () => {
+    const t = (inner: string): RawMeasure => firstMeasure(singlePart(measureXml('1', `<attributes><divisions>1</divisions><time>${inner}</time></attributes>` + noteXml())));
+    expect(t('<beats>3</beats>').times[0]).toMatchObject({ beats: 3, beatType: null });
+    expect(t('<beat-type>8</beat-type>').times[0]).toMatchObject({ beats: null, beatType: 8 });
+    expect(t('<beats>3+2</beats><beat-type>8</beat-type>').times[0]).toMatchObject({ beats: null, beatType: 8 });
+    expect(t('<senza-misura/>').times[0]).toMatchObject({ beats: null, beatType: null });
+    expect(t('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>4</beat-type>').times[0]).toMatchObject({ beats: null, beatType: null });
+  });
+
+  it('time after the first event -> UNSUPPORTED_NOTATION', () => {
+    const xml = one(noteXml() + '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>');
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(msg(() => parseMusicXml(xml))).toContain('measure 1');
+  });
+
+  it('divisions after the first event -> UNSUPPORTED_NOTATION', () => {
+    const xml = one(noteXml() + '<attributes><divisions>2</divisions></attributes>');
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+  });
+
+  it('non-positive or non-integer divisions -> SCORE_BUILD_ERROR', () => {
+    for (const d of ['0', '-1', '1.5', 'x', '']) {
+      const xml = singlePart(measureXml('1', `<attributes><divisions>${d}</divisions></attributes>` + noteXml()));
+      expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
+    }
+  });
+
+  it('staves > 1 -> UNSUPPORTED_NOTATION; staves 1 is fine', () => {
+    const s = (n: string): string => singlePart(measureXml('1', `<attributes><divisions>1</divisions><staves>${n}</staves></attributes>` + noteXml()));
+    expect(caught(() => parseMusicXml(s('2')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(parseMusicXml(s('1')).parts).toHaveLength(1);
+  });
+});
+
+describe('parseMusicXml: note rejections', () => {
+  const cases: [string, string, string][] = [
+    ['grace', '<note><grace/><pitch><step>C</step><octave>4</octave></pitch><type>eighth</type></note>', 'UNSUPPORTED_NOTE_DURATION'],
+    ['grace with duration', '<note><grace slash="yes"/><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
+    ['chord', noteXml('<chord/>'), 'UNSUPPORTED_CHORD'],
+    ['cue', noteXml('<cue/>'), 'UNSUPPORTED_NOTATION'],
+    ['missing duration', '<note><pitch><step>C</step><octave>4</octave></pitch><type>quarter</type></note>', 'UNSUPPORTED_NOTE_DURATION'],
+    ['non-numeric duration', '<note><pitch><step>C</step><octave>4</octave></pitch><duration>abc</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
+    ['fractional duration', '<note><pitch><step>C</step><octave>4</octave></pitch><duration>1.5</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
+    ['zero duration', '<note><pitch><step>C</step><octave>4</octave></pitch><duration>0</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
+    ['unpitched', '<note><unpitched><display-step>E</display-step><display-octave>4</display-octave></unpitched><duration>4</duration></note>', 'UNSUPPORTED_NOTATION'],
+    ['no pitch or rest', '<note><duration>4</duration></note>', 'UNSUPPORTED_NOTATION'],
+    ['staff 2', noteXml('<staff>2</staff>'), 'UNSUPPORTED_NOTATION'],
+    ['backup', '<backup><duration>4</duration></backup>', 'UNSUPPORTED_VOICE_STRUCTURE'],
+    ['forward', '<forward><duration>4</duration></forward>', 'UNSUPPORTED_VOICE_STRUCTURE'],
+    ['bad lyric number', noteXml('<lyric number="verse1"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
+    ['zero lyric number', noteXml('<lyric number="0"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
+  ];
+  for (const [name, body, code] of cases) {
+    it(`${name} -> ${code}, naming part and measure`, () => {
+      const xml = singlePart(simpleMeasure('1') + measureXml('X7', body));
+      expect(caught(() => parseMusicXml(xml))).toMatchObject({ code });
+      const m = msg(() => parseMusicXml(xml));
+      expect(m).toContain('P1');
+      expect(m).toContain('Soprano');
+      expect(m).toContain('measure X7');
+      expect(m.length).toBeLessThanOrEqual(200);
+    });
+  }
+
+  it('staff 1 is accepted', () => {
+    expect(firstMeasure(one(noteXml('<staff>1</staff>'))).events).toHaveLength(1);
+  });
+
+  it('a second distinct voice is rejected at the first note that introduces it', () => {
+    const xml = singlePart(measureXml('1', ATTRS + noteXml('<voice>1</voice>') + noteXml('<voice>1</voice>')) + measureXml('2', noteXml('<voice>2</voice>')) + measureXml('3', noteXml('<voice>3</voice>')));
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
+    expect(msg(() => parseMusicXml(xml))).toContain('measure 2');
+  });
+
+  it('a rest in another voice also introduces a second voice', () => {
+    const xml = one(noteXml() + restXml('<voice>2</voice>'));
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
+  });
+
+  it('voice is trimmed and a part using only voice "2" is accepted; absent voice is "1"', () => {
+    expect(firstNote(one(noteXml('<voice> 2 </voice>'))).voice).toBe('2');
+    expect(firstNote(one(noteXml())).voice).toBe('1');
+    expect(firstNote(one(noteXml('<voice>  </voice>'))).voice).toBe('1');
+  });
+});
+
+describe('parseMusicXml: precedence', () => {
+  it('within a part the earlier offending element is reported', () => {
+    const xml = singlePart(simpleMeasure('1') + measureXml('2', noteXml('<chord/>') + '<backup><duration>1</duration></backup>') + measureXml('3', noteXml('<cue/>')));
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_CHORD' });
+    expect(msg(() => parseMusicXml(xml))).toContain('measure 2');
+  });
+
+  it('within a measure document order decides, not code priority', () => {
+    const xml = singlePart(measureXml('1', ATTRS + '<forward><duration>1</duration></forward>' + noteXml('<chord/>')));
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
+  });
+
+  it('across parts the first part in part-list order is reported', () => {
+    const xml = scoreXml({
+      list: scorePartXml('P2', 'Alto') + scorePartXml('P1', 'Soprano'),
+      parts: partXml('P1', measureXml('1', ATTRS + noteXml('<chord/>'))) + partXml('P2', measureXml('1', ATTRS + noteXml('<cue/>'))),
+    });
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(msg(() => parseMusicXml(xml))).toContain('P2');
+  });
+
+  it('voice tracking is per part', () => {
+    const xml = scoreXml({
+      list: scorePartXml('P1', 'S') + scorePartXml('P2', 'A'),
+      parts: partXml('P1', measureXml('1', ATTRS + noteXml('<voice>1</voice>'))) + partXml('P2', measureXml('1', ATTRS + noteXml('<voice>2</voice>'))),
+    });
+    expect(parseMusicXml(xml).parts).toHaveLength(2);
+  });
+});
+
+describe('parseMusicXml: part-list mismatches', () => {
+  it('part without score-part -> XML_NOT_MUSICXML naming the id', () => {
+    const xml = scoreXml({ list: scorePartXml('P1', 'S'), parts: partXml('P1', simpleMeasure()) + partXml('P9', simpleMeasure()) });
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'XML_NOT_MUSICXML' });
+    expect(msg(() => parseMusicXml(xml))).toContain('P9');
+  });
+
+  it('score-part without part -> XML_NOT_MUSICXML naming the id', () => {
+    const xml = scoreXml({ list: scorePartXml('P1', 'S') + scorePartXml('P2', 'A'), parts: partXml('P1', simpleMeasure()) });
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'XML_NOT_MUSICXML' });
+    expect(msg(() => parseMusicXml(xml))).toContain('P2');
+  });
+
+  it('empty part-list -> XML_NOT_MUSICXML', () => {
+    expect(caught(() => parseMusicXml(scoreXml({ list: '', parts: '' })))).toMatchObject({ code: 'XML_NOT_MUSICXML' });
+  });
+});
+
+describe('parseMusicXml: lyrics', () => {
+  const lyric = (inner: string, attrs = ''): string => noteXml(`<lyric${attrs}>${inner}</lyric>`);
+
+  it('records a simple syllable with default syllabic and verse', () => {
+    expect(firstNote(one(lyric('<text>La</text>'))).lyrics).toStrictEqual([{ syllabic: 'single', text: 'La', verse: 1 }]);
+  });
+
+  it('joins text segments with elision text, or U+203F when empty or absent', () => {
+    expect(firstNote(one(lyric('<syllabic>single</syllabic><text>a</text><elision>_</elision><text>b</text>'))).lyrics[0]?.text).toBe('a_b');
+    expect(firstNote(one(lyric('<text>a</text><elision/><text>b</text>'))).lyrics[0]?.text).toBe('a\u203Fb');
+    expect(firstNote(one(lyric('<text>a</text><text>b</text><text>c</text>'))).lyrics[0]?.text).toBe('a\u203Fb\u203Fc');
+  });
+
+  it('takes syllabic from the last <syllabic>', () => {
+    expect(firstNote(one(lyric('<syllabic>end</syllabic><text>a</text><elision/><syllabic>begin</syllabic><text>b</text>'))).lyrics[0]?.syllabic).toBe('begin');
+    expect(firstNote(one(lyric('<syllabic>middle</syllabic><text>a</text>'))).lyrics[0]?.syllabic).toBe('middle');
+  });
+
+  it('reads verse numbers and keeps several verses in order', () => {
+    const n = firstNote(one(noteXml('<lyric number="2"><text>two</text></lyric><lyric number="1"><text>one</text></lyric>')));
+    expect(n.lyrics.map((l) => [l.verse, l.text])).toEqual([[2, 'two'], [1, 'one']]);
+  });
+
+  it('does not record lyrics without non-empty text', () => {
+    expect(firstNote(one(lyric('<extend/>'))).lyrics).toHaveLength(0);
+    expect(firstNote(one(lyric('<syllabic>end</syllabic><text>  </text>'))).lyrics).toHaveLength(0);
+    expect(firstNote(one(lyric('<humming/>', ' number="x"'))).lyrics).toHaveLength(0);
+  });
+
+  it('rests carry no lyrics', () => {
+    const e = firstMeasure(one(restXml('<lyric><text>x</text></lyric>'))).events[0];
+    expect(e).toStrictEqual({ kind: 'rest', duration: 4, durationType: 'quarter', dotCount: 0, voice: '1' });
+  });
+});
+
+describe('parseMusicXml: title', () => {
+  const withHead = (head: string): string => singlePart(simpleMeasure(), head);
+
+  it('prefers work-title, trimmed', () => {
+    expect(parseMusicXml(withHead('<work><work-title>  Ode  </work-title></work><movement-title>Move</movement-title>')).title).toBe('Ode');
+  });
+
+  it('falls back to movement-title, also when work-title is blank', () => {
+    expect(parseMusicXml(withHead('<movement-title> Move </movement-title>')).title).toBe('Move');
+    expect(parseMusicXml(withHead('<work><work-title>   </work-title></work><movement-title>Move</movement-title>')).title).toBe('Move');
+  });
+
+  it('is null when absent or blank; credit-words is not used', () => {
+    expect(parseMusicXml(withHead('')).title).toBeNull();
+    expect(parseMusicXml(withHead('<movement-title>  </movement-title>')).title).toBeNull();
+    expect(parseMusicXml(withHead('<credit><credit-words>Hymn</credit-words></credit>')).title).toBeNull();
+  });
+});
+
+describe('parseMusicXml: documents and output', () => {
+  it('non-partwise or malformed documents are rejected', () => {
+    expect(caught(() => parseMusicXml('<foo/>'))).toMatchObject({ code: 'XML_NOT_MUSICXML' });
+    expect(caught(() => parseMusicXml('<score-timewise/>'))).toMatchObject({ code: 'XML_TIMEWISE_UNSUPPORTED' });
+    expect(caught(() => parseMusicXml('<score-partwise><part></score-partwise>'))).toMatchObject({ code: 'XML_MALFORMED' });
+  });
+
+  it('round-trips through JSON unchanged', () => {
+    const xml = singlePart(
+      measureXml('1', ATTRS + '<attributes><key><fifths>2</fifths></key></attributes>' + noteXml('<tie type="start"/><lyric><text>a</text></lyric>') + restXml()) + simpleMeasure('#x', false),
+      '<work><work-title>T</work-title></work>',
+    );
+    const r = parseMusicXml(xml);
+    expect(JSON.parse(JSON.stringify(r))).toStrictEqual(r);
+  });
+
+  it('source contains no descendant-search APIs', async () => {
+    const spec = 'node:fs';
+    const fs: unknown = await import(/* @vite-ignore */ spec);
+    const read = (fs as { readFileSync?: (p: URL, enc: string) => string }).readFileSync;
+    if (read === undefined) return;
+    const src = read(new URL('../parseMusicXml.ts', import.meta.url), 'utf8');
+    for (const api of ['getElementsByTagName', 'getElementsByTagNameNS', 'querySelector', 'querySelectorAll']) {
+      expect(src).not.toContain(api);
+    }
+    expect(src).toContain('localName');
+  });
+});
+
+describe('parseMusicXml -> buildScore (SATB contract)', () => {
+  it('builds four parts with voices S/A/T/B and the right measure counts', () => {
+    const names: [string, string, string][] = [['P1', 'Soprano', 'S.'], ['P2', 'Alto', 'A.'], ['P3', 'Tenor', 'T.'], ['P4', 'Bass', 'B.']];
+    const xml = scoreXml({
+      head: '<work><work-title>Four</work-title></work>',
+      list: names.map(([id, n, a]) => scorePartXml(id, n, a)).join(''),
+      parts: names
+        .map(([id]) => partXml(id, measureXml('1', '<attributes><divisions>4</divisions><key><fifths>1</fifths><mode>major</mode></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' + noteXml('<lyric><syllabic>single</syllabic><text>la</text></lyric>') + noteXml() + noteXml() + noteXml()) + simpleMeasure('2', false) + simpleMeasure('3', false)))
+        .join(''),
+    });
+    const score = buildScore(parseMusicXml(xml));
+    expect(score.title).toBe('Four');
+    expect(score.parts).toHaveLength(4);
+    expect(score.parts.map((p) => p.voice)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
+    expect(score.parts.map((p) => p.measures.length)).toEqual([3, 3, 3, 3]);
+    expect(score.parts[0]?.measures[2]?.activeKey).toEqual({ fifths: 1, mode: 'major' });
+  });
+
+  it('a mid-measure key reaches the next measure through buildScore', () => {
+    const xml = singlePart(
+      measureXml('1', ATTRS + noteXml() + noteXml() + '<attributes><key><fifths>2</fifths></key></attributes>' + noteXml() + noteXml()) + simpleMeasure('2', false),
+    );
+    const m = buildScore(parseMusicXml(xml)).parts[0]?.measures ?? [];
+    expect(m[0]?.activeKey.fifths).toBe(0);
+    expect(m[1]?.activeKey.fifths).toBe(2);
+  });
+});
