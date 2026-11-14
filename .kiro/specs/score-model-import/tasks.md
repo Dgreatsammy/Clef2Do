@@ -131,7 +131,7 @@ Scope rules that apply to every task:
     - Lazy-loading boundary: reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts`. No other module (tests of other modules, index files, barrel files) may statically import it by value. Type-only imports of `RawScore` from `src/import/types.ts` are allowed
     - _Requirements: 5.4, 15.1, 15.6_
 
-  - [ ] 4.2 Create `src/import/pipeline.ts` — Pipeline coordinator
+  - [x] 4.2 Create `src/import/pipeline.ts` — Pipeline coordinator
     - Export `type PipelineResult<T> = { ok: true; value: T } | { ok: false; error: ImportError }`
     - Export `async function runImportPipeline(file: File): Promise<PipelineResult<Score>>` running all five stages in sequence; wrap each stage so a thrown `ImportError` becomes `{ ok: false, error }` and any other exception becomes `{ ok: false, error: new ImportError('INTERNAL_ERROR', ...) }`
     - Load the parser with `await import('./parseMusicXml.ts')` (`.ts` extension, because `allowImportingTsExtensions` is on and resolution is `bundler`). This is the ONLY place the parser is imported; a failed import is converted to `ImportError('PARSER_LOAD_FAILED', 'Could not load the parser module. Try reloading the page.')`
@@ -141,16 +141,17 @@ Scope rules that apply to every task:
     - _Requirements: 14.2, 14.3, 15.1, 15.2, 15.4, 15.6, 15.7, 2.1, 2.2, 2.4, 2.9_
 
 - [ ] 5. Sample score assets
-  - [ ] 5.1 Source and add two bundled SATB sample scores to `src/import/samples/`
+  - [x] 5.1 Source and add two bundled SATB sample scores to `src/import/samples/`
     - Create `src/import/samples/` with two MusicXML files (`alleluia.musicxml`, `abide-with-me.musicxml`)
+    - **Deviation (2026-11-13):** `abide-with-me` was replaced by `evening-song`. No public-domain encoding could be obtained offline, and transcribing a real hymn from memory risks wrong notes and misattribution, so both samples are original compositions with original lyrics, hand-encoded as D-027 allows. See `src/import/samples/SOURCES.md` and the D-027 provenance summary
     - Each sample is a simple SATB arrangement: four separate parts, one voice per part, no `<chord/>`, no `<backup>`/`<forward>`, no implicit or pickup measures, at least 8 measures, at least one key and one time signature, lyrics present, and a `<type>` element on every note (Req 2.3, 2.8, 19.6)
     - Use only public-domain, permissively licensed, or hand-encoded original encodings (for example CPDL public-domain scores, or hand-written MusicXML)
     - Create `src/import/samples/SOURCES.md` recording, per sample: title, composer or author, arranger or encoder, source URL if any, licence or public-domain basis for that specific encoding, and retrieval date
     - Later documentation step (when this task is executed, not now): add a provenance summary to `.kiro/steering/decisions.md`
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.8, 19.1, 19.2, 19.5, 19.6_
 
-  - [ ] 5.2 Create `src/import/samples/catalogue.ts` and `src/import/samples/index.ts`
-    - `catalogue.ts`: tiny static module with no XML content. Export `interface SampleCatalogueEntry { name: string; displayName: string }` and `const SAMPLE_CATALOGUE: readonly SampleCatalogueEntry[]` with `alleluia` / `Alleluia (sample)` and `abide-with-me` / `Abide With Me (sample)`. The UI uses this list before any score is loaded (Req 2.7)
+  - [x] 5.2 Create `src/import/samples/catalogue.ts` and `src/import/samples/index.ts`
+    - `catalogue.ts`: tiny static module with no XML content. Export `interface SampleCatalogueEntry { name: string; displayName: string }` and `const SAMPLE_CATALOGUE: readonly SampleCatalogueEntry[]` with `alleluia` / `Alleluia (sample)` and `evening-song` / `Evening Song (sample)` (replaces `abide-with-me`; see 5.1). The UI uses this list before any score is loaded (Req 2.7)
     - `index.ts`: import each sample with Vite's `?raw` suffix and export `const SAMPLE_CONTENT: Readonly<Record<string, string>>` keyed by sample name. This module is loaded ONLY through the dynamic `import()` in `loadSampleScore`; nothing else imports it statically, so sample XML stays out of the initial bundle (Req 2.9, 15.7)
     - Add a `*.musicxml?raw` module declaration only if `vite/client` types do not already cover it
     - No network request is made; content is embedded at build time (Req 2.1, 2.2)
@@ -241,7 +242,7 @@ Scope rules that apply to every task:
   - Run the type check `pnpm exec tsc -b` and fix all errors
   - Run `pnpm run build`
   - Inspect `dist/assets`: confirm the `parseMusicXml` chunk and the sample-content chunk (from `samples/index.ts`) are separate files and are absent from the entry chunk; confirm no third-party parser library has been added (D-032 adopts none) (Req 15.5, 15.6, 15.7)
-  - Verify `loadSampleScore('alleluia')` and `loadSampleScore('abide-with-me')` return `{ ok: true, ... }` (task 7.1 precedes this checkpoint, so no `PARSER_NOT_IMPLEMENTED` is expected)
+  - Verify `loadSampleScore('alleluia')` and `loadSampleScore('evening-song')` return `{ ok: true, ... }` (task 7.1 precedes this checkpoint, so no `PARSER_NOT_IMPLEMENTED` is expected)
   - Ask the user if any questions arise before proceeding to tests.
 
 - [ ] 9. Unit tests
@@ -279,7 +280,7 @@ Scope rules that apply to every task:
     - Verify `File`/`Blob.arrayBuffer` availability in the environment; otherwise use minimal in-memory File-like objects
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 17.6_
 
-  - [ ] 9.6b Write `src/import/__tests__/pipeline.test.ts`
+  - [x] 9.6b Write `src/import/__tests__/pipeline.test.ts`
     - `runImportPipeline` and `loadSampleScore` never throw; always return a `PipelineResult` with payload in `value`
     - Unknown sample name → `SAMPLE_NOT_FOUND` (and the sample content module is not loaded)
     - Stage errors propagate as `{ ok: false }` with the right code; a non-`ImportError` exception → `INTERNAL_ERROR`
@@ -400,9 +401,9 @@ Scope rules that apply to every task:
   - Ensure the TypeScript build passes by running `pnpm run build`.
   - Ask the user if any questions arise before proceeding.
 
-  - [ ] 11.1 Write `src/import/__tests__/sampleScores.test.ts` — Requirement 19 acceptance test
+  - [x] 11.1 Write `src/import/__tests__/sampleScores.test.ts` — Requirement 19 acceptance test
     - `// @vitest-environment happy-dom` (stages 3 and 4 use `DOMParser`)
-    - For each sample (`alleluia`, `abide-with-me`) call `loadSampleScore(name)` and assert:
+    - For each sample (`alleluia`, `evening-song`) call `loadSampleScore(name)` and assert:
       - `result.ok === true`, with no `ImportError` and in particular no `UNSUPPORTED_CHORD` or `UNSUPPORTED_VOICE_STRUCTURE` (Req 19.1, 19.6)
       - exactly one part each with voice `SatbVoice.Soprano`, `Alto`, `Tenor`, `Bass` (Req 19.2)
       - every `Measure` has `activeKey.fifths` in [−7, +7] and `activeKey.mode` in `['major', 'minor', 'unknown']`; measures before the first key element have `{ fifths: 0, mode: 'major' }` (Req 19.3)

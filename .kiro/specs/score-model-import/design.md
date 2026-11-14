@@ -500,18 +500,18 @@ export interface SampleCatalogueEntry {
 }
 export const SAMPLE_CATALOGUE: readonly SampleCatalogueEntry[] = [
   { name: 'alleluia', displayName: 'Alleluia (sample)' },
-  { name: 'abide-with-me', displayName: 'Abide With Me (sample)' },
+  { name: 'evening-song', displayName: 'Evening Song (sample)' },
 ];
 ```
 
 ```typescript
 // src/import/samples/index.ts  - holds the XML; loaded ONLY via dynamic import()
 import alleluiaMusicXml from './alleluia.musicxml?raw';
-import abideMusicXml from './abide-with-me.musicxml?raw';
+import eveningMusicXml from './evening-song.musicxml?raw';
 
 export const SAMPLE_SCORES: Readonly<Record<string, string>> = {
   'alleluia': alleluiaMusicXml,
-  'abide-with-me': abideMusicXml,
+  'evening-song': eveningMusicXml,
 };
 ```
 

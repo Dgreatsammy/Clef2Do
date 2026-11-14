@@ -326,7 +326,7 @@
 | **Status** | Accepted |
 | **Decision** | Bundled samples are simple SATB: four separate parts, one voice per part, no chords, no `<backup>`/`<forward>`, no implicit/pickup measures, at least 8 measures, at least one key and one time signature, lyrics present, `<type>` present on notes. Only public-domain, permissively licensed, or hand-encoded original encodings are used. Provenance (title, composer/author, arranger/encoder, source URL if any, licence or public-domain basis for the specific encoding, retrieval date) is documented in `src/import/samples/SOURCES.md`. A tiny static `src/import/samples/catalogue.ts` exposes names and display names for the UI list. XML content lives in `src/import/samples/index.ts` (Vite `?raw` imports), loaded only through a dynamic `import()` inside `loadSampleScore`. |
 | **Rationale** | Samples must pass the first-implementation import limits (D-022) and must not bloat the initial bundle (D-013). |
-| **Impact** | Sample XML is not in the initial bundle. Sample provenance summary: to be added here when the samples are chosen. |
+| **Impact** | Sample XML is not in the initial bundle. Sample provenance summary (2026-11-13): two original compositions with original lyrics, hand-encoded for Solfa Studio — `alleluia` ("Alleluia (sample)", G major, 4/4, 8 measures) and `evening-song` ("Evening Song (sample)", F major, 3/4, 8 measures). No source URL; contributed to the project as original work. Full details in `src/import/samples/SOURCES.md`. `evening-song` replaces the planned `abide-with-me`, for which no public-domain encoding could be obtained offline. |
 | **Source** | User confirmation during the score-model-import pre-implementation reconciliation; contract C12 |
 
 ---
