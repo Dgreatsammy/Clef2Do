@@ -28,7 +28,13 @@ function PartMixer({ names, parts, myPart, dispatch }: PartMixerProps): ReactEle
                 aria-label={`Mute ${name}`}
                 onClick={() => dispatch({ type: 'toggleMute', part: index })}
               >
-                Mute
+                {part.muted ? (
+                  <>
+                    <span aria-hidden="true">✓ </span>Muted
+                  </>
+                ) : (
+                  'Mute'
+                )}
               </button>
               <button
                 type="button"
@@ -37,7 +43,13 @@ function PartMixer({ names, parts, myPart, dispatch }: PartMixerProps): ReactEle
                 aria-label={`Solo ${name}`}
                 onClick={() => dispatch({ type: 'toggleSolo', part: index })}
               >
-                Solo
+                {part.soloed ? (
+                  <>
+                    <span aria-hidden="true">✓ </span>Solo on
+                  </>
+                ) : (
+                  'Solo'
+                )}
               </button>
             </div>
           )
@@ -45,26 +57,28 @@ function PartMixer({ names, parts, myPart, dispatch }: PartMixerProps): ReactEle
       </div>
       <fieldset className="mixer__mine">
         <legend>My part</legend>
-        <label className="pb-choice">
-          <input
-            type="radio"
-            name={groupName}
-            checked={myPart === null}
-            onChange={() => dispatch({ type: 'setMyPart', part: null })}
-          />
-          All parts
-        </label>
-        {parts.map((_, index) => (
-          <label key={index} className="pb-choice">
+        <div className="mixer__choices">
+          <label className="pb-choice">
             <input
               type="radio"
               name={groupName}
-              checked={myPart === index}
-              onChange={() => dispatch({ type: 'setMyPart', part: index })}
+              checked={myPart === null}
+              onChange={() => dispatch({ type: 'setMyPart', part: null })}
             />
-            {names[index] ?? `Part ${index + 1}`}
+            All parts
           </label>
-        ))}
+          {parts.map((_, index) => (
+            <label key={index} className="pb-choice">
+              <input
+                type="radio"
+                name={groupName}
+                checked={myPart === index}
+                onChange={() => dispatch({ type: 'setMyPart', part: index })}
+              />
+              {names[index] ?? `Part ${index + 1}`}
+            </label>
+          ))}
+        </div>
       </fieldset>
     </div>
   )

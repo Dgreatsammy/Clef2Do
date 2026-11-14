@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import type { Dispatch, ReactElement } from 'react'
 // engine.ts and synthesiser.ts are reached solely through loadEngine (D-013); only types are imported here.
+import { createAudioContext } from '../../audio/context.ts'
 import { buildTimeline } from '../../audio/timeline.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
@@ -21,6 +22,26 @@ interface PlaybackControlsProps {
 const LOAD_FAILED_MESSAGE =
   'Playback could not be loaded. Check your connection and try again. The score is still available.'
 const PLAY_FAILED_MESSAGE = 'Playback could not start. The score is still available.'
+const RESUME_TIMEOUT_MESSAGE = 'Tap Play again to start audio.'
+/** How long Play waits for the AudioContext to resume before asking the user to tap again. */
+const RESUME_TIMEOUT_MS = 3000
+
+/** True when `resume` settled successfully within `ms`; false on timeout or rejection. */
+function settledWithin(resume: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    const timer = window.setTimeout(() => resolve(false), ms)
+    resume.then(
+      () => {
+        window.clearTimeout(timer)
+        resolve(true)
+      },
+      () => {
+        window.clearTimeout(timer)
+        resolve(false)
+      },
+    )
+  })
+}
 
 function PlaybackControls({ score, view, state, dispatch, loadEngine }: PlaybackControlsProps): ReactElement {
   const ids = useId()
@@ -29,6 +50,10 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
   const endId = `${ids}-end`
 
   const engineRef = useRef<PlaybackEngine | null>(null)
+  /** Created synchronously in the first Play click (iOS user gesture) and handed to the engine. */
+  const contextRef = useRef<AudioContext | null>(null)
+  /** Bumped by Pause and Stop, so a Play that is still waiting knows it was cancelled. */
+  const cancelRef = useRef(0)
   const mountedRef = useRef(false)
   /** Bumped when a new score loads, so a Play that was waiting for the engine can tell it is stale. */
   const generationRef = useRef(0)
@@ -47,8 +72,10 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
     mountedRef.current = true
     return () => {
       mountedRef.current = false
-      engineRef.current?.dispose()
+      if (engineRef.current !== null) engineRef.current.dispose()
+      else void contextRef.current?.close().catch(() => undefined)
       engineRef.current = null
+      contextRef.current = null
     }
   }, [])
 
@@ -77,11 +104,36 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
 
   const startPlayback = useCallback(async (): Promise<void> => {
     const token = generationRef.current
-    const alive = (): boolean => mountedRef.current && generationRef.current === token
-    let engine = engineRef.current
+    const cancelled = cancelRef.current
+    const alive = (): boolean => mountedRef.current && generationRef.current === token && cancelRef.current === cancelled
 
+    // Everything up to the first await runs inside the click, which iOS Safari requires: create
+    // the AudioContext on the first Play and call resume() without waiting for it.
+    let audio = contextRef.current
+    if (audio === null) {
+      try {
+        audio = createAudioContext()
+      } catch (error: unknown) {
+        dispatch({ type: 'failed', message: error instanceof Error ? error.message : PLAY_FAILED_MESSAGE })
+        return
+      }
+      contextRef.current = audio
+    }
+    // Wrapped at once so a rejection is never unhandled while the engine is still loading.
+    let resumed: Promise<boolean> | null = null
+    if (audio.state !== 'running') {
+      let resume: Promise<void>
+      try {
+        resume = audio.resume()
+      } catch {
+        resume = Promise.reject(new Error('resume failed'))
+      }
+      resumed = settledWithin(resume, RESUME_TIMEOUT_MS)
+    }
+    if (engineRef.current === null || resumed !== null) dispatch({ type: 'engineLoading' })
+
+    let engine = engineRef.current
     if (engine === null) {
-      dispatch({ type: 'engineLoading' })
       let loaded: EngineModule
       try {
         loaded = await loadEngine()
@@ -92,9 +144,9 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
       if (!alive()) return
       let created: PlaybackEngine
       try {
-        created = loaded.createEngine()
+        created = loaded.createEngine(audio)
       } catch (error: unknown) {
-        dispatch({ type: 'failed', message: error instanceof Error ? error.message : PLAY_FAILED_MESSAGE })
+        if (alive()) dispatch({ type: 'failed', message: error instanceof Error ? error.message : PLAY_FAILED_MESSAGE })
         return
       }
       created.onBeat((position) => dispatch({ type: 'position', position }))
@@ -108,6 +160,16 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
       created.setMix(current.parts, current.myPart)
       engineRef.current = created
       engine = created
+    }
+
+    if (resumed !== null) {
+      const running = await resumed
+      if (!alive()) return
+      if (!running) {
+        // Play is enabled again (status 'error' is not 'loading-engine').
+        dispatch({ type: 'failed', message: RESUME_TIMEOUT_MESSAGE })
+        return
+      }
     }
 
     try {
@@ -125,6 +187,7 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
 
   const onPlayPause = (): void => {
     if (state.status === 'playing') {
+      cancelRef.current += 1
       engineRef.current?.pause()
       dispatch({ type: 'paused' })
       return
@@ -133,6 +196,7 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
   }
 
   const onStop = (): void => {
+    cancelRef.current += 1
     engineRef.current?.stop()
     dispatch({ type: 'stopped' })
   }
@@ -148,19 +212,17 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
   ))
 
   return (
-    <section className="playback" aria-labelledby={`${ids}-title`}>
-      <h2 id={`${ids}-title`}>Playback</h2>
-
-      <div className="playback__transport">
+    <>
+      <div className="transport" role="group" aria-label="Transport">
         <button type="button" className="pb-button pb-button--primary" onClick={onPlayPause} disabled={loading}>
           {loading ? 'Loading…' : state.status === 'playing' ? 'Pause' : 'Play'}
         </button>
-        <button type="button" className="pb-button" onClick={onStop} disabled={!active}>
+        <button type="button" className="pb-button" onClick={onStop} disabled={!active && !loading}>
           Stop
         </button>
-        <div className="playback__tempo">
+        <div className="transport__tempo">
           <label htmlFor={tempoId}>Tempo (beats per minute)</label>
-          <div className="playback__tempo-input">
+          <div className="transport__tempo-input">
             <input
               id={tempoId}
               type="range"
@@ -168,52 +230,60 @@ function PlaybackControls({ score, view, state, dispatch, loadEngine }: Playback
               max={MAX_TEMPO}
               step={1}
               value={state.tempo}
+              aria-valuetext={`${state.tempo} beats per minute`}
               onChange={(event) => dispatch({ type: 'setTempo', bpm: Number(event.currentTarget.value) })}
             />
-            <output htmlFor={tempoId}>{state.tempo} BPM</output>
+            {/* Not a live region: the slider's own value text is read when it is focused. */}
+            <output htmlFor={tempoId} aria-live="off">
+              {state.tempo} BPM
+            </output>
           </div>
         </div>
       </div>
 
-      <div className="playback__loop">
-        <label className="pb-choice">
-          <input
-            type="checkbox"
-            checked={state.loop.enabled}
-            onChange={(event) => dispatch({ type: 'setLoopEnabled', enabled: event.currentTarget.checked })}
-          />
-          Loop
-        </label>
-        <div className="pb-select">
-          <label htmlFor={startId}>Loop from</label>
-          <select
-            id={startId}
-            value={state.loop.startMeasure}
-            onChange={(event) => dispatch({ type: 'setLoopStart', measure: Number(event.currentTarget.value) })}
-          >
-            {measureOptions}
-          </select>
-        </div>
-        <div className="pb-select">
-          <label htmlFor={endId}>Loop to</label>
-          <select
-            id={endId}
-            value={state.loop.endMeasure}
-            onChange={(event) => dispatch({ type: 'setLoopEnd', measure: Number(event.currentTarget.value) })}
-          >
-            {measureOptions}
-          </select>
-        </div>
-      </div>
+      <section className="playback" aria-labelledby={`${ids}-title`}>
+        <h2 id={`${ids}-title`}>Playback</h2>
 
-      <PartMixer names={names} parts={state.parts} myPart={state.myPart} dispatch={dispatch} />
+        <div className="playback__loop">
+          <label className="pb-choice">
+            <input
+              type="checkbox"
+              checked={state.loop.enabled}
+              onChange={(event) => dispatch({ type: 'setLoopEnabled', enabled: event.currentTarget.checked })}
+            />
+            Loop
+          </label>
+          <div className="pb-select">
+            <label htmlFor={startId}>Loop from</label>
+            <select
+              id={startId}
+              value={state.loop.startMeasure}
+              onChange={(event) => dispatch({ type: 'setLoopStart', measure: Number(event.currentTarget.value) })}
+            >
+              {measureOptions}
+            </select>
+          </div>
+          <div className="pb-select">
+            <label htmlFor={endId}>Loop to</label>
+            <select
+              id={endId}
+              value={state.loop.endMeasure}
+              onChange={(event) => dispatch({ type: 'setLoopEnd', measure: Number(event.currentTarget.value) })}
+            >
+              {measureOptions}
+            </select>
+          </div>
+        </div>
 
-      {state.error !== null ? (
-        <p className="playback__error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-    </section>
+        <PartMixer names={names} parts={state.parts} myPart={state.myPart} dispatch={dispatch} />
+
+        {state.error !== null ? (
+          <p className="playback__error" role="alert">
+            {state.error}
+          </p>
+        ) : null}
+      </section>
+    </>
   )
 }
 

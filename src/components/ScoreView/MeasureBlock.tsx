@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure } from '../../presentation/scoreViewModel.ts'
 import BeatCell from './BeatCell.tsx'
@@ -9,7 +9,9 @@ interface MeasureBlockProps {
   activeBeat: number | null
 }
 
-function MeasureBlock({ measure, activeBeat }: MeasureBlockProps): ReactElement {
+// memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
+// so a beat change re-renders at most two measures.
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
@@ -30,17 +32,15 @@ function MeasureBlock({ measure, activeBeat }: MeasureBlockProps): ReactElement 
     return () => observer.disconnect()
   }, [measure])
 
-  // Follow playback: bring the sounding cell into view only if it is outside the viewport.
-  // scrollIntoView does not move focus. No smooth scrolling when the user prefers reduced motion.
+  // Follow playback: bring the sounding cell into view only if it is outside the viewport, with a
+  // single scrollIntoView call. It does not move focus. No smooth scrolling when the user prefers
+  // reduced motion.
   useEffect(() => {
     if (activeBeat === null) return
-    const block = blockRef.current
-    if (block === null || typeof block.scrollIntoView !== 'function') return
+    const cell = blockRef.current?.querySelector('[aria-current="true"]')
+    if (cell === null || cell === undefined || typeof cell.scrollIntoView !== 'function') return
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const options: ScrollIntoViewOptions = { block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' }
-    block.scrollIntoView(options)
-    const cell = block.querySelector('[aria-current="true"]')
-    if (cell !== null) cell.scrollIntoView(options)
+    cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
   }, [activeBeat])
 
   return (
@@ -79,6 +79,6 @@ function MeasureBlock({ measure, activeBeat }: MeasureBlockProps): ReactElement 
       </div>
     </li>
   )
-}
+})
 
 export default MeasureBlock

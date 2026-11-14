@@ -1,8 +1,8 @@
 // UI state for playback (playback spec Req 5; D-036). Pure: no React, DOM or Web Audio.
+import { MAX_TEMPO, MIN_TEMPO } from '../audio/tempo.ts';
 import type { BeatPosition, PartMixState } from '../audio/types.ts';
 
-export const MIN_TEMPO = 30;
-export const MAX_TEMPO = 240;
+export { MAX_TEMPO, MIN_TEMPO };
 export const DEFAULT_TEMPO = 80;
 
 export interface PlaybackState {

@@ -86,7 +86,7 @@ export interface SchedulerOptions {
   /** Starts a one-shot timer. The handle is passed back to clearTimer unchanged. */
   setTimer: (callback: () => void, delayMs: number) => unknown;
   clearTimer: (handle: unknown) => void;
-  /** Seconds of audio scheduled ahead of the clock. Default 0.1. */
+  /** Seconds of audio scheduled ahead of the clock. Default 0.25. */
   lookahead?: number;
   /** Seconds between scheduler runs. Default 0.025. */
   interval?: number;
@@ -113,7 +113,7 @@ export interface Scheduler {
 export interface PlaybackEngine {
   /** Replaces the score. Stops anything that is playing. */
   load(timeline: Timeline, partCount: number): void;
-  /** Creates and resumes the AudioContext (call from a user gesture) and starts playing. */
+  /** Starts playing. The caller has already resumed the AudioContext inside the user gesture. */
   play(fromBeat?: number): Promise<void>;
   pause(): void;
   stop(): void;
@@ -129,5 +129,6 @@ export interface PlaybackEngine {
 
 /** Shape of the dynamically imported `engine.ts` module. */
 export interface EngineModule {
-  createEngine: () => PlaybackEngine;
+  /** Takes the AudioContext created (and resumed) in the Play click handler. */
+  createEngine: (context: AudioContext) => PlaybackEngine;
 }

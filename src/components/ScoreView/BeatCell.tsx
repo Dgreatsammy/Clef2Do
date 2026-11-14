@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, memo } from 'react'
 import type { ReactElement } from 'react'
 import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 
@@ -8,7 +8,8 @@ interface BeatCellProps {
   active: boolean
 }
 
-function BeatCell({ cell, active }: BeatCellProps): ReactElement {
+// memo: with stable `cell` objects and a boolean `active`, only the two cells that change at a beat re-render.
+const BeatCell = memo(function BeatCell({ cell, active }: BeatCellProps): ReactElement {
   const className = active ? `beat beat--${cell.kind} beat--active` : `beat beat--${cell.kind}`
   const current = active ? 'true' : undefined
 
@@ -68,6 +69,6 @@ function BeatCell({ cell, active }: BeatCellProps): ReactElement {
       ))}
     </li>
   )
-}
+})
 
 export default BeatCell

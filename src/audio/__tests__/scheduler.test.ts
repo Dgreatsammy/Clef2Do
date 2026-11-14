@@ -13,6 +13,8 @@ function createHarness(timeline: Timeline, options: { tempo?: number } = {}): {
   beats: (BeatPosition | null)[];
   state: { cancels: number; ends: number };
   advance: (seconds: number) => void;
+  /** Moves the clock forward without running the timers in between, then runs the ones that are due. */
+  jump: (seconds: number) => void;
   now: () => number;
   pendingTimers: () => number;
 } {
@@ -68,7 +70,11 @@ function createHarness(timeline: Timeline, options: { tempo?: number } = {}): {
     }
     time = target;
   }
-  return { scheduler, scheduled, beats, state, advance, now: () => time, pendingTimers: () => timers.size };
+  function jump(seconds: number): void {
+    time += seconds;
+    advance(0);
+  }
+  return { scheduler, scheduled, beats, state, advance, jump, now: () => time, pendingTimers: () => timers.size };
 }
 
 /** Two 4-beat measures, one part; a note per beat, measure 2 ends with a 2-beat note starting on beat 7. */
@@ -290,15 +296,23 @@ describe('scheduler: looping', () => {
     }
   });
 
-  it('cuts a note that overlaps the loop end and sounds it again from the loop start of the next pass', () => {
+  it('cuts a note that overlaps the loop end and sounds it again in the next pass', () => {
     const t = timelineOf(2, false);
     // One 3-beat note starting on beat 3 (crosses the end of measure 0, beat 4).
     t.parts[0]?.notes.push({ startBeat: 3, lengthBeats: 3, frequency: 300, measureIndex: 0, beatIndex: 3 });
     const h = createHarness(t, { tempo: 120 });
     h.scheduler.setLoop({ startMeasure: 0, endMeasure: 0 });
     h.scheduler.play(3);
-    h.advance(0.5);
-    expect(h.scheduled[0]?.duration).toBe(0.5); // cut at beat 4, not 1.5 s
+    // First pass: starts at 100.05 and is cut at beat 4, after 0.5 s (not the 1.5 s it is written).
+    near(h.scheduled[0]?.startTime ?? 0, 100.05);
+    near(h.scheduled[0]?.duration ?? 0, 0.5);
+    h.advance(2.2);
+    // The pass wraps at 100.55; the note starts again on beat 3 of the next pass, at 100.55 + 1.5.
+    expect(h.scheduled.length).toBeGreaterThanOrEqual(2);
+    const second = h.scheduled[1];
+    expect(second?.frequency).toBe(300);
+    near(second?.startTime ?? 0, 102.05);
+    near(second?.duration ?? 0, 0.5);
     for (const n of h.scheduled) expect(n.duration).toBeLessThanOrEqual(0.5 + 1e-9);
   });
 
@@ -350,5 +364,203 @@ describe('scheduler: play from a beat', () => {
     h.scheduler.play();
     expect(h.scheduler.isPlaying()).toBe(false);
     expect(h.pendingTimers()).toBe(0);
+  });
+});
+
+describe('scheduler: robustness at large offsets and awkward tempos', () => {
+  it('terminates when seeking near the end of a 4000-beat timeline (tempo 237)', () => {
+    const h = createHarness(timelineOf(1000), { tempo: 237 });
+    h.scheduler.play(3996);
+    h.advance(5);
+    expect(h.state.ends).toBe(1);
+    expect(h.scheduler.isPlaying()).toBe(false);
+    expect(h.scheduled.map((n) => n.frequency)).toEqual([4096, 4097, 4098, 4099]);
+    const secondsPerBeat = 60 / 237;
+    for (let i = 1; i < h.scheduled.length; i++) {
+      near((h.scheduled[i]?.startTime ?? 0) - (h.scheduled[i - 1]?.startTime ?? 0), secondsPerBeat);
+    }
+    for (const n of h.scheduled) near(n.duration, secondsPerBeat);
+  });
+
+  it('terminates when seeking near the end at tempo 31 and plays every remaining note once', () => {
+    const h = createHarness(timelineOf(1000), { tempo: 31 });
+    h.scheduler.play(3997.5);
+    h.advance(10);
+    expect(h.state.ends).toBe(1);
+    // Half of note 3997 remains, then 3998 and 3999.
+    expect(h.scheduled.map((n) => n.frequency)).toEqual([4097, 4098, 4099]);
+    near(h.scheduled[0]?.duration ?? 0, 0.5 * (60 / 31));
+  });
+
+  it('keeps looping at a large offset with awkward tempos and stays inside the range', () => {
+    for (const tempo of [237, 31]) {
+      const h = createHarness(timelineOf(1000), { tempo });
+      h.scheduler.setLoop({ startMeasure: 998, endMeasure: 999 });
+      h.scheduler.play();
+      for (let i = 0; i < 200; i++) {
+        h.advance(0.07);
+        const beat = h.scheduler.getPosition().beat;
+        expect(beat).toBeGreaterThanOrEqual(3992 - 1e-6);
+        expect(beat).toBeLessThanOrEqual(4000 + 1e-6);
+      }
+      expect(h.scheduler.isPlaying()).toBe(true);
+      const secondsPerBeat = 60 / tempo;
+      for (let i = 1; i < h.scheduled.length; i++) {
+        near((h.scheduled[i]?.startTime ?? 0) - (h.scheduled[i - 1]?.startTime ?? 0), secondsPerBeat, 1e-6);
+      }
+      expect(h.scheduled[0]?.frequency).toBe(4092);
+      expect(h.scheduled.length).toBeGreaterThan(5);
+    }
+  });
+
+  it('does not stall when the remaining horizon is below floating-point resolution', () => {
+    const h = createHarness(timelineOf(1000), { tempo: 237 });
+    h.scheduler.play(3999.99999);
+    h.advance(1);
+    expect(h.state.ends).toBe(1);
+  });
+});
+
+describe('scheduler: late timers', () => {
+  it('drops notes that have already ended and starts one under way with what is left', () => {
+    const h = createHarness(timelineOf(2), { tempo: 120 });
+    h.scheduler.play();
+    h.advance(0.1);
+    const before = h.scheduled.length;
+    h.jump(1); // the timer was throttled: the clock is now 101.1
+    const now = h.now();
+    const late = h.scheduled.slice(before);
+    expect(late.length).toBeGreaterThan(0);
+    for (const n of late) {
+      expect(n.startTime + n.duration).toBeGreaterThan(now);
+      expect(n.startTime).toBeGreaterThanOrEqual(now - 1e-9);
+    }
+    // The note on beat 2 (101.05 to 101.55) is under way: it starts now with 0.45 s left.
+    expect(late[0]?.frequency).toBe(102);
+    near(late[0]?.startTime ?? 0, now);
+    near(late[0]?.duration ?? 0, 0.45);
+    // The position follows the clock, not the timer: 1.05 s after the first note, 2.1 beats in.
+    near(h.scheduler.getPosition().beat, 2.1, 1e-6);
+    h.advance(3);
+    expect(h.state.ends).toBe(1);
+  });
+
+  it('does not burst stale notes in a loop after a long stall', () => {
+    const h = createHarness(timelineOf(1), { tempo: 240 });
+    h.scheduler.setLoop({ startMeasure: 0, endMeasure: 0 });
+    h.scheduler.play();
+    h.advance(0.1);
+    const before = h.scheduled.length;
+    h.jump(30);
+    const now = h.now();
+    for (const n of h.scheduled.slice(before)) expect(n.startTime + n.duration).toBeGreaterThan(now);
+    expect(h.scheduled.length - before).toBeLessThanOrEqual(2);
+    const beat = h.scheduler.getPosition().beat;
+    expect(beat).toBeGreaterThanOrEqual(0);
+    expect(beat).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('scheduler: accepted trade-offs', () => {
+  it('a note already scheduled keeps its duration across a tempo change', () => {
+    const h = createHarness(timelineOf(2), { tempo: 120 });
+    h.scheduler.play();
+    h.advance(0.3);
+    const first = h.scheduled[0];
+    const count = h.scheduled.length;
+    const cancels = h.state.cancels;
+    h.scheduler.setTempo(60);
+    expect(h.state.cancels).toBe(cancels); // nothing is cancelled or rescheduled
+    expect(h.scheduled[0]).toBe(first);
+    near(first?.duration ?? 0, 0.5);
+    expect(h.scheduled.length).toBeGreaterThanOrEqual(count);
+  });
+
+  it('a tempo change across a loop wrap keeps the loop seamless and the position inside the range', () => {
+    const h = createHarness(timelineOf(2), { tempo: 120 });
+    h.scheduler.setLoop({ startMeasure: 0, endMeasure: 0 });
+    h.scheduler.play();
+    h.advance(1.4); // clock 101.4, frontier about 101.65 (beat 3.2); the wrap is still ahead
+    h.scheduler.setTempo(60);
+    let previous = h.scheduler.getPosition().beat;
+    let wraps = 0;
+    for (let i = 0; i < 160; i++) {
+      h.advance(0.05);
+      const beat = h.scheduler.getPosition().beat;
+      expect(beat).toBeGreaterThanOrEqual(0);
+      expect(beat).toBeLessThanOrEqual(4 + 1e-9);
+      if (beat < previous - 1) wraps++;
+      else expect(beat).toBeGreaterThanOrEqual(previous - 1e-9);
+      previous = beat;
+    }
+    expect(wraps).toBeGreaterThanOrEqual(1);
+    // Notes scheduled after the change are one second apart (60 bpm), with no gap at the wrap.
+    const tail = h.scheduled.slice(-4);
+    for (let i = 1; i < tail.length; i++) near((tail[i]?.startTime ?? 0) - (tail[i - 1]?.startTime ?? 0), 1, 1e-6);
+    expect(h.state.ends).toBe(0);
+  });
+
+  it('turning the loop on restarts the current pass when a sounding note reaches past the range end', () => {
+    const t = timelineOf(2, false);
+    t.parts[0]?.notes.push({ startBeat: 1, lengthBeats: 6, frequency: 300, measureIndex: 0, beatIndex: 1 });
+    const h = createHarness(t, { tempo: 120 });
+    h.scheduler.play();
+    h.advance(0.5); // beat about 0.9; the long note is already scheduled in full
+    expect(h.scheduled).toHaveLength(1);
+    near(h.scheduled[0]?.duration ?? 0, 3);
+    const cancels = h.state.cancels;
+    h.scheduler.setLoop({ startMeasure: 0, endMeasure: 0 });
+    // The pass restarts from the current beat: the old note is cancelled and sounds again, cut at beat 4.
+    expect(h.state.cancels).toBeGreaterThan(cancels);
+    const again = h.scheduled[h.scheduled.length - 1];
+    expect(again?.frequency).toBe(300);
+    expect(again?.duration).toBeLessThanOrEqual(1.5 + 1e-9);
+    expect(h.scheduler.isPlaying()).toBe(true);
+  });
+
+  it('turning the loop on or off keeps the pass (no cancel, no repeated notes) when nothing reaches past the range end', () => {
+    const h = createHarness(timelineOf(3), { tempo: 120 });
+    h.scheduler.play();
+    h.advance(0.5);
+    const cancels = h.state.cancels;
+    h.scheduler.setLoop({ startMeasure: 0, endMeasure: 1 });
+    expect(h.state.cancels).toBe(cancels);
+    h.advance(6);
+    h.scheduler.setLoop(null);
+    expect(h.state.cancels).toBe(cancels);
+    h.advance(1);
+    // One continuous sequence of beats, half a second apart: nothing was played twice or skipped.
+    const starts = h.scheduled.map((n) => n.startTime);
+    for (let i = 1; i < starts.length; i++) near((starts[i] ?? 0) - (starts[i - 1] ?? 0), 0.5, 1e-6);
+    const freqs = h.scheduled.map((n) => n.frequency);
+    expect(freqs.slice(0, 10)).toEqual([100, 101, 102, 103, 104, 105, 106, 107, 100, 101]);
+  });
+});
+
+describe('scheduler: pause then setLoop', () => {
+  it('keeps the paused position when it is inside the new range', () => {
+    const h = createHarness(timelineOf(3), { tempo: 120 });
+    h.scheduler.play();
+    h.advance(0.05 + 2.25); // beat 4.5
+    h.scheduler.pause();
+    h.scheduler.setLoop({ startMeasure: 1, endMeasure: 2 });
+    near(h.scheduler.getPosition().beat, 4.5);
+    const count = h.scheduled.length;
+    h.scheduler.play();
+    expect(h.scheduled[count]?.frequency).toBe(104); // the half-played note resumes
+    near(h.scheduled[count]?.duration ?? 0, 0.25);
+  });
+
+  it('returns to the start of the new range when the paused position is outside it', () => {
+    const h = createHarness(timelineOf(3), { tempo: 120 });
+    h.scheduler.play();
+    h.advance(0.05 + 0.75); // beat 1.5
+    h.scheduler.pause();
+    h.scheduler.setLoop({ startMeasure: 1, endMeasure: 2 });
+    expect(h.scheduler.getPosition()).toMatchObject({ beat: 4, measureIndex: 1, beatIndex: 0 });
+    const count = h.scheduled.length;
+    h.scheduler.play();
+    expect(h.scheduled[count]?.frequency).toBe(104);
+    near(h.scheduled[count]?.duration ?? 0, 0.5);
   });
 });

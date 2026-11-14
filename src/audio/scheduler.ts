@@ -1,6 +1,9 @@
 // Lookahead scheduler (tech.md §5; playback spec Req 3). No Web Audio: the clock, the note sink
 // and the timer are injected, so it is testable with a fake clock.
 //
+// The highlight (onBeat, getPosition) follows the audio clock and ignores AudioContext.outputLatency,
+// so on devices with high output latency (Bluetooth) it can lead what is heard by that latency.
+//
 // A short timer wakes the scheduler every `interval` seconds. Each run schedules every note that
 // starts inside the next `lookahead` seconds of the audio clock; no note is triggered by a timer.
 //
@@ -9,6 +12,7 @@
 // when the tempo changes (at the scheduling frontier, so notes already scheduled keep their times
 // and the position does not jump) and when a loop wraps. The position is always read from these
 // anchors and the clock, never counted by the timer.
+import { MAX_TEMPO, MIN_TEMPO } from './tempo.ts';
 import type {
   BeatPosition,
   LoopRange,
@@ -19,9 +23,8 @@ import type {
   TimelineNote,
 } from './types.ts';
 
+
 const EPSILON = 1e-9;
-export const MIN_TEMPO = 30;
-export const MAX_TEMPO = 240;
 
 interface Anchor {
   time: number;
@@ -70,7 +73,7 @@ function cellAt(timeline: Timeline, beat: number): BeatPosition {
 
 export function createScheduler(options: SchedulerOptions): Scheduler {
   const { timeline, clock, sink, setTimer, clearTimer, onBeat, onEnd } = options;
-  const lookahead = options.lookahead ?? 0.1;
+  const lookahead = options.lookahead ?? 0.25;
   const intervalMs = (options.interval ?? 0.025) * 1000;
   const startDelay = options.startDelay ?? 0.05;
 
@@ -121,12 +124,18 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const endBeat = Math.min(note.startBeat + note.lengthBeats, limit);
     if (endBeat - startBeat <= EPSILON) return;
     const secondsPerBeat = 60 / bpm;
-    sink.schedule({
-      partIndex,
-      frequency: note.frequency,
-      startTime: cursorTime + (startBeat - cursor) * secondsPerBeat,
-      duration: (endBeat - startBeat) * secondsPerBeat,
-    });
+    let startTime = cursorTime + (startBeat - cursor) * secondsPerBeat;
+    let duration = (endBeat - startBeat) * secondsPerBeat;
+    // A throttled timer (background tab, busy main thread) can leave the frontier behind the clock.
+    // Notes that have already ended are dropped; one that is under way starts now with what is left,
+    // so there is no burst of stale notes.
+    const now = clock.now();
+    if (startTime + duration <= now + EPSILON) return;
+    if (startTime < now) {
+      duration -= now - startTime;
+      startTime = now;
+    }
+    sink.schedule({ partIndex, frequency: note.frequency, startTime, duration });
   }
 
   /** At a pass start (play, seek, loop wrap), sound the remainder of notes already under way. */
@@ -155,6 +164,12 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       }
       const secondsPerBeat = 60 / bpm;
       const windowEnd = Math.min(end, cursor + (horizon - cursorTime) / secondsPerBeat);
+      // Guard against an iteration that cannot advance (a tiny remaining horizon swallowed by
+      // floating-point precision at a large beat offset): close the window and stop.
+      if (windowEnd <= cursor || horizon - cursorTime < EPSILON) {
+        cursorTime = horizon;
+        break;
+      }
       for (const part of timeline.parts) {
         for (let i = lowerBound(part.notes, cursor - EPSILON); i < part.notes.length; i++) {
           const note = part.notes[i];
@@ -165,6 +180,24 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       cursorTime += (windowEnd - cursor) * secondsPerBeat;
       cursor = windowEnd;
     }
+  }
+
+  /**
+   * Whether a change of region can keep playing without a restart. Notes are cut at the region end
+   * when they are scheduled, so the pass can continue only if the frontier has not reached either
+   * end and no scheduled, still-sounding note reaches past the nearer end (it would be cut wrongly).
+   */
+  function canKeepPass(here: number, oldEnd: number, newEnd: number): boolean {
+    const nearer = Math.min(oldEnd, newEnd);
+    if (endTime !== null || cursor >= nearer - EPSILON) return false;
+    for (const part of timeline.parts) {
+      for (const note of part.notes) {
+        if (note.startBeat >= cursor - EPSILON) break;
+        const noteEnd = note.startBeat + note.lengthBeats;
+        if (noteEnd > here + EPSILON && noteEnd > nearer + EPSILON) return false;
+      }
+    }
+    return true;
   }
 
   function dropOldAnchors(now: number): void {
@@ -286,7 +319,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     setTempo(next: number): void {
       const value = clamp(next, MIN_TEMPO, MAX_TEMPO);
       if (status === 'playing' && value !== bpm) {
-        // Run the window first so the frontier is ahead of the clock. The new tempo starts at the
+        // Accepted trade-off: a note already handed to the sink keeps the duration it was scheduled
+        // with, so a note that straddles the change is not stretched. Only notes scheduled later use
+        // the new tempo. Run the window first so the frontier is ahead of the clock. The new tempo starts at the
         // frontier: notes already scheduled keep their times and the position does not jump.
         fillWindow();
         bpm = value;
@@ -299,9 +334,14 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     setLoop(range: LoopRange | null): void {
       if (status === 'playing') {
         const here = beatAt(clock.now());
+        const before = region();
         loop = range;
         const { start, end } = region();
-        begin(here >= start - EPSILON && here < end - EPSILON ? here : start);
+        const inside = here >= start - EPSILON && here < end - EPSILON;
+        if (inside && canKeepPass(here, before.end, end)) return;
+        // Accepted trade-off: otherwise the current pass restarts from the current beat, which
+        // re-attacks the note that is sounding (a brief click of a new onset).
+        begin(inside ? here : start);
         return;
       }
       loop = range;

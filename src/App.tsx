@@ -69,7 +69,7 @@ function App(): ReactElement {
   )
 
   return (
-    <div className="app">
+    <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
       <header className="app__header">
         <h1>
           <span className="app__logo" aria-hidden="true">
