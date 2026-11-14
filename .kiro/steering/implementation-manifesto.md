@@ -52,6 +52,18 @@
 - Dependency access uses only narrowly scoped npm registry access (the "Common dependencies" level or an allow-list entry for the registry). Unrestricted internet access is not requested.
 - While the registry stays blocked, independent work continues, and each report states the precise blocker instead of claiming verification.
 
+### Release gate status (2026-11-14)
+
+**Open — blocked by sandbox network policy.** The session sandbox reports network mode `INTEGRATIONS_ONLY`; a request to `https://registry.npmjs.org/react` at 09:54 UTC returned `CONNECT tunnel failed, response 403` with `X-Squid-Error: ERR_ACCESS_DENIED`. None of the four gate commands has been run with real dependencies. V1 is therefore **not complete**.
+
+Runbook for the first session with registry access (on branch `feat/first-screen-and-parser-decision`):
+
+1. `pnpm install --frozen-lockfile` (the lockfile already pins Vitest 5.1.0, happy-dom 21.0.4, Vite 8.3.7 and the rest); then `pnpm add -D --save-exact fast-check@<current>` (task 1.3 of score-model-import) and record it in `decisions.md`.
+2. Run, separately, and fix every genuine failure without weakening settings or tests: `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test`, `pnpm run build`.
+3. Write the property-based tests of score-model-import tasks 10.1–10.8 with fast-check and run them.
+4. Check `dist/`: separate chunks for the parser, the sample registry and the audio engine (task 8); `dist/sw.js` lists every output file.
+5. `pnpm run preview` and verify in a real browser against `dist/`: imports (.musicxml, .mxl), SATB display, playback and controls, transposition, printing, mobile layout, offline reload and the update notice.
+
 ## 7. Source control
 
 - Preserve all existing work and do not overwrite unrelated changes.

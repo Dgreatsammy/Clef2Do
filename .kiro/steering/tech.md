@@ -109,10 +109,10 @@ No application logic has been written yet. The scaffold is clean.
 
 ## 6. Offline and Sharing
 
-- **PWA offline support:** Plan for a service worker with a cache-first strategy for static assets. Use Vite's PWA plugin (`vite-plugin-pwa`) when implementing this feature. Not installed yet.
+- **PWA offline support:** Implemented with a dependency-free service worker generated at build time by `build/serviceWorkerPlugin.ts` (D-038, superseding the proposed `vite-plugin-pwa`).
 - **Score data locality:** Imported scores stay in the browser (memory or `localStorage`/`IndexedDB`). They are never uploaded.
 - **Printing and PDF:** Use `window.print()` with a print-specific CSS stylesheet. Avoid a PDF generation library unless browser print-to-PDF proves insufficient.
-- **Sharing:** Score sharing must not require a server. Acceptable approaches: encode the score in a URL fragment, export to a local file for manual sharing. Decide when implementing the sharing feature.
+- **Sharing:** Implemented per D-039: the user's own score file is shared through the system share sheet or downloaded; links exist only for bundled samples with view settings; user score content never goes into a URL.
 
 ---
 
@@ -146,8 +146,6 @@ No application logic has been written yet. The scaffold is clean.
   - Tied-note display convention.
   - Multi-voice-per-staff handling (shared parts are rejected meanwhile; U-009).
   - Audio synthesis approach.
-  - Score sharing encoding strategy.
-  - PWA plugin (vite-plugin-pwa presumed, not yet installed).
 
 ---
 
@@ -161,5 +159,5 @@ The following are **not installed**. Unless a row says otherwise they are also n
 | Audio engine | Not installed — Web Audio API preferred, library deferred |
 | State management | Not installed — assess need when feature complexity justifies it |
 | Routing | Not installed — assess need; may not be required for a single-view app |
-| PWA plugin | Not installed — add when implementing offline support |
+| PWA plugin | Not used — offline support is a dependency-free build-time service worker (D-038) |
 | PDF generation | Not installed — browser print preferred |
