@@ -1,0 +1,103 @@
+// Import state machine for the app screen (D-016, Req 1.3-1.6). Pure: no React or DOM.
+import type { ImportErrorCode } from '../import/errors.ts';
+import type { Score } from '../music/types.ts';
+import type { ScoreView } from '../presentation/scoreViewModel.ts';
+
+export interface ImportSource {
+  kind: 'file' | 'sample';
+  label: string;
+}
+
+export interface ImportFailure {
+  code: ImportErrorCode;
+  message: string;
+  guidance: string;
+}
+
+export interface ImportState {
+  status: 'idle' | 'loading' | 'loaded' | 'error';
+  score: Score | null;
+  view: ScoreView | null;
+  error: ImportFailure | null;
+  source: ImportSource | null;
+  requestId: number;
+}
+
+export type ImportAction =
+  | { type: 'start'; requestId: number; source: ImportSource }
+  | { type: 'success'; requestId: number; score: Score; view: ScoreView }
+  | { type: 'failure'; requestId: number; error: { code: ImportErrorCode; message: string } };
+
+export const initialImportState: ImportState = {
+  status: 'idle',
+  score: null,
+  view: null,
+  error: null,
+  source: null,
+  requestId: 0,
+};
+
+const GUIDANCE_FILE = 'Choose a .mxl, .musicxml or .xml file that is not empty and is within the size limit.';
+const GUIDANCE_DAMAGED =
+  'The file looks damaged or is not readable MusicXML. Export it again from your notation program and try once more.';
+const GUIDANCE_UNSUPPORTED =
+  'This version supports one voice per part and does not support chords, grace notes, transposing parts or non-traditional keys. Simplify the score or export a simpler version.';
+const GUIDANCE_LOAD = 'Check your connection and reload the page.';
+const GUIDANCE_INTERNAL = 'Try again. If it keeps happening, please report it.';
+
+/** Short plain-language next step for an error code. Exhaustive over ImportErrorCode. */
+export function guidanceFor(code: ImportErrorCode): string {
+  switch (code) {
+    case 'FILE_UNSUPPORTED_EXTENSION':
+    case 'FILE_EMPTY':
+    case 'FILE_TOO_LARGE':
+      return GUIDANCE_FILE;
+    case 'MXL_INVALID_ZIP':
+    case 'MXL_MISSING_CONTAINER':
+    case 'MXL_NO_ROOTFILE':
+    case 'MXL_ROOTFILE_NOT_FOUND':
+    case 'XML_MALFORMED':
+    case 'XML_NOT_MUSICXML':
+    case 'DURATION_UNKNOWN_TYPE':
+    case 'DURATION_INVALID_DOT_COUNT':
+    case 'TIME_SIG_INVALID':
+    case 'SCORE_BUILD_ERROR':
+    case 'MEASURE_DURATION_MISMATCH':
+      return GUIDANCE_DAMAGED;
+    case 'XML_TIMEWISE_UNSUPPORTED':
+      return 'This file uses the timewise MusicXML layout, which is not supported. Export it again as a standard (partwise) MusicXML or .mxl file.';
+    case 'UNSUPPORTED_CHORD':
+    case 'UNSUPPORTED_VOICE_STRUCTURE':
+    case 'UNSUPPORTED_NOTE_DURATION':
+    case 'UNSUPPORTED_NOTATION':
+      return GUIDANCE_UNSUPPORTED;
+    case 'SAMPLE_NOT_FOUND':
+    case 'PARSER_LOAD_FAILED':
+      return GUIDANCE_LOAD;
+    case 'PARSER_NOT_IMPLEMENTED':
+    case 'INTERNAL_ERROR':
+      return GUIDANCE_INTERNAL;
+  }
+}
+
+export function importReducer(state: ImportState, action: ImportAction): ImportState {
+  switch (action.type) {
+    case 'start':
+      // Keeps any loaded score and view so they stay visible while a new import runs.
+      return { ...state, status: 'loading', error: null, source: action.source, requestId: action.requestId };
+    case 'success':
+      if (action.requestId !== state.requestId || state.status !== 'loading') return state;
+      return { ...state, status: 'loaded', score: action.score, view: action.view, error: null };
+    case 'failure':
+      if (action.requestId !== state.requestId || state.status !== 'loading') return state;
+      return {
+        ...state,
+        status: 'error',
+        error: {
+          code: action.error.code,
+          message: action.error.message,
+          guidance: guidanceFor(action.error.code),
+        },
+      };
+  }
+}
