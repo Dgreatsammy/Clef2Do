@@ -38,7 +38,8 @@ The `score-model-import` feature builds the client-side pipeline that takes a `.
 - **Sample_Score**: A bundled MusicXML file shipped with the application and loaded without a file-picker interaction.
 - **Vitest**: The test runner chosen by decision D-031 (formerly U-016, Accepted): version `5.1.0`, pinned exactly, installed in Task 1.1 on 2026-11-12 (installation record on D-031). Its peer range for Vite is `^6.4.0 || ^7.0.0 || ^8.0.0`, which includes the installed Vite 8.3.7.
 - **UNSUPPORTED_NOTE_DURATION**: The `ImportError` code (decision D-030) signalling a grace note, or any note or rest lacking a positive-integer MusicXML `<duration>`.
-- **U-013**: The unresolved decision on whether to use a third-party MusicXML parser library or a custom targeted parser. Must be resolved before `parseMusicXml.ts` is implemented.
+- **D-032**: The Accepted decision (2026-11-13; formerly U-013) that `parseMusicXml.ts` is a custom targeted TypeScript parser using the native `DOMParser` with direct-child iteration, and that no third-party parser library is added.
+- **U-019**: The unresolved set of eight parser and `RawScore` specification issues recorded in `decisions.md` (mid-measure attribute ordering, measure-number representation, nontraditional key signatures, unpitched notes, multiple staves in a part, lyric text/elision/humming, and error precedence within a measure and across parts). They must be reviewed and approved before `parseMusicXml.ts` is implemented.
 
 ---
 
@@ -117,16 +118,17 @@ The `score-model-import` feature builds the client-side pipeline that takes a `.
 
 ---
 
-### Requirement 5: MusicXML Parsing Strategy Decision (U-013)
+### Requirement 5: MusicXML Parsing Strategy Decision (D-032, formerly U-013)
 
-**User Story:** As a developer, I want a documented decision on whether to use a third-party MusicXML parser library or write a custom targeted parser, so that implementation of `parseMusicXml.ts` can begin without ambiguity.
+**User Story:** As a developer, I want a documented decision on whether to use a third-party MusicXML parser library or write a custom targeted parser, so that implementation of `parseMusicXml.ts` can begin without ambiguity. The decision has been made and recorded as D-032 (Accepted, 2026-11-13); implementation remains subject to the unresolved issues in U-019.
 
 #### Acceptance Criteria
 
-1. IF the status of U-013 in `.kiro/steering/decisions.md` is not `Accepted`, THEN THE development team SHALL NOT begin implementation of `src/import/parseMusicXml.ts` beyond the stub defined in criterion 4; resolution of U-013 SHALL be recorded as a new entry in `.kiro/steering/decisions.md` with status `Accepted`, and the entry SHALL include: (a) the chosen approach (third-party library or custom parser), (b) the rationale, (c) any dependency addition with package name and pinned version, and (d) a written statement confirming whether the chosen approach increases the initial bundle — if it does, stating how the increase is avoided or accepted.
-2. WHERE a third-party library is selected, THE decisions.md entry SHALL name the specific library, its pinned version, and its licence, and SHALL include a statement confirming that the library is imported only via a dynamic `import()` call inside `src/import/parseMusicXml.ts` so that it is excluded from the initial application bundle (per D-013).
-3. WHERE a custom targeted parser is selected, THE decisions.md entry SHALL enumerate the MusicXML elements the parser will handle — at minimum: `<part-list>`, `<score-part>`, `<part>`, `<measure>`, `<attributes>` (including `<divisions>`, `<key>`, `<time>`), `<note>` (including `<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`), and `<backup>` / `<forward>` — and SHALL confirm that the parser output conforms to the `RawScore` type defined in `src/import/types.ts`.
-4. WHEN U-013 is unresolved, THE `src/import/parseMusicXml.ts` file SHALL contain only: (a) the function signature `parseMusicXml(_xml: string): RawScore` (the parameter is prefixed with an underscore because `noUnusedParameters` is enabled) exported as a named export, and (b) a function body that throws an `ImportError` (from `src/import/errors.ts`) with a message indicating the parser is not yet implemented; no parsing logic, no XML traversal, and no additional exports SHALL be present in that file.
+1. THE parsing strategy SHALL be recorded as an `Accepted` entry in `.kiro/steering/decisions.md`; this is D-032 (formerly U-013), which includes: (a) the chosen approach (a custom targeted parser), (b) the rationale, (c) the dependency addition (none), and (d) a written statement that the approach does not increase the initial bundle. THE development team SHALL NOT begin implementation of `src/import/parseMusicXml.ts` beyond the stub defined in criterion 4 until the unresolved specification issues recorded in U-019 have been reviewed and approved.
+2. THE Xml_Parser SHALL NOT use a third-party parser library (D-032). Adding one would require a new `Accepted` decision superseding D-032 that names the library, its pinned version and its licence and confirms the library is imported only via a dynamic `import()` call inside `src/import/parseMusicXml.ts` so that it is excluded from the initial application bundle (per D-013).
+3. D-032 enumerates the MusicXML elements the parser handles — at minimum: `<part-list>`, `<score-part>`, `<part>`, `<measure>`, `<attributes>` (including `<divisions>`, `<key>`, `<time>`), `<note>` (including `<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`), and `<backup>` / `<forward>` — and states that the parser output is a `RawScore` as defined in `src/import/types.ts`; conformance to the final `RawScore` shape is subject to any amendments that follow from U-019. THE Xml_Parser SHALL use the native `DOMParser` with targeted direct-child traversal and SHALL NOT locate musical content with broad descendant searches such as `getElementsByTagName`.
+4. UNTIL task 7.1 is authorised and implemented, THE `src/import/parseMusicXml.ts` file SHALL contain only: (a) the function signature `parseMusicXml(_xml: string): RawScore` (the parameter is prefixed with an underscore because `noUnusedParameters` is enabled) exported as a named export, and (b) a function body that throws an `ImportError` (from `src/import/errors.ts`) with a message indicating the parser is not yet implemented; no parsing logic, no XML traversal, and no additional exports SHALL be present in that file.
+5. BEFORE the Xml_Parser is accepted, real-browser smoke testing SHALL be performed in addition to the automated tests of Requirement 17 (D-032).
 
 ---
 
@@ -398,7 +400,7 @@ The `score-model-import` feature builds the client-side pipeline that takes a `.
 
 | Decision | Impact | Blocked Module |
 |---|---|---|
-| **U-013** — MusicXML parsing strategy (library vs custom) | Must be resolved before `src/import/parseMusicXml.ts` can be implemented. See Requirement 5. | `src/import/parseMusicXml.ts` |
+| **U-019** — Parser and `RawScore` specification gaps (eight issues recorded in `decisions.md`) | Must be reviewed and approved, with any resulting amendments to this specification, before `src/import/parseMusicXml.ts` is implemented. Touches Requirements 6, 8.3 and 14 and the `RawScore` types. The parsing strategy itself (formerly U-013) is resolved by D-032. See Requirement 5. | `src/import/parseMusicXml.ts`, `src/import/types.ts`, `src/music/buildScore.ts` |
 
 ### Unresolved Decisions Explicitly Out of Scope
 
@@ -415,8 +417,8 @@ The following unresolved decisions are **not addressed** by this spec and must n
 
 ### Key Risks
 
-1. **U-013 resolution latency.** If the parsing strategy decision is deferred, `parseMusicXml.ts` cannot be implemented and the pipeline will be incomplete. Mitigation: resolve U-013 as the first task before any other import module is started.
-2. **Bundle size of a third-party MusicXML library.** If a library is selected for U-013, it must support dynamic `import()` to satisfy D-013. A library that cannot be code-split would violate the lazy-loading constraint and would require a custom parser instead.
+1. **U-019 resolution latency.** The parsing strategy is decided (D-032), but until the U-019 specification issues are reviewed and approved `parseMusicXml.ts` cannot be implemented and the pipeline will be incomplete. Mitigation: schedule the U-019 review before task 7.1 and before the type and builder tasks that it may affect.
+2. **Custom parser instead of a library (D-032).** No third-party parser library is adopted. The risk shifts to edge cases in real-world exports and to the cost of a second parse (stages 3 and 4 each parse the string); it is mitigated by real-browser smoke testing and the Requirement 17 tests. Adding a library later would need a new `Accepted` decision superseding D-032.
 3. **MXL archive variance.** Some notation software produces `.mxl` files that deviate from the MusicXML container specification. The Decompressor must handle the documented structure and return clear errors for deviations; it must not silently fall back to guessing.
 4. **Divisions changes mid-score.** MusicXML allows the `<divisions>` value to change between measures. The Score_Builder must track this per-part; failing to do so will produce incorrect `durationTicks` and corrupt the beat grid.
 5. **Score corruption through silent data loss.** Any note or rest that is silently dropped invalidates the score for practice use. The measure-duration invariant test (Requirement 18, criterion 2) is the primary automated guard against this.
@@ -429,7 +431,7 @@ The following unresolved decisions are **not addressed** by this spec and must n
 
 This feature is complete when:
 
-1. U-013 is resolved and recorded in `decisions.md`.
+1. U-013 is resolved and recorded in `decisions.md` as D-032 (Accepted), and the U-019 specification issues are reviewed and approved before parser implementation.
 2. Vitest is installed exactly at `5.1.0` per D-031 (with `happy-dom` at exactly `21.0.4`), and `tsconfig.app.json` strict-mode status is confirmed.
 3. All modules listed in the Module Structure section exist, compile under `tsc --strict`, and have no `any` types.
 4. All unit tests in Requirement 17 pass, and grace notes and notes lacking `<duration>` are rejected with `UNSUPPORTED_NOTE_DURATION`.
@@ -440,3 +442,4 @@ This feature is complete when:
 9. `src/import/samples/SOURCES.md` documents the provenance and licence of both samples, and `decisions.md` summarises it.
 10. The production build output shows `parseMusicXml` and the sample content registry as separate chunks absent from the entry chunk, and `tsconfig.app.json` contains `"strict": true`.
 11. The documented limitations, including the rejection of notes without `<duration>`, are listed under Dependencies and Risks.
+12. The Xml_Parser has passed real-browser smoke testing in addition to the automated tests, as required by D-032.

@@ -72,7 +72,7 @@ No application logic has been written yet. The scaffold is clean.
 - **ZIP safety (`.mxl`):** Reject if uncompressed output exceeds 50 MB, measured on bytes actually produced; only compression methods 0 (stored) and 8 (deflate); ZIP64 unsupported; bounds-check the end-of-central-directory record, entry count, central-directory offset/size, local-header offsets and name/extra lengths; reject encrypted entries and corrupt or truncated deflate data. All map to `MXL_INVALID_ZIP` with distinct messages.
 - **Lazy loading:** `parseMusicXml.ts` is reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts`. The `.ts` extension is used because `allowImportingTsExtensions` is on (D-029). Any parser library is imported only inside `parseMusicXml.ts`. The production build output is checked to confirm the parser is not in the entry chunk.
 - **Sample scores:** A tiny static catalogue lists sample names; sample XML lives in a registry loaded only through a dynamic `import()` inside `loadSampleScore` (D-027).
-- **MusicXML library:** No parser library is installed yet. **Unresolved:** whether to use a lightweight third-party MusicXML parser or write a targeted parser for the SATB subset needed. Decide before implementing the import feature.
+- **MusicXML parser strategy: Accepted (D-032, 2026-11-13).** A custom, targeted TypeScript parser using the browser's native `DOMParser`, with targeted direct-child iteration only (no `getElementsByTagName` or other broad descendant searches). No third-party parser dependency is adopted and none is installed. The parser stays isolated from React and is loaded only through the existing lazy-loading pipeline. Real-browser smoke testing is required in addition to automated tests before the parser is accepted. `parseMusicXml.ts` is still the stub: implementation (task 7.1) is not authorised and is blocked by the **unresolved U-019** specification issues (mid-measure attribute ordering, string measure numbers, nontraditional keys, unpitched notes, multiple staves, lyric text/elision/humming, and error precedence).
 
 ---
 
@@ -137,7 +137,7 @@ No application logic has been written yet. The scaffold is clean.
 - **Dependency rule:** No package is added without a written justification recorded here or in a companion ADR (Architecture Decision Record) note.
 - **Decision log:** Record significant choices and their rationale in this document or in `.kiro/steering/decisions.md` as the project grows.
 - **Unresolved choices:** Explicitly flag unresolved decisions rather than making arbitrary guesses. The current open items are:
-  - MusicXML parsing strategy (targeted vs. library-based).
+  - Parser and `RawScore` specification gaps (U-019). The parsing strategy itself is accepted (D-032).
   - Movable-do chromatic convention.
   - Key-change display notation (U-012).
   - Tied-note display convention.
@@ -150,11 +150,12 @@ No application logic has been written yet. The scaffold is clean.
 
 ## What Is Not Decided Yet
 
-The following are **not installed, not chosen, and not assumed**:
+The following are **not installed**. Unless a row says otherwise they are also not chosen and not assumed:
 
 | Concern | Status |
 |---|---|
-| MusicXML parser | Not installed — approach unresolved |
+| MusicXML parser | Not installed, by decision — approach accepted (D-032): custom targeted parser on native `DOMParser`, no third-party parser dependency. Implementation not started |
+| Parser and `RawScore` specification gaps | Unresolved (U-019) — pending separate review and approval; blocks parser implementation |
 | Audio engine | Not installed — Web Audio API preferred, library deferred |
 | State management | Not installed — assess need when feature complexity justifies it |
 | Routing | Not installed — assess need; may not be required for a single-view app |

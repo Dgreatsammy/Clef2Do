@@ -365,7 +365,7 @@
 | **Status** | Accepted |
 | **Decision** | Grace notes, and any note or rest lacking a MusicXML `<duration>`, are unsupported in the first implementation. They are detected and rejected for the whole import (no partial Score) with the typed `ImportError` code `UNSUPPORTED_NOTE_DURATION` (a new code; `ImportErrorCode` now has 22 codes: FILE_UNSUPPORTED_EXTENSION, FILE_EMPTY, FILE_TOO_LARGE, MXL_INVALID_ZIP, MXL_MISSING_CONTAINER, MXL_NO_ROOTFILE, MXL_ROOTFILE_NOT_FOUND, XML_MALFORMED, XML_NOT_MUSICXML, XML_TIMEWISE_UNSUPPORTED, DURATION_UNKNOWN_TYPE, DURATION_INVALID_DOT_COUNT, TIME_SIG_INVALID, SAMPLE_NOT_FOUND, SCORE_BUILD_ERROR, MEASURE_DURATION_MISMATCH, PARSER_NOT_IMPLEMENTED, PARSER_LOAD_FAILED, UNSUPPORTED_CHORD, UNSUPPORTED_VOICE_STRUCTURE, UNSUPPORTED_NOTE_DURATION, INTERNAL_ERROR). Detection happens in the parser (stage 4), with a `buildScore` defence that rejects a RawNote/RawRest whose `duration` is not a positive integer. The message (≤200 characters) names the part and the first offending measure. Such notes are never silently omitted, never given an invented duration and never mis-timed. |
 | **Rationale** | Avoids mis-timing or dropping notes, and keeps the first implementation to one voice and plain durations. |
-| **Impact** | Future grace-note support is out of scope for the current implementation. Task 7.1's only decision gate is task 1.2 (U-013). |
+| **Impact** | Future grace-note support is out of scope for the current implementation. Task 7.1's decision gate, task 1.2 (U-013), is satisfied by D-032, but task 7.1 remains blocked by the unresolved specification issues in U-019, so task 1.2 is not its only gate. |
 | **Source** | User confirmation; resolves former U-018. Extends D-022. |
 
 ---
@@ -381,6 +381,19 @@
 | **Impact** | Installed in task 1.1 on 2026-11-12 (see the Installation record below). Before installing, task 1.1 re-verified the registry metadata and the installed Node and Vite versions, and would have stopped and reported a blocker if compatibility could not be established; no substitute version was used. The test-environment approach of D-026 applies (node default, per-file happy-dom). The Installation record below was appended by task 1.1. |
 | **Source** | User confirmation; resolves former U-016; registry evidence above. |
 | **Installation record** | 2026-11-12, task 1.1. Pre-install re-check: `node --version` = v24.21.0; `node_modules/vite/package.json` version = 8.3.7; pnpm 12.6.0; `pnpm view vitest@5.1.0 peerDependencies engines --json` returned `peerDependencies.vite` = "^6.4.0 \|\| ^7.0.0 \|\| ^8.0.0" (includes 8.3.7), `engines.node` = "^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0" (includes v24.21.0), `@types/node` "^22.0.0 \|\| >=24.0.0", `happy-dom` "*"; `pnpm view happy-dom@21.0.4 engines --json` returned `node` ">=20.0.0" (includes v24.21.0). All checks passed. Installed with `pnpm add -D --save-exact vitest@5.1.0 happy-dom@21.0.4` (+23 packages). Installed versions read from `node_modules/vitest/package.json` = 5.1.0 and `node_modules/happy-dom/package.json` = 21.0.4; `package.json` holds `"vitest": "5.1.0"` and `"happy-dom": "21.0.4"` (no `^`/`~`). Peer-warning outcome: no unmet-peer-dependency warning (for `vite` or any other package); the only pnpm warnings were registry network timeouts/slow requests, retried successfully. `pnpm exec vitest --version` = `vitest/5.1.0 win32-x64 node-v24.21.0`. Config: `vite.config.ts` uses `defineConfig` from `vitest/config` with `test.environment: 'node'` and `test.include: ['src/**/*.test.ts']`, no globals; scripts `test` = `vitest --run`, `test:watch` = `vitest`. Justification for happy-dom (Req 16.5): `DOMParser` is unavailable in the `node` environment; DOM-dependent test files opt in per file (D-026). |
+
+---
+
+### D-032 — MusicXML parsing strategy: custom targeted parser on native DOMParser (Option B)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-13 |
+| **Status** | Accepted |
+| **Decision** | `src/import/parseMusicXml.ts` will be a custom, targeted TypeScript parser built on the browser's native `DOMParser` (Option B). No third-party MusicXML parser library is adopted and none is to be installed. The parser walks the document by targeted traversal using direct-child iteration only (`children` / `childNodes` of a known parent, filtered by `localName`). Broad descendant searches such as `getElementsByTagName`, `getElementsByTagNameNS`, `querySelector` and `querySelectorAll` are not to be used to locate musical content, so that an element nested in an unexpected place is never mistaken for a structural one. The parser is isolated from React and stays in `src/import/`, where browser-native APIs are permitted (D-004 amended, D-026). It remains reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts` (D-013, D-029), so it stays in its own chunk outside the entry bundle. Its contract is unchanged: `parseMusicXml(xml: string): RawScore` as a named export, producing a JSON-serialisable `RawScore`, and rejecting (not skipping) `<chord/>`, more than one distinct `<voice>`, `<backup>`, `<forward>`, `<grace/>` and any note or rest without `<duration>`, using the existing codes `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE` and `UNSUPPORTED_NOTE_DURATION` (D-022, D-030). Handled elements (Req 5.3): `<score-partwise>`, `<part-list>`, `<score-part>` (`<part-name>`, `<part-abbreviation>`), `<part>`, `<measure>` (including `implicit`), `<attributes>` (`<divisions>`, `<key>` with `<fifths>` and `<mode>`, `<time>` with `<beats>` and `<beat-type>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`, `<chord>`, `<grace>`), and `<backup>` / `<forward>` (detected for rejection only). Other child elements that carry no information the domain model needs are skipped child by child (Req 6.8), never by skipping a parent. Before the parser is accepted, automated tests (Req 17.13, task 9.7) must be supplemented by real-browser smoke testing: the two bundled sample scores and at least one real-world export must be imported in an actual browser engine, not only in happy-dom. Automated tests alone do not suffice for acceptance, because happy-dom may differ from real browsers in namespace, `DOCTYPE` and `parsererror` handling. |
+| **Rationale** | The requirements are rejection-driven. D-022 and D-030 require the whole import to fail with a specific code and a message naming the part and the first offending measure, which a library adapter could not provide without walking the full tree itself. No library was verified as suitable: the registry and package pages could not be reached from the review environment, so versions, licences, dependency trees and bundle sizes were not confirmed, and the one candidate whose licence appeared in search results (`musicxml-interfaces`) was listed as AGPL-3.0 and had not been published for about three years. The dependency rule (`tech.md` §2 and §8) requires a written justification for every package, and none could be given. `DOMParser` is already used by stage 3, so it adds no bundle weight, and the design already describes this approach. Costs accepted: more code and tests to write and maintain; a second parse of the document, because stage 3 and stage 4 each parse the string (acceptable for typical score sizes, and stage 3's 10 MB budget bounds the worst case); and edge-case risk against real-world exports, which the open issues in U-019 and the real-browser smoke test are meant to address. |
+| **Impact** | No dependency is added, so `package.json` and the lockfile are unchanged by this decision. Bundle-size statement (Req 5.1(d)): the decision does not increase the initial bundle, and the parser code lives only in the lazy chunk, which task 8 must verify in `dist/assets`. This entry satisfies the decision-recording part of task 1.2. It does not authorise implementation of task 7.1, any package installation or any change to application source; `parseMusicXml.ts` stays the stub defined in Req 5.4. The unresolved specification issues recorded in U-019 require separate review and approval before task 7.1 begins. |
+| **Source** | User approval, 2026-11-13, of the U-013 decision brief; resolves former U-013. Extends D-017, D-022, D-029 and D-030. |
 
 ---
 
@@ -599,18 +612,6 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
-### U-013 — MusicXML parsing strategy
-
-| Field | |
-|---|---|
-| **Status** | Unresolved |
-| **Question** | Should `src/import/parseMusicXml.ts` use a lightweight third-party MusicXML parser library, or a custom parser targeting only the SATB subset needed? |
-| **Options** | (A) Third-party library (smaller implementation effort, larger bundle, potential over-fetch of unused MusicXML features). (B) Custom targeted parser (smaller bundle, full control, more implementation effort). |
-| **Blocked feature** | `src/import/parseMusicXml.ts` — decide before writing the import pipeline. |
-| **Source** | `tech.md` §3 |
-
----
-
 ### U-014 — Audio synthesis approach
 
 | Field | |
@@ -646,13 +647,25 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### U-019 — Parser and RawScore specification gaps (pending separate review)
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | Eight gaps in the current specification affect the `RawScore` types, the parser and the Score Builder. Each needs a decision, and any spec or type amendment that follows needs review and approval, before task 7.1 is implemented. None is decided here, and no proposed answer is recorded. |
+| **Items** | (1) **Mid-measure attribute changes.** `RawKey`, `RawTime` and divisions carry no position relative to the measure's events, so event ordering for a key, time-signature or divisions change that appears after notes is lost (Req 8.3 needs it). Event ordering must be preserved. (2) **Measure numbers.** `RawMeasure.number` is a `number`, but real files use values such as `"0"`, `"X1"` and repeated or non-numeric numbers. The original MusicXML measure numbers must be preserved as strings, including non-numeric values. (3) **Nontraditional key signatures.** A `<key>` using `<key-step>`, `<key-alter>`, `<cancel>` or no `<fifths>` cannot be represented by `RawKey.fifths`. Unsupported nontraditional keys must be explicitly rejected rather than silently misinterpreted; the error code and message are to be defined. (4) **Unpitched notes.** `<unpitched>` is neither a pitch nor a rest, and no handling or rejection behaviour is defined. (5) **Multiple staves in a part.** `<staves>` and `<staff>` are not covered by the single-voice rejection rules; the supported policy is to be defined. (6) **Lyrics.** Several `<text>` elements in one `<lyric>`, `<elision>` and `<humming/>` do not fit `RawLyric.text` (a single string); how they are represented or rejected is to be clarified. (7) **Error precedence within a measure.** Define it deterministically as the first offending element in document order. (8) **Error precedence across parts.** Define it deterministically: inspect parts in part-list order and report the first offending part. |
+| **Blocked feature** | Task 7.1 (`parseMusicXml.ts` full parser) and the dependent types and builder code: `src/import/types.ts` (task 2.2), `src/music/types.ts` (task 2.3), `src/music/buildScore.ts` (task 6.6) and the error-code set (task 2.1). Items 1 to 3 and 7 affect the `RawScore` types and error behaviour and need settling first. |
+| **Source** | Review of the score-model-import spec for the U-013 decision brief (2026-11-13); `requirements.md` Req 6, 8.3 and 14; `design.md` §7 (Raw MusicXML Types). |
+
+---
+
 ## Decision Count Summary
 
 Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 26 (D-001 – D-013, D-015, D-017, D-021 – D-031) |
+| Accepted | 27 (D-001 – D-013, D-015, D-017, D-021 – D-032) |
 | Proposed (pending verification) | 5 (D-014, D-016, D-018 – D-020) |
-| Unresolved | 16 (U-001 – U-015, U-017) |
-| **Total entries** | **47** |
+| Unresolved | 16 (U-001 – U-012, U-014, U-015, U-017, U-019) |
+| **Total entries** | **48** |

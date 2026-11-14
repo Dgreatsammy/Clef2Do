@@ -64,7 +64,7 @@ User File / Sample Score
 |  parseMusicXml.ts      |  string -> RawScore
 |                        |  Rejects chords / multi-voice / backup / forward /
 |                        |  grace notes / notes without <duration>
-|                        |  STUB until U-013 resolved
+|                        |  STUB until task 7.1 (D-032; U-019)
 +------------------------+
         |
         |  Stage 5
@@ -112,7 +112,7 @@ src/
 |   +-- readFile.ts           Stage 1
 |   +-- decompressMxl.ts      Stage 2
 |   +-- validateXml.ts        Stage 3
-|   +-- parseMusicXml.ts      Stage 4 (stub until U-013)
+|   +-- parseMusicXml.ts      Stage 4 (stub until task 7.1; D-032, U-019)
 |   +-- errors.ts             ImportError, InvalidTimeSignatureError, ImportErrorCode
 |   +-- samples/
 |   |   +-- catalogue.ts      Tiny static list of names/display names (UI list; no XML)
@@ -333,15 +333,15 @@ Algorithm: empty/whitespace -> `XML_MALFORMED`; `DOMParser.parseFromString(xml, 
 
 ---
 
-### 6. MusicXML Parser (`src/import/parseMusicXml.ts`) - U-013 Stub
+### 6. MusicXML Parser (`src/import/parseMusicXml.ts`) - Stub (strategy accepted in D-032; U-019 open)
 
-**U-013 is unresolved.** The parser strategy must be decided and recorded in `decisions.md` before `parseMusicXml.ts` is implemented beyond the stub (Req 5).
+**The parser strategy is decided: Option B, a custom targeted parser on the native `DOMParser` (D-032, formerly U-013).** `parseMusicXml.ts` nevertheless remains a stub: implementation is blocked by the unresolved specification issues recorded as U-019 (see "Unresolved Specification Blockers (U-019)" below) and by approval of task 7.1 (Req 5).
 
 **Current stub (Req 5.4).** The parameter is named `_xml` because `noUnusedParameters` is on:
 
 ```typescript
 // src/import/parseMusicXml.ts
-// STUB - do not implement until U-013 is resolved.
+// STUB - do not implement until the U-019 specification issues are reviewed and approved (strategy: D-032, Option B).
 
 import type { RawScore } from './types.ts';
 import { ImportError } from './errors.ts';
@@ -349,16 +349,16 @@ import { ImportError } from './errors.ts';
 export function parseMusicXml(_xml: string): RawScore {
   throw new ImportError(
     'PARSER_NOT_IMPLEMENTED',
-    'The MusicXML parser has not been implemented yet. Resolve U-013 first.'
+    'The MusicXML parser has not been implemented yet.'
   );
 }
 ```
 
-This module is loaded only via the single dynamic import in `pipeline.ts` (section 1). Any third-party parser library is imported only inside `parseMusicXml.ts`.
+This module is loaded only via the single dynamic import in `pipeline.ts` (section 1). No third-party parser library is used (D-032).
 
 #### Rejection rules (C5; Req 6.10-6.12, 14.6-14.7)
 
-Whichever U-013 option is chosen, the parser is the first line of defence for the one-voice-per-part scope. It must **reject**, not skip, the following, failing the whole import with a typed `ImportError` whose message (<= 200 characters) names the part id/name and the first offending measure number:
+Under D-032 the parser is the first line of defence for the one-voice-per-part scope. It must **reject**, not skip, the following, failing the whole import with a typed `ImportError` whose message (<= 200 characters) names the part id/name and the first offending measure number:
 
 - any `<chord/>` on a note -> `UNSUPPORTED_CHORD`;
 - more than one distinct `<voice>` value among a part's notes and rests, or any `<backup>`, or any `<forward>` element -> `UNSUPPORTED_VOICE_STRUCTURE`;
@@ -366,35 +366,38 @@ Whichever U-013 option is chosen, the parser is the first line of defence for th
 
 This is a deliberate carve-out from the rule that unrecognised child elements are skipped (Req 6.8): `<chord/>`, `<backup>`, `<forward>`, `<grace/>` and a missing `<duration>` change timing or voice structure, so skipping them would silently corrupt the score. A `<voice>` element that is absent is normalised to the string `"1"`.
 
-**Grace notes and duration-less notes (D-030, Accepted).** Such notes are never silently omitted, never given an invented duration and never mis-timed; the whole import fails with no partial `Score`. The message (<= 200 characters) names the part id/name and the first offending measure number. Future grace-note support is out of scope for the current implementation. Task 7.1 therefore has only one decision gate: task 1.2 (U-013).
+**Grace notes and duration-less notes (D-030, Accepted).** Such notes are never silently omitted, never given an invented duration and never mis-timed; the whole import fails with no partial `Score`. The message (<= 200 characters) names the part id/name and the first offending measure number. Future grace-note support is out of scope for the current implementation. Task 1.2 (D-032) is complete, but task 7.1 is still blocked by the unresolved U-019 issues; task 1.2 is no longer its only gate.
 
-#### U-013 Design Options
+#### Accepted Design: Option B, Custom Targeted Parser (D-032)
 
-Neither option is chosen here; both stay documented.
+Option B was accepted on 2026-11-13 (D-032, formerly U-013). Option A (a third-party library) was considered and not adopted; its rationale is recorded in D-032. No parser library is added.
 
-**Option A - Third-Party Library.** A library handles DOM traversal and XML parsing internally and an adapter maps its output to `RawScore`.
-
-| Concern | Detail |
+| Concern | Accepted design |
 |---|---|
-| Implementation effort | Lower: library handles element traversal |
-| Bundle impact | Imported only via dynamic `import()` inside `parseMusicXml.ts` to satisfy D-013 |
-| Control | Limited: library may expose more than the SATB subset; the adapter must still enforce the C5 rejection rules |
-| Risk | Licence compatibility; must tolerate lazy loading; must expose chord/voice/backup/forward information so the adapter can reject them |
-| Output contract | Adapter inside `parseMusicXml.ts` maps to `RawScore` |
+| Approach | A custom parser inside `parseMusicXml.ts`, built on the browser's native `DOMParser` |
+| Traversal | Targeted, direct-child iteration of known parent elements, filtered by `localName`. Broad descendant searches (`getElementsByTagName`, `getElementsByTagNameNS`, `querySelector`, `querySelectorAll`) are not used to locate musical content |
+| Dependency | None |
+| Bundle impact | None on the initial bundle; the code lives only in the lazy chunk, which task 8 verifies in `dist/assets` |
+| Isolation | No React. Browser APIs are permitted in `src/import/` only. Reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts` (D-013, D-029) |
+| Control | Unrecognised, non-timing child elements are skipped child by child (Req 6.8); `<chord/>`, extra voices, `<backup>`, `<forward>`, `<grace/>` and a missing `<duration>` are rejected under the C5 and D-030 rules above |
+| Elements handled | `<score-partwise>`, `<part-list>`, `<score-part>` (`<part-name>`, `<part-abbreviation>`), `<part>`, `<measure>` (including `implicit`), `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`, `<chord>`, `<grace>`), and `<backup>` / `<forward>` (detected for rejection only) |
+| Known costs | More code and tests to maintain; a second parse of the document (stages 3 and 4 each parse the string); edge-case risk against real-world exports |
+| Acceptance | Automated tests (Req 17.13) plus real-browser smoke testing: the two bundled samples and at least one real-world export imported in an actual browser engine, not only in happy-dom |
 
-If chosen, the `decisions.md` entry names the library, pinned version and licence, and confirms the library is imported only inside `parseMusicXml.ts` (Req 5.2).
+#### Unresolved Specification Blockers (U-019)
 
-**Option B - Custom Targeted Parser.** DOM traversal over `DOMParser` output, handling only the elements needed.
+Eight issues are recorded in `decisions.md` as U-019 and are unresolved. This design does not resolve them, and nothing in this document should be read as having settled them. The `RawScore` types in section 7, the error-code set and the Score Builder behaviour may be amended once they are reviewed and approved. The issues are:
 
-| Concern | Detail |
-|---|---|
-| Implementation effort | Higher: traversal code is written and maintained |
-| Bundle impact | No added dependency; the lazy chunk contains only application code |
-| Control | Full: unrecognised, non-timing elements are skipped (Req 6.8); chords, extra voices, backup and forward are rejected |
-| Risk | Edge cases from different notation software must be tested against real files |
-| Elements to handle | `<part-list>`, `<score-part>`, `<part>`, `<measure>` (including `implicit`), `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`, `<chord>`), and detection of `<backup>` / `<forward>` for rejection |
+1. Event ordering for mid-measure key, time-signature and divisions changes.
+2. Preserving original MusicXML measure numbers as strings, including non-numeric values.
+3. Explicit rejection of unsupported nontraditional key signatures.
+4. Handling and rejection behaviour for unpitched notes.
+5. The supported policy for multiple staves within a part.
+6. Representation or rejection of multiple lyric text elements, elisions and humming.
+7. Error precedence within a measure.
+8. Error precedence across parts.
 
-If chosen, the `decisions.md` entry enumerates the handled elements (Req 5.3).
+Task 7.1 and the work that depends on these issues are blocked until they are reviewed and approved.
 
 ---
 
@@ -866,7 +869,7 @@ Caller checks .ok before accessing .value
 | Stage 1 - File reading | `readFile.ts` | `FILE_UNSUPPORTED_EXTENSION`, `FILE_EMPTY`, `FILE_TOO_LARGE` |
 | Stage 2 - Decompression | `decompressMxl.ts` | `MXL_INVALID_ZIP` (including size limit, unsupported method/ZIP64, encryption, bounds, corrupt deflate), `MXL_MISSING_CONTAINER`, `MXL_NO_ROOTFILE`, `MXL_ROOTFILE_NOT_FOUND` |
 | Stage 3 - Validation | `validateXml.ts` | `XML_MALFORMED`, `XML_NOT_MUSICXML`, `XML_TIMEWISE_UNSUPPORTED` |
-| Stage 4 - Parsing | `parseMusicXml.ts` | `PARSER_NOT_IMPLEMENTED` (until U-013), `PARSER_LOAD_FAILED` (raised by `pipeline.ts`), `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`, `UNSUPPORTED_NOTE_DURATION` |
+| Stage 4 - Parsing | `parseMusicXml.ts` | `PARSER_NOT_IMPLEMENTED` (until task 7.1 is implemented), `PARSER_LOAD_FAILED` (raised by `pipeline.ts`), `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`, `UNSUPPORTED_NOTE_DURATION` |
 | Stage 5 - Building | `buildScore.ts` | `SCORE_BUILD_ERROR`, `MEASURE_DURATION_MISMATCH`, `DURATION_UNKNOWN_TYPE`, `DURATION_INVALID_DOT_COUNT`, `UNSUPPORTED_CHORD`, `UNSUPPORTED_VOICE_STRUCTURE`, `UNSUPPORTED_NOTE_DURATION` (defence in depth) |
 | Rhythm | `duration.ts` | `DURATION_UNKNOWN_TYPE`, `DURATION_INVALID_DOT_COUNT` |
 | Rhythm | `timeSignature.ts`, `beatGrid.ts` | `TIME_SIG_INVALID` (via `InvalidTimeSignatureError`) |
@@ -979,7 +982,9 @@ Before writing property tests (Req 18.7) a PBT library must be chosen and record
 
 **`src/import/__tests__/validateXml.test.ts`** (Req 17.2; `happy-dom`): valid `score-partwise` passthrough; non-MusicXML root; malformed; `score-timewise`; empty string.
 
-**`src/import/__tests__/parseMusicXml.test.ts`** (Req 17.8): stub throws `PARSER_NOT_IMPLEMENTED`; once U-013 is resolved, chord / multiple voices / `<backup>` / `<forward>` rejections with the correct codes and messages naming part and measure, plus `UNSUPPORTED_NOTE_DURATION` for a `<note>` carrying `<grace/>` and for a `<note>` (and a rest) without `<duration>`, with the message naming part and first offending measure.
+**`src/import/__tests__/parseMusicXml.test.ts`** (Req 17.8): stub throws `PARSER_NOT_IMPLEMENTED`; once task 7.1 is implemented (after the U-019 review), chord / multiple voices / `<backup>` / `<forward>` rejections with the correct codes and messages naming part and measure, plus `UNSUPPORTED_NOTE_DURATION` for a `<note>` carrying `<grace/>` and for a `<note>` (and a rest) without `<duration>`, with the message naming part and first offending measure.
+
+**Real-browser smoke test (D-032):** in addition to the automated tests above, the parser is not accepted until the two bundled samples and at least one real-world export have been imported in an actual browser engine, because happy-dom may differ in namespace, `DOCTYPE` and `parsererror` handling.
 
 **`src/import/__tests__/pipeline.test.ts`** (Req 17.10; `happy-dom`): `{ ok: false }` result for each stage failure; `SAMPLE_NOT_FOUND` leaves state unchanged; `PARSER_LOAD_FAILED` path; `value` field on success.
 
@@ -1014,7 +1019,8 @@ Each file carries the tag comment `// Feature: score-model-import, Property N: <
 
 | Decision / Item | Impact on Design |
 |---|---|
-| U-013 (parsing strategy) | `parseMusicXml.ts` remains a stub; Option A or B determines effort and bundle impact. Either option must implement the C5 rejection rules |
+| D-032 (parsing strategy, formerly U-013) | Accepted: Option B, a custom targeted parser on the native `DOMParser`, no third-party dependency. `parseMusicXml.ts` remains a stub until task 7.1 is authorised; the C5 and D-030 rejection rules apply |
+| U-019 (parser and `RawScore` specification gaps) | Unresolved. Eight issues need separate review and approval and may amend the `RawScore` types, error codes and Score Builder; they block task 7.1 |
 | D-031 (Vitest 5.1.0, happy-dom 21.0.4) | Decided and installed in Task 1.1 (2026-11-12); compatibility was re-verified from registry metadata before installing. Test files can now be written (Tasks 9.x, 10.x), subject to their other prerequisites |
 | PBT library (Req 18.7) | No property tests until the library is chosen and recorded |
 | D-003 (strict mode) | `"strict": true` was added to `tsconfig.app.json` by Task 1.1 (2026-11-12); `tsc -b` passes; D-003 is Accepted |
