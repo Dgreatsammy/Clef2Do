@@ -19,7 +19,6 @@ function allStrings(view: ScoreView): string[] {
   for (const m of view.measures) {
     for (const r of m.rows) {
       for (const c of r.cells) {
-        out.push(c.ariaLabel);
         for (const i of c.items) out.push(i.text, i.lyric, i.ariaLabel, i.title ?? '');
       }
     }

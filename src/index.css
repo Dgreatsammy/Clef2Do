@@ -11,7 +11,7 @@
   --focus: #b45309;
 
   --s: #be3a4a;
-  --a: #b4690e;
+  --a: #8f5208;
   --t: #1f6f8b;
   --b: #5b4bb0;
 
@@ -46,10 +46,6 @@
 *::before,
 *::after {
   box-sizing: border-box;
-}
-
-html {
-  overflow-x: hidden;
 }
 
 body {

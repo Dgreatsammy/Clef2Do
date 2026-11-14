@@ -10,6 +10,8 @@ export interface FormattedNote {
   kind: 'solfa' | 'letter';
   /** Screen-reader text; plain words, no symbols. */
   ariaLabel: string;
+  /** Why a letter name is shown. Absent for sol-fa syllables. */
+  letterReason?: 'minor' | 'microtonal' | 'chromatic';
   /** Tooltip explaining why a letter name is shown, or the written pitch of an enharmonic note. */
   title?: string;
 }
@@ -61,11 +63,29 @@ function fallbackText(value: 'letter-name', pitch: Pitch): string {
   }
 }
 
-function letterResult(text: string, pitch: Pitch, explanation: string, extraAria: string): FormattedNote {
+/** Syllable for a degree. Degree 5 is read from the conventions (D-035: Sol, never So). */
+function syllableText(degree: ScaleDegree, conventions: SolfaConventions): string {
+  if (degree === 5) {
+    switch (conventions.fifthDegree.value) {
+      case 'Sol':
+        return 'Sol';
+    }
+  }
+  return syllableForDegree(degree);
+}
+
+function letterResult(
+  text: string,
+  pitch: Pitch,
+  reason: NonNullable<FormattedNote['letterReason']>,
+  explanation: string,
+  spokenReason: string,
+): FormattedNote {
   return {
     text,
     kind: 'letter',
-    ariaLabel: `${spokenLetterName(pitch)}${extraAria}`,
+    letterReason: reason,
+    ariaLabel: `${spokenLetterName(pitch)}, ${spokenReason}`,
     title: explanation,
   };
 }
@@ -76,30 +96,32 @@ export function formatNote(result: SolfaResult, pitch: Pitch, conventions: Solfa
       return letterResult(
         fallbackText(conventions.minor.value, pitch),
         pitch,
+        'minor',
         'Minor-key sol-fa is not available yet, so the letter name is shown.',
-        ', minor key, shown as a letter name',
+        'minor key: sol-fa not available yet',
       );
     }
     return letterResult(
       letterName(pitch),
       pitch,
+      'microtonal',
       'This pitch is not on the semitone scale, so the letter name is shown.',
-      ', shown as a letter name',
+      'microtonal note: no sol-fa syllable',
     );
   }
 
   if (result.alteration === 0) {
-    const text = syllableForDegree(result.degree);
+    const text = syllableText(result.degree, conventions);
     return { text, kind: 'solfa', ariaLabel: text };
   }
 
   const enharmonic = enharmonicDegree(result.degree, result.alteration);
   if (enharmonic !== null) {
-    const text = syllableForDegree(enharmonic);
+    const text = syllableText(enharmonic, conventions);
     return {
       text,
       kind: 'solfa',
-      ariaLabel: text,
+      ariaLabel: `${text}, written as ${spokenLetterName(pitch)}`,
       title: `${text}, written as ${letterName(pitch)}`,
     };
   }
@@ -107,7 +129,8 @@ export function formatNote(result: SolfaResult, pitch: Pitch, conventions: Solfa
   return letterResult(
     fallbackText(conventions.chromatic.value, pitch),
     pitch,
+    'chromatic',
     'Chromatic sol-fa syllables are not decided yet, so the letter name is shown.',
-    ', chromatic note, shown as a letter name',
+    'chromatic note: sol-fa not decided',
   );
 }

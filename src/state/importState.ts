@@ -16,6 +16,8 @@ export interface ImportFailure {
 
 export interface ImportState {
   status: 'idle' | 'loading' | 'loaded' | 'error';
+  /** Not read by the screen yet (it renders `view`). Kept for playback and practice features,
+   *  which need the engine Score rather than the display structure. */
   score: Score | null;
   view: ScoreView | null;
   error: ImportFailure | null;
@@ -99,5 +101,32 @@ export function importReducer(state: ImportState, action: ImportAction): ImportS
           guidance: guidanceFor(action.error.code),
         },
       };
+  }
+}
+
+/**
+ * Text for the polite live region. Empty in the error state: the role="alert" box announces
+ * the failure, and repeating it here would make screen readers say it twice.
+ */
+export function liveStatusText(status: ImportState['status'], source: ImportSource | null): string {
+  const label = source?.label ?? 'score';
+  switch (status) {
+    case 'loading':
+      return `Loading ${label}…`;
+    case 'loaded':
+      return `Loaded ${label}.`;
+    case 'error':
+      return '';
+    case 'idle':
+      return 'Choose a file or a sample to begin.';
+  }
+}
+
+export function errorTitle(kind: ImportSource['kind']): string {
+  switch (kind) {
+    case 'file':
+      return 'This file could not be imported.';
+    case 'sample':
+      return 'This sample could not be loaded.';
   }
 }

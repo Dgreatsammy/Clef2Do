@@ -1,6 +1,20 @@
 // Single record of every sol-fa display convention (Req 5.7). The presentation layer reads
 // display choices only from here. Unresolved items carry the neutral fallback in `value`.
 // Pure TypeScript: no React or DOM.
+//
+// Who reads each entry (every reader uses an exhaustive switch on `value`, so adding a new
+// value here is a type error until that reader handles it):
+//   fifthDegree      formatNote.ts       syllable text for degree 5 (must agree with the engine)
+//   chromatic        formatNote.ts       text of a non-enharmonic chromatic note
+//   minor            formatNote.ts       text of a note in a minor-key measure
+//   tieDisplay       scoreViewModel.ts   ViewItem.tied (tie-end note shows a tied label)
+//   restDisplay      scoreViewModel.ts   ViewCell.kind for rest cells
+//   subBeatSeparator scoreViewModel.ts   ViewCell.separator between events in one cell
+//   melisma          scoreViewModel.ts   ViewCell.kind for a cell held under a lyric syllable
+//   continuation     scoreViewModel.ts   ViewCell.kind for a cell held by a long note
+//   verses           scoreViewModel.ts   which verses are shown, and the "more verses" notice
+//   keyChange        scoreViewModel.ts   key-change notices
+//   octave           scoreViewModel.ts   ViewItem.octave
 
 export type ConventionStatus = 'decided' | 'proposed' | 'unresolved';
 

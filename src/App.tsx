@@ -64,7 +64,11 @@ function App(): ReactElement {
       <header className="app__header">
         <h1>
           <span className="app__logo" aria-hidden="true">
-            ♪
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" focusable="false">
+              <ellipse cx="8" cy="18" rx="4" ry="3" transform="rotate(-20 8 18)" />
+              <rect x="10.8" y="3" width="2" height="14.5" />
+              <path d="M12.8 3c.8 4.2 6.2 4.4 6.2 10.2 0-2.6-2.4-4.4-6.2-5z" />
+            </svg>
           </span>
           Solfa Studio
         </h1>

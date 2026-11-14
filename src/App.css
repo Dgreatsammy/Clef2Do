@@ -149,8 +149,9 @@ h3 {
   cursor: pointer;
 }
 
-.import__file:disabled {
+.import__file[aria-disabled='true'] {
   opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .import__hint {
@@ -177,9 +178,21 @@ h3 {
   cursor: pointer;
 }
 
-.import__button:disabled {
+.import__button[aria-disabled='true'] {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.measure__scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.note__separator {
+  color: var(--text-muted);
+}
+
+.note sub {
+  font-size: 0.6em;
 }
 
 .import__status {
@@ -262,7 +275,7 @@ h3 {
   color: var(--text-muted);
 }
 
-.measure > [role='group'] {
+.measure__scroll {
   display: flex;
   flex-direction: column;
   max-width: 100%;

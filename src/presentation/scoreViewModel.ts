@@ -15,6 +15,11 @@ export interface ViewItem {
   tied: boolean;
   /** True when `text` is a letter name rather than a sol-fa syllable. */
   letter: boolean;
+  /** Why a letter name is shown; null for syllables and rests. */
+  letterReason: 'minor' | 'microtonal' | 'chromatic' | null;
+  /** Octave number to display, or null while the octave is hidden (conventions.octave). */
+  octave: number | null;
+  /** Screen-reader text for the note. Rendered visually hidden by BeatCell. */
   ariaLabel: string;
   title?: string;
 }
@@ -23,7 +28,8 @@ export interface ViewCell {
   beatIndex: number;
   kind: 'notes' | 'held' | 'rest' | 'empty';
   items: ViewItem[];
-  ariaLabel: string;
+  /** Text shown between several items in one cell (conventions.subBeatSeparator); '' for none. */
+  separator: string;
 }
 
 export interface ViewRow {
@@ -49,7 +55,7 @@ export interface ViewPart {
 }
 
 export interface ViewNotice {
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'verses';
+  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses';
   text: string;
 }
 
@@ -83,7 +89,11 @@ const VOICE_ABBREVIATION = { Soprano: 'S', Alto: 'A', Tenor: 'T', Bass: 'B' } as
 export function keyName(key: KeySignature): string {
   const minor = key.mode === 'minor';
   const tonic = (minor ? MINOR_TONICS : MAJOR_TONICS)[key.fifths];
-  if (tonic === undefined) return `${key.fifths} sharps or flats`;
+  if (tonic === undefined) {
+    const count = Math.abs(key.fifths);
+    const word = key.fifths > 0 ? 'sharp' : 'flat';
+    return `${count} ${word}${count === 1 ? '' : 's'} (unusual key)`;
+  }
   return `${tonic} ${minor ? 'minor' : 'major'}`;
 }
 
@@ -103,14 +113,78 @@ function partLabel(part: Part): { label: string; fullName: string; voice: ViewRo
   return { label: VOICE_ABBREVIATION[part.voice], fullName: part.voice, voice: VOICE_ABBREVIATION[part.voice] };
 }
 
-function listMeasures(numbers: string[]): string {
+/** "measure 1" or "measures 1, 2 and 3 more". */
+export function listMeasures(numbers: string[]): string {
   const shown = numbers.slice(0, 8).join(', ');
   const rest = numbers.length - 8;
-  return rest > 0 ? `${shown} and ${rest} more` : shown;
+  const list = rest > 0 ? `${shown} and ${rest} more` : shown;
+  return `${numbers.length === 1 ? 'measure' : 'measures'} ${list}`;
 }
 
-function describeItems(items: ViewItem[]): string {
-  return items.map((i) => i.ariaLabel).join(', then ');
+// One reader per convention. Each switch is exhaustive over the convention's values and has a
+// declared return type, so a new value is a type error until it is handled here.
+
+function restCellKind(value: SolfaConventions['restDisplay']['value']): ViewCell['kind'] {
+  switch (value) {
+    case 'empty-cell':
+      return 'rest';
+  }
+}
+
+function heldCellKind(
+  value: SolfaConventions['continuation']['value'] | SolfaConventions['melisma']['value'],
+): ViewCell['kind'] {
+  switch (value) {
+    case 'held-cell':
+      return 'held';
+  }
+}
+
+function tiedLabelShown(value: SolfaConventions['tieDisplay']['value'], tieStop: boolean): boolean {
+  switch (value) {
+    case 'syllable-with-tied-label':
+      return tieStop;
+  }
+}
+
+function separatorText(value: SolfaConventions['subBeatSeparator']['value']): string {
+  switch (value) {
+    case 'none':
+      return '';
+  }
+}
+
+/** Returns the function that maps a pitch octave to the octave number to display, or null. */
+function octaveDisplay(value: SolfaConventions['octave']['value']): (octave: number) => number | null {
+  switch (value) {
+    case 'hidden':
+      return () => null;
+  }
+}
+
+function verseShown(value: SolfaConventions['verses']['value'], verse: number): boolean {
+  switch (value) {
+    case 'verse-1-only':
+      return verse === 1;
+  }
+}
+
+function moreVersesText(value: SolfaConventions['verses']['value']): string {
+  switch (value) {
+    case 'verse-1-only':
+      return 'This score has more than one verse. Only verse 1 is shown.';
+  }
+}
+
+function keyChangeNotice(
+  value: SolfaConventions['keyChange']['value'],
+  key: KeySignature,
+  measureNumber: string,
+): string {
+  switch (value) {
+    case 'plain-language-notice':
+      return `Key changes to ${keyName(key)} at measure ${measureNumber}.`;
+  }
 }
 
 function buildCell(
@@ -121,21 +195,37 @@ function buildCell(
 ): ViewCell {
   const cell = measure.beatCells[beatIndexInArray];
   if (cell === undefined) throw new RangeError('beat cell index out of range');
-  const beatLabel = `Beat ${cell.beatIndex + 1}`;
+  const separator = separatorText(conventions.subBeatSeparator.value);
 
   if (cell.isContinuation) {
     const origin = measure.beatCells.find((c) => c.beatIndex === cell.originBeatIndex);
     const originIsRest =
       origin !== undefined && origin.events.length > 0 && origin.events.every((e) => e.kind === 'rest');
-    return originIsRest
-      ? { beatIndex: cell.beatIndex, kind: 'rest', items: [], ariaLabel: `${beatLabel}: rest` }
-      : { beatIndex: cell.beatIndex, kind: 'held', items: [], ariaLabel: `${beatLabel}: held` };
+    if (originIsRest) {
+      return { beatIndex: cell.beatIndex, kind: restCellKind(conventions.restDisplay.value), items: [], separator };
+    }
+    // A cell held under a lyric syllable is a melisma; otherwise it is a long note.
+    const underSyllable =
+      origin !== undefined &&
+      origin.events.some((e) => e.kind === 'note' && extractLyrics(e).some((l) => l.verse === 1));
+    const value = underSyllable ? conventions.melisma.value : conventions.continuation.value;
+    return { beatIndex: cell.beatIndex, kind: heldCellKind(value), items: [], separator };
   }
 
+  const showOctave = octaveDisplay(conventions.octave.value);
   const items: ViewItem[] = [];
   cell.events.forEach((event, index) => {
     if (event.kind === 'rest') {
-      items.push({ kind: 'rest', text: '', lyric: '', tied: false, letter: false, ariaLabel: 'rest' });
+      items.push({
+        kind: 'rest',
+        text: '',
+        lyric: '',
+        tied: false,
+        letter: false,
+        letterReason: null,
+        octave: null,
+        ariaLabel: 'rest',
+      });
       return;
     }
     const result = solfaEvents[index];
@@ -144,11 +234,13 @@ function buildCell(
     }
     const formatted = formatNote(result, event.pitch, conventions);
     const lyric = extractLyrics(event)
-      .filter((l) => l.verse === 1)
+      .filter((l) => verseShown(conventions.verses.value, l.verse))
       .map((l) => l.text)
       .join(' ');
-    const tied = event.tieStop;
+    const tied = tiedLabelShown(conventions.tieDisplay.value, event.tieStop);
+    const octave = showOctave(event.pitch.octave);
     const parts = [formatted.ariaLabel];
+    if (octave !== null) parts.push(`octave ${octave}`);
     if (tied) parts.push('tied from the previous note');
     if (lyric !== '') parts.push(`lyric ${lyric}`);
     const item: ViewItem = {
@@ -157,17 +249,17 @@ function buildCell(
       lyric,
       tied,
       letter: formatted.kind === 'letter',
+      letterReason: formatted.letterReason ?? null,
+      octave,
       ariaLabel: parts.join(', '),
     };
     if (formatted.title !== undefined) item.title = formatted.title;
     items.push(item);
   });
 
-  if (items.length === 0) {
-    return { beatIndex: cell.beatIndex, kind: 'empty', items, ariaLabel: `${beatLabel}: no note` };
-  }
-  const kind = items.some((i) => i.kind === 'note') ? 'notes' : 'rest';
-  return { beatIndex: cell.beatIndex, kind, items, ariaLabel: `${beatLabel}: ${describeItems(items)}` };
+  if (items.length === 0) return { beatIndex: cell.beatIndex, kind: 'empty', items, separator };
+  const kind = items.some((i) => i.kind === 'note') ? 'notes' : restCellKind(conventions.restDisplay.value);
+  return { beatIndex: cell.beatIndex, kind, items, separator };
 }
 
 export function buildScoreView(score: Score, solfa: SolfaScore, conventions: SolfaConventions): ScoreView {
@@ -180,6 +272,7 @@ export function buildScoreView(score: Score, solfa: SolfaScore, conventions: Sol
   const minorAt: string[] = [];
   const keyChanges: string[] = [];
   let hasChromatic = false;
+  let hasMicrotonal = false;
   let hasMoreVerses = false;
 
   for (let m = 0; m < measureCount; m++) {
@@ -195,11 +288,19 @@ export function buildScoreView(score: Score, solfa: SolfaScore, conventions: Sol
       );
       for (const cell of measure.beatCells) {
         for (const event of cell.events) {
-          if (event.kind === 'note' && event.lyrics.some((l) => l.verse > 1)) hasMoreVerses = true;
+          if (
+            event.kind === 'note' &&
+            event.lyrics.some((l) => !verseShown(conventions.verses.value, l.verse))
+          ) {
+            hasMoreVerses = true;
+          }
         }
       }
       for (const c of cells) {
-        if (c.items.some((i) => i.letter) && measure.activeKey.mode !== 'minor') hasChromatic = true;
+        for (const i of c.items) {
+          if (i.letterReason === 'chromatic') hasChromatic = true;
+          if (i.letterReason === 'microtonal') hasMicrotonal = true;
+        }
       }
       if (measure.activeKey.mode === 'unknown' && !modeAssumedAt.includes(measure.number)) {
         modeAssumedAt.push(measure.number);
@@ -218,7 +319,7 @@ export function buildScoreView(score: Score, solfa: SolfaScore, conventions: Sol
       const previous = firstPart.measures[m - 1];
       const current = firstPart.measures[m];
       if (previous === undefined || current === undefined || sameKey(previous.activeKey, current.activeKey)) continue;
-      keyChanges.push(`Key changes to ${keyName(current.activeKey)} at measure ${current.number}.`);
+      keyChanges.push(keyChangeNotice(conventions.keyChange.value, current.activeKey, current.number));
     }
   }
 
@@ -232,7 +333,7 @@ export function buildScoreView(score: Score, solfa: SolfaScore, conventions: Sol
   if (minorAt.length > 0) {
     notices.push({
       kind: 'minor',
-      text: `Sol-fa for minor keys is not available yet. Letter names are shown for measures ${listMeasures(minorAt)}.`,
+      text: `Sol-fa for minor keys is not available yet. Letter names are shown for ${listMeasures(minorAt)}.`,
     });
   }
   for (const text of keyChanges) notices.push({ kind: 'keyChange', text });
@@ -242,8 +343,11 @@ export function buildScoreView(score: Score, solfa: SolfaScore, conventions: Sol
       text: 'Some notes are shown as letter names, such as F♯, because the sol-fa syllables for chromatic notes are not decided yet.',
     });
   }
+  if (hasMicrotonal) {
+    notices.push({ kind: 'microtonal', text: 'Notes with microtones are shown as letter names.' });
+  }
   if (hasMoreVerses) {
-    notices.push({ kind: 'verses', text: 'This score has more than one verse. Only verse 1 is shown.' });
+    notices.push({ kind: 'verses', text: moreVersesText(conventions.verses.value) });
   }
 
   return {

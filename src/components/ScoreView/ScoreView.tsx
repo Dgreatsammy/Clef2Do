@@ -14,7 +14,7 @@ function ScoreView({ view }: ScoreViewProps): ReactElement {
     <section className="score" aria-labelledby={titleId}>
       <ScoreSummary view={view} titleId={titleId} />
       <h3 className="sr-only">Measures</h3>
-      <ol className="measures">
+      <ol className="measures" role="list">
         {view.measures.map((measure, index) => (
           <MeasureBlock key={`${index}-${measure.number}`} measure={measure} />
         ))}

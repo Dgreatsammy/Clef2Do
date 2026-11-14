@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ImportErrorCode } from '../../import/errors.ts';
 import type { Score } from '../../music/types.ts';
 import type { ScoreView } from '../../presentation/scoreViewModel.ts';
-import { guidanceFor, importReducer, initialImportState } from '../importState.ts';
+import { errorTitle, guidanceFor, importReducer, initialImportState, liveStatusText } from '../importState.ts';
 import type { ImportState } from '../importState.ts';
 
 const score: Score = { title: 'A', parts: [] };
@@ -97,5 +97,19 @@ describe('guidanceFor', () => {
     expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chords');
     expect(guidanceFor('PARSER_LOAD_FAILED')).toContain('reload');
     expect(guidanceFor('INTERNAL_ERROR')).toContain('report');
+  });
+});
+
+describe('status and error wording', () => {
+  it('announces loading and loaded, and stays empty on error so the alert is not repeated', () => {
+    expect(liveStatusText('loading', file)).toBe('Loading a.mxl…');
+    expect(liveStatusText('loaded', file)).toBe('Loaded a.mxl.');
+    expect(liveStatusText('error', file)).toBe('');
+    expect(liveStatusText('idle', null)).toBe('Choose a file or a sample to begin.');
+  });
+
+  it('titles file and sample failures differently', () => {
+    expect(errorTitle('file')).toBe('This file could not be imported.');
+    expect(errorTitle('sample')).toBe('This sample could not be loaded.');
   });
 });

@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { ReactElement } from 'react'
 import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 
@@ -32,32 +33,36 @@ function BeatCell({ cell }: BeatCellProps): ReactElement {
 
   return (
     <li className={className}>
-      {cell.items.map((item, index) =>
-        item.kind === 'rest' ? (
-          <span key={index} className="note note--rest">
-            <span className="sr-only">rest</span>
-          </span>
-        ) : (
-          <span
-            key={index}
-            className={item.letter ? 'note note--letter' : 'note'}
-            title={item.title}
-          >
-            <span className="note__text" aria-hidden="true">
-              {item.text}
+      {cell.items.map((item, index) => (
+        <Fragment key={index}>
+          {index > 0 && cell.separator !== '' ? (
+            <span className="note__separator" aria-hidden="true">
+              {cell.separator}
             </span>
-            <span className="sr-only">{item.ariaLabel}</span>
-            {item.tied ? (
-              <span className="note__tied" aria-hidden="true">
-                tied
+          ) : null}
+          {item.kind === 'rest' ? (
+            <span className="note note--rest">
+              <span className="sr-only">rest</span>
+            </span>
+          ) : (
+            <span className={item.letter ? 'note note--letter' : 'note'} title={item.title}>
+              <span className="note__text" aria-hidden="true">
+                {item.text}
+                {item.octave !== null ? <sub>{item.octave}</sub> : null}
               </span>
-            ) : null}
-            <span className="note__lyric" aria-hidden="true">
-              {item.lyric}
+              <span className="sr-only">{item.ariaLabel}</span>
+              {item.tied ? (
+                <span className="note__tied" aria-hidden="true">
+                  tied
+                </span>
+              ) : null}
+              <span className="note__lyric" aria-hidden="true">
+                {item.lyric}
+              </span>
             </span>
-          </span>
-        ),
-      )}
+          )}
+        </Fragment>
+      ))}
     </li>
   )
 }

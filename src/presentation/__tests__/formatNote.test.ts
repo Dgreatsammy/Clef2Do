@@ -79,7 +79,8 @@ describe('formatNote', () => {
     const r = fmt(deg(4, 1), p('F', 1));
     expect(r.text).toBe('F♯');
     expect(r.kind).toBe('letter');
-    expect(r.ariaLabel).toContain('F sharp');
+    expect(r.ariaLabel).toBe('F sharp, chromatic note: sol-fa not decided');
+    expect(r.letterReason).toBe('chromatic');
     expect(r.title).toContain('not decided');
     expect(fmt(deg(7, -1), p('B', -1)).text).toBe('B♭');
     expect(fmt(deg(3, 2), p('E', 2)).kind).toBe('letter');

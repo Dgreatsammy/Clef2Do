@@ -34,10 +34,12 @@ function ScoreSummary({ view, titleId }: ScoreSummaryProps): ReactElement {
         </div>
       </dl>
       {notices.length > 0 ? (
-        <ul className="notices">
+        <ul className="notices" role="list">
           {notices.map((notice, index) => (
-            <li key={index} className={`notice notice--${notice.kind}`} role="note">
-              {notice.text}
+            <li key={index}>
+              <div className={`notice notice--${notice.kind}`} role="note">
+                {notice.text}
+              </div>
             </li>
           ))}
         </ul>

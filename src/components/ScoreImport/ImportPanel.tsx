@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
-import type { ChangeEvent, DragEvent, ReactElement } from 'react'
+import { useId, useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent, MouseEvent, ReactElement } from 'react'
 import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts'
+import { liveStatusText } from '../../state/importState.ts'
 import type { ImportState } from '../../state/importState.ts'
-import ImportError from './ImportError.tsx'
+import ImportErrorBox from './ImportErrorBox.tsx'
 
 const ACCEPT =
   '.mxl,.musicxml,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,application/xml,text/xml'
@@ -16,36 +17,41 @@ interface ImportPanelProps {
   onImportSample: (name: string, displayName: string) => void
 }
 
-function statusText(props: ImportPanelProps): string {
-  const label = props.source?.label ?? 'score'
-  switch (props.status) {
-    case 'loading':
-      return `Loading ${label}…`
-    case 'loaded':
-      return `Loaded ${label}.`
-    case 'error':
-      return props.hasScore
-        ? `Could not import ${label}. The previous score is still shown.`
-        : `Could not import ${label}.`
-    case 'idle':
-      return 'Choose a file or a sample to begin.'
-  }
-}
-
 function ImportPanel(props: ImportPanelProps): ReactElement {
-  const { status, error, hasScore, onImportFile, onImportSample } = props
+  const { status, source, error, hasScore, onImportFile, onImportSample } = props
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [dropNote, setDropNote] = useState('')
+  // dragenter/dragleave fire for every child element, so count them instead of trusting
+  // relatedTarget (which is null in Safari).
+  const dragDepth = useRef(0)
   const busy = status === 'loading'
+
+  // Controls use aria-disabled, not disabled, so keyboard focus is not lost while loading.
+  function handleInputClick(event: MouseEvent<HTMLInputElement>): void {
+    if (busy) event.preventDefault()
+  }
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {
     // Read the files synchronously, then reset so the same file can be chosen again.
     const input = event.currentTarget
     const file = input.files?.[0]
     input.value = ''
+    if (file === undefined || busy) return
     setDropNote('')
-    if (file !== undefined && !busy) onImportFile(file)
+    onImportFile(file)
+  }
+
+  function handleSampleClick(name: string, displayName: string): void {
+    if (busy) return
+    setDropNote('')
+    onImportSample(name, displayName)
+  }
+
+  function handleDragEnter(event: DragEvent<HTMLDivElement>): void {
+    event.preventDefault()
+    dragDepth.current += 1
+    if (!busy) setDragging(true)
   }
 
   function handleDragOver(event: DragEvent<HTMLDivElement>): void {
@@ -53,18 +59,25 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
     if (!busy) setDragging(true)
   }
 
-  function handleDragLeave(event: DragEvent<HTMLDivElement>): void {
-    const next = event.nativeEvent.relatedTarget
-    if (next instanceof Node && event.currentTarget.contains(next)) return
-    setDragging(false)
+  function handleDragLeave(): void {
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDragging(false)
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>): void {
     event.preventDefault()
+    dragDepth.current = 0
     setDragging(false)
     const files = Array.from(event.dataTransfer.files)
     const first = files[0]
-    if (busy || first === undefined) return
+    if (busy) {
+      setDropNote('An import is already in progress.')
+      return
+    }
+    if (first === undefined) {
+      setDropNote('No file was dropped. Drop a MusicXML file here.')
+      return
+    }
     setDropNote(
       files.length > 1 ? `Only one file is imported at a time, so only ${first.name} was imported.` : '',
     )
@@ -77,7 +90,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
 
       <div
         className={dragging ? 'import__zone import__zone--active' : 'import__zone'}
-        onDragEnter={handleDragOver}
+        onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -90,7 +103,8 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           className="import__file"
           type="file"
           accept={ACCEPT}
-          disabled={busy}
+          aria-disabled={busy ? 'true' : undefined}
+          onClick={handleInputClick}
           onChange={handleChange}
         />
         <p className="import__hint">Or drop one file here. Your file stays on this device.</p>
@@ -98,14 +112,14 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
 
       <div className="import__samples">
         <h3>Try a sample</h3>
-        <ul className="import__sample-list">
+        <ul className="import__sample-list" role="list">
           {SAMPLE_CATALOGUE.map((entry) => (
             <li key={entry.name}>
               <button
                 type="button"
                 className="import__button"
-                disabled={busy}
-                onClick={() => onImportSample(entry.name, entry.displayName)}
+                aria-disabled={busy ? 'true' : undefined}
+                onClick={() => handleSampleClick(entry.name, entry.displayName)}
               >
                 {entry.displayName}
               </button>
@@ -115,11 +129,13 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
       </div>
 
       <div className="import__status" aria-live="polite">
-        <p>{statusText(props)}</p>
+        <p>{liveStatusText(status, source)}</p>
         {dropNote !== '' ? <p>{dropNote}</p> : null}
       </div>
 
-      {error !== null && status === 'error' ? <ImportError error={error} hasScore={hasScore} /> : null}
+      {error !== null && status === 'error' ? (
+        <ImportErrorBox error={error} sourceKind={source?.kind ?? 'file'} hasScore={hasScore} />
+      ) : null}
     </section>
   )
 }

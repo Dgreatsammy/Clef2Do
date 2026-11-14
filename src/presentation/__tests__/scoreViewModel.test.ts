@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { BeatCell, KeySignature, Measure, NoteEvent, Part, Pitch, RestEvent, Score } from '../../music/types.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
 import { DEFAULT_CONVENTIONS } from '../conventions.ts';
-import { buildScoreView, keySummaryText } from '../scoreViewModel.ts';
+import { buildScoreView, keyName, keySummaryText, listMeasures } from '../scoreViewModel.ts';
 import type { ScoreView } from '../scoreViewModel.ts';
 import { majorTonic } from '../../music/solfa/majorKey.ts';
 
@@ -88,7 +88,7 @@ describe('notices', () => {
     const m = measure('1', [cell(0, [note(p('E'))])], { fifths: 1, mode: 'minor' });
     const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['minor']);
-    expect(v.notices[0]?.text).toContain('measures 1');
+    expect(v.notices[0]?.text).toContain('measure 1.');
     expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]).toMatchObject({ text: 'E', letter: true });
   });
 
@@ -113,6 +113,14 @@ describe('notices', () => {
     const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['chromatic', 'verses']);
     expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]?.lyric).toBe('Al-');
+  });
+
+  it('separates microtonal notes from chromatic ones', () => {
+    const m = measure('1', [cell(0, [note(p('C', 0.5))])], major(0));
+    const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
+    expect(v.notices.map((n) => n.kind)).toEqual(['microtonal']);
+    expect(v.notices[0]?.text).toBe('Notes with microtones are shown as letter names.');
+    expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]?.letterReason).toBe('microtonal');
   });
 
   it('has no notices for a plain major score', () => {
@@ -149,7 +157,7 @@ describe('grid', () => {
   });
 
   it('shows continuation as held with no text', () => {
-    expect(row?.cells[1]).toMatchObject({ kind: 'held', items: [], ariaLabel: 'Beat 2: held' });
+    expect(row?.cells[1]).toMatchObject({ kind: 'held', items: [], separator: '' });
   });
 
   it('keeps several events in order and marks a tie', () => {
@@ -160,7 +168,7 @@ describe('grid', () => {
   });
 
   it('shows a rest as a rest cell without text', () => {
-    expect(row?.cells[3]).toMatchObject({ kind: 'rest', ariaLabel: 'Beat 4: rest' });
+    expect(row?.cells[3]).toMatchObject({ kind: 'rest' });
     expect(row?.cells[3]?.items[0]?.text).toBe('');
   });
 
@@ -176,5 +184,79 @@ describe('grid', () => {
 
   it('never outputs "So" as a syllable', () => {
     expect(JSON.stringify(v)).not.toMatch(/"So"/);
+  });
+});
+
+describe('wording', () => {
+  it('uses singular and plural for measure lists', () => {
+    expect(listMeasures(['1'])).toBe('measure 1');
+    expect(listMeasures(['1', '2'])).toBe('measures 1, 2');
+    expect(listMeasures(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])).toBe(
+      'measures 1, 2, 3, 4, 5, 6, 7, 8 and 2 more',
+    );
+  });
+
+  it('names an unusual key grammatically', () => {
+    expect(keyName({ fifths: 8, mode: 'major' })).toBe('8 sharps (unusual key)');
+    expect(keyName({ fifths: -9, mode: 'major' })).toBe('9 flats (unusual key)');
+  });
+
+  it('says the written pitch of an enharmonic note and speaks chromatic notes in words', () => {
+    const m = measure('1', [cell(0, [note(p('E', 1))]), cell(1, [note(p('F', 1))])], major(0));
+    const items = view({ title: null, parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
+    expect(items?.[0]?.items[0]?.ariaLabel).toBe('Fa, written as E sharp');
+    expect(items?.[1]?.items[0]?.ariaLabel).toBe('F sharp, chromatic note: sol-fa not decided');
+    expect(items?.[1]?.items[0]?.text).toBe('F♯');
+  });
+});
+
+describe('conventions drive the view (Req 5.7)', () => {
+  // Every convention currently has exactly one value, so a behaviour test with a second value
+  // is impossible. The readers in scoreViewModel.ts and formatNote.ts are exhaustive switches
+  // with declared return types: a new value is a compile error until handled. These tests pin
+  // what the current values produce.
+  const longNote = [
+    cell(0, [note(p('D'), { tieStart: true, lyrics: [{ text: 'a', syllabic: 'single', verse: 1 }] })]),
+    held(1, 0),
+    cell(2, [note(p('D'), { tieStop: true }), note(p('E'))]),
+    cell(3, [rest]),
+  ];
+  const m = measure('1', longNote, major(0));
+  const cells = view({ title: null, parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
+
+  it('shows the held cell, rest cell, tie label, separator and hidden octave the conventions name', () => {
+    expect(DEFAULT_CONVENTIONS.melisma.value).toBe('held-cell');
+    expect(cells?.[1]?.kind).toBe('held');
+    expect(DEFAULT_CONVENTIONS.restDisplay.value).toBe('empty-cell');
+    expect(cells?.[3]?.kind).toBe('rest');
+    expect(DEFAULT_CONVENTIONS.tieDisplay.value).toBe('syllable-with-tied-label');
+    expect(cells?.[2]?.items[0]?.tied).toBe(true);
+    expect(DEFAULT_CONVENTIONS.subBeatSeparator.value).toBe('none');
+    expect(cells?.[2]?.separator).toBe('');
+    expect(DEFAULT_CONVENTIONS.octave.value).toBe('hidden');
+    expect(cells?.[0]?.items[0]?.octave).toBeNull();
+  });
+
+  it('shows verse 1 only and says so when other verses exist', () => {
+    expect(DEFAULT_CONVENTIONS.verses.value).toBe('verse-1-only');
+    const lyrics = [
+      { text: 'One', syllabic: 'single' as const, verse: 1 },
+      { text: 'Two', syllabic: 'single' as const, verse: 2 },
+    ];
+    const v = view({
+      title: null,
+      parts: [part('P1', 'Soprano', [measure('1', [cell(0, [note(p('C'), { lyrics })])], major(0))])],
+    });
+    expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]?.lyric).toBe('One');
+    expect(v.notices.map((n) => n.kind)).toEqual(['verses']);
+  });
+
+  it('writes key changes as a plain-language notice', () => {
+    expect(DEFAULT_CONVENTIONS.keyChange.value).toBe('plain-language-notice');
+  });
+
+  it('has no ariaLabel on cells, only on the items that BeatCell renders', () => {
+    expect(JSON.stringify(cells)).not.toContain('Beat 1');
+    expect(cells?.[0]?.items[0]?.ariaLabel).toBe('Re, lyric a');
   });
 });
