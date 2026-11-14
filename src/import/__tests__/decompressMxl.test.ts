@@ -60,6 +60,18 @@ describe('decompressMxl: success', () => {
     await expect(decompressMxl(buf)).resolves.toBe('<score-partwise>first</score-partwise>');
   });
 
+  it('reads a namespaced container.xml (OASIS container namespace) and uses its first rootfile', async () => {
+    const container =
+      '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">' +
+      '<rootfiles><rootfile full-path="first.xml"/><rootfile full-path="second.xml"/></rootfiles></container>';
+    const buf = await buildZip([
+      { name: 'META-INF/container.xml', data: enc(container) },
+      { name: 'first.xml', data: enc('<score-partwise>first</score-partwise>') },
+      { name: 'second.xml', data: enc('<score-partwise>second</score-partwise>') },
+    ]);
+    await expect(decompressMxl(buf)).resolves.toBe('<score-partwise>first</score-partwise>');
+  });
+
   it('strips a UTF-8 byte-order mark', async () => {
     const bom = new Uint8Array([0xef, 0xbb, 0xbf, ...enc(SCORE)]);
     const buf = await buildZip([
