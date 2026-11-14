@@ -1,10 +1,13 @@
 import { useCallback, useReducer, useRef } from 'react'
 import type { ReactElement } from 'react'
 import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
+import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
+import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
+import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
 import { solfaForScore } from './music/solfa/convert.ts'
 import type { Score } from './music/types.ts'
@@ -12,8 +15,14 @@ import { DEFAULT_CONVENTIONS } from './presentation/conventions.ts'
 import { buildScoreView } from './presentation/scoreViewModel.ts'
 import './App.css'
 
+// The audio engine is loaded only when Play is first pressed (D-013).
+function loadEngine(): Promise<EngineModule> {
+  return import('./audio/engine.ts')
+}
+
 function App(): ReactElement {
   const [state, dispatch] = useReducer(importReducer, initialImportState)
+  const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const lastRequestId = useRef(0)
 
   const run = useCallback(
@@ -84,7 +93,16 @@ function App(): ReactElement {
           onImportFile={importFile}
           onImportSample={importSample}
         />
-        {state.view !== null ? <ScoreView view={state.view} /> : null}
+        {state.score !== null && state.view !== null ? (
+          <PlaybackControls
+            score={state.score}
+            view={state.view}
+            state={playback}
+            dispatch={playbackDispatch}
+            loadEngine={loadEngine}
+          />
+        ) : null}
+        {state.view !== null ? <ScoreView view={state.view} position={playback.position} /> : null}
       </main>
 
       <footer className="app__footer">

@@ -1,13 +1,16 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure } from '../../presentation/scoreViewModel.ts'
 import BeatCell from './BeatCell.tsx'
 
 interface MeasureBlockProps {
   measure: ViewMeasure
+  /** Beat index sounding in this measure during playback, or null. */
+  activeBeat: number | null
 }
 
-function MeasureBlock({ measure }: MeasureBlockProps): ReactElement {
+function MeasureBlock({ measure, activeBeat }: MeasureBlockProps): ReactElement {
+  const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
 
@@ -27,8 +30,21 @@ function MeasureBlock({ measure }: MeasureBlockProps): ReactElement {
     return () => observer.disconnect()
   }, [measure])
 
+  // Follow playback: bring the sounding cell into view only if it is outside the viewport.
+  // scrollIntoView does not move focus. No smooth scrolling when the user prefers reduced motion.
+  useEffect(() => {
+    if (activeBeat === null) return
+    const block = blockRef.current
+    if (block === null || typeof block.scrollIntoView !== 'function') return
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const options: ScrollIntoViewOptions = { block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' }
+    block.scrollIntoView(options)
+    const cell = block.querySelector('[aria-current="true"]')
+    if (cell !== null) cell.scrollIntoView(options)
+  }, [activeBeat])
+
   return (
-    <li className="measure">
+    <li className="measure" ref={blockRef}>
       <div
         ref={scrollRef}
         className="measure__scroll"
@@ -54,7 +70,7 @@ function MeasureBlock({ measure }: MeasureBlockProps): ReactElement {
               </span>
               <ul className="row__cells" role="list" style={style}>
                 {row.cells.map((cell) => (
-                  <BeatCell key={cell.beatIndex} cell={cell} />
+                  <BeatCell key={cell.beatIndex} cell={cell} active={cell.beatIndex === activeBeat} />
                 ))}
               </ul>
             </div>

@@ -4,35 +4,38 @@ import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 
 interface BeatCellProps {
   cell: ViewCell
+  /** True while playback is sounding this beat. */
+  active: boolean
 }
 
-function BeatCell({ cell }: BeatCellProps): ReactElement {
-  const className = `beat beat--${cell.kind}`
+function BeatCell({ cell, active }: BeatCellProps): ReactElement {
+  const className = active ? `beat beat--${cell.kind} beat--active` : `beat beat--${cell.kind}`
+  const current = active ? 'true' : undefined
 
   if (cell.kind === 'held') {
     return (
-      <li className={className}>
+      <li className={className} aria-current={current}>
         <span className="sr-only">held</span>
       </li>
     )
   }
   if (cell.kind === 'rest') {
     return (
-      <li className={className}>
+      <li className={className} aria-current={current}>
         <span className="sr-only">rest</span>
       </li>
     )
   }
   if (cell.kind === 'empty') {
     return (
-      <li className={className}>
+      <li className={className} aria-current={current}>
         <span className="sr-only">no note</span>
       </li>
     )
   }
 
   return (
-    <li className={className}>
+    <li className={className} aria-current={current}>
       {cell.items.map((item, index) => (
         <Fragment key={index}>
           {index > 0 && cell.separator !== '' ? (

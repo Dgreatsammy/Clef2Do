@@ -415,3 +415,171 @@ h3 {
     grid-template-columns: repeat(var(--beats, 1), minmax(3.25rem, 1fr));
   }
 }
+
+/* ---------- Playback ---------- */
+
+.playback {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.playback h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.playback__transport,
+.playback__loop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pb-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.pb-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pb-button--primary {
+  min-width: 6rem;
+  color: var(--bg);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.pb-button--toggle[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.pb-button:focus-visible,
+.playback input:focus-visible,
+.playback select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.playback__tempo {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.playback__tempo-input {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+
+.playback__tempo-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.playback__tempo-input output {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.pb-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding-right: 0.5rem;
+}
+
+.pb-choice input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.pb-select {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pb-select select {
+  min-height: 44px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.mixer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+}
+
+.mixer__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.mixer__name {
+  flex: 0 0 5.5rem;
+  font-weight: 600;
+}
+
+.mixer__mine {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.mixer__mine legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.playback__error {
+  margin: 0;
+  padding: 0.75rem;
+  border: 2px solid var(--s);
+  border-radius: 0.5rem;
+}
+
+/* The beat cell being played. A ring and a background, so it does not rely on colour alone. */
+.beat--active {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
