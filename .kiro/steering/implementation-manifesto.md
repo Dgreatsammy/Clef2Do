@@ -63,7 +63,25 @@ First real run, before fixes: `tsc -b` passed; `lint` failed (1 error, `no-usele
 
 Final run (all four commands separately, no settings or tests weakened): `pnpm exec tsc -b` exit 0; `pnpm run lint` exit 0; `pnpm test` 41 files, 643 tests passed (including the eight property-test files of score-model-import task 10); `pnpm run build` exit 0 with separate parser, sample and audio-engine chunks, and `dist/sw.js` lists every output file. Browser verification of the real build (offline reload, update notice, sharing, practice links, imports, playback, 320 px layout) is recorded in `offline-share/tasks.md` task 4.
 
-Not verified: installability, Safari/Firefox, `navigator.share` on a real phone, printing from the real build.
+### Final release-readiness status (2026-11-14)
+
+**Printing verified on the real build.** Chromium headless shell (Playwright build 1232) loaded `dist/` from a local static server, used the app's own Print control (`window.print` replaced by a no-op so the app's part marks stay in place) and rendered A4 PDFs with `page.pdf`. Text positions were read back from each PDF with pdf.js in a scratch folder outside the repository (not a project dependency).
+
+| Scenario | Pages | Result |
+|---|---|---|
+| Alleluia, all parts | 1 | measures 1–8 once each, S/A/T/B rows 8 each |
+| Alleluia, Alto only | 1 | 8 measures, only A rows; 24 other rows marked hidden |
+| 64-measure score, all parts | 4 | p1 m1–17, p2 m18–38, p3 m39–55, p4 m56–64; every page has as many S, A, T and B rows as measures |
+| 64-measure score, Tenor only | 2 | p1 m1–50, p2 m51–64; only T rows |
+| 64-measure score, all parts, dark colour scheme | 4 | same pagination as light |
+
+On every page the four part rows of each measure are together, so no measure is split. All measures appear once, in order. Under print media in light and dark schemes, the body is white, all score text is `rgb(0, 0, 0)`, there are no non-white backgrounds (the rest hatching is decorative), the app chrome is hidden, measures use `break-inside: avoid`, and rests print the word "rest". `afterprint` cleared every part mark. Screenshots and PDFs are in the session artifacts.
+
+**PR #1:** open, not a draft, base `main`, head `0fc8f75`, 27 commits, GitHub reports `mergeable: true`, `mergeable_state: clean`, no conflicts, `main` has no commits missing from the branch. The repository has no GitHub Actions workflows and the head commit has no check runs; reading legacy commit statuses returned HTTP 403. `main` is not protected. No reviews or review comments.
+
+**Not verified:** physical printers and the print dialogs of Safari and Firefox (the PDF route uses Chromium's print layout); installability; `navigator.share` on a real phone; Safari and Firefox generally.
+
+**Readiness:** V1 meets the release gate and the browser checks above. Merging PR #1 is the owner's decision.
 
 ## 7. Source control
 
