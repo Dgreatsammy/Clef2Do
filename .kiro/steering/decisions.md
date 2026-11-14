@@ -489,6 +489,19 @@
 
 ---
 
+### D-040 — Property-based testing library: fast-check 4.10.2, exact pin
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | Property-based tests (score-model-import Req 18.7, tasks 10.1–10.8) use `fast-check`, version `4.10.2`, pinned exactly as a dev dependency. Property tests run under Vitest with the project's normal `pnpm test` and report the failing seed and path on failure (fast-check's default). |
+| **Rationale** | Native TypeScript types, no Vitest plugin needed, shrinking and reproducible seeds. Registry metadata checked 2026-11-14 with `npm view fast-check@4.10.2 license engines dependencies`: licence MIT, `engines.node` ">=12.17.0" (project Node v22.23.4), one runtime dependency `pure-rand` ^8.0.0. `npm view fast-check version` returned 4.10.2 as the latest release. Dev-only, so no bundle impact. |
+| **Impact** | Completes task 1.3 of score-model-import. Installed with `pnpm add -D --save-exact fast-check` (+2 packages: fast-check 4.10.2 and pure-rand); `package.json` holds `"fast-check": "4.10.2"` with no `^`/`~`. |
+| **Source** | Release-gate runbook (implementation-manifesto §6 step 1); design.md "PBT library" note. |
+
+---
+
 ## Proposed Defaults (Confirm Before Finalising)
 
 These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
@@ -722,8 +735,8 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 34 (D-001 – D-013, D-015, D-017, D-021 – D-039) |
+| Accepted | 35 (D-001 – D-013, D-015, D-017, D-021 – D-040) |
 | Proposed (pending verification) | 4 (D-016, D-018 – D-020) |
 | Superseded | 1 (D-014, by D-038) |
 | Unresolved | 13 (U-002 – U-012, U-014, U-017) |
-| **Total entries** | **52** |
+| **Total entries** | **53** |

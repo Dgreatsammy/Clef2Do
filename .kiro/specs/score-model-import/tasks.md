@@ -41,7 +41,7 @@ Scope rules that apply to every task:
     - This task was a gate for 7.1 and was not resolved by any other task. **Completed 2026-11-13:** decision D-032 (Accepted; formerly U-013) records Option B, a custom targeted TypeScript parser on the native `DOMParser` with direct-child iteration, no third-party parser dependency (so nothing is installed), the handled and rejected element lists, the lazy-loading statement and the bundle-size statement. Completing this task does NOT unblock task 7.1, which remains blocked by the unresolved specification issues in U-019 (see task 7.1 and Notes)
     - _Requirements: 5.1, 5.2, 5.3_
 
-  - [ ] 1.3 Resolve PBT library decision: install fast-check and update decisions.md
+  - [x] 1.3 Resolve PBT library decision: install fast-check and update decisions.md
     - Install `fast-check` with an exact pin: `pnpm add -D --save-exact fast-check@<exact-version>`, version chosen and verified at install time
     - Verify `package.json` contains no `^` or `~` for fast-check, and record the exact version in `decisions.md`
     - Verify it integrates with Vitest
@@ -237,7 +237,8 @@ Scope rules that apply to every task:
     - Depends on 1.2, 2.2, 4.1; implements D-033
     - _Requirements: 5.1, 5.2, 5.3, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 14.6, 15.1, 15.5, 15.6_
 
-- [ ] 8. Checkpoint — type check, build, and chunk verification
+- [x] 8. Checkpoint — type check, build, and chunk verification
+  - Evidence (2026-11-14, real toolchain): `pnpm exec tsc -b` clean; `pnpm run build` emits separate `parseMusicXml-*.js` (7.94 kB), `samples-*.js` (38.42 kB) and `engine-*.js` (5.63 kB) chunks beside the entry chunk; no parser library in `package.json`; both samples loaded in Chromium from the real build.
   - Depends on 4.2 and 7.1
   - Run the type check `pnpm exec tsc -b` and fix all errors
   - Run `pnpm run build`
@@ -325,8 +326,8 @@ Scope rules that apply to every task:
     - Unsupported durations (D-030): a `<note>` with `<grace/>` → `UNSUPPORTED_NOTE_DURATION`; a pitched `<note>` without `<duration>` → `UNSUPPORTED_NOTE_DURATION`; a rest `<note>` without `<duration>` → `UNSUPPORTED_NOTE_DURATION`; messages (≤ 200 chars) name part and first offending measure; no partial `RawScore`
     - _Requirements: 6.1–6.13, 14.6, 17.12, 17.13_
 
-- [ ] 10. Property-based tests (requires PBT library from task 1.3 and all domain modules from task 6)
-  - [ ] 10.1 Write `src/import/__tests__/rawScore.pbt.test.ts` — Property 1: RawScore serialisation round-trip
+- [x] 10. Property-based tests (requires PBT library from task 1.3 and all domain modules from task 6)
+  - [x] 10.1 Write `src/import/__tests__/rawScore.pbt.test.ts` — Property 1: RawScore serialisation round-trip
     - **Property 1: RawScore serialisation round-trip**
     - Generator: valid `RawScore` objects with 1–4 parts, 1–16 measures, mixed notes and rests, including `isChord`, `implicit`, and null time children
     - Assert `JSON.parse(JSON.stringify(rawScore))` is structurally equivalent (same keys at every level, equal leaves, no `undefined`)
@@ -335,7 +336,7 @@ Scope rules that apply to every task:
     - **Validates: Requirements 6.9, 18.1**
     - _Requirements: 18.1_
 
-  - [ ] 10.2 Write `src/music/__tests__/buildScore.pbt.test.ts` — Property 2: Measure duration invariant
+  - [x] 10.2 Write `src/music/__tests__/buildScore.pbt.test.ts` — Property 2: Measure duration invariant
     - **Property 2: Measure duration invariant**
     - Generator: `RawScore` with one or more parts whose non-implicit measures have event `duration` sums exactly equal to E for a generated time signature and `divisionsPerQuarter`, including divisions changes between measures and mixed notes/rests (events carry explicit types so no inference is needed)
     - Assert for every `Measure`: the sum of `durationTicks` of events in originating beat cells equals `beats × measure.divisionsPerQuarter × 4 / beatType`; no event lost or duplicated; note and rest counts equal the input counts
@@ -344,14 +345,14 @@ Scope rules that apply to every task:
     - **Validates: Requirements 8.9, 18.2**
     - _Requirements: 18.2_
 
-  - [ ] 10.3 Write `src/music/__tests__/duration.pbt.test.ts` — Properties 3 and 7
+  - [x] 10.3 Write `src/music/__tests__/duration.pbt.test.ts` — Properties 3 and 7
     - **Property 3: Duration interpreter positivity invariant** — for all 18 (type, dotCount) combinations, numerator and denominator are integers > 0
     - **Property 7: Duration halving invariant** — for each adjacent pair in `['whole', 'half', 'quarter', 'eighth', '16th', '32nd']` with `dotCount = 0`, the longer fraction is exactly twice the shorter
     - Tag comment: `// Feature: score-model-import, Property 3: Duration positivity | Property 7: Duration halving invariant`
     - **Validates: Requirements 9.8, 9.9, 18.3, 18.10**
     - _Requirements: 18.3, 18.10_
 
-  - [ ] 10.4 Write `src/music/__tests__/identifyParts.pbt.test.ts` — Property 4: Name-abbreviation equivalence
+  - [x] 10.4 Write `src/music/__tests__/identifyParts.pbt.test.ts` — Property 4: Name-abbreviation equivalence
     - **Property 4: Part identifier name-abbreviation equivalence**
     - Generator: for each of the 12 canonical tokens (Soprano, S, Sop, Alto, A, Alt, Tenor, T, Ten, Bass, B, Bas), at least 50 random case permutations per token
     - Assert `identifyParts([{ partName: token, partAbbreviation: '' }])` and `identifyParts([{ partName: 'unmatched', partAbbreviation: token }])` return the same `SatbVoice`
@@ -360,7 +361,7 @@ Scope rules that apply to every task:
     - **Validates: Requirements 12.1, 12.2, 18.4**
     - _Requirements: 18.4_
 
-  - [ ] 10.5 Write `src/music/__tests__/lyrics.pbt.test.ts` — Property 5: Lyric extractor count invariant
+  - [x] 10.5 Write `src/music/__tests__/lyrics.pbt.test.ts` — Property 5: Lyric extractor count invariant
     - **Property 5: Lyric extractor count invariant**
     - Generator: `NoteEvent` with `lyrics` of length N in 0–9, random `syllabic` and verse values
     - Assert `extractLyrics(note)` returns exactly N entries in input order
@@ -369,7 +370,7 @@ Scope rules that apply to every task:
     - **Validates: Requirements 13.5, 18.5**
     - _Requirements: 18.5_
 
-  - [ ] 10.6 Write `src/music/__tests__/beatGrid.pbt.test.ts` — Property 6: Beat grid cell count invariant
+  - [x] 10.6 Write `src/music/__tests__/beatGrid.pbt.test.ts` — Property 6: Beat grid cell count invariant
     - **Property 6: Beat grid cell count invariant**
     - Generator: measures whose total `durationTicks` equals E across 2/4, 3/4, 4/4, 6/8, 9/8, 12/8 and varied `divisionsPerQuarter`
     - Assert `buildBeatGrid` returns exactly `beatCount` cells (simple → `beats`, compound → `beats / 3`) and no warning
@@ -378,7 +379,7 @@ Scope rules that apply to every task:
     - **Validates: Requirements 10.1, 18.6**
     - _Requirements: 18.6_
 
-  - [ ] 10.7 Write `src/music/__tests__/durationInference.pbt.test.ts` — Property 8: Duration inference round trip
+  - [x] 10.7 Write `src/music/__tests__/durationInference.pbt.test.ts` — Property 8: Duration inference round trip
     - **Property 8: Duration inference round trip**
     - Generator: every duration type × dotCount 0..2 and every `divisionsPerQuarter` in a generated range (for example 1–1920) where the ticks for that pair are an integer; also generated tick values matching no pair
     - Assert `inferDurationType(ticks, divisionsPerQuarter)` returns that `{ durationType, dotCount }` pair, and returns `null` for ticks that match none
@@ -387,7 +388,7 @@ Scope rules that apply to every task:
     - **Validates: Requirements 9.10, 9.11, 9.12, 18.8**
     - _Requirements: 18.8_
 
-  - [ ] 10.8 Write `src/music/__tests__/measureAcceptance.pbt.test.ts` — Property 9: Measure acceptance rule
+  - [x] 10.8 Write `src/music/__tests__/measureAcceptance.pbt.test.ts` — Property 9: Measure acceptance rule
     - **Property 9: Measure acceptance rule**
     - Generator: single-part `RawScore` with a generated time signature, `divisionsPerQuarter`, event tick sum S and an `implicit` flag (events carry explicit types)
     - Assert a non-implicit measure is accepted iff S == E, and an implicit measure is accepted iff 0 < S ≤ E; rejections are `ImportError` with code `MEASURE_DURATION_MISMATCH`
