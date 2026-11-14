@@ -1,5 +1,5 @@
 // Stage 5: musical interpretation (task 6.6; Req 8, 11.4; D-030, D-033). Pure; no DOM.
-import { ImportError } from '../import/errors.ts';
+import { ImportError, InvalidTimeSignatureError } from '../import/errors.ts';
 import type { ImportErrorCode } from '../import/errors.ts';
 import type { RawEvent, RawKey, RawLyric, RawMeasure, RawPart, RawScore, RawTime } from '../import/types.ts';
 import { buildBeatGrid } from './rhythm/beatGrid.ts';
@@ -74,6 +74,20 @@ function checkTime(time: RawTime, part: RawPart, measure: RawMeasure): void {
       'UNSUPPORTED_NOTATION',
       `A time signature appears after the first note in ${where(part, measure)}. Mid-measure meter changes are not supported.`,
     );
+  }
+}
+
+/** Validates a <time> where it is visited; the error names the part and measure (D-033 item 7). */
+function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure): TimeSignature {
+  checkTime(time, part, measure);
+  try {
+    return parseTimeSignature(time.beats, time.beatType);
+  } catch (e) {
+    if (!(e instanceof InvalidTimeSignatureError)) throw e;
+    const suffix = ` (${where(part, measure)})`;
+    const room = MAX_MESSAGE - suffix.length;
+    const detail = e.message.length > room ? `${e.message.slice(0, Math.max(0, room - 1))}…` : e.message;
+    throw new InvalidTimeSignatureError(`${detail}${suffix}`.slice(0, MAX_MESSAGE));
   }
 }
 
@@ -153,7 +167,7 @@ function toDomainEvent(
   };
 }
 
-function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState): Measure {
+function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, index: number): Measure {
   // Divisions: this part only, effective immediately (Req 8.8).
   if (measure.divisions !== null) {
     if (!isPositiveInteger(measure.divisions)) {
@@ -161,9 +175,24 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState): Mea
     }
     state.activeDivisions = measure.divisions;
   }
-  const divisions = state.activeDivisions;
-  if (divisions === null) {
+  // Req 8.8 / D-025: missing divisions is an error only for a measure that contains events.
+  // An empty measure before any divisions takes the first positive divisions value declared
+  // later in the same part (look-ahead), else 1 (nothing to measure). That value is never
+  // stored in `state`, so a measure with events can never inherit an invented value.
+  let divisions: number;
+  if (state.activeDivisions !== null) {
+    divisions = state.activeDivisions;
+  } else if (measure.events.length > 0) {
     throw fail('SCORE_BUILD_ERROR', `No divisions value is declared before ${where(part, measure)}, so note lengths cannot be read.`);
+  } else {
+    divisions = 1;
+    for (let i = index + 1; i < part.measures.length; i++) {
+      const later = part.measures[i]?.divisions;
+      if (later !== null && later !== undefined) {
+        if (isPositiveInteger(later)) divisions = later;
+        break;
+      }
+    }
   }
 
   // A key from the previous measure's mid-measure change takes effect now (D-033 item 1).
@@ -174,7 +203,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState): Mea
 
   // Single pass in document order: attribute elements sit before the event they precede.
   const events: (NoteEvent | RestEvent)[] = [];
-  const found: { startKey: RawKey | null; startTime: RawTime | null; laterKey: RawKey | null } = {
+  const found: { startKey: RawKey | null; startTime: TimeSignature | null; laterKey: RawKey | null } = {
     startKey: null,
     startTime: null,
     laterKey: null,
@@ -188,8 +217,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState): Mea
     }
     for (const time of measure.times) {
       if (time.eventIndex !== index) continue;
-      checkTime(time, part, measure);
-      found.startTime = time;
+      found.startTime = resolveTime(time, part, measure);
     }
   };
   measure.events.forEach((event, i) => {
@@ -207,16 +235,13 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState): Mea
   }
   for (const time of measure.times) {
     if (time.eventIndex >= measure.events.length || !Number.isInteger(time.eventIndex) || time.eventIndex < 0) {
-      checkTime(time, part, measure);
-      found.startTime = time;
+      found.startTime = resolveTime(time, part, measure);
     }
   }
 
   if (found.startKey !== null) state.activeKey = toKeySignature(found.startKey);
   if (found.laterKey !== null) state.pendingKey = toKeySignature(found.laterKey);
-  if (found.startTime !== null) {
-    state.activeTime = parseTimeSignature(found.startTime.beats, found.startTime.beatType);
-  }
+  if (found.startTime !== null) state.activeTime = found.startTime;
 
   const timeSignature = { ...state.activeTime };
   const isImplicit = measure.implicit === true;
@@ -248,6 +273,14 @@ export function buildScore(raw: RawScore): Score {
   if (!Array.isArray(raw.parts)) {
     throw fail('SCORE_BUILD_ERROR', 'The parsed score has no "parts" field.');
   }
+  raw.parts.forEach((p, i) => {
+    if (p === null || p === undefined || typeof p !== 'object') {
+      throw fail('SCORE_BUILD_ERROR', `Part ${i + 1} of the parsed score is missing.`);
+    }
+    if (!Array.isArray(p.measures)) {
+      throw fail('SCORE_BUILD_ERROR', `${partLabel(p)} has no "measures" field.`);
+    }
+  });
   const voices = identifyParts(raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation })));
   const parts: Part[] = raw.parts.map((rawPart, index) => {
     if (!Array.isArray(rawPart.measures)) {
@@ -260,7 +293,7 @@ export function buildScore(raw: RawScore): Score {
       pendingKey: null,
       firstVoice: null,
     };
-    const measures = rawPart.measures.map((m) => buildMeasure(rawPart, m, state));
+    const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
     return { id: rawPart.id, name: rawPart.name, voice: voices[index] ?? null, measures };
   });
   return { title: raw.title, parts };

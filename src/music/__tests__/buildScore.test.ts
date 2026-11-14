@@ -224,7 +224,76 @@ describe('time signatures', () => {
     const err = errorOf(() => buildScore(raw));
     expect(err.code).toBe('UNSUPPORTED_NOTATION');
     expect(err.message).toMatch(/P7/);
-    expect(err.message).toMatch(/12/);
+    expect(err.message).toMatch(/measure 12/);
+  });
+});
+
+describe('time signature ordering and wording', () => {
+  it('an invalid time at eventIndex 0 is reported before a chord on event 0', () => {
+    const raw = score(
+      part('P1', [measure('1', [note(1, { isChord: true }), note(1), note(1), note(1)], { divisions: 1, times: [time(null, 4, 0)] })]),
+    );
+    expect(caught(() => buildScore(raw))).toMatchObject({ code: 'TIME_SIG_INVALID' });
+  });
+
+  it('a chord on event 0 is still reported when the time is valid', () => {
+    const raw = score(
+      part('P1', [measure('1', [note(1, { isChord: true }), note(1), note(1), note(1)], { divisions: 1, times: [time(4, 4, 0)] })]),
+    );
+    expect(caught(() => buildScore(raw))).toMatchObject({ code: 'UNSUPPORTED_CHORD' });
+  });
+
+  it('TIME_SIG_INVALID names the part and measure and stays within 200 characters', () => {
+    const raw = score(part('P4', [measure('9', fourQuarters(), { divisions: 1, times: [time(4, 5)] })]));
+    const err = errorOf(() => buildScore(raw));
+    expect(err.code).toBe('TIME_SIG_INVALID');
+    expect(err.name).toBe('InvalidTimeSignatureError');
+    expect(err.message).toMatch(/beat-type/);
+    expect(err.message).toMatch(/part P4, measure 9/);
+    expect(err.message.length).toBeLessThanOrEqual(200);
+  });
+
+  it('a long part id and measure number still give a message within 200 characters', () => {
+    const raw = score(part('P'.repeat(80), [measure('9'.repeat(80), fourQuarters(), { divisions: 1, times: [time(null, null)] })]));
+    const err = errorOf(() => buildScore(raw));
+    expect(err.code).toBe('TIME_SIG_INVALID');
+    expect(err.message.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('keys at the end of a measure', () => {
+  it('a key with eventIndex === events.length applies from the next measure', () => {
+    const raw = score(
+      part('P1', [
+        measure('1', fourQuarters(), { divisions: 1, keys: [key(2, 4)] }),
+        measure('2', fourQuarters()),
+      ]),
+    );
+    const ms = buildScore(raw).parts[0]?.measures ?? [];
+    expect(ms.map((m) => m.activeKey.fifths)).toEqual([0, 2]);
+  });
+});
+
+describe('malformed raw input', () => {
+  it('non-positive or non-integer divisions -> SCORE_BUILD_ERROR', () => {
+    for (const d of [0, -1, 1.5, Number.NaN]) {
+      const raw = score(part('P1', [measure('1', fourQuarters(), { divisions: d })]));
+      expect(caught(() => buildScore(raw))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
+    }
+  });
+
+  it('a part without a measures array -> SCORE_BUILD_ERROR, not a TypeError', () => {
+    const raw = { title: 'T', parts: [{ id: 'P1', name: '', abbreviation: '' }] } as unknown as RawScore;
+    const err = errorOf(() => buildScore(raw));
+    expect(err.code).toBe('SCORE_BUILD_ERROR');
+    expect(err.message).toMatch(/measures/);
+  });
+
+  it('a null entry in parts -> SCORE_BUILD_ERROR, not a TypeError', () => {
+    const raw = { title: 'T', parts: [null] } as unknown as RawScore;
+    expect(caught(() => buildScore(raw))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
+    const mixed = { title: 'T', parts: [part('P1', [measure('1', fourQuarters(), { divisions: 1 })]), null] } as unknown as RawScore;
+    expect(caught(() => buildScore(mixed))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
   });
 });
 
@@ -246,6 +315,29 @@ describe('divisions', () => {
   it('missing divisions before the first events -> SCORE_BUILD_ERROR', () => {
     const raw = score(part('P1', [measure('1', fourQuarters())]));
     expect(caught(() => buildScore(raw))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
+  });
+
+  // Rule (Req 8.8 / D-025): divisions are required only for a measure that contains events.
+  // An empty measure before any divisions uses the next divisions declared in its part, else 1.
+  // A measure with zero ticks still fails the duration check, but with MEASURE_DURATION_MISMATCH
+  // naming that measure, not SCORE_BUILD_ERROR for missing divisions.
+  it('an empty leading measure without divisions is not a missing-divisions error', () => {
+    const later = score(part('P1', [measure('1', []), measure('2', fourQuarters(), { divisions: 1 })]));
+    const a = errorOf(() => buildScore(later));
+    expect(a.code).toBe('MEASURE_DURATION_MISMATCH');
+    expect(a.message).toMatch(/measure 1/);
+    const none = score(part('P1', [measure('1', [])]));
+    const b = errorOf(() => buildScore(none));
+    expect(b.code).toBe('MEASURE_DURATION_MISMATCH');
+    expect(b.message).toMatch(/measure 1/);
+  });
+
+  it('a later measure with events and no divisions still fails after an empty leading measure', () => {
+    const raw = score(part('P1', [measure('1', [], { implicit: true, divisions: 1 }), measure('2', fourQuarters())]));
+    // measure 1 declares divisions, so measure 2 inherits them: only the empty implicit measure fails.
+    expect(errorOf(() => buildScore(raw)).message).toMatch(/measure 1/);
+    const missing = score(part('P1', [measure('1', fourQuarters())]));
+    expect(errorOf(() => buildScore(missing)).code).toBe('SCORE_BUILD_ERROR');
   });
 
   it('one part declaring divisions does not satisfy another part', () => {
@@ -287,7 +379,12 @@ describe('measure acceptance', () => {
     const raw = score(
       part('P1', [measure('1', [note(1, { durationType: 'eighth' }), note(2), note(3, { durationType: 'quarter', dotCount: 1 })], { divisions: 2, times: [time(6, 8)] })]),
     );
-    expect(buildScore(raw).parts[0]?.measures[0]?.beatCells).toHaveLength(2);
+    const cells = buildScore(raw).parts[0]?.measures[0]?.beatCells ?? [];
+    expect(cells).toHaveLength(2);
+    // divisions 2: eighth (1 tick) + quarter (2) + dotted quarter (3) = 6 ticks = 2 dotted-quarter beats.
+    expect(cells[0]?.events.map((e) => e.durationTicks)).toEqual([1, 2]);
+    expect(cells[1]?.events.map((e) => e.durationTicks)).toEqual([3]);
+    expect(cells[1]?.events[0]).toMatchObject({ durationType: 'quarter', dotCount: 1 });
   });
 });
 

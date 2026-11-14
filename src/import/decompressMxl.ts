@@ -136,10 +136,21 @@ function corrupt(): ImportError {
   return invalid('The compressed data in the archive is corrupt or truncated.');
 }
 
+/** Size of each slice fed to the decompressor, so an oversized archive can be aborted promptly. */
+const FEED_SLICE = 64 * 1024;
+
+function noDecompression(): ImportError {
+  return invalid(
+    'Your browser cannot open .mxl files because it lacks built-in decompression. Use a current browser, or export an uncompressed .musicxml file.',
+  );
+}
+
 /** Extracts one entry. `budget.used` accumulates output bytes across the whole archive. */
 async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: number }): Promise<Uint8Array> {
   const length = bytes.byteLength;
   const view = new DataView(bytes.buffer, bytes.byteOffset, length);
+  // Cheap early rejection on the declared size. The produced byte count stays authoritative.
+  if (entry.uncompressedSize > MAX_OUTPUT_BYTES - budget.used) throw tooBig();
   const h = entry.localOffset;
   if (view.getUint32(h, true) !== SIG_LOCAL) {
     throw invalid('A ZIP file header is damaged. The file may be corrupt.');
@@ -150,24 +161,37 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
   if (dataStart > length || entry.compressedSize > length - dataStart) {
     throw invalid('A ZIP entry runs past the end of the file. The file may be truncated.');
   }
-  const compressed = bytes.slice(dataStart, dataStart + entry.compressedSize);
+  const compressed = bytes.subarray(dataStart, dataStart + entry.compressedSize);
 
   if (entry.method === 0) {
     if (entry.compressedSize !== entry.uncompressedSize) throw corrupt();
     budget.used += entry.compressedSize;
     if (budget.used > MAX_OUTPUT_BYTES) throw tooBig();
-    return compressed;
+    return compressed.slice();
   }
 
-  const stream = new DecompressionStream('deflate-raw');
+  let stream: DecompressionStream;
+  try {
+    stream = new DecompressionStream('deflate-raw');
+  } catch {
+    throw noDecompression();
+  }
   const writer = stream.writable.getWriter();
-  // Feed concurrently with reading to avoid back-pressure deadlock. Write errors are
-  // surfaced through the read side, so they are swallowed here.
-  const feed = writer.write(compressed).then(() => writer.close());
-  feed.catch(() => undefined);
   const reader = stream.readable.getReader();
+  // Feed in slices, concurrently with reading (avoids back-pressure deadlock). Any write
+  // failure also errors the read side, which reports it, so the rejection is swallowed here.
+  const feed = (async (): Promise<void> => {
+    for (let o = 0; o < compressed.byteLength; o += FEED_SLICE) {
+      await writer.ready;
+      await writer.write(compressed.slice(o, Math.min(o + FEED_SLICE, compressed.byteLength)));
+    }
+    await writer.close();
+  })().catch(() => undefined);
+
   const chunks: Uint8Array[] = [];
   let produced = 0;
+  let overflow = false;
+  let failed = false;
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -175,16 +199,21 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
       produced += value.byteLength;
       budget.used += value.byteLength;
       if (budget.used > MAX_OUTPUT_BYTES) {
-        await reader.cancel().catch(() => undefined);
-        throw tooBig();
+        overflow = true;
+        break;
       }
       chunks.push(value);
     }
-  } catch (e) {
-    if (e instanceof ImportError) throw e;
-    throw corrupt();
+  } catch {
+    failed = true;
   }
-  if (produced !== entry.uncompressedSize) throw corrupt();
+  if (overflow) {
+    await reader.cancel().catch(() => undefined);
+    await writer.abort().catch(() => undefined);
+  }
+  await feed;
+  if (overflow) throw tooBig();
+  if (failed || produced !== entry.uncompressedSize) throw corrupt();
   const out = new Uint8Array(produced);
   let offset = 0;
   for (const c of chunks) {
@@ -205,6 +234,7 @@ function declaredEncoding(bytes: Uint8Array): string | null {
 function decodeDocument(bytes: Uint8Array, what: string): string {
   let label: string;
   let start = 0;
+  let rewriteDeclaration = false;
   if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
     label = 'utf-8';
     start = 3;
@@ -216,6 +246,12 @@ function decodeDocument(bytes: Uint8Array, what: string): string {
     start = 2;
   } else {
     label = declaredEncoding(bytes) ?? 'utf-8';
+    // Without a BOM a document cannot be UTF-16 if its declaration was readable as ASCII,
+    // so the declaration is wrong: read the bytes as UTF-8 and correct the declaration.
+    if (/^utf-?16(le|be)?$/i.test(label)) {
+      label = 'utf-8';
+      rewriteDeclaration = true;
+    }
   }
   let decoder: TextDecoder;
   try {
@@ -232,7 +268,7 @@ function decodeDocument(bytes: Uint8Array, what: string): string {
   } catch {
     throw new ImportError('XML_MALFORMED', `The ${what} contains text that is not valid in its declared encoding.`);
   }
-  const normalised = decoder.encoding === 'utf-8' ? text : text.replace(
+  const normalised = decoder.encoding === 'utf-8' && !rewriteDeclaration ? text : text.replace(
     /^(\s*<\?xml[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/,
     '$1$2UTF-8$2',
   );

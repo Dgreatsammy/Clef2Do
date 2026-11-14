@@ -26,4 +26,19 @@ describe('validateXml', () => {
     expect(caught(() => validateXml(''))).toMatchObject({ code: 'XML_MALFORMED' });
     expect(caught(() => validateXml('  \n\t '))).toMatchObject({ code: 'XML_MALFORMED' });
   });
+
+  it('(f) accepts a BOM-prefixed document that is otherwise valid', () => {
+    const xml = '\uFEFF<score-partwise><part-list/></score-partwise>';
+    expect(validateXml(xml)).toBe(xml);
+  });
+
+  it('(g) accepts a DOCTYPE before the root', () => {
+    const xml = '<?xml version="1.0"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd"><score-partwise><part-list/></score-partwise>';
+    expect(validateXml(xml)).toBe(xml);
+  });
+
+  it('(h) accepts a leading comment before the root', () => {
+    const xml = '<?xml version="1.0"?><!-- exported by test --><score-partwise><part-list/></score-partwise>';
+    expect(validateXml(xml)).toBe(xml);
+  });
 });

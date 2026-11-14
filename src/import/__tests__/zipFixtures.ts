@@ -109,3 +109,29 @@ export function eocdOffset(buf: ArrayBuffer): number {
   for (let p = buf.byteLength - 22; p >= 0; p--) if (v.getUint32(p, true) === 0x06054b50) return p;
   throw new Error('no EOCD');
 }
+
+/** Returns a copy of `buf` with `bytes` inserted at offset `at`. */
+export function insertBytes(buf: ArrayBuffer, at: number, bytes: Uint8Array): ArrayBuffer {
+  const src = new Uint8Array(buf);
+  const out = new Uint8Array(src.byteLength + bytes.byteLength);
+  out.set(src.subarray(0, at), 0);
+  out.set(bytes, at);
+  out.set(src.subarray(at), at + bytes.byteLength);
+  return out.buffer;
+}
+
+/** Encodes text as UTF-16, with an optional byte-order mark. */
+export function utf16(text: string, bigEndian: boolean, bom: boolean): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array((text.length + (bom ? 1 : 0)) * 2);
+  const v = new DataView(out.buffer);
+  let o = 0;
+  if (bom) {
+    v.setUint16(o, 0xfeff, !bigEndian);
+    o += 2;
+  }
+  for (let i = 0; i < text.length; i++) {
+    v.setUint16(o, text.charCodeAt(i), !bigEndian);
+    o += 2;
+  }
+  return out;
+}
