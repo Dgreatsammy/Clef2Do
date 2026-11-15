@@ -116,6 +116,8 @@ export interface VoiceSplit {
   sourceIndex: number;
   voice: string;
   order: 1 | 2;
+  /** Measures where this voice shows the other voice's single written whole-measure rest (D-043 item 4) */
+  restFromOtherVoice: string[];
 }
 
 export interface Part {
@@ -132,4 +134,6 @@ export interface Part {
 export interface Score {
   title: string | null;
   parts: Part[];
+  /** Measures with repeat signs or alternate endings (D-043 item 3); playback never expands them (D-036). */
+  repeatMeasures: string[];
 }

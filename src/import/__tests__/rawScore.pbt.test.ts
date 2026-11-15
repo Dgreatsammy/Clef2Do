@@ -68,6 +68,7 @@ const voiceSplitArb = fc.oneof(
     sourceIndex: fc.integer({ min: 0, max: 3 }),
     voice: text,
     order: fc.constantFrom(1 as const, 2 as const),
+    restFromOtherVoice: fc.array(text, { maxLength: 3 }),
   }),
 );
 
@@ -82,6 +83,7 @@ const partArb: fc.Arbitrary<RawPart> = fc.record({
 const rawScoreArb: fc.Arbitrary<RawScore> = fc.record({
   title: fc.oneof(fc.constant(null), text),
   parts: fc.array(partArb, { minLength: 1, maxLength: 4 }),
+  repeatMeasures: fc.array(text, { maxLength: 3 }),
 });
 
 function assertNoUndefined(value: unknown, path: string): void {

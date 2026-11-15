@@ -92,6 +92,11 @@ export interface RawVoiceSplit {
   voice: string;
   /** 1 for the first of the two voices, 2 for the second (see splitVoices.ts for the order) */
   order: 1 | 2;
+  /**
+   * Measures where this voice had no events and takes the other voice's single written whole-measure
+   * rest (D-043 item 4). Shown in a notice; nothing else is ever copied between voices.
+   */
+  restFromOtherVoice: string[];
 }
 
 export interface RawPart {
@@ -106,4 +111,10 @@ export interface RawPart {
 export interface RawScore {
   title: string | null;
   parts: RawPart[];
+  /**
+   * Numbers of the measures that carry a repeat sign or an alternate ending (a <barline> with
+   * <repeat> or <ending>), in score order without duplicates. Used only for a notice (D-043 item 3);
+   * repeats are never expanded (D-036).
+   */
+  repeatMeasures: string[];
 }

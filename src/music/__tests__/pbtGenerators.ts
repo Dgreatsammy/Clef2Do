@@ -93,5 +93,5 @@ export function rawMeasure(
 }
 
 export function rawScoreOf(parts: RawPart[]): RawScore {
-  return { title: null, parts };
+  return { title: null, repeatMeasures: [], parts };
 }

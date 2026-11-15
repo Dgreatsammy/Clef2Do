@@ -471,12 +471,21 @@ describe('parseMusicXml -> buildScore (SATB contract)', () => {
     expect(score.parts[0]?.measures[2]?.activeKey).toEqual({ fifths: 1, mode: 'major' });
   });
 
-  it('a mid-measure key reaches the next measure through buildScore', () => {
+  it('a key after the last note reaches the next measure through buildScore', () => {
     const xml = singlePart(
-      measureXml('1', ATTRS + noteXml() + noteXml() + '<attributes><key><fifths>2</fifths></key></attributes>' + noteXml() + noteXml()) + simpleMeasure('2', false),
+      measureXml('1', ATTRS + noteXml() + noteXml() + noteXml() + noteXml() + '<attributes><key><fifths>2</fifths></key></attributes>') + simpleMeasure('2', false),
     );
     const m = buildScore(parseMusicXml(xml)).parts[0]?.measures ?? [];
     expect(m[0]?.activeKey.fifths).toBe(0);
     expect(m[1]?.activeKey.fifths).toBe(2);
+  });
+
+  it('a key change between notes of a measure is rejected through buildScore (D-043 item 2; 13e shape)', () => {
+    const k = (f: number): string => `<attributes><key><fifths>${f}</fifths></key></attributes>`;
+    const xml = singlePart(measureXml('1', ATTRS + k(2) + noteXml() + k(-2) + noteXml() + k(0) + noteXml() + k(7) + noteXml()));
+    expect(caught(() => buildScore(parseMusicXml(xml)))).toMatchObject({
+      code: 'UNSUPPORTED_NOTATION',
+      message: 'A key change in the middle of part P1 (Soprano), measure 1 is not supported. Put the key change at the start of a measure.',
+    });
   });
 });

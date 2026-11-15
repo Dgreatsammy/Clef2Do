@@ -120,7 +120,7 @@ describe('solfaForScore', () => {
       measureOf('3', major(2), [p('C')], false), // C natural in D major: 7 -1
     ],
   };
-  const score: Score = { title: 'T', parts: [part] };
+  const score: Score = { title: 'T', repeatMeasures: [], parts: [part] };
 
   it('uses the key active at each measure (D-011) and preserves rests and order', () => {
     const result = solfaForScore(score);

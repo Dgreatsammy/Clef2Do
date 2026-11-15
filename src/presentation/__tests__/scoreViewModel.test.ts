@@ -44,7 +44,7 @@ const view = (score: Score): ScoreView => buildScoreView(score, solfaForScore(sc
 
 describe('summary', () => {
   const m = measure('1', [cell(0, [note(p('G'))])], major(1));
-  const v = view({ title: 'Hymn', parts: [part('P1', 'Soprano', [m]), part('P2', null, [m], 'Descant')] });
+  const v = view({ title: 'Hymn', repeatMeasures: [], parts: [part('P1', 'Soprano', [m]), part('P2', null, [m], 'Descant')] });
 
   it('reports title, counts, time, key and parts', () => {
     expect(v.summary.title).toBe('Hymn');
@@ -58,7 +58,7 @@ describe('summary', () => {
   });
 
   it('falls back to "Untitled score"', () => {
-    expect(view({ title: null, parts: [part('P1', 'Bass', [m])] }).summary.title).toBe('Untitled score');
+    expect(view({ title: null, repeatMeasures: [], parts: [part('P1', 'Bass', [m])] }).summary.title).toBe('Untitled score');
   });
 
   it('has a tonic text for every key that agrees with the engine', () => {
@@ -78,7 +78,7 @@ describe('summary', () => {
 describe('notices', () => {
   it('adds a modeAssumed notice for unknown mode', () => {
     const m = measure('1', [cell(0, [note(p('C'))])], { fifths: 0, mode: 'unknown' });
-    const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
+    const v = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['modeAssumed']);
     expect(v.notices[0]?.text).toContain('major has been assumed');
     expect(v.summary.key).toBe('C major · Do = C');
@@ -86,7 +86,7 @@ describe('notices', () => {
 
   it('adds a minor notice and shows letter names in minor measures', () => {
     const m = measure('1', [cell(0, [note(p('E'))])], { fifths: 1, mode: 'minor' });
-    const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
+    const v = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['minor']);
     expect(v.notices[0]?.text).toContain('measure 1.');
     expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]).toMatchObject({ text: 'E', letter: true });
@@ -98,7 +98,7 @@ describe('notices', () => {
       measure('2', [cell(0, [note(p('G'))])], major(1)),
       measure('5', [cell(0, [note(p('D'))])], major(2)),
     ];
-    const v = view({ title: null, parts: [part('P1', 'Soprano', ms)] });
+    const v = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', ms)] });
     const changes = v.notices.filter((n) => n.kind === 'keyChange');
     expect(changes).toHaveLength(1);
     expect(changes[0]?.text).toBe('Key changes to D major at measure 5.');
@@ -110,14 +110,14 @@ describe('notices', () => {
       { text: 'Two', syllabic: 'single' as const, verse: 2 },
     ];
     const m = measure('1', [cell(0, [note(p('F', 1), { lyrics })])], major(0));
-    const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
+    const v = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['chromatic', 'verses']);
     expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]?.lyric).toBe('Al-');
   });
 
   it('separates microtonal notes from chromatic ones', () => {
     const m = measure('1', [cell(0, [note(p('C', 0.5))])], major(0));
-    const v = view({ title: null, parts: [part('P1', 'Soprano', [m])] });
+    const v = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['microtonal']);
     expect(v.notices[0]?.text).toBe('Notes with microtones are shown as letter names.');
     expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]?.letterReason).toBe('microtonal');
@@ -125,7 +125,7 @@ describe('notices', () => {
 
   it('has no notices for a plain major score', () => {
     const m = measure('1', [cell(0, [note(p('C'))])], major(0));
-    expect(view({ title: null, parts: [part('P1', 'Soprano', [m])] }).notices).toEqual([]);
+    expect(view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] }).notices).toEqual([]);
   });
 });
 
@@ -138,6 +138,7 @@ describe('grid', () => {
   ];
   const v = view({
     title: null,
+    repeatMeasures: [],
     parts: [
       part('P1', 'Soprano', [measure('7', cells, major(1))]),
       part('P2', 'Alto', [measure('7', cells, major(1))]),
@@ -174,7 +175,7 @@ describe('grid', () => {
 
   it('treats the continuation of a rest as a rest, not a held note', () => {
     const m = measure('1', [cell(0, [rest]), held(1, 0), cell(2, [note(p('C'))]), cell(3, [])], major(0));
-    const c = view({ title: null, parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
+    const c = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
     expect(c?.map((x) => x.kind)).toEqual(['rest', 'rest', 'notes', 'empty']);
   });
 
@@ -203,7 +204,7 @@ describe('wording', () => {
 
   it('says the written pitch of an enharmonic note and speaks chromatic notes in words', () => {
     const m = measure('1', [cell(0, [note(p('E', 1))]), cell(1, [note(p('F', 1))])], major(0));
-    const items = view({ title: null, parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
+    const items = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
     expect(items?.[0]?.items[0]?.ariaLabel).toBe('Fa, written as E sharp');
     expect(items?.[1]?.items[0]?.ariaLabel).toBe('F sharp, chromatic note: sol-fa not decided');
     expect(items?.[1]?.items[0]?.text).toBe('F♯');
@@ -222,7 +223,7 @@ describe('conventions drive the view (Req 5.7)', () => {
     cell(3, [rest]),
   ];
   const m = measure('1', longNote, major(0));
-  const cells = view({ title: null, parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
+  const cells = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
 
   it('shows the held cell, rest cell, tie label, separator and hidden octave the conventions name', () => {
     expect(DEFAULT_CONVENTIONS.melisma.value).toBe('held-cell');
@@ -245,6 +246,7 @@ describe('conventions drive the view (Req 5.7)', () => {
     ];
     const v = view({
       title: null,
+      repeatMeasures: [],
       parts: [part('P1', 'Soprano', [measure('1', [cell(0, [note(p('C'), { lyrics })])], major(0))])],
     });
     expect(v.measures[0]?.rows[0]?.cells[0]?.items[0]?.lyric).toBe('One');
@@ -263,7 +265,7 @@ describe('conventions drive the view (Req 5.7)', () => {
 
 describe('transposed summary', () => {
   const aMajor = measure('1', [cell(0, [note(p('A'))])], major(3));
-  const score: Score = { title: 'Hymn', parts: [part('P1', 'Soprano', [aMajor])] };
+  const score: Score = { title: 'Hymn', repeatMeasures: [], parts: [part('P1', 'Soprano', [aMajor])] };
   const build = (from?: { semitones: number; original: KeySignature }): ScoreView =>
     buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS, from);
 
@@ -278,7 +280,7 @@ describe('transposed summary', () => {
 
   it('names a minor original without Do', () => {
     const minor = measure('1', [cell(0, [note(p('B'))])], { fifths: 2, mode: 'minor' });
-    const s: Score = { title: null, parts: [part('P1', 'Soprano', [minor])] };
+    const s: Score = { title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [minor])] };
     const v = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS, {
       semitones: 2,
       original: { fifths: 0, mode: 'minor' },

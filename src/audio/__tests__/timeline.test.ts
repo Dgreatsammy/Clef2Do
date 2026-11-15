@@ -64,7 +64,7 @@ function part(measures: Measure[]): Part {
 }
 
 function score(...parts: Part[]): Score {
-  return { title: null, parts };
+  return { title: null, repeatMeasures: [], parts };
 }
 
 describe('frequencies', () => {

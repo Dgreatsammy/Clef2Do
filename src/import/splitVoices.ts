@@ -123,6 +123,19 @@ function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[]): RawMe
   };
 }
 
+/**
+ * The single rest that may stand for both voices (D-043 item 4): the voice's only event in the
+ * measure, a rest, starting at tick 0, not hidden (hidden rests are rejected earlier), in a measure
+ * that is not a pickup. Its length is checked against the time signature by buildScore. Returns
+ * null in every other case, so notes, several events, partial gaps and pickups stay rejected.
+ */
+function sharedMeasureRest(timed: TimedEvent[], implicit: boolean): TimedEvent | null {
+  const only = timed.length === 1 ? timed[0] : undefined;
+  if (implicit || only === undefined) return null;
+  if (only.event.kind !== 'rest' || only.start !== 0 || only.hidden) return null;
+  return only;
+}
+
 function capitalised(text: string): string {
   return `${text[0]?.toUpperCase() ?? ''}${text.slice(1)}`;
 }
@@ -166,6 +179,7 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
   }
 
   const perVoice: RawMeasure[][] = [[], []];
+  const restFromOther: string[][] = [[], []];
   for (const m of measures) {
     const at = source.at(m.measure.number);
     if (m.events.length === 0) {
@@ -173,11 +187,19 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
       for (const list of perVoice) list.push(withVoice(m, [], []));
       continue;
     }
+    const byVoice = ordered.map((voice) => m.events.filter((t) => t.event.voice === voice));
     const rebuilt = ordered.map((voice, i) => {
-      const timed = m.events.filter((t) => t.event.voice === voice);
+      const timed = byVoice[i] ?? [];
       if (timed.length === 0) {
         const other = ordered[1 - i] ?? '';
-        throw fail(`Voice ${shortVoice(voice)} in ${at} has no notes or rests, but voice ${shortVoice(other)} does. Both voices must fill every measure.`);
+        const shared = sharedMeasureRest(byVoice[1 - i] ?? [], m.measure.implicit);
+        if (shared === null) {
+          throw fail(`Voice ${shortVoice(voice)} in ${at} has no notes or rests, but voice ${shortVoice(other)} does. Both voices must fill every measure.`);
+        }
+        // D-043 item 4: one written whole-measure rest stands for both voices. buildScore then checks
+        // that it really fills the measure, for each voice.
+        restFromOther[i]?.push(m.measure.number);
+        return rebuildVoice([{ ...shared, event: { ...shared.event, voice } }], `Voice ${shortVoice(voice)} in ${at}`);
       }
       return rebuildVoice(timed, `Voice ${shortVoice(voice)} in ${at}`);
     });
@@ -194,7 +216,7 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
     id: `${source.id}~${i + 1}`,
     name: source.name,
     abbreviation: source.abbreviation,
-    voiceSplit: { sourceId: source.id, sourceIndex: source.index, voice, order: i === 0 ? 1 : 2 },
+    voiceSplit: { sourceId: source.id, sourceIndex: source.index, voice, order: i === 0 ? 1 : 2, restFromOtherVoice: restFromOther[i] ?? [] },
     measures: perVoice[i] ?? [],
   }));
 }

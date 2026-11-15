@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import type { Score } from '../../music/types.ts';
 import { initialTransposeState, shiftFor, transposeReducer } from '../transposeState.ts';
 
-const a: Score = { title: 'A', parts: [] };
-const b: Score = { title: 'B', parts: [] };
+const a: Score = { title: 'A', repeatMeasures: [], parts: [] };
+const b: Score = { title: 'B', repeatMeasures: [], parts: [] };
 
 describe('transposeState', () => {
   it('starts at 0', () => {

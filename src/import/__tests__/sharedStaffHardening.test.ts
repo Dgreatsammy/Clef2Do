@@ -58,17 +58,25 @@ describe('attribute positions come from the cursor (bug 1, D-033 item 1)', () =>
     expect(keysOf(s)).toEqual([[0, 2, 2], [0, 2, 2]]);
   });
 
-  it('a key genuinely later in the measure still applies from the next measure, in both voices', () => {
-    // Written after voice 1's first half-note: tick 8.
+  it('a key genuinely later in the measure is rejected (D-043 item 2), not deferred', () => {
+    // Written after voice 1's first half-note: tick 8, with voice 1's second note after it.
     const m2 = vn('1', 'E', 5, 8) + key(2) + vn('1', 'F', 5, 8) + backup(16) + vn('2', 'C', 5);
-    const s = build(part('Soprano Alto', ATTRS() + twoVoices(), m2, twoVoices()));
-    expect(keysOf(s)).toEqual([[0, 0, 2], [0, 0, 2]]);
+    expect(reject(part('Soprano Alto', ATTRS() + twoVoices(), m2, twoVoices()))).toEqual({
+      code: 'UNSUPPORTED_NOTATION',
+      message: 'A key change in the middle of part P1~1 (Soprano Alto), measure 2 is not supported. Put the key change at the start of a measure.',
+    });
   });
 
-  it('a key at tick 8 reached by <forward> in the second voice is also later in the measure', () => {
+  it('a key at tick 8 reached by <forward> is rejected when the second voice has a note after it', () => {
     const m2 = vn('1', 'E', 5) + backup(16) + forward(8) + key(2) + backup(8) + vn('2', 'C', 5, 8) + vn('2', 'D', 5, 8);
-    const s = build(part('Soprano Alto', ATTRS() + twoVoices(), m2, twoVoices()));
-    expect(keysOf(s)).toEqual([[0, 0, 2], [0, 0, 2]]);
+    expect(reject(part('Soprano Alto', ATTRS() + twoVoices(), m2, twoVoices())).message).toBe(
+      'A key change in the middle of part P1~2 (Soprano Alto), measure 2 is not supported. Put the key change at the start of a measure.',
+    );
+  });
+
+  it('a mid-measure key that restates the key in force is accepted on a shared staff', () => {
+    const m2 = vn('1', 'E', 5, 8) + key(0) + vn('1', 'F', 5, 8) + backup(16) + vn('2', 'C', 5);
+    expect(keysOf(build(part('Soprano Alto', ATTRS() + twoVoices(), m2)))).toEqual([[0, 0], [0, 0]]);
   });
 
   it('a time signature at tick 0 after <backup> is accepted and applies from the start (was rejected)', () => {
@@ -117,10 +125,11 @@ describe('attribute positions come from the cursor (bug 1, D-033 item 1)', () =>
 
   it('one-voice parts keep their key positions exactly as before', () => {
     const one = ATTRS() + vn('1', 'C', 4, 8) + key(3) + vn('1', 'D', 4, 8);
-    const s = build(part('Soprano', one, vn('1', 'E', 4)));
-    expect(keysOf(s)).toEqual([[0, 3]]);
     const raw = parseMusicXml(part('Soprano', one));
     expect(raw.parts[0]?.measures[0]?.keys.map((k) => k.eventIndex)).toEqual([0, 1]);
+    // ...and a key after the last note still applies from the next measure.
+    const end = ATTRS() + vn('1', 'C', 4, 8) + vn('1', 'D', 4, 8) + key(3);
+    expect(keysOf(build(part('Soprano', end, vn('1', 'E', 4))))).toEqual([[0, 3]]);
   });
 });
 

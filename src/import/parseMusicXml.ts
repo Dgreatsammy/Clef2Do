@@ -141,6 +141,14 @@ function readLyrics(note: Element, at: string): RawLyric[] {
       }
       verse = v;
     }
+    // D-043 item 5: two lyric lines with one verse number (for example a verse and a chorus told
+    // apart only by their name attribute) cannot be shown separately, so they are not merged.
+    if (out.some((l) => l.verse === verse)) {
+      throw fail(
+        'UNSUPPORTED_NOTATION',
+        `A note in ${at} has two lyrics for verse ${verse}. Give each lyric line its own number.`,
+      );
+    }
     out.push({ syllabic, text, verse });
   }
   return out;
@@ -323,8 +331,16 @@ function cursorMove(el: Element, at: string): number {
   return d;
 }
 
-/** Reads one part. Returns one RawPart, or two when the part has two voices on its staff (D-042). */
-function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: string): RawPart[] {
+/** True for a <barline> that holds a repeat sign or an alternate ending (D-043 item 3). */
+function isRepeatBarline(barline: Element): boolean {
+  return child(barline, 'repeat') !== null || child(barline, 'ending') !== null;
+}
+
+/**
+ * Reads one part. Returns one RawPart, or two when the part has two voices on its staff (D-042).
+ * Numbers of measures with repeat signs or endings are added to `repeatMeasures`.
+ */
+function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: string, repeatMeasures: string[]): RawPart[] {
   const measures: TimedMeasure[] = [];
   const voices: string[] = [];
   let inForce: number | null = null;
@@ -363,6 +379,8 @@ function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: st
         }
         firstMove ??= 'forward';
         cursor += cursorMove(c, where(ctx, number));
+      } else if (c.localName === 'barline') {
+        if (isRepeatBarline(c) && !repeatMeasures.includes(number)) repeatMeasures.push(number);
       }
       // Any other child (direction, barline, print, sound, harmony, ...) is skipped (Req 6.8).
     }
@@ -441,8 +459,9 @@ export function parseMusicXml(xml: string): RawScore {
 
   // Parts are read and validated one at a time in part-list order (D-033 item 8).
   const parts: RawPart[] = [];
+  const repeatMeasures: string[] = [];
   declared.forEach((d, index) => {
-    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation));
+    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation, repeatMeasures));
   });
   const ids = new Set<string>();
   for (const p of parts) {
@@ -451,5 +470,5 @@ export function parseMusicXml(xml: string): RawScore {
     }
     ids.add(p.id);
   }
-  return { title: readTitle(root), parts };
+  return { title: readTitle(root), parts, repeatMeasures };
 }

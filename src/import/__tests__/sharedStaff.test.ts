@@ -68,10 +68,10 @@ describe('closed-score SATB: realistic fixtures equal the four-part samples', ()
       it('two shared staves become four parts, in staff then voice order', () => {
         expect(closed.parts.map((p) => p.id)).toEqual(['P1~1', 'P1~2', 'P2~1', 'P2~2']);
         expect(closed.parts.map((p) => p.split)).toEqual([
-          { sourceId: 'P1', sourceIndex: 0, voice: '1', order: 1 },
-          { sourceId: 'P1', sourceIndex: 0, voice: '2', order: 2 },
-          { sourceId: 'P2', sourceIndex: 1, voice: '1', order: 1 },
-          { sourceId: 'P2', sourceIndex: 1, voice: '2', order: 2 },
+          { sourceId: 'P1', sourceIndex: 0, voice: '1', order: 1, restFromOtherVoice: [] },
+          { sourceId: 'P1', sourceIndex: 0, voice: '2', order: 2, restFromOtherVoice: [] },
+          { sourceId: 'P2', sourceIndex: 1, voice: '1', order: 1, restFromOtherVoice: [] },
+          { sourceId: 'P2', sourceIndex: 1, voice: '2', order: 2, restFromOtherVoice: [] },
         ]);
       });
 
@@ -211,9 +211,19 @@ describe('timing reconstruction', () => {
     expect(pitches(s, 1)).toEqual(['G4']);
   });
 
-  it('a mid-measure key change still applies from the next measure in both voices', () => {
+  it('a mid-measure key change on a shared staff is rejected (D-043 item 2)', () => {
     const key = '<attributes><key><fifths>2</fifths></key></attributes>';
     const m1 = vn('1', 'E', 5, 8, 'half') + key + vn('1', 'D', 5, 8, 'half') + backup(16) + vn('2', 'C', 5, 16, 'whole');
+    const m2 = vn('1', 'E', 5, 16, 'whole') + backup(16) + vn('2', 'C', 5, 16, 'whole');
+    expect(caught(() => build(shared('Soprano Alto', m1, m2)))).toMatchObject({
+      code: 'UNSUPPORTED_NOTATION',
+      message: 'A key change in the middle of part P1~1 (Soprano Alto), measure 1 is not supported. Put the key change at the start of a measure.',
+    });
+  });
+
+  it('a key after the last event of both voices still applies from the next measure', () => {
+    const key = '<attributes><key><fifths>2</fifths></key></attributes>';
+    const m1 = vn('1', 'E', 5, 16, 'whole') + backup(16) + vn('2', 'C', 5, 16, 'whole') + key;
     const m2 = vn('1', 'E', 5, 16, 'whole') + backup(16) + vn('2', 'C', 5, 16, 'whole');
     const s = build(shared('Soprano Alto', m1, m2));
     for (const part of s.parts) expect(part.measures.map((m) => m.activeKey.fifths)).toEqual([0, 2]);
@@ -324,12 +334,12 @@ describe('SATB identification never guesses for split voices', () => {
     expect(s.parts.map((p) => [p.id, p.voice])).toEqual([['P1', 'Soprano'], ['P2', 'Alto'], ['P3~1', null], ['P3~2', null]]);
   });
 
-  it('four unnamed single-voice parts still use the positional fallback (unchanged)', () => {
+  it('four unnamed single-voice parts are not assigned S, A, T, B by order (D-043 item 1)', () => {
     const s = build(scoreXml({
       list: scorePartXml('P1') + scorePartXml('P2') + scorePartXml('P3') + scorePartXml('P4'),
       parts: oneVoice('P1') + oneVoice('P2') + oneVoice('P3') + oneVoice('P4'),
     }));
-    expect(s.parts.map((p) => p.voice)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
+    expect(s.parts.map((p) => p.voice)).toEqual([null, null, null, null]);
     expect(s.parts.every((p) => p.split === null)).toBe(true);
   });
 });

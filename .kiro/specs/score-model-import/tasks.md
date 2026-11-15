@@ -210,7 +210,7 @@ Scope rules that apply to every task:
     - Guard: `raw` null/undefined or missing `parts` → `ImportError('SCORE_BUILD_ERROR', ...)`, message naming the absent field (Req 8.10)
     - Single voice per part (defence in depth): any `RawNote.isChord === true` → `UNSUPPORTED_CHORD`; more than one distinct `voice` string among a part's events → `UNSUPPORTED_VOICE_STRUCTURE`. Messages (≤ 200 chars) name the part id/name and first offending measure number. No partial `Score` is returned (Req 8.12)
     - Unsupported note durations (D-030, defence in depth): any `RawNote` or `RawRest` whose `duration` is not a positive integer is rejected with `ImportError('UNSUPPORTED_NOTE_DURATION', ...)`. The message (≤ 200 chars) names the part id/name and the first offending measure number. The whole import fails with no partial `Score`; the event is never omitted and never given an invented duration (Req 8.14)
-    - Call `identifyParts` once with all parts (enables positional fallback); set each `Part.voice` or `null` (Req 8.2)
+    - Call `identifyParts` once with all parts; set each `Part.voice` or `null` (Req 8.2). Positional fallback was removed by D-043
     - Per-part state: `activeDivisions` (no default), `activeKey` (default `{ fifths: 0, mode: 'major' }`), `activeTime` (default 4/4 via `defaultTimeSignature()`, parser not called when no `RawTime` seen)
     - Divisions: update `activeDivisions` immediately when `measure.divisions !== null`; per part, never shared. If a part reaches its first measure containing events with no divisions declared → `SCORE_BUILD_ERROR` (do not guess). Each `Measure` records its own `divisionsPerQuarter` (Req 8.8)
     - Keys apply from the opening attributes block; a mid-measure key change takes effect from the next measure boundary (Req 8.3). Time: a present `RawTime` goes through `parseTimeSignature`
@@ -260,7 +260,7 @@ Scope rules that apply to every task:
 
   - [x] 9.3 Write `src/music/__tests__/identifyParts.test.ts`
     - All 12 name variants (Soprano, S, Sop, Alto, A, Alt, Tenor, T, Ten, Bass, B, Bas), at least 12 assertions
-    - Abbreviation fallback; `partName` wins over a conflicting abbreviation; exactly 4 unmatched → positional fallback; 3 or 5 unmatched → all `null`; mixed matched/unmatched → no fallback
+    - Abbreviation fallback; `partName` wins over a conflicting abbreviation; exactly 4 unmatched → all `null` (positional fallback removed by D-043); 3 or 5 unmatched → all `null`; mixed matched/unmatched → no fallback
     - _Requirements: 17.3_
 
   - [x] 9.4 Write `src/music/__tests__/duration.test.ts`
@@ -299,7 +299,7 @@ Scope rules that apply to every task:
     - Durations: null type inferred from ticks (raw `dotCount` ignored); un-inferable null type → `DURATION_UNKNOWN_TYPE` for a note and for a rest (rest not defaulted to whole); unrecognised non-null type → `DURATION_UNKNOWN_TYPE`; raw `dotCount` > 2 → `DURATION_INVALID_DOT_COUNT`; `durationTicks` unchanged by inference
     - Defence: `isChord: true` → `UNSUPPORTED_CHORD`; two distinct voice strings in one part → `UNSUPPORTED_VOICE_STRUCTURE`; messages name part and measure; no partial Score
     - Unsupported durations (D-030): a `RawNote` and a `RawRest` whose `duration` is 0, negative, non-integer, `NaN`, or missing → `UNSUPPORTED_NOTE_DURATION`; message ≤ 200 chars and names part and first offending measure; no partial Score
-    - Lyrics ordered by ascending verse, `[]` when none; voice assignment including positional fallback for four unmatched parts
+    - Lyrics ordered by ascending verse, `[]` when none; voice assignment, with four unmatched parts left unidentified (D-043)
     - _Requirements: 8.1–8.14, 11.4, 17.8, 17.12_
 
   - [x] 9.6d Write `src/music/__tests__/timeSignature.test.ts`

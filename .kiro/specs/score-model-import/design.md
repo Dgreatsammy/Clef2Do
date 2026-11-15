@@ -686,7 +686,7 @@ export function buildScore(raw: RawScore): Score;
 **Algorithm:**
 
 1. **Guard.** If `raw` is `null`/`undefined` or lacks `raw.parts`, throw `ImportError('SCORE_BUILD_ERROR', ...)` naming the missing field. No partial `Score` is returned.
-2. **Voice identification.** Call `identifyParts` once with all parts (names and abbreviations) so positional fallback can apply (Req 8.2, 12.4).
+2. **Voice identification.** Call `identifyParts` once with all parts (names and abbreviations); each part is identified only by its own name or abbreviation, with no positional fallback (Req 8.2, 12.4; D-043 item 1).
 3. **Per part**, carry independent state: `activeDivisions` (initially unset), `activeKey` (default `{ fifths: 0, mode: 'major' }`), `activeTime` (default `{ beats: 4, beatType: 4 }`). Nothing is shared between parts (C1).
 4. **Defence in depth (C5; Req 8.12).** Before interpreting a part's events: any `RawNote.isChord === true` -> `ImportError('UNSUPPORTED_CHORD', ...)`; more than one distinct `voice` string among the part's notes and rests -> `ImportError('UNSUPPORTED_VOICE_STRUCTURE', ...)`; any `RawNote`/`RawRest` whose `duration` is not a positive integer -> `ImportError('UNSUPPORTED_NOTE_DURATION', ...)` (D-030). Messages name the part id/name and the first offending measure number.
 5. **Per measure:**
@@ -724,7 +724,7 @@ export function identifyParts(parts: PartNameInput[]): (SatbVoice | null)[];
 
 Matching table (case-insensitive): `soprano|s|sop` -> Soprano; `alto|a|alt` -> Alto; `tenor|t|ten` -> Tenor; `bass|b|bas` -> Bass.
 
-Algorithm: try `partName`; if unmatched try `partAbbreviation`; else `null`. If all parts are `null` and the list length is exactly 4, return `[Soprano, Alto, Tenor, Bass]`. Mixed results are returned as is (Req 12.6). Parts separated from a shared staff (D-042) are never identified, and when any part was separated the four-part positional fallback is not applied.
+Algorithm: try `partName`; if unmatched try `partAbbreviation`; else `null`. There is no positional fallback (D-043 item 1): four unmatched parts all stay `null`. Mixed results are returned as is (Req 12.6). Parts separated from a shared staff (D-042) are never identified.
 
 ---
 
@@ -990,7 +990,7 @@ Before writing property tests (Req 18.7) a PBT library must be chosen and record
 
 **`src/import/__tests__/pipeline.test.ts`** (Req 17.10; `happy-dom`): `{ ok: false }` result for each stage failure; `SAMPLE_NOT_FOUND` leaves state unchanged; `PARSER_LOAD_FAILED` path; `value` field on success.
 
-**`src/music/__tests__/identifyParts.test.ts`** (Req 17.3): 12 name variants, abbreviation fallback, name-wins conflict, 4-unmatched positional fallback, other counts all `null`, mixed no-fallback.
+**`src/music/__tests__/identifyParts.test.ts`** (Req 17.3): 12 name variants, abbreviation fallback, name-wins conflict, 4 unmatched parts stay `null` (no positional fallback, D-043), other counts all `null`, mixed no-fallback.
 
 **`src/music/__tests__/duration.test.ts`** (Req 17.4, 17.11): 6 types x 3 dot counts = 18 fraction cases; unknown type; invalid dot count; `inferDurationType` exact matches, `null` for non-integer/non-positive/no-match, and divisions other than 1.
 
