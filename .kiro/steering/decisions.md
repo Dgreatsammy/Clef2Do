@@ -258,7 +258,7 @@
 | Field | |
 |---|---|
 | **Date** | 2026-11-11 |
-| **Status** | Accepted |
+| **Status** | Accepted; amended by D-042 (two voices on one staff are separated, not rejected) |
 | **Decision** | The first implementation supports exactly one musical voice per MusicXML `<part>`, with no flattening or merging. Any `<chord/>` on a note is rejected with `UNSUPPORTED_CHORD`. More than one distinct `<voice>` value among a part's notes and rests, or any `<backup>` or `<forward>` element, is rejected with `UNSUPPORTED_VOICE_STRUCTURE`. The whole import fails (no partial Score) and the message (≤200 characters) names the part id/name and the first offending measure number. The parser (stage 4) must reject these elements rather than skip them. As defence in depth, `RawNote.isChord` and a string `voice` (normalised to `"1"` when absent) are part of `RawScore`, and `buildScore` repeats both checks. |
 | **Rationale** | Silently merging or dropping simultaneous voices would produce wrong sol-fa and wrong timing. Rejection is safer than guessing. |
 | **Impact** | Shared S/A or T/B parts are rejected, not split. U-009 stays Unresolved and `splitSharedPart.ts` stays blocked. Notes without `<duration>` (e.g. grace notes) are rejected under D-030. |
@@ -502,6 +502,19 @@
 
 ---
 
+### D-042 — Two voices on one staff are separated into two parts (resolves U-009; amends D-022)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Decision** | (1) **Supported case.** A MusicXML `<part>` with one staff and exactly two voices is separated during parsing into two single-voice parts. The parser keeps a cursor per measure: each note advances it by its `<duration>`, `<backup>` moves it back and `<forward>` moves it on; each note and rest records the tick where it starts. `src/import/splitVoices.ts` then rebuilds each voice in time order from those start positions, so the order in which the file writes the voices does not matter. (2) **Strict rules.** The import fails with `UNSUPPORTED_VOICE_STRUCTURE`, naming the part and measure, when: a part has a third voice; a `<backup>` or `<forward>` has no positive whole-number duration; a `<backup>` moves before the start of the measure; a voice has a gap with no note or rest (for example a hidden rest written as `<forward>`, or a unison written once for both voices); notes or rests in one voice overlap; one voice has no events in a measure where the other has some; or the two voices have different lengths in a measure (pickups included). A second staff (`<staves>` > 1, `<staff>` ≠ 1 on a note, or on a `<forward>`) is still rejected with `UNSUPPORTED_NOTATION`, and `<chord/>` with `UNSUPPORTED_CHORD`. Each voice's measure length is then validated against the time signature exactly as for any part. Nothing is merged, dropped, moved or invented. A part with one voice is unchanged; cursor moves in it are allowed only when they leave the voice contiguous. (3) **Output.** The two parts get ids `<part id>~1` and `<part id>~2`, keep the source part's name, and carry provenance (`RawPart.voiceSplit`, `Part.split`: source id, source position, MusicXML voice value, order). Order is numeric voice order when both voice values are whole numbers, otherwise first appearance; it only keeps the output stable. Pitches, durations, onsets, rests, ties, accidentals, keys, meters, lyrics and measure numbers stay with their own voice. (4) **No role guessing.** MusicXML has no per-voice role names, so split parts are never identified as Soprano, Alto, Tenor or Bass: not from the part name, voice numbers, stem directions or pitch range. The positional S-A-T-B fallback (Req 12.4) is not applied when any part was split. Split parts are shown with the label of their staff and voice (`1a`, `1b`, `2a`, `2b`) and the full name "<part name>, voice <n>", with a notice explaining why they have no SATB label. Assigning roles is open as U-020. |
+| **Rationale** | Owner decision resolving U-009 for conventional closed-score SATB. Separating at parse time keeps every RawPart single-voice, so the D-022 checks in `buildScore` remain valid as defence in depth, and the score model, sol-fa engine, playback and printing are unchanged. A timeline that cannot be rebuilt exactly is rejected rather than repaired, as D-022 intended. |
+| **Impact** | Amends D-022 (two voices, `<backup>` and `<forward>` are no longer rejected on sight) and Req 6.12 / 8.6 of score-model-import for this case. D-001, D-013, D-033 (one staff per part, part-list order, mid-measure rules), D-036, U-002, U-010 and U-011 are unchanged. The splitter is part of the lazily loaded parser chunk. The bundled samples give identical results. |
+| **Source** | Project owner authorisation to resolve U-009, 2026-11-15. D-041 is used by the separate PDF-guidance branch. |
+
+---
+
 ## Proposed Defaults (Confirm Before Finalising)
 
 These entries are reasonable working assumptions but have not been verified against real choir sol-fa practice or confirmed as final.
@@ -661,17 +674,6 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
-### U-009 — Shared-part splitting (S/A or T/B on one MusicXML part)
-
-| Field | |
-|---|---|
-| **Status** | Unresolved |
-| **Question** | When Soprano and Alto share a single `<part>` (two voices on one grand staff), how are they split into separate SATB channels? |
-| **Blocked feature** | `src/music/satb/splitSharedPart.ts` — do not implement until resolved. Until then, shared parts are rejected on import with `UNSUPPORTED_VOICE_STRUCTURE` (D-022). |
-| **Source** | `solfa-rules.md` §8 |
-
----
-
 ### U-010 — Melisma display
 
 | Field | |
@@ -729,14 +731,25 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### U-020 — SATB roles for voices separated from a shared staff
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | When a staff holds two voices (D-042), how are they assigned to Soprano, Alto, Tenor and Bass? MusicXML has no per-voice role names. Options: (A) keep them unassigned, as now; (B) ask the user once after import, for example "Staff 1 holds two voices. Which is the Soprano?" with a swap; (C) accept an explicit rule from the source, such as a part name that names exactly two roles ("Soprano Alto") combined with consistent stem directions (stems up = first-named role). |
+| **Blocked feature** | SATB labels, voice colours and practice links that name "my part" for split parts. Split parts work for display, playback, mute, solo, My Part and printing without a role. |
+| **Source** | D-042 item 4. |
+
+---
+
 ## Decision Count Summary
 
 Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 35 (D-001 – D-013, D-015, D-017, D-021 – D-040) |
+| Accepted | 36 (D-001 – D-013, D-015, D-017, D-021 – D-040, D-042) |
 | Proposed (pending verification) | 4 (D-016, D-018 – D-020) |
 | Superseded | 1 (D-014, by D-038) |
-| Unresolved | 13 (U-002 – U-012, U-014, U-017) |
-| **Total entries** | **53** |
+| Unresolved | 13 (U-002 – U-008, U-010 – U-012, U-014, U-017, U-020) |
+| **Total entries** | **54** |

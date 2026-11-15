@@ -85,4 +85,4 @@ Solfa Studio helps choir members read and practise tonic sol-fa from MusicXML sc
 - Real-time collaboration.
 - Score editing or notation authoring.
 - Grace notes and notes without a `<duration>` (rejected on import with a clear error; D-030).
-- Interpreting chords or multiple simultaneous voices within a single MusicXML part (rejected on import; shared S/A and T/B parts remain tied to unresolved U-009).
+- Interpreting chords, or more than two voices within a single MusicXML part (rejected on import). Exactly two voices on one staff, such as S/A or T/B, are separated into two parts (D-042); assigning their SATB roles is open (U-020).

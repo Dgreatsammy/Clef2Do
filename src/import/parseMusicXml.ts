@@ -1,9 +1,11 @@
-// Stage 4: MusicXML parser (task 7.1; D-032, D-033, D-022, D-030). Reachable only through the
+// Stage 4: MusicXML parser (task 7.1; D-032, D-033, D-022, D-030, D-042). Reachable only through the
 // dynamic import in pipeline.ts. Targeted traversal: direct children only, matched by localName.
 // No descendant-search DOM APIs are used to find musical content.
 import { ImportError } from './errors.ts';
 import type { ImportErrorCode } from './errors.ts';
-import type { RawEvent, RawKey, RawLyric, RawMeasure, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime } from './types.ts';
+import { splitVoices } from './splitVoices.ts';
+import type { TimedMeasure } from './splitVoices.ts';
+import type { RawEvent, RawKey, RawLyric, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime } from './types.ts';
 
 const MAX_MESSAGE = 200;
 const STEPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
@@ -145,7 +147,7 @@ function readLyrics(note: Element, at: string): RawLyric[] {
 }
 
 /** Validates and converts one <note>. Throws on the first unsupported feature. */
-function readNote(note: Element, part: PartCtx, measureNumber: string, voices: { first: string | null }): RawEvent {
+function readNote(note: Element, part: PartCtx, measureNumber: string, voices: string[]): RawEvent {
   const at = where(part, measureNumber);
   if (child(note, 'grace') !== null) {
     throw fail('UNSUPPORTED_NOTE_DURATION', `A grace note was found in ${at}. Grace notes are not supported.`);
@@ -178,10 +180,12 @@ function readNote(note: Element, part: PartCtx, measureNumber: string, voices: {
   }
   const voiceText = childText(note, 'voice');
   const voice = voiceText === '' ? '1' : voiceText;
-  if (voices.first === null) {
-    voices.first = voice;
-  } else if (voice !== voices.first) {
-    throw fail('UNSUPPORTED_VOICE_STRUCTURE', `More than one voice was found in ${at}. Only one voice per part is supported.`);
+  // Up to two voices per part (D-042): two voices on one staff are separated by splitVoices.ts.
+  if (!voices.includes(voice)) {
+    if (voices.length >= 2) {
+      throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A third voice ("${voice.slice(0, 10)}") was found in ${at}. At most two voices per staff are supported.`);
+    }
+    voices.push(voice);
   }
   const typeText = childText(note, 'type');
   const durationType = typeText === '' ? null : typeText;
@@ -293,9 +297,20 @@ function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: 
 
 // ---- parts ----------------------------------------------------------------------------------
 
-function readPart(partEl: Element, ctx: PartCtx): RawPart {
-  const measures: RawMeasure[] = [];
-  const voices: { first: string | null } = { first: null };
+/** Positive whole-number <duration> of a <backup> or <forward>. */
+function cursorMove(el: Element, at: string): number {
+  const durationEl = child(el, 'duration');
+  const d = durationEl === null ? null : parseInteger(textOf(durationEl));
+  if (d === null || d <= 0) {
+    throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A <${el.localName}> in ${at} has a missing or invalid duration, so the voices cannot be timed.`);
+  }
+  return d;
+}
+
+/** Reads one part. Returns one RawPart, or two when the part has two voices on its staff (D-042). */
+function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: string): RawPart[] {
+  const measures: TimedMeasure[] = [];
+  const voices: string[] = [];
   let position = 0;
   for (let pi = 0; pi < partEl.children.length; pi++) {
     const m = partEl.children[pi] as Element;
@@ -304,27 +319,49 @@ function readPart(partEl: Element, ctx: PartCtx): RawPart {
     const numAttr = m.getAttribute('number');
     const number = numAttr === null || numAttr === '' ? `#${position}` : numAttr;
     const acc: MeasureAcc = { divisions: null, keys: [], times: [], events: [] };
+    const timed: TimedMeasure['events'] = [];
+    // Cursor in ticks from the start of the measure. A note advances it by its duration; a
+    // <backup> moves it back and a <forward> moves it on (D-042). Chords are rejected by readNote.
+    let cursor = 0;
     for (let mi = 0; mi < m.children.length; mi++) {
       const c = m.children[mi] as Element;
       if (c.localName === 'attributes') {
         readAttributes(c, acc, ctx, number);
       } else if (c.localName === 'note') {
-        acc.events.push(readNote(c, ctx, number, voices));
-      } else if (c.localName === 'backup' || c.localName === 'forward') {
-        throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A ${c.localName} element was found in ${where(ctx, number)}. Multiple voices are not supported.`);
+        const event = readNote(c, ctx, number, voices);
+        acc.events.push(event);
+        timed.push({ event, start: cursor });
+        cursor += event.duration;
+      } else if (c.localName === 'backup') {
+        cursor -= cursorMove(c, where(ctx, number));
+        if (cursor < 0) {
+          throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A <backup> in ${where(ctx, number)} moves before the start of the measure, so the voices cannot be timed.`);
+        }
+      } else if (c.localName === 'forward') {
+        const staffEl = child(c, 'staff');
+        if (staffEl !== null && parseInteger(textOf(staffEl)) !== 1) {
+          throw fail('UNSUPPORTED_NOTATION', `A <forward> in ${where(ctx, number)} is on staff "${textOf(staffEl).trim().slice(0, 10)}". Only staff 1 is supported.`);
+        }
+        cursor += cursorMove(c, where(ctx, number));
       }
       // Any other child (direction, barline, print, sound, harmony, ...) is skipped (Req 6.8).
     }
     measures.push({
-      number,
-      implicit: m.getAttribute('implicit') === 'yes',
-      divisions: acc.divisions,
-      keys: acc.keys,
-      times: acc.times,
-      events: acc.events,
+      measure: {
+        number,
+        implicit: m.getAttribute('implicit') === 'yes',
+        divisions: acc.divisions,
+        keys: acc.keys,
+        times: acc.times,
+        events: [],
+      },
+      events: timed,
     });
   }
-  return { id: ctx.id, name: ctx.name, abbreviation: '', measures };
+  return splitVoices(
+    { id: ctx.id, name: ctx.name, abbreviation, index, at: (n) => where(ctx, n) },
+    measures,
+  );
 }
 
 function readTitle(root: Element): string | null {
@@ -378,10 +415,17 @@ export function parseMusicXml(xml: string): RawScore {
     }
   }
 
-  const parts: RawPart[] = declared.map((d) => {
-    const part = readPart(byId.get(d.ctx.id) as Element, d.ctx);
-    part.abbreviation = d.abbreviation;
-    return part;
+  // Parts are read and validated one at a time in part-list order (D-033 item 8).
+  const parts: RawPart[] = [];
+  declared.forEach((d, index) => {
+    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation));
   });
+  const ids = new Set<string>();
+  for (const p of parts) {
+    if (ids.has(p.id)) {
+      throw fail('XML_NOT_MUSICXML', `Two parts would share the id "${p.id.slice(0, 30)}" after separating voices.`);
+    }
+    ids.add(p.id);
+  }
   return { title: readTitle(root), parts };
 }

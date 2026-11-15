@@ -27,6 +27,7 @@ describe('Property 2: Measure duration invariant', () => {
           id: `P${pi + 1}`,
           name: `Part ${pi + 1}`,
           abbreviation: '',
+          voiceSplit: null,
           measures: ms.map(
             (m, mi): RawMeasure => rawMeasure(String(mi + 1), false, m.divisions, m.ts, m.events),
           ),

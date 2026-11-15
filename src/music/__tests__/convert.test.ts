@@ -113,6 +113,7 @@ describe('solfaForScore', () => {
     id: 'P1',
     name: 'Soprano',
     voice: 'Soprano',
+    split: null,
     measures: [
       measureOf('1', major(0), [p('C'), p('G')], true), // C major: Do, Sol, rest
       measureOf('2', major(2), [p('C', 1), p('D')], false), // key change to D major: C# = 7, D = 1

@@ -33,7 +33,7 @@ function fourQuarters(): RawEvent[] {
 }
 
 function part(id: string, measures: RawMeasure[], name = '', abbreviation = ''): RawPart {
-  return { id, name, abbreviation, measures };
+  return { id, name, abbreviation, voiceSplit: null, measures };
 }
 
 function score(...parts: RawPart[]): RawScore {
@@ -454,7 +454,9 @@ describe('defence in depth', () => {
     expect(err.message).toMatch(/measure 2/);
   });
 
-  it('two distinct voices in a part -> UNSUPPORTED_VOICE_STRUCTURE at the first offending measure', () => {
+  // Defence in depth (D-022, D-042): the parser splits a two-voice staff into single-voice parts, so a
+  // RawPart that still holds two voices is malformed and buildScore rejects it.
+  it('two distinct voices in one RawPart -> UNSUPPORTED_VOICE_STRUCTURE at the first offending measure', () => {
     const raw = score(
       part('P1', [
         measure('1', fourQuarters(), { divisions: 1 }),

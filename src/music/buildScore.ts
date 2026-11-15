@@ -282,7 +282,9 @@ export function buildScore(raw: RawScore): Score {
       throw fail('SCORE_BUILD_ERROR', `${partLabel(p)} has no "measures" field.`);
     }
   });
-  const voices = identifyParts(raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation })));
+  const voices = identifyParts(
+    raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation, isSplitVoice: p.voiceSplit != null })),
+  );
   const parts: Part[] = raw.parts.map((rawPart, index) => {
     if (!Array.isArray(rawPart.measures)) {
       throw fail('SCORE_BUILD_ERROR', `${partLabel(rawPart)} has no "measures" field.`);
@@ -295,7 +297,9 @@ export function buildScore(raw: RawScore): Score {
       firstVoice: null,
     };
     const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
-    return { id: rawPart.id, name: rawPart.name, voice: voices[index] ?? null, measures };
+    const s = rawPart.voiceSplit;
+    const split = s == null ? null : { sourceId: s.sourceId, sourceIndex: s.sourceIndex, voice: s.voice, order: s.order };
+    return { id: rawPart.id, name: rawPart.name, voice: split === null ? (voices[index] ?? null) : null, split, measures };
   });
   return { title: raw.title, parts };
 }

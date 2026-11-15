@@ -110,11 +110,21 @@ export interface MeasureWarning {
   expectedTicks: number;
 }
 
+/** Provenance of a part split from a shared staff (D-042). Never an SATB role. */
+export interface VoiceSplit {
+  sourceId: string;
+  sourceIndex: number;
+  voice: string;
+  order: 1 | 2;
+}
+
 export interface Part {
   id: string;
   name: string;
-  /** null when voice could not be identified */
+  /** null when voice could not be identified; always null for a split part (D-042) */
   voice: SatbVoice | null;
+  /** null for an ordinary part; set when this part is one of two voices from one staff (D-042) */
+  split: VoiceSplit | null;
   measures: Measure[];
 }
 

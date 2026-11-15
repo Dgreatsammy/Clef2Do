@@ -225,7 +225,7 @@ MusicXML represents parts via `<part>` elements, each with a unique `id`. Each p
    - Bass: `Bass`, `B`, `Bas`
 3. If names do not match, fall back to part order: in a standard 4-part SATB score, parts are ordered S → A → T → B.
 
-⚠️ **UNDECIDED**: Scores where Soprano and Alto share one `<part>` (two voices on a grand staff) and Tenor and Bass share another are common. The strategy for splitting shared parts into separate SATB channels is not yet defined. Do not implement shared-part splitting until this is resolved.
+✅ **CONFIRMED** (`decisions.md` D-042): a part with one staff and exactly two voices (for example soprano and alto on a treble staff, tenor and bass on a bass staff) is separated into two parts, each voice rebuilt in time order from its `<backup>`/`<forward>` cursor positions. Anything that cannot be rebuilt exactly is rejected. The separated voices are not given SATB roles, and the four-part positional fallback (step 3) is not applied to them; role assignment is open as U-020.
 
 ### First-implementation scope: one voice per part
 ✅ **CONFIRMED** (scope, `decisions.md` D-022)
@@ -311,7 +311,7 @@ The following items are unresolved and must not be implemented until each is con
 | 6 | Rest display symbol (— vs z vs other) | §6 |
 | 7 | Fermata audio extension factor | §6 |
 | 8 | Beat-cell subdivision separator for sub-beat notes | §7 |
-| 9 | Shared-part (S/A, T/B on one MusicXML part) splitting strategy | §8 |
+| 9 | Shared-part splitting: resolved by D-042; SATB roles for split voices open (U-020) | §8 |
 | 10 | Melisma display treatment | §9 |
 | 11 | Multi-verse display (stacked vs selectable) | §9 |
 | 12 | Key-change display notation | §10 |

@@ -79,10 +79,27 @@ export interface RawMeasure {
   events: RawEvent[];
 }
 
+/**
+ * Where a part came from when one MusicXML part held two voices on one staff (D-042).
+ * Records provenance only; it never names a Soprano, Alto, Tenor or Bass role.
+ */
+export interface RawVoiceSplit {
+  /** id of the MusicXML <part> the voice came from */
+  sourceId: string;
+  /** 0-based position of that part in the part-list */
+  sourceIndex: number;
+  /** The MusicXML <voice> value, trimmed ("1" when absent) */
+  voice: string;
+  /** 1 for the first of the two voices, 2 for the second (see splitVoices.ts for the order) */
+  order: 1 | 2;
+}
+
 export interface RawPart {
   id: string;
   name: string;
   abbreviation: string;
+  /** null for an ordinary part; set when this part is one voice of a shared staff (D-042) */
+  voiceSplit: RawVoiceSplit | null;
   measures: RawMeasure[];
 }
 

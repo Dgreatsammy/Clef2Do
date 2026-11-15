@@ -111,6 +111,7 @@ src/import/
 ├── decompressMxl.ts          Unzip .mxl → locate root XML via META-INF/container.xml
 ├── validateXml.ts            Check the document is MusicXML before full parsing
 ├── parseMusicXml.ts          Parse validated XML → raw MusicXML structure (types.ts)
+├── splitVoices.ts            Rebuild each voice's timeline; separate two voices on one staff into two parts (D-042)
 ├── errors.ts                 ImportError (typed code) and InvalidTimeSignatureError, with user-readable messages
 ├── pipeline.ts               Orchestrates the stages; sole dynamic import('./parseMusicXml.ts') (D-029); loadSampleScore
 ├── samples/
@@ -154,8 +155,7 @@ src/music/
 │   ├── beatGrid.ts           Distribute notes/rests across a beat grid per measure
 │   └── timeSignature.ts      Parse <time> elements; classifyTimeSignature (exactly simple or compound, D-024)
 ├── satb/
-│   ├── identifyParts.ts      Match <part-name> → SatbVoice (S/A/T/B); SatbVoice is a string-literal union + const object, not an enum (D-028)
-│   └── splitSharedPart.ts    ⚠️ BLOCKED — shared S/A or T/B part splitting; UNDECIDED (solfa-rules.md §8, decisions.md U-009)
+│   └── identifyParts.ts      Match <part-name> → SatbVoice (S/A/T/B); SatbVoice is a string-literal union + const object, not an enum (D-028). Split voices are never identified (D-042)
 ├── transpose.ts              Shift a Score to a new key (preserves movable-do relationships)
 ├── lyrics.ts                 Extract and align lyric syllables with beat cells
 └── __tests__/
@@ -174,7 +174,7 @@ src/music/
 **Key invariants:**
 - `convert.ts` is the only entry point for sol-fa assignment; components never call lower-level syllable functions directly.
 - All functions in `music/` are pure and synchronous (no side effects, no async).
-- Unresolved conventions (chromatic, minor, shared parts) must not be implemented. The corresponding files (`chromatic.ts`, `minorKey.ts`, `splitSharedPart.ts`) are blocked until the decisions in `decisions.md` (U-002, U-003, U-009) are confirmed. Do not create these files as stubs that could be mistaken for provisional implementations.
+- Unresolved conventions (chromatic, minor) must not be implemented. The corresponding files (`chromatic.ts`, `minorKey.ts`) are blocked until the decisions in `decisions.md` (U-002, U-003) are confirmed. Do not create these files as stubs that could be mistaken for provisional implementations. Shared-staff voices are separated in `src/import/splitVoices.ts` (D-042), not in the planned `music/satb/splitSharedPart.ts`, because the voice start positions exist only while parsing.
 
 ---
 

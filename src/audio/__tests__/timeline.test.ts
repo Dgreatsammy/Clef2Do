@@ -60,7 +60,7 @@ function measure(
 }
 
 function part(measures: Measure[]): Part {
-  return { id: 'P1', name: 'Part', voice: null, measures };
+  return { id: 'P1', name: 'Part', voice: null, split: null, measures };
 }
 
 function score(...parts: Part[]): Score {

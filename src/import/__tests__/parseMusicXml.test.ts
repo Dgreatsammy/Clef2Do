@@ -270,8 +270,10 @@ describe('parseMusicXml: note rejections', () => {
     ['unpitched', '<note><unpitched><display-step>E</display-step><display-octave>4</display-octave></unpitched><duration>4</duration></note>', 'UNSUPPORTED_NOTATION'],
     ['no pitch or rest', '<note><duration>4</duration></note>', 'UNSUPPORTED_NOTATION'],
     ['staff 2', noteXml('<staff>2</staff>'), 'UNSUPPORTED_NOTATION'],
-    ['backup', '<backup><duration>4</duration></backup>', 'UNSUPPORTED_VOICE_STRUCTURE'],
-    ['forward', '<forward><duration>4</duration></forward>', 'UNSUPPORTED_VOICE_STRUCTURE'],
+    ['backup before the start of the measure', '<backup><duration>4</duration></backup>', 'UNSUPPORTED_VOICE_STRUCTURE'],
+    ['forward that leaves a gap', '<forward><duration>4</duration></forward>' + noteXml(), 'UNSUPPORTED_VOICE_STRUCTURE'],
+    ['backup without a duration', noteXml() + '<backup/>', 'UNSUPPORTED_VOICE_STRUCTURE'],
+    ['forward on staff 2', '<forward><duration>4</duration><staff>2</staff></forward>', 'UNSUPPORTED_NOTATION'],
     ['bad lyric number', noteXml('<lyric number="verse1"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
     ['zero lyric number', noteXml('<lyric number="0"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
   ];
@@ -291,15 +293,18 @@ describe('parseMusicXml: note rejections', () => {
     expect(firstMeasure(one(noteXml('<staff>1</staff>'))).events).toHaveLength(1);
   });
 
-  it('a second distinct voice is rejected at the first note that introduces it', () => {
+  it('a third distinct voice is rejected at the first note that introduces it (D-042)', () => {
     const xml = singlePart(measureXml('1', ATTRS + noteXml('<voice>1</voice>') + noteXml('<voice>1</voice>')) + measureXml('2', noteXml('<voice>2</voice>')) + measureXml('3', noteXml('<voice>3</voice>')));
     expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
-    expect(msg(() => parseMusicXml(xml))).toContain('measure 2');
+    expect(msg(() => parseMusicXml(xml))).toBe(
+      'A third voice ("3") was found in part P1 (Soprano), measure 3. At most two voices per staff are supported.',
+    );
   });
 
-  it('a rest in another voice also introduces a second voice', () => {
+  it('a rest in a second voice written after the first voice, without a backup, leaves a gap and is rejected', () => {
     const xml = one(noteXml() + restXml('<voice>2</voice>'));
     expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
+    expect(msg(() => parseMusicXml(xml))).toMatch(/^Voice 2 in part P1 \(Soprano\), measure 1 has a 4-tick gap/);
   });
 
   it('voice is trimmed and a part using only voice "2" is accepted; absent voice is "1"', () => {
@@ -317,8 +322,15 @@ describe('parseMusicXml: precedence', () => {
   });
 
   it('within a measure document order decides, not code priority', () => {
-    const xml = singlePart(measureXml('1', ATTRS + '<forward><duration>1</duration></forward>' + noteXml('<chord/>')));
+    const xml = singlePart(measureXml('1', ATTRS + '<backup><duration>1</duration></backup>' + noteXml('<chord/>')));
     expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
+    const later = singlePart(measureXml('1', ATTRS + noteXml('<chord/>') + '<backup><duration>8</duration></backup>'));
+    expect(caught(() => parseMusicXml(later))).toMatchObject({ code: 'UNSUPPORTED_CHORD' });
+  });
+
+  it('a valid cursor move does not hide a later chord', () => {
+    const xml = singlePart(measureXml('1', ATTRS + noteXml() + '<backup><duration>4</duration></backup><forward><duration>4</duration></forward>' + noteXml('<chord/>')));
+    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_CHORD' });
   });
 
   it('across parts the first part in part-list order is reported', () => {

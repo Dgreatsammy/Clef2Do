@@ -146,7 +146,7 @@ No application logic has been written yet. The scaffold is clean.
   - Movable-do chromatic convention.
   - Key-change display notation (U-012).
   - Tied-note display convention.
-  - Multi-voice-per-staff handling (shared parts are rejected meanwhile; U-009).
+  - SATB roles for two voices separated from one staff (D-042 separates them; roles open as U-020).
   - Audio synthesis approach.
 
 ---

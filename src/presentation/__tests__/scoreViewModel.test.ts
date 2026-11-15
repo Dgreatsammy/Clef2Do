@@ -39,7 +39,7 @@ const measure = (number: string, cells: BeatCell[], key: KeySignature, beats = 4
   beatCells: cells,
 });
 const major = (fifths: number): KeySignature => ({ fifths, mode: 'major' });
-const part = (id: string, voice: Part['voice'], measures: Measure[], name = id): Part => ({ id, name, voice, measures });
+const part = (id: string, voice: Part['voice'], measures: Measure[], name = id): Part => ({ id, name, voice, split: null, measures });
 const view = (score: Score): ScoreView => buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS);
 
 describe('summary', () => {

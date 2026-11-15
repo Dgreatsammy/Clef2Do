@@ -55,7 +55,7 @@ export interface ViewPart {
 }
 
 export interface ViewNotice {
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses';
+  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff';
   text: string;
 }
 
@@ -126,6 +126,17 @@ function sameKey(a: KeySignature, b: KeySignature): boolean {
 }
 
 function partLabel(part: Part): { label: string; fullName: string; voice: ViewRow['voice'] } {
+  // A voice split from a shared staff (D-042) has no SATB role. Its label is the staff's position
+  // in the score plus a or b ("1a", "1b"), short enough for the row label and unique in the score.
+  if (part.split !== null) {
+    const staff = part.split.sourceIndex + 1;
+    const source = part.name.trim() === '' ? `Part ${staff}` : part.name;
+    return {
+      label: `${staff}${part.split.order === 1 ? 'a' : 'b'}`,
+      fullName: `${source}, voice ${part.split.voice.slice(0, 10)}`,
+      voice: null,
+    };
+  }
   if (part.voice === null) return { label: part.name, fullName: part.name, voice: null };
   return { label: VOICE_ABBREVIATION[part.voice], fullName: part.voice, voice: VOICE_ABBREVIATION[part.voice] };
 }
@@ -371,6 +382,12 @@ export function buildScoreView(
   }
   if (hasMoreVerses) {
     notices.push({ kind: 'verses', text: moreVersesText(conventions.verses.value) });
+  }
+  if (score.parts.some((part) => part.split !== null)) {
+    notices.push({
+      kind: 'sharedStaff',
+      text: 'Some staves hold two voices. Each voice is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which voice is which.',
+    });
   }
 
   return {

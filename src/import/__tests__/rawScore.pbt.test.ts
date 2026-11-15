@@ -61,10 +61,21 @@ const measureArb: fc.Arbitrary<RawMeasure> = fc.record({
   events: fc.array(eventArb, { maxLength: 8 }),
 });
 
+const voiceSplitArb = fc.oneof(
+  fc.constant(null),
+  fc.record({
+    sourceId: text,
+    sourceIndex: fc.integer({ min: 0, max: 3 }),
+    voice: text,
+    order: fc.constantFrom(1 as const, 2 as const),
+  }),
+);
+
 const partArb: fc.Arbitrary<RawPart> = fc.record({
   id: text,
   name: text,
   abbreviation: text,
+  voiceSplit: voiceSplitArb,
   measures: fc.array(measureArb, { minLength: 1, maxLength: 16 }),
 });
 
