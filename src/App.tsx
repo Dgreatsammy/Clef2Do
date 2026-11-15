@@ -9,7 +9,7 @@ import PrintControls from './components/Print/PrintControls.tsx'
 import OfflineStatus from './components/OfflineStatus.tsx'
 import ShareControls from './components/ShareControls.tsx'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
-import { parsePracticeLink } from './share/practiceLink.ts'
+import { parsePracticeLink, practiceLinkPart } from './share/practiceLink.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
@@ -139,6 +139,9 @@ function App(): ReactElement {
     transposeDispatch({ type: 'set', score: source, shift: practice.shift })
   }, [source, practice])
 
+  const chosenPart = source === null || playback.myPart === null ? null : (source.parts[playback.myPart] ?? null)
+  const linkPart = practiceLinkPart(chosenPart)
+
   return (
     <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
       <header className="app__header">
@@ -190,7 +193,8 @@ function App(): ReactElement {
                 <ShareControls
                   source={loadedSource}
                   shift={shift}
-                  part={playback.myPart === null ? null : (source.parts[playback.myPart]?.voice ?? null)}
+                  part={linkPart.part}
+                  partOmitted={linkPart.omitted}
                 />
               </section>
             ) : null}

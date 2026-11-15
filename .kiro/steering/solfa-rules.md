@@ -225,7 +225,7 @@ MusicXML represents parts via `<part>` elements, each with a unique `id`. Each p
    - Bass: `Bass`, `B`, `Bas`
 3. If names do not match, fall back to part order: in a standard 4-part SATB score, parts are ordered S → A → T → B.
 
-✅ **CONFIRMED** (`decisions.md` D-042): a part with one staff and exactly two voices (for example soprano and alto on a treble staff, tenor and bass on a bass staff) is separated into two parts, each voice rebuilt in time order from its `<backup>`/`<forward>` cursor positions. Anything that cannot be rebuilt exactly is rejected. The separated voices are not given SATB roles, and the four-part positional fallback (step 3) is not applied to them; role assignment is open as U-020.
+✅ **CONFIRMED** (`decisions.md` D-042): a part with one staff and exactly two voices (for example soprano and alto on a treble staff, tenor and bass on a bass staff) is separated into two parts, each voice rebuilt in time order from its `<backup>`/`<forward>` cursor positions. Anything that cannot be rebuilt exactly (gaps, a voice missing from a measure, unequal voice lengths, hidden notes or rests) is rejected; a one-voice part still may not use `<backup>`/`<forward>`. The separated voices are not given SATB roles, and the four-part positional fallback (step 3) is not applied to them; role assignment is open as U-020.
 
 ### First-implementation scope: one voice per part
 ✅ **CONFIRMED** (scope, `decisions.md` D-022)

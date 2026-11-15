@@ -6,9 +6,9 @@
 
 ## Overview
 
-The `score-model-import` feature builds the five-stage client-side pipeline that converts a `.mxl`, `.musicxml`, or `.xml` file (or a bundled sample score) into a typed, framework-independent `Score` domain model. The pipeline implements decision D-017 exactly: stages 1-4 live in `src/import/`, stage 5 (musical interpretation) lives in `src/music/buildScore.ts`. No sol-fa conversion, chromatic syllables, minor-key handling, or shared-part splitting is included; those are blocked on unresolved decisions U-002, U-003, and U-009.
+The `score-model-import` feature builds the five-stage client-side pipeline that converts a `.mxl`, `.musicxml`, or `.xml` file (or a bundled sample score) into a typed, framework-independent `Score` domain model. The pipeline implements decision D-017 exactly: stages 1-4 live in `src/import/`, stage 5 (musical interpretation) lives in `src/music/buildScore.ts`. No sol-fa conversion, chromatic syllables or minor-key handling is included; the last two are blocked on unresolved decisions U-002 and U-003. Shared-part splitting was outside this feature's original scope and was added later in `src/import/splitVoices.ts` (D-042, which resolved U-009).
 
-**Scope: one voice per part.** The first implementation supports exactly one musical voice per MusicXML `<part>` (C5; Req 6.10-6.12, 8.12, 14.6-14.7). There is no flattening or merging of voices or chords. Scores with chords, multiple `<voice>` values in one part, `<backup>`, or `<forward>` are rejected for the whole import with a typed `ImportError` (no partial `Score`). Shared S/A or T/B parts are therefore rejected, not split; U-009 stays unresolved and `splitSharedPart.ts` stays blocked.
+**Scope: one voice per part.** Every `RawPart` and `Part` holds exactly one musical voice (C5; Req 6.10-6.12, 8.12, 14.6-14.7). There is no flattening or merging of voices or chords. A MusicXML `<part>` with exactly two voices on one staff is separated into two parts by `src/import/splitVoices.ts` (D-042, which resolves the former U-009); the separated parts have no SATB role (U-020). Scores with chords, more than two voices in one part, `<backup>` or `<forward>` in a one-voice part, or two voices that cannot be separated exactly are rejected for the whole import with a typed `ImportError` (no partial `Score`).
 
 **Scope: no grace notes, no duration-less notes (D-030).** Grace notes and any note or rest lacking a MusicXML `<duration>` are unsupported in the first implementation. They are rejected for the whole import (no partial `Score`) with `ImportError` code `UNSUPPORTED_NOTE_DURATION`. They are never silently omitted, never given an invented duration and never mis-timed. Future grace-note support is out of scope for the current implementation.
 
@@ -62,7 +62,9 @@ User File / Sample Score
         v
 +------------------------+
 |  parseMusicXml.ts      |  string -> RawScore
-|                        |  Rejects chords / multi-voice / backup / forward /
+|                        |  Separates two voices on one staff (D-042); rejects
+|                        |  chords / a third voice / backup or forward in a
+|                        |  one-voice part / unseparable voices /
 |                        |  grace notes / notes without <duration>
 |                        |  Strategy D-032; rules D-033
 +------------------------+
@@ -359,13 +361,14 @@ This module is loaded only via the single dynamic import in `pipeline.ts` (secti
 
 #### Rejection rules (C5; Req 6.10-6.12, 14.6-14.7)
 
-Under D-032 the parser is the first line of defence for the one-voice-per-part scope. It must **reject**, not skip, the following, failing the whole import with a typed `ImportError` whose message (<= 200 characters) names the part id/name and the first offending measure number:
+Under D-032 the parser is the first line of defence for the one-voice-per-part scope (as amended by D-042). It must **reject**, not skip, the following, failing the whole import with a typed `ImportError` whose message (<= 200 characters) names the part id/name and the first offending measure number:
 
 - any `<chord/>` on a note -> `UNSUPPORTED_CHORD`;
-- more than one distinct `<voice>` value among a part's notes and rests, or any `<backup>`, or any `<forward>` element -> `UNSUPPORTED_VOICE_STRUCTURE`;
+- more than two distinct `<voice>` values among a part's notes and rests, any `<backup>` or `<forward>` in a part with one voice, and a part with two voices that cannot be separated exactly (gaps, overlaps, a voice missing from a measure, unequal voice lengths, a cursor move before the measure start or without a valid duration) -> `UNSUPPORTED_VOICE_STRUCTURE` (D-042);
+- a hidden note or rest (`print-object="no"`) in a part with two voices -> `UNSUPPORTED_NOTATION` (D-042);
 - any `<note>` carrying `<grace/>`, and any `<note>` without a `<duration>` element (rests included) -> `UNSUPPORTED_NOTE_DURATION` (D-030).
 
-This is a deliberate carve-out from the rule that unrecognised child elements are skipped (Req 6.8): `<chord/>`, `<backup>`, `<forward>`, `<grace/>` and a missing `<duration>` change timing or voice structure, so skipping them would silently corrupt the score. A `<voice>` element that is absent is normalised to the string `"1"`.
+This is a deliberate carve-out from the rule that unrecognised child elements are skipped (Req 6.8): `<chord/>`, `<backup>`, `<forward>`, `<grace/>` and a missing `<duration>` change timing or voice structure, so skipping them would silently corrupt the score. `<backup>` and `<forward>` move the measure cursor; each note, rest, `<key>` and `<time>` records the cursor tick where it is written (D-042). A `<voice>` element that is absent is normalised to the string `"1"`.
 
 **Grace notes and duration-less notes (D-030, Accepted).** Such notes are never silently omitted, never given an invented duration and never mis-timed; the whole import fails with no partial `Score`. The message (<= 200 characters) names the part id/name and the first offending measure number. Future grace-note support is out of scope for the current implementation. Task 7.1's gates are satisfied: D-032 and D-033.
 
@@ -381,13 +384,13 @@ Option B was accepted on 2026-11-13 (D-032, formerly U-013). Option A (a third-p
 | Bundle impact | None on the initial bundle; the code lives only in the lazy chunk, which task 8 verifies in `dist/assets` |
 | Isolation | No React. Browser APIs are permitted in `src/import/` only. Reachable only through the single dynamic `import('./parseMusicXml.ts')` in `pipeline.ts` (D-013, D-029) |
 | Control | Unrecognised, non-timing child elements are skipped child by child (Req 6.8); `<chord/>`, extra voices, `<backup>`, `<forward>`, `<grace/>` and a missing `<duration>` are rejected under the C5 and D-030 rules above |
-| Elements handled | `<score-partwise>`, `<part-list>`, `<score-part>` (`<part-name>`, `<part-abbreviation>`), `<part>`, `<measure>` (including `implicit`), `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`, `<chord>`, `<grace>`), and `<backup>` / `<forward>` (detected for rejection only) |
+| Elements handled | `<score-partwise>`, `<part-list>`, `<score-part>` (`<part-name>`, `<part-abbreviation>`), `<part>`, `<measure>` (including `implicit`), `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`, `<chord>`, `<grace>`), and `<backup>` / `<forward>` (move the cursor; rejected in one-voice parts, D-042) |
 | Known costs | More code and tests to maintain; a second parse of the document (stages 3 and 4 each parse the string); edge-case risk against real-world exports |
 | Acceptance | Automated tests (Req 17.13) plus real-browser smoke testing: the two bundled samples and at least one real-world export imported in an actual browser engine, not only in happy-dom |
 
 #### Specification Rules (D-033)
 
-The nine gaps formerly recorded as U-019 are resolved by D-033, which is authoritative where it differs from this document. In summary: `RawKey` and `RawTime` carry `eventIndex` (events preceding them in the measure); a mid-measure `<key>` applies from the next measure, and a `<time>` or `<divisions>` after the first event is rejected; measure numbers are strings (`"#n"` when the attribute is missing); only keys with an integer `<fifths>` in −7..+7 are accepted; unpitched notes and more than one staff per part are rejected; lyric `<text>` segments are joined with the elision text (or `‿`), `syllabic` comes from the last `<syllabic>`, and text-less lyrics are not recorded; validation reports the first offending element in document order, with parts in `<part-list>` order; `title` is the work title, else the movement title, else `null`. New rejections use `UNSUPPORTED_NOTATION`.
+The nine gaps formerly recorded as U-019 are resolved by D-033, which is authoritative where it differs from this document. In summary: `RawKey` and `RawTime` carry `eventIndex` (events of the part that start before their cursor position in the measure; D-042); a mid-measure `<key>` applies from the next measure, and a `<time>` or `<divisions>` after the first event is rejected; measure numbers are strings (`"#n"` when the attribute is missing); only keys with an integer `<fifths>` in −7..+7 are accepted; unpitched notes and more than one staff per part are rejected; lyric `<text>` segments are joined with the elision text (or `‿`), `syllabic` comes from the last `<syllabic>`, and text-less lyrics are not recorded; validation reports the first offending element in document order, with parts in `<part-list>` order; `title` is the work title, else the movement title, else `null`. New rejections use `UNSUPPORTED_NOTATION`.
 
 ---
 
@@ -444,7 +447,7 @@ export interface RawKey {
   fifths: number;        // integer -7..+7 (D-033)
   mode: string;          // 'major' | 'minor' | other raw value | 'unknown' when absent
   measureNumber: string;
-  /** Number of notes and rests before this <key> in its measure (D-033). */
+  /** Number of this part's notes and rests that start before this <key>'s cursor position (D-033, D-042). */
   eventIndex: number;
 }
 
@@ -454,7 +457,7 @@ export interface RawTime {
   /** null when <beat-type> is absent or not numeric. */
   beatType: number | null;
   measureNumber: string;
-  /** Number of notes and rests before this <time> in its measure (D-033). */
+  /** Number of this part's notes and rests that start before this <time>'s cursor position (D-033, D-042). */
   eventIndex: number;
 }
 
@@ -473,6 +476,8 @@ export interface RawPart {
   id: string;
   name: string;
   abbreviation: string;
+  /** null for an ordinary part; provenance when separated from a shared staff (D-042) */
+  voiceSplit: { sourceId: string; sourceIndex: number; voice: string; order: 1 | 2 } | null;
   measures: RawMeasure[];
 }
 
@@ -650,8 +655,10 @@ export interface MeasureWarning {
 export interface Part {
   id: string;
   name: string;
-  /** null when voice could not be identified */
+  /** null when voice could not be identified; always null for a split part (D-042) */
   voice: SatbVoice | null;
+  /** null for an ordinary part; provenance when separated from a shared staff (D-042) */
+  split: { sourceId: string; sourceIndex: number; voice: string; order: 1 | 2 } | null;
   measures: Measure[];
 }
 
@@ -717,7 +724,7 @@ export function identifyParts(parts: PartNameInput[]): (SatbVoice | null)[];
 
 Matching table (case-insensitive): `soprano|s|sop` -> Soprano; `alto|a|alt` -> Alto; `tenor|t|ten` -> Tenor; `bass|b|bas` -> Bass.
 
-Algorithm: try `partName`; if unmatched try `partAbbreviation`; else `null`. If all parts are `null` and the list length is exactly 4, return `[Soprano, Alto, Tenor, Bass]`. Mixed results are returned as is (Req 12.6). Shared-part splitting (U-009) is not implemented.
+Algorithm: try `partName`; if unmatched try `partAbbreviation`; else `null`. If all parts are `null` and the list length is exactly 4, return `[Soprano, Alto, Tenor, Bass]`. Mixed results are returned as is (Req 12.6). Parts separated from a shared staff (D-042) are never identified, and when any part was separated the four-part positional fallback is not applied.
 
 ---
 
@@ -1022,5 +1029,5 @@ Each file carries the tag comment `// Feature: score-model-import, Property N: <
 | Typeless rests that are not a single supported duration | A whole-measure rest with no `<type>` whose length is not one supported duration (for example 5/4) is rejected with `DURATION_UNKNOWN_TYPE` |
 | Short final bar not marked `implicit` | Rejected with `MEASURE_DURATION_MISMATCH` (documented limitation) |
 | ZIP64 archives | Unsupported and out of scope; rejected as `MXL_INVALID_ZIP` |
-| Shared S/A or T/B parts (U-009) | Rejected, not split; `splitSharedPart.ts` stays blocked |
+| Shared S/A or T/B parts (former U-009) | Separated into two parts by `src/import/splitVoices.ts` when they can be rebuilt exactly, otherwise rejected (D-042); SATB roles for them open (U-020) |
 | Sample licensing | Each bundled sample must be documented in `samples/SOURCES.md` and summarised in `decisions.md` before it ships |

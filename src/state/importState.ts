@@ -52,7 +52,7 @@ const GUIDANCE_FILE = 'Choose a .mxl, .musicxml or .xml file that is not empty a
 const GUIDANCE_DAMAGED =
   'The file looks damaged or is not readable MusicXML. Export it again from your notation program and try once more.';
 const GUIDANCE_UNSUPPORTED =
-  'This version supports one voice per part and does not support chords, grace notes, transposing parts or non-traditional keys. Simplify the score or export a simpler version.';
+  'This version supports one voice per staff, or two voices that each fill every measure, and does not support chords, grace notes, hidden notes, transposing parts or non-traditional keys. Simplify the score or export a simpler version.';
 const GUIDANCE_LOAD = 'Check your connection and reload the page.';
 const GUIDANCE_INTERNAL = 'Try again. If it keeps happening, please report it.';
 

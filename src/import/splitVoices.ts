@@ -1,35 +1,52 @@
-// Shared-staff voice separation (D-042, resolves U-009). Pure: no DOM.
+// Voice timing and shared-staff voice separation (D-042, resolves U-009). Pure: no DOM.
 //
 // The parser reads a part in document order, moving a cursor with every note, <backup> and
-// <forward>, and records where each event starts. This module rebuilds each voice's timeline
-// from those start positions and, for a part with exactly two voices on its one staff, returns
-// one single-voice RawPart per voice. It never merges, drops, moves or invents an event:
-// anything that cannot be rebuilt exactly is rejected with UNSUPPORTED_VOICE_STRUCTURE.
+// <forward>, and records where each event and each key or time signature starts. This module
+// checks the part's voice structure as a whole and returns RawParts:
+//   - one voice: the part unchanged, and <backup> / <forward> are still rejected (D-022);
+//   - exactly two voices on the one staff: one single-voice RawPart per voice, each voice
+//     rebuilt in time order from its start positions.
+// It never merges, drops, moves or invents an event: a timeline that cannot be rebuilt exactly
+// is rejected. Hidden notes and rests on a shared staff are rejected, because a hidden rest
+// usually stands for notes written in the other voice and its meaning cannot be known.
 //
 // It never assigns Soprano, Alto, Tenor or Bass. MusicXML has no per-voice role names, so the
 // split parts carry provenance only (RawVoiceSplit) and are left unidentified.
+//
+// These checks run after the whole part has been read, so an error found while reading a later
+// measure of the same part (for example a chord) is reported before them.
 import { ImportError } from './errors.ts';
+import type { ImportErrorCode } from './errors.ts';
 import type { RawEvent, RawKey, RawMeasure, RawPart, RawTime } from './types.ts';
 
 const MAX_MESSAGE = 200;
 
-function fail(message: string): ImportError {
-  return new ImportError(
-    'UNSUPPORTED_VOICE_STRUCTURE',
-    message.length > MAX_MESSAGE ? `${message.slice(0, MAX_MESSAGE - 1)}…` : message,
-  );
+function fail(message: string, code: ImportErrorCode = 'UNSUPPORTED_VOICE_STRUCTURE'): ImportError {
+  return new ImportError(code, message.length > MAX_MESSAGE ? `${message.slice(0, MAX_MESSAGE - 1)}…` : message);
 }
 
 /** An event with its start position in ticks from the start of its measure. */
 export interface TimedEvent {
   event: RawEvent;
   start: number;
+  /** True for a <note print-object="no"> (a hidden note or rest) */
+  hidden: boolean;
 }
 
-/** A parsed measure whose events still carry their start positions (`measure.events` is unused). */
+/**
+ * A parsed measure whose events still carry their start positions. `measure.events` is unused,
+ * and the `eventIndex` of its keys and times is replaced here from `keyTicks` / `timeTicks`.
+ */
 export interface TimedMeasure {
   measure: RawMeasure;
+  /** Events in document order */
   events: TimedEvent[];
+  /** Cursor tick of each entry of `measure.keys` */
+  keyTicks: number[];
+  /** Cursor tick of each entry of `measure.times` */
+  timeTicks: number[];
+  /** The first <backup> or <forward> in the measure, or null */
+  firstMove: 'backup' | 'forward' | null;
 }
 
 export interface SplitSource {
@@ -46,12 +63,12 @@ function shortVoice(voice: string): string {
   return voice.slice(0, 10);
 }
 
-/** Voices in document order of first appearance. */
-function voicesOf(measures: TimedMeasure[]): string[] {
-  const seen: string[] = [];
+/** Voices in document order of first appearance, and the measure where each first appears. */
+function voicesOf(measures: TimedMeasure[]): { voice: string; measure: string }[] {
+  const seen: { voice: string; measure: string }[] = [];
   for (const m of measures) {
     for (const t of m.events) {
-      if (!seen.includes(t.event.voice)) seen.push(t.event.voice);
+      if (!seen.some((s) => s.voice === t.event.voice)) seen.push({ voice: t.event.voice, measure: m.measure.number });
     }
   }
   return seen;
@@ -67,11 +84,10 @@ function orderVoices(voices: string[]): string[] {
   return voices;
 }
 
-/** Events of one voice in time order; rejects gaps and overlaps. Returns the voice's length. */
-function rebuildVoice(timed: TimedEvent[], voice: string, at: string, named: boolean): { events: RawEvent[]; length: number } {
+/** Events of one voice in time order; rejects gaps and overlaps. Returns their starts and length. */
+function rebuildVoice(timed: TimedEvent[], label: string): { events: RawEvent[]; starts: number[]; length: number } {
   // Stable sort: events that start together keep document order, and are then rejected as an overlap.
   const sorted = [...timed].sort((a, b) => a.start - b.start);
-  const label = named ? `Voice ${shortVoice(voice)} in ${at}` : `${at[0]?.toUpperCase() ?? ''}${at.slice(1)}`;
   let expected = 0;
   for (const t of sorted) {
     if (t.start > expected) {
@@ -82,44 +98,79 @@ function rebuildVoice(timed: TimedEvent[], voice: string, at: string, named: boo
     }
     expected = t.start + t.event.duration;
   }
-  return { events: sorted.map((t) => t.event), length: expected };
+  return { events: sorted.map((t) => t.event), starts: sorted.map((t) => t.start), length: expected };
 }
 
 /**
- * D-033 positions: a <key> or <time> with eventIndex 0 applies from the start of the measure;
- * one after an event applies from the next measure (a <time>) or is rejected (buildScore). In a
- * split part, "after an event" is kept by placing it after the voice's events.
+ * D-033 item 1 with positions from the cursor: the eventIndex of a key or time signature is the
+ * number of the voice's events that start before its tick. Tick 0 gives 0 (applies from the
+ * start of the measure); a later tick gives at least 1 (a key then applies from the next measure).
+ * For a voice written in order, this equals the number of notes and rests before it in the file.
  */
-function remapIndex<T extends RawKey | RawTime>(items: T[], eventCount: number): T[] {
-  return items.map((item) => (item.eventIndex === 0 ? { ...item } : { ...item, eventIndex: eventCount }));
+function positioned<T extends RawKey | RawTime>(items: T[], ticks: number[], starts: number[]): T[] {
+  return items.map((item, i) => {
+    const tick = ticks[i] ?? 0;
+    return { ...item, eventIndex: starts.filter((s) => s < tick).length };
+  });
+}
+
+function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[]): RawMeasure {
+  return {
+    ...m.measure,
+    keys: positioned(m.measure.keys, m.keyTicks, starts),
+    times: positioned(m.measure.times, m.timeTicks, starts),
+    events,
+  };
+}
+
+function capitalised(text: string): string {
+  return `${text[0]?.toUpperCase() ?? ''}${text.slice(1)}`;
 }
 
 /**
- * Returns the part unchanged in shape (one RawPart) when it has one voice, or two RawParts when
- * it has exactly two voices on one staff. The parser rejects a third voice and a second staff
- * before this point; both are checked again here as defence in depth.
+ * Returns one RawPart for a one-voice part, or two RawParts for a part with exactly two voices on
+ * its one staff. The parser rejects a third voice and a second staff before this point; a third
+ * voice is checked again here as defence in depth.
  */
 export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawPart[] {
-  const voices = voicesOf(measures);
-  if (voices.length > 2) {
-    throw fail(`${source.at(measures[0]?.measure.number ?? '#1')} has ${voices.length} voices. At most two voices per staff are supported.`);
+  const found = voicesOf(measures);
+  const third = found[2];
+  if (third !== undefined) {
+    throw fail(`A third voice ("${shortVoice(third.voice)}") was found in ${source.at(third.measure)}. At most two voices per staff are supported.`);
   }
 
-  if (voices.length <= 1) {
-    const out = measures.map((m): RawMeasure => {
-      const { events } = rebuildVoice(m.events, voices[0] ?? '1', source.at(m.measure.number), false);
-      return { ...m.measure, events };
+  if (found.length <= 1) {
+    // D-022: a one-voice part has no reason to move the cursor, so <backup> and <forward> stay rejected.
+    const moved = measures.find((m) => m.firstMove !== null);
+    if (moved !== undefined) {
+      throw fail(`A <${moved.firstMove ?? 'backup'}> in ${source.at(moved.measure.number)} is not allowed because the part has only one voice.`);
+    }
+    const out = measures.map((m) => {
+      const r = rebuildVoice(m.events, capitalised(source.at(m.measure.number)));
+      return withVoice(m, r.events, r.starts);
     });
     return [{ id: source.id, name: source.name, abbreviation: source.abbreviation, voiceSplit: null, measures: out }];
   }
 
-  const ordered = orderVoices(voices);
+  const ordered = orderVoices(found.map((f) => f.voice));
+  // Hidden notes and rests on a shared staff: the first one in document order is reported.
+  for (const m of measures) {
+    const hidden = m.events.find((t) => t.hidden);
+    if (hidden !== undefined) {
+      const what = hidden.event.kind === 'rest' ? 'hidden rest' : 'hidden note';
+      throw fail(
+        `${capitalised(source.at(m.measure.number))}: a ${what} in voice ${shortVoice(hidden.event.voice)}. Hidden notes and rests are not supported on a shared staff.`,
+        'UNSUPPORTED_NOTATION',
+      );
+    }
+  }
+
   const perVoice: RawMeasure[][] = [[], []];
   for (const m of measures) {
     const at = source.at(m.measure.number);
     if (m.events.length === 0) {
       // An empty measure stays empty in both voices; buildScore applies its usual rules.
-      for (const list of perVoice) list.push({ ...m.measure, keys: remapIndex(m.measure.keys, 0), times: remapIndex(m.measure.times, 0), events: [] });
+      for (const list of perVoice) list.push(withVoice(m, [], []));
       continue;
     }
     const rebuilt = ordered.map((voice, i) => {
@@ -128,19 +179,14 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
         const other = ordered[1 - i] ?? '';
         throw fail(`Voice ${shortVoice(voice)} in ${at} has no notes or rests, but voice ${shortVoice(other)} does. Both voices must fill every measure.`);
       }
-      return rebuildVoice(timed, voice, at, true);
+      return rebuildVoice(timed, `Voice ${shortVoice(voice)} in ${at}`);
     });
     const [a, b] = rebuilt;
     if (a !== undefined && b !== undefined && a.length !== b.length) {
       throw fail(`The two voices in ${at} have different lengths (${a.length} and ${b.length} ticks). Both voices must fill the measure.`);
     }
     rebuilt.forEach((r, i) => {
-      perVoice[i]?.push({
-        ...m.measure,
-        keys: remapIndex(m.measure.keys, r.events.length),
-        times: remapIndex(m.measure.times, r.events.length),
-        events: r.events,
-      });
+      perVoice[i]?.push(withVoice(m, r.events, r.starts));
     });
   }
 

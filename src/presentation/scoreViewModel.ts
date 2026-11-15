@@ -55,7 +55,7 @@ export interface ViewPart {
 }
 
 export interface ViewNotice {
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff';
+  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffLyrics';
   text: string;
 }
 
@@ -128,17 +128,39 @@ function sameKey(a: KeySignature, b: KeySignature): boolean {
 function partLabel(part: Part): { label: string; fullName: string; voice: ViewRow['voice'] } {
   // A voice split from a shared staff (D-042) has no SATB role. Its label is the staff's position
   // in the score plus a or b ("1a", "1b"), short enough for the row label and unique in the score.
+  // The full name includes the staff number so two staves with the same part name stay distinct.
   if (part.split !== null) {
     const staff = part.split.sourceIndex + 1;
-    const source = part.name.trim() === '' ? `Part ${staff}` : part.name;
+    const voice = `voice ${part.split.voice.slice(0, 10)}`;
+    const name = part.name.trim();
     return {
       label: `${staff}${part.split.order === 1 ? 'a' : 'b'}`,
-      fullName: `${source}, voice ${part.split.voice.slice(0, 10)}`,
+      fullName: name === '' ? `Staff ${staff}, ${voice}` : `${name} (staff ${staff}), ${voice}`,
       voice: null,
     };
   }
   if (part.voice === null) return { label: part.name, fullName: part.name, voice: null };
   return { label: VOICE_ABBREVIATION[part.voice], fullName: part.voice, voice: VOICE_ABBREVIATION[part.voice] };
+}
+
+function hasLyrics(part: Part): boolean {
+  return part.measures.some((m) => m.beatCells.some((c) => c.events.some((e) => e.kind === 'note' && e.lyrics.length > 0)));
+}
+
+/** 1-based staff numbers of shared staves where one voice has lyrics and the other has none (D-042). */
+function sharedStavesWithLyricsOnOneVoice(score: Score): number[] {
+  const byStaff = new Map<number, boolean[]>();
+  for (const part of score.parts) {
+    if (part.split === null) continue;
+    const list = byStaff.get(part.split.sourceIndex) ?? [];
+    list.push(hasLyrics(part));
+    byStaff.set(part.split.sourceIndex, list);
+  }
+  const out: number[] = [];
+  for (const [index, flags] of [...byStaff.entries()].sort((a, b) => a[0] - b[0])) {
+    if (flags.length === 2 && flags.some((f) => f) && flags.some((f) => !f)) out.push(index + 1);
+  }
+  return out;
 }
 
 /** "measure 1" or "measures 1, 2 and 3 more". */
@@ -387,6 +409,13 @@ export function buildScoreView(
     notices.push({
       kind: 'sharedStaff',
       text: 'Some staves hold two voices. Each voice is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which voice is which.',
+    });
+  }
+  const oneSided = sharedStavesWithLyricsOnOneVoice(score);
+  if (oneSided.length > 0) {
+    notices.push({
+      kind: 'sharedStaffLyrics',
+      text: `On ${oneSided.length === 1 ? 'staff' : 'staves'} ${oneSided.join(', ')}, this file attaches the lyrics to only one of the two voices, so the other voice is shown without words.`,
     });
   }
 

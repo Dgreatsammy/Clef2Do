@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { loadSampleXml } from '../import/pipeline.ts'
 import type { ImportSource } from '../state/importState.ts'
-import { buildPracticeLink } from '../share/practiceLink.ts'
+import { buildPracticeLink, linkCopiedMessage, manualCopyMessage } from '../share/practiceLink.ts'
 import { browserShareDeps, shareOrDownload } from '../share/shareScore.ts'
 
 interface ShareControlsProps {
@@ -12,11 +12,13 @@ interface ShareControlsProps {
   shift: number
   /** Voice name of "my part", or null for all parts or an unidentified voice. */
   part: string | null
+  /** True when a "my part" is chosen but cannot be named in a link (it has no SATB voice). */
+  partOmitted: boolean
 }
 
 const SAMPLE_MIME = 'application/vnd.recordare.musicxml+xml'
 
-function ShareControls({ source, shift, part }: ShareControlsProps): ReactElement {
+function ShareControls({ source, shift, part, partOmitted }: ShareControlsProps): ReactElement {
   const ids = useId()
   const linkId = `${ids}-link`
   const [message, setMessage] = useState('')
@@ -53,10 +55,10 @@ function ShareControls({ source, shift, part }: ShareControlsProps): ReactElemen
     try {
       await navigator.clipboard.writeText(url)
       setManualLink(null)
-      setMessage('Link copied')
+      setMessage(linkCopiedMessage(partOmitted))
     } catch {
       setManualLink(url)
-      setMessage('Could not copy automatically. Copy the link below.')
+      setMessage(manualCopyMessage(partOmitted))
     }
   }
 

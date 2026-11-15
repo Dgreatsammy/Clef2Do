@@ -53,7 +53,7 @@ export interface RawKey {
   mode: string;
   /** Measure number as a string (D-033) */
   measureNumber: string;
-  /** Number of notes and rests before this <key> in its measure (D-033) */
+  /** Number of this part's notes and rests that start before this <key>'s cursor position in its measure (D-033, D-042) */
   eventIndex: number;
 }
 
@@ -63,7 +63,7 @@ export interface RawTime {
   /** null when <beat-type> is absent or not numeric */
   beatType: number | null;
   measureNumber: string;
-  /** Number of notes and rests before this <time> in its measure (D-033) */
+  /** Number of this part's notes and rests that start before this <time>'s cursor position in its measure (D-033, D-042) */
   eventIndex: number;
 }
 

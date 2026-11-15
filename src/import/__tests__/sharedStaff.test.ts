@@ -102,10 +102,10 @@ describe('closed-score SATB: realistic fixtures equal the four-part samples', ()
         expect(closed.parts.map((p) => p.voice)).toEqual([null, null, null, null]);
         const view = buildScoreView(closed, solfaForScore(closed), DEFAULT_CONVENTIONS);
         expect(view.summary.parts.map((p) => [p.abbreviation, p.name])).toEqual([
-          ['1a', 'Soprano Alto, voice 1'],
-          ['1b', 'Soprano Alto, voice 2'],
-          ['2a', 'Tenor Bass, voice 1'],
-          ['2b', 'Tenor Bass, voice 2'],
+          ['1a', 'Soprano Alto (staff 1), voice 1'],
+          ['1b', 'Soprano Alto (staff 1), voice 2'],
+          ['2a', 'Tenor Bass (staff 2), voice 1'],
+          ['2b', 'Tenor Bass (staff 2), voice 2'],
         ]);
         expect(view.notices.map((n) => n.kind)).toContain('sharedStaff');
         expect(view.measures[0]?.rows.map((r) => r.label)).toEqual(['1a', '1b', '2a', '2b']);
@@ -168,19 +168,12 @@ describe('timing reconstruction', () => {
     expect(pitches(s, 1)).toEqual(['C5', 'D5', 'E5', 'F5']);
   });
 
-  it('<forward> past a written passage and <backup> to fill it keep one voice contiguous', () => {
-    const body = vn('1', 'C', 5) + vn('1', 'D', 5) + forward(8) + backup(8) + vn('1', 'E', 5) + vn('1', 'F', 5);
-    const raw = parseMusicXml(shared('Soprano', body));
-    expect(raw.parts).toHaveLength(1);
-    expect(raw.parts[0]?.voiceSplit).toBeNull();
-    expect(build(shared('Soprano', body)).parts[0]?.voice).toBe('Soprano');
-  });
-
-  it('a <backup>/<forward> pair with no notes after it changes nothing', () => {
-    const body = vn('1') + vn('1') + vn('1') + vn('1') + backup(16) + forward(16);
-    const raw = parseMusicXml(shared('Soprano', body));
-    expect(raw.parts).toHaveLength(1);
-    expect(raw.parts[0]?.measures[0]?.events).toHaveLength(4);
+  it('a voice that moves the cursor within itself stays contiguous on a shared staff', () => {
+    // Voice 1 writes beats 1-2, skips beats 3-4 with <forward>, then backs up to fill them.
+    const body = vn('1', 'C', 5) + vn('1', 'D', 5) + forward(8) + backup(8) + vn('1', 'E', 5) + vn('1', 'F', 5) + backup(16) + vn('2', 'A', 4, 16, 'whole');
+    const s = build(shared('Soprano Alto', body));
+    expect(pitches(s, 0)).toEqual(['C5', 'D5', 'E5', 'F5']);
+    expect(pitches(s, 1)).toEqual(['A4']);
   });
 
   it('voice numbers order the split parts numerically even when voice 2 is written first', () => {
@@ -320,7 +313,7 @@ describe('SATB identification never guesses for split voices', () => {
     expect(s.parts).toHaveLength(4);
     expect(s.parts.map((p) => p.voice)).toEqual([null, null, null, null]);
     const view = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
-    expect(view.summary.parts.map((p) => p.name)).toEqual(['Part 1, voice 1', 'Part 1, voice 2', 'Part 2, voice 1', 'Part 2, voice 2']);
+    expect(view.summary.parts.map((p) => p.name)).toEqual(['Staff 1, voice 1', 'Staff 1, voice 2', 'Staff 2, voice 1', 'Staff 2, voice 2']);
   });
 
   it('named single-voice parts keep their roles next to a split staff', () => {

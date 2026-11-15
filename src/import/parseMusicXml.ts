@@ -225,6 +225,9 @@ interface MeasureAcc {
   keys: RawKey[];
   times: RawTime[];
   events: RawEvent[];
+  /** Cursor tick of each entry in `keys` and `times` (D-033 item 1, D-042) */
+  keyTicks: number[];
+  timeTicks: number[];
 }
 
 function readKey(key: Element, at: string, number: string, eventIndex: number): RawKey {
@@ -263,27 +266,40 @@ function checkTranspose(transpose: Element, at: string): void {
   }
 }
 
-function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: string): void {
+/**
+ * `cursor` is the position of the <attributes> element in ticks from the start of the measure, and
+ * `inForce` the divisions value in force for this part before it (null when none yet). Positions
+ * come from the cursor, not from how many notes precede the element in the file, so an element
+ * written after a <backup> to the start of the measure applies from the start (D-033 item 1).
+ */
+function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: string, cursor: number, inForce: number | null): void {
   const at = where(part, number);
   for (let i = 0; i < attrs.children.length; i++) {
     const c = attrs.children[i] as Element;
-    const started = acc.events.length > 0;
     if (c.localName === 'divisions') {
-      if (started) {
+      const d = parseInteger(textOf(c));
+      if (cursor > 0) {
         throw fail('UNSUPPORTED_NOTATION', `A divisions change after the first note in ${at} is not supported.`);
       }
-      const d = parseInteger(textOf(c));
       if (d === null || d <= 0) {
         throw fail('SCORE_BUILD_ERROR', `Divisions in ${at} must be a positive whole number.`);
+      }
+      // At the start of the measure but after notes were read (after a <backup>): the notes already
+      // read used the earlier value, so only a restatement of that same value can be represented.
+      const current = acc.divisions ?? inForce;
+      if (acc.events.length > 0 && d !== current) {
+        throw fail('UNSUPPORTED_NOTATION', `Divisions change in ${at} after notes were written, so the measure would mix units.`);
       }
       acc.divisions = d;
     } else if (c.localName === 'key') {
       acc.keys.push(readKey(c, at, number, acc.events.length));
+      acc.keyTicks.push(cursor);
     } else if (c.localName === 'time') {
-      if (started) {
+      if (cursor > 0) {
         throw fail('UNSUPPORTED_NOTATION', `A time signature appears after the first note in ${at}. Mid-measure meter changes are not supported.`);
       }
       acc.times.push(readTime(c, number, acc.events.length));
+      acc.timeTicks.push(cursor);
     } else if (c.localName === 'staves') {
       const s = parseInteger(textOf(c));
       if (s === null || s < 1 || s > 1) {
@@ -311,6 +327,7 @@ function cursorMove(el: Element, at: string): number {
 function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: string): RawPart[] {
   const measures: TimedMeasure[] = [];
   const voices: string[] = [];
+  let inForce: number | null = null;
   let position = 0;
   for (let pi = 0; pi < partEl.children.length; pi++) {
     const m = partEl.children[pi] as Element;
@@ -318,21 +335,23 @@ function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: st
     position += 1;
     const numAttr = m.getAttribute('number');
     const number = numAttr === null || numAttr === '' ? `#${position}` : numAttr;
-    const acc: MeasureAcc = { divisions: null, keys: [], times: [], events: [] };
+    const acc: MeasureAcc = { divisions: null, keys: [], times: [], events: [], keyTicks: [], timeTicks: [] };
     const timed: TimedMeasure['events'] = [];
+    let firstMove: 'backup' | 'forward' | null = null;
     // Cursor in ticks from the start of the measure. A note advances it by its duration; a
     // <backup> moves it back and a <forward> moves it on (D-042). Chords are rejected by readNote.
     let cursor = 0;
     for (let mi = 0; mi < m.children.length; mi++) {
       const c = m.children[mi] as Element;
       if (c.localName === 'attributes') {
-        readAttributes(c, acc, ctx, number);
+        readAttributes(c, acc, ctx, number, cursor, inForce);
       } else if (c.localName === 'note') {
         const event = readNote(c, ctx, number, voices);
         acc.events.push(event);
-        timed.push({ event, start: cursor });
+        timed.push({ event, start: cursor, hidden: c.getAttribute('print-object') === 'no' });
         cursor += event.duration;
       } else if (c.localName === 'backup') {
+        firstMove ??= 'backup';
         cursor -= cursorMove(c, where(ctx, number));
         if (cursor < 0) {
           throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A <backup> in ${where(ctx, number)} moves before the start of the measure, so the voices cannot be timed.`);
@@ -342,6 +361,7 @@ function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: st
         if (staffEl !== null && parseInteger(textOf(staffEl)) !== 1) {
           throw fail('UNSUPPORTED_NOTATION', `A <forward> in ${where(ctx, number)} is on staff "${textOf(staffEl).trim().slice(0, 10)}". Only staff 1 is supported.`);
         }
+        firstMove ??= 'forward';
         cursor += cursorMove(c, where(ctx, number));
       }
       // Any other child (direction, barline, print, sound, harmony, ...) is skipped (Req 6.8).
@@ -356,7 +376,11 @@ function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: st
         events: [],
       },
       events: timed,
+      keyTicks: acc.keyTicks,
+      timeTicks: acc.timeTicks,
+      firstMove,
     });
+    if (acc.divisions !== null) inForce = acc.divisions;
   }
   return splitVoices(
     { id: ctx.id, name: ctx.name, abbreviation, index, at: (n) => where(ctx, n) },
