@@ -116,6 +116,8 @@ describe('guidanceFor', () => {
     expect(guidanceFor('FILE_TOO_LARGE')).toContain('size');
     expect(guidanceFor('MXL_INVALID_ZIP')).toContain('damaged');
     expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chords');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes and rests on a staff with two voices');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('on a one-voice staff they are read as ordinary notes and rests');
     expect(guidanceFor('PARSER_LOAD_FAILED')).toContain('reload');
     expect(guidanceFor('INTERNAL_ERROR')).toContain('report');
   });
