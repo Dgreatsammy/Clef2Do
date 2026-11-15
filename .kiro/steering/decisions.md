@@ -502,6 +502,19 @@
 
 ---
 
+### D-041 — Guided PDF conversion (Phase 1 of PDF import)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Decision** | Solfa Studio does not read PDF sheet music. Stage 1 (`readFile.ts`) recognises a PDF by its `.pdf` extension (any letter case) or, for a file without a supported extension, by the MIME type `application/pdf`. It rejects the file with a new `ImportError` code, `FILE_PDF_NOT_SUPPORTED`, before any size check and without reading the file's content. The error box shows the PDF message, a next step naming Audiveris, four numbered steps (open the PDF in Audiveris on your computer; check and correct the recognition there; export MusicXML; import the exported `.musicxml`, `.xml` or `.mxl` file), notes that recognition mistakes can remain, that two parts sharing a staff import only when each has a note or rest for every beat and are then shown without SATB names (amended for D-042), and that the PDF is not uploaded or read, plus a link to the official releases page `https://github.com/Audiveris/audiveris/releases`. The file picker's `accept` list includes `.pdf` and `application/pdf` so that pickers which enforce it still let a user reach this guidance. `ImportErrorCode` now has 24 codes (extends the count given in D-033). |
+| **Rationale** | Phase 1 of the PDF-import feasibility study, approved by the project owner. In-app recognition would need a server (ruled out by D-001) or a large in-browser model, and recognised hymn scores usually put two parts on one staff, which V1 rejected at the time (D-022, U-009; D-042 now separates them when each voice fills every measure). The Audiveris README warns about look-alike sites, so the guidance links to its official GitHub releases page. |
+| **Impact** | Only stage 1, the import state guidance and the error box change. MusicXML and `.mxl` reading, parsing and validation are unchanged, as are D-001, D-022, D-033, D-036 and U-009. A failed PDF selection keeps the score already shown, like every other import failure. No dependency, OMR engine, network request or upload is added. |
+| **Source** | Project owner authorisation of Phase 1, 2026-11-14. |
+
+---
+
 ### D-042 — Two voices on one staff are separated into two parts (resolves U-009; amends D-022)
 
 | Field | |
@@ -511,7 +524,7 @@
 | **Decision** | (1) **Supported case.** A MusicXML `<part>` with one staff and exactly two voices is separated during parsing into two single-voice parts. The parser keeps a cursor per measure: each note advances it by its `<duration>`, `<backup>` moves it back and `<forward>` moves it on; each note, rest, `<key>` and `<time>` records the tick where it is written. `src/import/splitVoices.ts` then rebuilds each voice in time order from those positions, so the order in which the file writes the voices does not matter, and places each `<key>` and `<time>` by its tick (D-033 item 1): an element at tick 0, including one written after a `<backup>` to the start of the measure, applies from the start of that measure in both voices. Divisions may change between measures; each measure's notes and cursor moves use that measure's value. (2) **Strict rules.** The import fails with `UNSUPPORTED_VOICE_STRUCTURE`, naming the part and the measure where the problem is found, when: a part has a third voice; a `<backup>` or `<forward>` has no positive whole-number duration; a `<backup>` moves before the start of the measure; a voice has a gap with no note or rest (for example a hidden rest written as `<forward>`, a voice entering late, or a unison written once for both voices); notes or rests in one voice overlap; one voice has no events in a measure where the other has some (including divisi for only part of the piece); or the two voices have different lengths in a measure (pickups included). A hidden note or rest (`print-object="no"`) in a part with two voices fails with `UNSUPPORTED_NOTATION`, because a hidden rest usually stands for notes written in the other voice and its meaning cannot be known. A second staff (`<staves>` > 1, `<staff>` ≠ 1 on a note, or on a `<forward>`) is rejected with `UNSUPPORTED_NOTATION`, and `<chord/>` with `UNSUPPORTED_CHORD`. Each voice's measure length is then validated against the time signature exactly as for any part. Nothing is merged, dropped, moved or invented. (3) **One-voice parts are unchanged.** In a `<part>` with one voice, any `<backup>` or `<forward>` is still rejected with `UNSUPPORTED_VOICE_STRUCTURE` (D-022). Hidden notes and rests in a one-voice part are imported as ordinary notes and rests, as before; this is a known limitation. (4) **Output.** The two parts get ids `<part id>~1` and `<part id>~2`, keep the source part's name, and carry provenance (`RawPart.voiceSplit`, `Part.split`: source id, source position, MusicXML voice value, order). Order is numeric voice order when both voice values are whole numbers, otherwise first appearance; it only keeps the output stable. Pitches, durations, onsets, rests, ties, accidentals, keys, meters, lyrics and measure numbers stay with their own voice; lyrics are never copied from one voice to the other, and a notice says when a shared staff has lyrics on only one voice. (5) **No role guessing.** MusicXML has no per-voice role names, so split parts are never identified as Soprano, Alto, Tenor or Bass: not from the part name, voice numbers, stem directions or pitch range. The positional S-A-T-B fallback (Req 12.4) is not applied when any part was split. Split parts are shown with the label of their staff and voice (`1a`, `1b`, `2a`, `2b`) and the full name "<part name> (staff <n>), voice <v>" ("Staff <n>, voice <v>" when the part has no name), with a notice explaining why they have no SATB label. A practice link cannot name a part without an SATB voice, so choosing such a part as "my part" and copying a link leaves it out and says so. Assigning roles is open as U-020. |
 | **Rationale** | Owner decision resolving U-009 for conventional closed-score SATB. Separating at parse time keeps every RawPart single-voice, so the D-022 checks in `buildScore` remain valid as defence in depth, and the score model, sol-fa engine, playback and printing are unchanged. A timeline that cannot be rebuilt exactly is rejected rather than repaired, as D-022 intended. |
 | **Impact** | Amends D-022 (two voices on one staff are separated rather than rejected; `<backup>` and `<forward>` remain rejected in one-voice parts) and D-033 items 1 and 7 (positions from the cursor; whole-part checks after the document-order pass). The score-model-import requirements, design and tasks are updated to match. D-001, D-013, D-033 (one staff per part, part-list order, mid-measure rules), D-036, U-002, U-010 and U-011 are unchanged. The splitter is part of the lazily loaded parser chunk. The bundled samples give identical results. |
-| **Source** | Project owner authorisation to resolve U-009, 2026-11-15. D-041 is used by the separate PDF-guidance branch. |
+| **Source** | Project owner authorisation to resolve U-009, 2026-11-15. |
 
 ---
 
@@ -748,8 +761,8 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 36 (D-001 – D-013, D-015, D-017, D-021 – D-040, D-042) |
+| Accepted | 37 (D-001 – D-013, D-015, D-017, D-021 – D-042) |
 | Proposed (pending verification) | 4 (D-016, D-018 – D-020) |
 | Superseded | 1 (D-014, by D-038) |
 | Unresolved | 13 (U-002 – U-008, U-010 – U-012, U-014, U-017, U-020) |
-| **Total entries** | **54** |
+| **Total entries** | **55** |

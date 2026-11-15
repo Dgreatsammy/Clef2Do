@@ -215,6 +215,14 @@ h3 {
   font-weight: 700;
 }
 
+.import__error-steps {
+  margin: 0;
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 /* ---------- Score summary ---------- */
 
 .summary__facts {

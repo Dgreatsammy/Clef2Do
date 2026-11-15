@@ -52,8 +52,14 @@ describe('runImportPipeline success', () => {
 
 describe('runImportPipeline failures propagate typed codes', () => {
   it('FILE_UNSUPPORTED_EXTENSION', async () => {
-    const result = await runImportPipeline(new File(['x'], 'score.pdf'));
+    const result = await runImportPipeline(new File(['x'], 'score.docx'));
     expect(failure(result).code).toBe('FILE_UNSUPPORTED_EXTENSION');
+    expect(failure(result)).toBeInstanceOf(ImportError);
+  });
+
+  it('FILE_PDF_NOT_SUPPORTED for a PDF (D-041)', async () => {
+    const result = await runImportPipeline(new File(['%PDF-1.7'], 'score.pdf'));
+    expect(failure(result).code).toBe('FILE_PDF_NOT_SUPPORTED');
     expect(failure(result)).toBeInstanceOf(ImportError);
   });
 
