@@ -6,16 +6,15 @@ This plan implements the five-stage client-side MusicXML import pipeline and the
 
 Tasks are ordered to respect hard dependencies: environment setup and type definitions come first; each module depends only on modules established in earlier tasks; tests are written after the modules they cover; and the end-to-end acceptance test runs last once all modules and sample scores are present.
 
-Three modules are explicitly blocked on unresolved decisions and are **not included** in this plan:
+Two modules are explicitly blocked on unresolved decisions and are **not included** in this plan:
 - `src/music/solfa/minorKey.ts` (blocked on U-003)
 - `src/music/solfa/chromatic.ts` (blocked on U-002)
-- `src/music/satb/splitSharedPart.ts` (blocked on U-009)
 
 Scope rules that apply to every task:
 - Only `src/import/` modules may use browser-native APIs (`DOMParser`, `DecompressionStream`, `File`). `src/music/` is free of React and DOM.
 - `tsconfig.app.json` sets `verbatimModuleSyntax` (use `import type` for types), `erasableSyntaxOnly` (no TypeScript `enum`, no constructor parameter properties), `noUnusedParameters`, and `allowImportingTsExtensions`. `"strict": true` is added by task 1.1.
 - `durationTicks` (the MusicXML `<duration>` integer, > 0) is the authoritative timing of every event; `durationType` and `dotCount` are written-notation attributes only (Req 7.14, 8.13).
-- The first implementation supports exactly one musical voice per MusicXML `<part>`; chords, extra voices, `<backup>` and `<forward>` are rejected, never flattened or merged (Req 6.10, 8.12, 14.6).
+- Every parsed part holds exactly one musical voice; a MusicXML `<part>` with exactly two voices on one staff is separated into two parts (D-042). Chords, a third voice, `<backup>` and `<forward>` in a one-voice part, and two voices that cannot be separated exactly are rejected, never flattened or merged (Req 6.10, 8.12, 14.6).
 
 ---
 
@@ -211,7 +210,7 @@ Scope rules that apply to every task:
     - Guard: `raw` null/undefined or missing `parts` → `ImportError('SCORE_BUILD_ERROR', ...)`, message naming the absent field (Req 8.10)
     - Single voice per part (defence in depth): any `RawNote.isChord === true` → `UNSUPPORTED_CHORD`; more than one distinct `voice` string among a part's events → `UNSUPPORTED_VOICE_STRUCTURE`. Messages (≤ 200 chars) name the part id/name and first offending measure number. No partial `Score` is returned (Req 8.12)
     - Unsupported note durations (D-030, defence in depth): any `RawNote` or `RawRest` whose `duration` is not a positive integer is rejected with `ImportError('UNSUPPORTED_NOTE_DURATION', ...)`. The message (≤ 200 chars) names the part id/name and the first offending measure number. The whole import fails with no partial `Score`; the event is never omitted and never given an invented duration (Req 8.14)
-    - Call `identifyParts` once with all parts (enables positional fallback); set each `Part.voice` or `null` (Req 8.2)
+    - Call `identifyParts` once with all parts; set each `Part.voice` or `null` (Req 8.2). Positional fallback was removed by D-043
     - Per-part state: `activeDivisions` (no default), `activeKey` (default `{ fifths: 0, mode: 'major' }`), `activeTime` (default 4/4 via `defaultTimeSignature()`, parser not called when no `RawTime` seen)
     - Divisions: update `activeDivisions` immediately when `measure.divisions !== null`; per part, never shared. If a part reaches its first measure containing events with no divisions declared → `SCORE_BUILD_ERROR` (do not guess). Each `Measure` records its own `divisionsPerQuarter` (Req 8.8)
     - Keys apply from the opening attributes block; a mid-measure key change takes effect from the next measure boundary (Req 8.3). Time: a present `RawTime` goes through `parseTimeSignature`
@@ -228,7 +227,7 @@ Scope rules that apply to every task:
     - **GATE: satisfied. Task 1.2 is complete (D-032, formerly U-013) and the specification issues formerly recorded as U-019 are resolved by D-033, whose rules this task implements.** Handling of grace notes and notes without `<duration>` is decided (D-030) and is not a gate
     - Replace the stub body with the implementation chosen in D-032, Option B (custom): `DOMParser` with targeted traversal using direct-child iteration only (no `getElementsByTagName` or other broad descendant searches) over `<part-list>`, `<score-part>`, `<part>`, `<measure>`, `<attributes>` (`<divisions>`, `<key>`, `<time>`), `<note>` (`<pitch>`, `<rest>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<voice>`, `<lyric>`). Option A (library) was not chosen (D-032); no third-party parser library is used
     - Every `<part>`, `<measure>`, `<note>`, `<pitch>`, `<duration>`, `<type>`, `<dot>`, `<tie>`, `<lyric>`, `<key>`, `<time>`, `<divisions>` in the source is represented in `RawScore`; none silently discarded (Req 6.1)
-    - Unrecognised child elements are skipped, unrecognised parents are not (Req 6.8), with this carve-out: the parser REJECTS rather than skips (a) any `<chord/>` on a note → `ImportError('UNSUPPORTED_CHORD', ...)`; (b) more than one distinct `<voice>` value among a part's notes and rests, or any `<backup>`, or any `<forward>` → `ImportError('UNSUPPORTED_VOICE_STRUCTURE', ...)`. Messages (≤ 200 chars) name the part id/name and first offending measure number; the whole import fails with no partial `Score` (Req 6.10, 6.12, 14.6)
+    - Unrecognised child elements are skipped, unrecognised parents are not (Req 6.8), with this carve-out: the parser REJECTS rather than skips (a) any `<chord/>` on a note → `ImportError('UNSUPPORTED_CHORD', ...)`; (b) more than two distinct `<voice>` values among a part's notes and rests, any `<backup>` or `<forward>` in a one-voice part, or two voices that cannot be separated exactly (D-042) → `ImportError('UNSUPPORTED_VOICE_STRUCTURE', ...)`. Messages (≤ 200 chars) name the part id/name and first offending measure number; the whole import fails with no partial `Score` (Req 6.10, 6.12, 14.6)
     - Also REJECT (D-030) any `<note>` carrying a `<grace/>` element and any `<note>` (pitched or rest) without a `<duration>` element, with `ImportError('UNSUPPORTED_NOTE_DURATION', ...)`. The message (≤ 200 chars) names the part id/name and the first offending measure number; the whole import fails with no partial `Score`. Such notes are never skipped, never given an invented duration, and never mis-timed. Future grace-note support is out of scope (Req 6.13, 14.6)
     - Record `isChord` on notes and `implicit` on measures (`implicit="yes"` → true) (Req 6.10, 6.11); normalise absent `<voice>` to `"1"`; record `beats`/`beatType` as `null` when the child is missing or non-numeric
     - Rests: `kind: 'rest'`, preserve `duration`, `durationType: null` when `<type>` absent (Req 6.2); ties: both `tieStart` and `tieStop` when both present (Req 6.3); lyrics: `syllabic`, `text`, `verse` (Req 6.4); keys: `fifths`, `mode` (`'unknown'` when absent), `measureNumber` (Req 6.5); times: `beats`, `beatType`, `measureNumber` (Req 6.6); divisions per measure (Req 6.7)
@@ -261,7 +260,7 @@ Scope rules that apply to every task:
 
   - [x] 9.3 Write `src/music/__tests__/identifyParts.test.ts`
     - All 12 name variants (Soprano, S, Sop, Alto, A, Alt, Tenor, T, Ten, Bass, B, Bas), at least 12 assertions
-    - Abbreviation fallback; `partName` wins over a conflicting abbreviation; exactly 4 unmatched → positional fallback; 3 or 5 unmatched → all `null`; mixed matched/unmatched → no fallback
+    - Abbreviation fallback; `partName` wins over a conflicting abbreviation; exactly 4 unmatched → all `null` (positional fallback removed by D-043); 3 or 5 unmatched → all `null`; mixed matched/unmatched → no fallback
     - _Requirements: 17.3_
 
   - [x] 9.4 Write `src/music/__tests__/duration.test.ts`
@@ -300,7 +299,7 @@ Scope rules that apply to every task:
     - Durations: null type inferred from ticks (raw `dotCount` ignored); un-inferable null type → `DURATION_UNKNOWN_TYPE` for a note and for a rest (rest not defaulted to whole); unrecognised non-null type → `DURATION_UNKNOWN_TYPE`; raw `dotCount` > 2 → `DURATION_INVALID_DOT_COUNT`; `durationTicks` unchanged by inference
     - Defence: `isChord: true` → `UNSUPPORTED_CHORD`; two distinct voice strings in one part → `UNSUPPORTED_VOICE_STRUCTURE`; messages name part and measure; no partial Score
     - Unsupported durations (D-030): a `RawNote` and a `RawRest` whose `duration` is 0, negative, non-integer, `NaN`, or missing → `UNSUPPORTED_NOTE_DURATION`; message ≤ 200 chars and names part and first offending measure; no partial Score
-    - Lyrics ordered by ascending verse, `[]` when none; voice assignment including positional fallback for four unmatched parts
+    - Lyrics ordered by ascending verse, `[]` when none; voice assignment, with four unmatched parts left unidentified (D-043)
     - _Requirements: 8.1–8.14, 11.4, 17.8, 17.12_
 
   - [x] 9.6d Write `src/music/__tests__/timeSignature.test.ts`
@@ -322,7 +321,7 @@ Scope rules that apply to every task:
   - [x] 9.7 Write `src/import/__tests__/parseMusicXml.test.ts` (gated on 7.1)
     - `// @vitest-environment happy-dom` if the chosen parser relies on `DOMParser`
     - Rest without `<type>` → `durationType: null`; note with both tie starts and stops → `tieStart` and `tieStop` true; absent `<mode>` → `'unknown'`; absent `<beats>`/`<beat-type>` children → `null`; `implicit="yes"` → `implicit: true`; `<divisions>` recorded per measure; unknown child skipped without discarding siblings; absent `<voice>` → `"1"`
-    - Rejection cases: `<chord/>` → `UNSUPPORTED_CHORD`; two distinct voices in a part → `UNSUPPORTED_VOICE_STRUCTURE`; `<backup>` → `UNSUPPORTED_VOICE_STRUCTURE`; `<forward>` → `UNSUPPORTED_VOICE_STRUCTURE`; messages name part and first offending measure; `isChord` recorded as `false` on normal notes
+    - Rejection cases: `<chord/>` → `UNSUPPORTED_CHORD`; a third voice in a part → `UNSUPPORTED_VOICE_STRUCTURE`; `<backup>` or `<forward>` in a one-voice part → `UNSUPPORTED_VOICE_STRUCTURE`; the D-042 two-voice rejections (covered in `sharedStaff.test.ts` and `sharedStaffHardening.test.ts`); messages name part and first offending measure; `isChord` recorded as `false` on normal notes
     - Unsupported durations (D-030): a `<note>` with `<grace/>` → `UNSUPPORTED_NOTE_DURATION`; a pitched `<note>` without `<duration>` → `UNSUPPORTED_NOTE_DURATION`; a rest `<note>` without `<duration>` → `UNSUPPORTED_NOTE_DURATION`; messages (≤ 200 chars) name part and first offending measure; no partial `RawScore`
     - _Requirements: 6.1–6.13, 14.6, 17.12, 17.13_
 
@@ -424,7 +423,7 @@ Scope rules that apply to every task:
 - **Verification evidence (2026-11-13).** Tasks 2.1–2.4, 3.1–3.3, 4.1, 6.1–6.6 and their tests (9.1–9.5, 9.6a, 9.6c–9.6e) are marked complete on this evidence: strict `tsc` 5.9.2 over `src/import`, `src/music` and `src/utils` with the project's compiler flags, and the Vitest-syntax tests run on Node 22's `node:test` through a Vitest-compatible shim (jsdom standing in for happy-dom). The sandbox could not reach the npm registry, so `node_modules` is not installed and `pnpm exec tsc -b`, `pnpm run lint`, `pnpm test` (real Vitest 5.1.0 with happy-dom) and `pnpm run build` have **not** been run. They must be run and pass once dependencies can be installed; until then this is outstanding verification debt.
 - **Task 7.1 acceptance (D-032).** The parser (7.1) and its tests (9.7) are complete on the same offline evidence (jsdom DOMParser). D-032 acceptance additionally requires the real-browser smoke test. **Partial smoke run, 2026-11-14:** the import modules were compiled to JavaScript with `tsc` and run in HeadlessChrome 151 (Playwright) through the real `pipeline.ts`: both bundled samples imported with four SATB parts; a MuseScore-style `.mxl` (stored `mimetype`, deflated `container.xml` and root file in a subfolder) decompressed with the browser's native `DecompressionStream`; a file with a MusicXML `DOCTYPE` imported; malformed XML, timewise, chord and corrupt-ZIP inputs were rejected with the expected codes; an unknown sample name gave `SAMPLE_NOT_FOUND`. Still outstanding for acceptance: at least one genuine real-world export from notation software (none obtainable offline) and a Firefox or Safari run.
 - D-032 requires real-browser smoke testing in addition to the automated tests before the parser is accepted. No task below performs it yet; it is to be scheduled when task 7.1 is authorised.
-- Blocked modules NOT included: `minorKey.ts` (U-003), `chromatic.ts` (U-002), `splitSharedPart.ts` (U-009). Shared S/A or T/B parts are rejected (`UNSUPPORTED_VOICE_STRUCTURE`), not split.
+- Blocked modules NOT included: `minorKey.ts` (U-003), `chromatic.ts` (U-002). Shared S/A or T/B parts were rejected in this feature; they are now separated by `src/import/splitVoices.ts` when they can be rebuilt exactly (D-042), and `splitSharedPart.ts` is not used.
 - Reconciled decisions (recorded in `decisions.md` as D-021 to D-033):
   - D-021 implicit measures
   - D-022 single voice per part
@@ -443,7 +442,7 @@ Scope rules that apply to every task:
   - Typeless rests whose length is not a single supported duration (for example 5/4) are rejected.
   - Short final bars not marked `implicit="yes"` are rejected.
   - ZIP64 archives are unsupported (out of scope).
-  - Known v1 limitations recorded after independent review (2026-11-14): closed-score SATB (two staves, or S/A and T/B sharing a part) is rejected, which is the most common hymnal export shape (D-022, U-009); repeats, volta endings, D.C. and D.S. are not expanded, so measures appear once in written order; transposed parts and cue notes are rejected (D-033 amendment); fermatas, tempo marks, slurs and `<tied>` notations are not represented; a note with `print-object="no"` is still treated as sung; when offline support (D-014) is added, the parser and sample-registry chunks must be precached.
+  - Known v1 limitations recorded after independent review (2026-11-14): closed-score SATB (two staves, or S/A and T/B sharing a part) is rejected, which is the most common hymnal export shape (D-022, U-009; superseded by D-042, which separates two voices on one staff when they can be rebuilt exactly); repeats, volta endings, D.C. and D.S. are not expanded, so measures appear once in written order; transposed parts and cue notes are rejected (D-033 amendment); fermatas, tempo marks, slurs and `<tied>` notations are not represented; a note with `print-object="no"` is still treated as sung; when offline support (D-014) is added, the parser and sample-registry chunks must be precached.
   - D-033 resolves the former U-019 parser and `RawScore` specification issues.
 
 ## Task Dependency Graph

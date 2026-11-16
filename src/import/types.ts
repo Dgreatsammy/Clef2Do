@@ -53,7 +53,7 @@ export interface RawKey {
   mode: string;
   /** Measure number as a string (D-033) */
   measureNumber: string;
-  /** Number of notes and rests before this <key> in its measure (D-033) */
+  /** Number of this part's notes and rests that start before this <key>'s cursor position in its measure (D-033, D-042) */
   eventIndex: number;
 }
 
@@ -63,7 +63,7 @@ export interface RawTime {
   /** null when <beat-type> is absent or not numeric */
   beatType: number | null;
   measureNumber: string;
-  /** Number of notes and rests before this <time> in its measure (D-033) */
+  /** Number of this part's notes and rests that start before this <time>'s cursor position in its measure (D-033, D-042) */
   eventIndex: number;
 }
 
@@ -79,14 +79,42 @@ export interface RawMeasure {
   events: RawEvent[];
 }
 
+/**
+ * Where a part came from when one MusicXML part held two voices on one staff (D-042).
+ * Records provenance only; it never names a Soprano, Alto, Tenor or Bass role.
+ */
+export interface RawVoiceSplit {
+  /** id of the MusicXML <part> the voice came from */
+  sourceId: string;
+  /** 0-based position of that part in the part-list */
+  sourceIndex: number;
+  /** The MusicXML <voice> value, trimmed ("1" when absent) */
+  voice: string;
+  /** 1 for the first of the two voices, 2 for the second (see splitVoices.ts for the order) */
+  order: 1 | 2;
+  /**
+   * Measures where this voice had no events and takes the other voice's single written whole-measure
+   * rest (D-043 item 4). Shown in a notice; nothing else is ever copied between voices.
+   */
+  restFromOtherVoice: string[];
+}
+
 export interface RawPart {
   id: string;
   name: string;
   abbreviation: string;
+  /** null for an ordinary part; set when this part is one voice of a shared staff (D-042) */
+  voiceSplit: RawVoiceSplit | null;
   measures: RawMeasure[];
 }
 
 export interface RawScore {
   title: string | null;
   parts: RawPart[];
+  /**
+   * Numbers of the measures that carry a repeat sign or an alternate ending (a <barline> with
+   * <repeat> or <ending>), in score order without duplicates. Used only for a notice (D-043 item 3);
+   * repeats are never expanded (D-036).
+   */
+  repeatMeasures: string[];
 }

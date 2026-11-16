@@ -1,0 +1,13 @@
+// Cloudflare Workers configuration: Solfa Studio is a static site served as Workers Static Assets.
+// The build command (`pnpm run build`) writes the site to ./dist; `npx wrangler deploy` publishes it
+// for the production branch, and `npx wrangler preview` creates a Worker Preview for other branches.
+// There is no Worker script and no server-side processing (D-001).
+{
+  "name": "solfa-studio",
+  "compatibility_date": "2026-11-14",
+  "assets": {
+    "directory": "./dist"
+  },
+  // Required by `npx wrangler preview` (Worker Previews). Empty: Previews need no separate settings.
+  "previews": {}
+}

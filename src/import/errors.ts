@@ -2,6 +2,7 @@
 
 export type ImportErrorCode =
   | 'FILE_UNSUPPORTED_EXTENSION'
+  | 'FILE_PDF_NOT_SUPPORTED'
   | 'FILE_EMPTY'
   | 'FILE_TOO_LARGE'
   | 'MXL_INVALID_ZIP'

@@ -52,7 +52,9 @@ const GUIDANCE_FILE = 'Choose a .mxl, .musicxml or .xml file that is not empty a
 const GUIDANCE_DAMAGED =
   'The file looks damaged or is not readable MusicXML. Export it again from your notation program and try once more.';
 const GUIDANCE_UNSUPPORTED =
-  'This version supports one voice per part and does not support chords, grace notes, transposing parts or non-traditional keys. Simplify the score or export a simpler version.';
+  'This version supports one voice per staff, or two voices on one staff that each fill every measure. It does not support chords, grace notes, transposing parts, non-traditional keys, or hidden notes and rests on a staff with two voices (on a one-voice staff they are read as ordinary notes and rests). Simplify the score or export a simpler version.';
+const GUIDANCE_PDF =
+  'Convert the PDF to MusicXML on your own computer with Audiveris, a free music-recognition program, then import the MusicXML file here.';
 const GUIDANCE_LOAD = 'Check your connection and reload the page.';
 const GUIDANCE_INTERNAL = 'Try again. If it keeps happening, please report it.';
 
@@ -63,6 +65,8 @@ export function guidanceFor(code: ImportErrorCode): string {
     case 'FILE_EMPTY':
     case 'FILE_TOO_LARGE':
       return GUIDANCE_FILE;
+    case 'FILE_PDF_NOT_SUPPORTED':
+      return GUIDANCE_PDF;
     case 'MXL_INVALID_ZIP':
     case 'MXL_MISSING_CONTAINER':
     case 'MXL_NO_ROOTFILE':
@@ -136,6 +140,28 @@ export function liveStatusText(status: ImportState['status'], source: ImportSour
     case 'idle':
       return 'Choose a file or a sample to begin.';
   }
+}
+
+/** Official Audiveris releases page. Look-alike .com and .net sites are not Audiveris (its README warns about them). */
+export const AUDIVERIS_RELEASES_URL = 'https://github.com/Audiveris/audiveris/releases';
+
+/** Steps for converting a PDF with Audiveris (D-041). Nothing is uploaded: every step runs on the user's computer. */
+export const PDF_CONVERSION_STEPS: readonly string[] = [
+  'Open the PDF in Audiveris on your computer.',
+  'Compare the recognised music with the PDF and correct any mistakes in Audiveris, especially notes, rhythms, ties, lyrics and which notes belong to each part.',
+  'Export the result from Audiveris as MusicXML.',
+  'Import the exported .musicxml, .xml or .mxl file here.',
+];
+
+export const PDF_CONVERSION_NOTES: readonly string[] = [
+  'Music recognition is not perfect. Mistakes can remain after conversion, so check the score before you rely on it.',
+  'If a staff holds two parts, as many hymn books do, each part must have a note or rest for every beat. The two parts are then shown as 1a and 1b, without Soprano, Alto, Tenor or Bass names.',
+  'Your PDF stays on this device. Solfa Studio does not upload it or read its contents.',
+];
+
+/** Extra numbered steps and notes for an error, or null when the single next step is enough. */
+export function conversionHelpFor(code: ImportErrorCode): { steps: readonly string[]; notes: readonly string[] } | null {
+  return code === 'FILE_PDF_NOT_SUPPORTED' ? { steps: PDF_CONVERSION_STEPS, notes: PDF_CONVERSION_NOTES } : null;
 }
 
 export function errorTitle(kind: ImportSource['kind']): string {

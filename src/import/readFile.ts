@@ -15,9 +15,20 @@ function extensionOf(name: string): string {
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
 }
 
+/** A PDF is recognised by its extension or its MIME type. Its content is never read (D-041). */
+function isPdf(ext: string, file: File): boolean {
+  return ext === 'pdf' || file.type === 'application/pdf';
+}
+
 export async function readFile(file: File): Promise<FileContent> {
   const ext = extensionOf(file.name);
   if (ext !== 'mxl' && ext !== 'musicxml' && ext !== 'xml') {
+    if (isPdf(ext, file)) {
+      throw new ImportError(
+        'FILE_PDF_NOT_SUPPORTED',
+        'Solfa Studio cannot read PDF sheet music. It reads MusicXML files, so the PDF needs to be converted first.',
+      );
+    }
     const shown = ext === '' ? 'no extension' : `".${ext.slice(0, 20)}"`;
     throw new ImportError(
       'FILE_UNSUPPORTED_EXTENSION',

@@ -4,6 +4,11 @@ import { SatbVoice } from '../types.ts';
 export interface PartNameInput {
   partName: string;
   partAbbreviation: string;
+  /**
+   * True for one voice of a shared staff (D-042). Such a part is never identified: MusicXML
+   * has no per-voice role names, and the shared part's name describes both voices.
+   */
+  isSplitVoice?: boolean;
 }
 
 const TABLE: Readonly<Record<string, SatbVoice>> = {
@@ -21,26 +26,17 @@ const TABLE: Readonly<Record<string, SatbVoice>> = {
   bas: SatbVoice.Bass,
 };
 
-const POSITIONAL: readonly SatbVoice[] = [
-  SatbVoice.Soprano,
-  SatbVoice.Alto,
-  SatbVoice.Tenor,
-  SatbVoice.Bass,
-];
-
 function match(text: string): SatbVoice | null {
   const key = text.trim().toLowerCase();
   return Object.hasOwn(TABLE, key) ? (TABLE[key] ?? null) : null;
 }
 
 /**
- * partName has priority over partAbbreviation (Req 12.7). Positional fallback applies only
- * when there are exactly four parts and none matched (Req 12.4, 12.5, 12.6).
+ * partName has priority over partAbbreviation (Req 12.7). A part is identified only by its own
+ * name or abbreviation: there is no positional fallback (D-043 item 1), so an unnamed four-part
+ * score is not assumed to be S, A, T, B in order. A split voice is never identified (D-042).
+ * Assigning roles to unidentified parts is open as U-020.
  */
 export function identifyParts(parts: PartNameInput[]): (SatbVoice | null)[] {
-  const matched = parts.map((p) => match(p.partName) ?? match(p.partAbbreviation));
-  if (parts.length === 4 && matched.every((v) => v === null)) {
-    return [...POSITIONAL];
-  }
-  return matched;
+  return parts.map((p) => (p.isSplitVoice === true ? null : (match(p.partName) ?? match(p.partAbbreviation))));
 }

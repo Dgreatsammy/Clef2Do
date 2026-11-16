@@ -64,7 +64,7 @@ No application logic has been written yet. The scaffold is clean.
   5. Musical interpretation (assign pitches, durations, dynamics, lyrics to a domain model)
 - **Data preservation:** Retain all musical information needed for SATB sol-fa display and playback. Do not silently discard notes, rests, ties, lyrics, key signatures or time signatures.
 - **Error handling:** Unsupported or malformed files must produce a clear, user-readable error message. Silent failures are not acceptable.
-- **One voice per part (first implementation):** Exactly one musical voice per MusicXML `<part>` is supported. Any `<chord/>` is rejected with `UNSUPPORTED_CHORD`; more than one distinct `<voice>`, any `<backup>` or any `<forward>` is rejected with `UNSUPPORTED_VOICE_STRUCTURE`. The parser (stage 4) rejects these rather than skipping them, and `buildScore` repeats the checks. The whole import fails with a message naming the part and first offending measure. No flattening or merging (D-022). Grace notes and any note or rest lacking a `<duration>` are likewise rejected for the whole import with `UNSUPPORTED_NOTE_DURATION` (D-030); the parser detects them and `buildScore` repeats the check (duration must be a positive integer). The message names the part and first offending measure; such notes are never omitted, given an invented duration or mis-timed.
+- **One voice per part:** Every part of the score model holds one musical voice. Any `<chord/>` is rejected with `UNSUPPORTED_CHORD`. A MusicXML `<part>` with exactly two voices on one staff is separated into two parts when it can be rebuilt exactly (D-042); more than two voices, `<backup>` or `<forward>` in a one-voice part, and two voices that cannot be separated exactly are rejected with `UNSUPPORTED_VOICE_STRUCTURE`, and hidden notes or rests on a shared staff with `UNSUPPORTED_NOTATION`. The parser (stage 4) rejects these rather than skipping them, and `buildScore` repeats the chord and voice checks. The whole import fails with a message naming the part and first offending measure. No flattening or merging (D-022). Grace notes and any note or rest lacking a `<duration>` are likewise rejected for the whole import with `UNSUPPORTED_NOTE_DURATION` (D-030); the parser detects them and `buildScore` repeats the check (duration must be a positive integer). The message names the part and first offending measure; such notes are never omitted, given an invented duration or mis-timed.
 - **Implicit (pickup) measures:** `implicit="yes"` measures are accepted when 0 < duration sum ≤ nominal measure duration; other measures must match exactly, compared with integer arithmetic (D-021).
 - **Ticks are authoritative:** `durationTicks` is the timing of every note and rest. `durationType` and `dotCount` are written-notation attributes; when `<type>` is absent it is inferred exactly from the ticks using integer rational arithmetic (D-023).
 - **Divisions per part per measure:** There is no score-wide divisions value. `Measure.divisionsPerQuarter` is carried forward per part; a part with events but no divisions fails with `SCORE_BUILD_ERROR` (D-025).
@@ -146,7 +146,7 @@ No application logic has been written yet. The scaffold is clean.
   - Movable-do chromatic convention.
   - Key-change display notation (U-012).
   - Tied-note display convention.
-  - Multi-voice-per-staff handling (shared parts are rejected meanwhile; U-009).
+  - SATB roles for two voices separated from one staff (D-042 separates them; roles open as U-020).
   - Audio synthesis approach.
 
 ---

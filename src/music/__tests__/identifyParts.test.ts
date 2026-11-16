@@ -49,17 +49,13 @@ describe('identifyParts abbreviation and priority', () => {
   });
 });
 
-describe('identifyParts positional fallback', () => {
+// D-043 item 1: there is no positional fallback; unmatched parts stay unidentified (U-020).
+describe('identifyParts without positional fallback', () => {
   const unmatched = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ partName: `Voice ${i + 1}`, partAbbreviation: `V${i + 1}` }));
 
-  it('assigns S, A, T, B when exactly four parts are all unmatched', () => {
-    expect(identifyParts(unmatched(4))).toEqual([
-      SatbVoice.Soprano,
-      SatbVoice.Alto,
-      SatbVoice.Tenor,
-      SatbVoice.Bass,
-    ]);
+  it('returns all null for exactly four unmatched parts (no S, A, T, B by order)', () => {
+    expect(identifyParts(unmatched(4))).toEqual([null, null, null, null]);
   });
 
   it('returns all null for three unmatched parts', () => {
@@ -94,13 +90,18 @@ describe('identifyParts positional fallback', () => {
     expect(identifyParts(parts)).toEqual([SatbVoice.Soprano, SatbVoice.Alto, null, SatbVoice.Bass]);
   });
 
-  it('falls back positionally when four parts have unmatched names and unmatched abbreviations', () => {
+  it('does not fall back when four parts have unmatched names and unmatched abbreviations', () => {
     const parts = [
       { partName: 'Voice 1', partAbbreviation: 'V1' },
       { partName: 'Voice 2', partAbbreviation: 'V2' },
       { partName: 'Voice 3', partAbbreviation: 'V3' },
       { partName: 'Voice 4', partAbbreviation: 'V4' },
     ];
-    expect(identifyParts(parts)).toEqual([SatbVoice.Soprano, SatbVoice.Alto, SatbVoice.Tenor, SatbVoice.Bass]);
+    expect(identifyParts(parts)).toEqual([null, null, null, null]);
+  });
+
+  it('four parts named Soprano, Alto, Tenor, Bass are still identified by name, in any order', () => {
+    const parts = ['Bass', 'Tenor', 'Alto', 'Soprano'].map((partName) => ({ partName, partAbbreviation: '' }));
+    expect(identifyParts(parts)).toEqual([SatbVoice.Bass, SatbVoice.Tenor, SatbVoice.Alto, SatbVoice.Soprano]);
   });
 });

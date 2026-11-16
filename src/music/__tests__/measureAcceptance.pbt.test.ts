@@ -32,6 +32,7 @@ describe('Property 9: Measure acceptance rule', () => {
             id: 'P1',
             name: 'Part',
             abbreviation: '',
+            voiceSplit: null,
             measures: [rawMeasure('1', implicit, divisions, ts, events)],
           },
         ]);

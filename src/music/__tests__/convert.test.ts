@@ -113,13 +113,14 @@ describe('solfaForScore', () => {
     id: 'P1',
     name: 'Soprano',
     voice: 'Soprano',
+    split: null,
     measures: [
       measureOf('1', major(0), [p('C'), p('G')], true), // C major: Do, Sol, rest
       measureOf('2', major(2), [p('C', 1), p('D')], false), // key change to D major: C# = 7, D = 1
       measureOf('3', major(2), [p('C')], false), // C natural in D major: 7 -1
     ],
   };
-  const score: Score = { title: 'T', parts: [part] };
+  const score: Score = { title: 'T', repeatMeasures: [], parts: [part] };
 
   it('uses the key active at each measure (D-011) and preserves rests and order', () => {
     const result = solfaForScore(score);

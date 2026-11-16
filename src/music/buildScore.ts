@@ -60,6 +60,10 @@ interface PartState {
   firstVoice: string | null;
 }
 
+function sameKey(a: KeySignature, b: KeySignature): boolean {
+  return a.fifths === b.fifths && a.mode === b.mode;
+}
+
 function checkKey(key: RawKey, part: RawPart, measure: RawMeasure): void {
   if (!Number.isInteger(key.fifths) || key.fifths < -7 || key.fifths > 7) {
     throw fail(
@@ -213,8 +217,20 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     for (const key of measure.keys) {
       if (key.eventIndex !== index) continue;
       checkKey(key, part, measure);
-      if (index === 0) found.startKey = key;
-      else found.laterKey = key;
+      if (index === 0) {
+        found.startKey = key;
+        continue;
+      }
+      // A key with notes or rests of this part after it, in the same measure (D-043 item 2): a
+      // restatement of the key in force is harmless; a real change would give the following
+      // notes the wrong sol-fa, so it is rejected. A key after the last event is handled below.
+      const inForce = found.startKey !== null ? toKeySignature(found.startKey) : state.activeKey;
+      if (!sameKey(toKeySignature(key), inForce)) {
+        throw fail(
+          'UNSUPPORTED_NOTATION',
+          `A key change in the middle of ${where(part, measure)} is not supported. Put the key change at the start of a measure.`,
+        );
+      }
     }
     for (const time of measure.times) {
       if (time.eventIndex !== index) continue;
@@ -282,7 +298,9 @@ export function buildScore(raw: RawScore): Score {
       throw fail('SCORE_BUILD_ERROR', `${partLabel(p)} has no "measures" field.`);
     }
   });
-  const voices = identifyParts(raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation })));
+  const voices = identifyParts(
+    raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation, isSplitVoice: p.voiceSplit != null })),
+  );
   const parts: Part[] = raw.parts.map((rawPart, index) => {
     if (!Array.isArray(rawPart.measures)) {
       throw fail('SCORE_BUILD_ERROR', `${partLabel(rawPart)} has no "measures" field.`);
@@ -295,7 +313,21 @@ export function buildScore(raw: RawScore): Score {
       firstVoice: null,
     };
     const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
-    return { id: rawPart.id, name: rawPart.name, voice: voices[index] ?? null, measures };
+    const s = rawPart.voiceSplit;
+    const split =
+      s == null
+        ? null
+        : {
+            sourceId: s.sourceId,
+            sourceIndex: s.sourceIndex,
+            voice: s.voice,
+            order: s.order,
+            restFromOtherVoice: Array.isArray(s.restFromOtherVoice) ? [...s.restFromOtherVoice] : [],
+          };
+    return { id: rawPart.id, name: rawPart.name, voice: split === null ? (voices[index] ?? null) : null, split, measures };
   });
-  return { title: raw.title, parts };
+  const repeatMeasures = Array.isArray(raw.repeatMeasures)
+    ? raw.repeatMeasures.filter((n): n is string => typeof n === 'string')
+    : [];
+  return { title: raw.title, parts, repeatMeasures };
 }

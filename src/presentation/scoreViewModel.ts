@@ -55,7 +55,7 @@ export interface ViewPart {
 }
 
 export interface ViewNotice {
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses';
+  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffLyrics' | 'sharedStaffRest' | 'repeats';
   text: string;
 }
 
@@ -125,9 +125,69 @@ function sameKey(a: KeySignature, b: KeySignature): boolean {
   return a.fifths === b.fifths && a.mode === b.mode;
 }
 
-function partLabel(part: Part): { label: string; fullName: string; voice: ViewRow['voice'] } {
-  if (part.voice === null) return { label: part.name, fullName: part.name, voice: null };
+/**
+ * 1-based position of each part's source in the MusicXML part-list. The two halves of a split
+ * staff share their staff's number, so ordinary parts and split staves are numbered alike.
+ */
+function sourcePositions(parts: Part[]): number[] {
+  let n = 0;
+  return parts.map((part) => {
+    if (part.split === null || part.split.order === 1) n += 1;
+    return part.split === null ? n : part.split.sourceIndex + 1;
+  });
+}
+
+function partLabel(part: Part, position: number): { label: string; fullName: string; voice: ViewRow['voice'] } {
+  // A voice split from a shared staff (D-042) has no SATB role. Its label is the staff's position
+  // in the score plus a or b ("1a", "1b"), short enough for the row label and unique in the score.
+  // The full name includes the staff number so two staves with the same part name stay distinct.
+  if (part.split !== null) {
+    const staff = part.split.sourceIndex + 1;
+    const voice = `voice ${part.split.voice.slice(0, 10)}`;
+    const name = part.name.trim();
+    return {
+      label: `${staff}${part.split.order === 1 ? 'a' : 'b'}`,
+      fullName: name === '' ? `Staff ${staff}, ${voice}` : `${name} (staff ${staff}), ${voice}`,
+      voice: null,
+    };
+  }
+  if (part.voice === null) {
+    // An unidentified part keeps its own name; one without a name gets a neutral one (D-043 item 1).
+    if (part.name.trim() === '') return { label: String(position), fullName: `Part ${position}`, voice: null };
+    return { label: part.name, fullName: part.name, voice: null };
+  }
   return { label: VOICE_ABBREVIATION[part.voice], fullName: part.voice, voice: VOICE_ABBREVIATION[part.voice] };
+}
+
+function hasLyrics(part: Part): boolean {
+  return part.measures.some((m) => m.beatCells.some((c) => c.events.some((e) => e.kind === 'note' && e.lyrics.length > 0)));
+}
+
+/** "staff 1, measure 3" or "staff 2, measures 4, 7" for each shared staff with a shared rest (D-043 item 4). */
+function sharedStaffRests(score: Score): string[] {
+  const out: string[] = [];
+  for (const part of score.parts) {
+    const s = part.split;
+    if (s === null || s.restFromOtherVoice.length === 0) continue;
+    out.push(`staff ${s.sourceIndex + 1}, ${listMeasures(s.restFromOtherVoice)}`);
+  }
+  return out;
+}
+
+/** 1-based staff numbers of shared staves where one voice has lyrics and the other has none (D-042). */
+function sharedStavesWithLyricsOnOneVoice(score: Score): number[] {
+  const byStaff = new Map<number, boolean[]>();
+  for (const part of score.parts) {
+    if (part.split === null) continue;
+    const list = byStaff.get(part.split.sourceIndex) ?? [];
+    list.push(hasLyrics(part));
+    byStaff.set(part.split.sourceIndex, list);
+  }
+  const out: number[] = [];
+  for (const [index, flags] of [...byStaff.entries()].sort((a, b) => a[0] - b[0])) {
+    if (flags.length === 2 && flags.some((f) => f) && flags.some((f) => !f)) out.push(index + 1);
+  }
+  return out;
 }
 
 /** "measure 1" or "measures 1, 2 and 3 more". */
@@ -286,6 +346,7 @@ export function buildScoreView(
   /** Pass for a transposed score so the summary names the original key (transpose-print Req 2.2). */
   transposedFrom?: TransposedFrom,
 ): ScoreView {
+  const positions = sourcePositions(score.parts);
   const firstPart = score.parts[0];
   const firstMeasure = firstPart?.measures[0];
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
@@ -329,7 +390,7 @@ export function buildScoreView(
         modeAssumedAt.push(measure.number);
       }
       if (measure.activeKey.mode === 'minor' && !minorAt.includes(measure.number)) minorAt.push(measure.number);
-      const { label, fullName, voice } = partLabel(part);
+      const { label, fullName, voice } = partLabel(part, positions[p] ?? p + 1);
       rows.push({ partId: part.id, label, fullName, voice, cells });
     });
     const shownNumber = number ?? String(m + 1);
@@ -372,6 +433,32 @@ export function buildScoreView(
   if (hasMoreVerses) {
     notices.push({ kind: 'verses', text: moreVersesText(conventions.verses.value) });
   }
+  if (score.parts.some((part) => part.split !== null)) {
+    notices.push({
+      kind: 'sharedStaff',
+      text: 'Some staves hold two voices. Each voice is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which voice is which.',
+    });
+  }
+  if (score.repeatMeasures.length > 0) {
+    notices.push({
+      kind: 'repeats',
+      text: `This score has repeat signs or alternate endings (${listMeasures(score.repeatMeasures)}). Playback follows the written order: repeated sections are not played again and every ending is played in turn.`,
+    });
+  }
+  const sharedRests = sharedStaffRests(score);
+  if (sharedRests.length > 0) {
+    notices.push({
+      kind: 'sharedStaffRest',
+      text: `One written rest is shown and played for both voices of a shared staff in ${sharedRests.join('; ')}, because the file writes a single whole-measure rest there.`,
+    });
+  }
+  const oneSided = sharedStavesWithLyricsOnOneVoice(score);
+  if (oneSided.length > 0) {
+    notices.push({
+      kind: 'sharedStaffLyrics',
+      text: `On ${oneSided.length === 1 ? 'staff' : 'staves'} ${oneSided.join(', ')}, this file attaches the lyrics to only one of the two voices, so the other voice is shown without words.`,
+    });
+  }
 
   return {
     summary: {
@@ -379,10 +466,10 @@ export function buildScoreView(
       measureCount,
       timeSignature: firstMeasure ? `${firstMeasure.timeSignature.beats}/${firstMeasure.timeSignature.beatType}` : null,
       key: firstMeasure ? summaryKeyText(firstMeasure.activeKey, transposedFrom) : null,
-      parts: score.parts.map((part) => ({
+      parts: score.parts.map((part, p) => ({
         id: part.id,
-        name: partLabel(part).fullName,
-        abbreviation: partLabel(part).label,
+        name: partLabel(part, positions[p] ?? p + 1).fullName,
+        abbreviation: partLabel(part, positions[p] ?? p + 1).label,
       })),
     },
     notices,

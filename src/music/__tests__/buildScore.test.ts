@@ -33,11 +33,11 @@ function fourQuarters(): RawEvent[] {
 }
 
 function part(id: string, measures: RawMeasure[], name = '', abbreviation = ''): RawPart {
-  return { id, name, abbreviation, measures };
+  return { id, name, abbreviation, voiceSplit: null, measures };
 }
 
 function score(...parts: RawPart[]): RawScore {
-  return { title: 'T', parts };
+  return { title: 'T', repeatMeasures: [], parts };
 }
 
 function first(raw: RawScore): RawMeasure {
@@ -87,10 +87,10 @@ describe('basic structure', () => {
     expect(s.parts[0]?.measures[0]?.beatCells).toHaveLength(4);
   });
 
-  it('applies positional SATB fallback through identifyParts', () => {
+  it('does not assign S, A, T, B by order to four unmatched parts (D-043 item 1)', () => {
     const mk = (id: string): RawPart => part(id, [measure('1', fourQuarters(), { divisions: 1 })], `Voice ${id}`);
     const s = buildScore(score(mk('a'), mk('b'), mk('c'), mk('d')));
-    expect(s.parts.map((p) => p.voice)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
+    expect(s.parts.map((p) => p.voice)).toEqual([null, null, null, null]);
   });
 
   it('preserves rests and tied notes in position', () => {
@@ -146,10 +146,10 @@ describe('key signatures', () => {
     expect(buildScore(raw).parts[0]?.measures[0]?.activeKey).toEqual({ fifths: 2, mode: 'minor' });
   });
 
-  it('eventIndex > 0 applies from the next measure', () => {
+  it('a key after the last event applies from the next measure', () => {
     const raw = score(
       part('P1', [
-        measure('1', fourQuarters(), { divisions: 1, keys: [key(3, 2)] }),
+        measure('1', fourQuarters(), { divisions: 1, keys: [key(3, 4)] }),
         measure('2', fourQuarters()),
         measure('3', fourQuarters()),
       ]),
@@ -162,12 +162,32 @@ describe('key signatures', () => {
     const raw = score(
       part('P1', [
         measure('1', fourQuarters(), { divisions: 1, keys: [key(1, 0), key(4, 0)] }),
-        measure('2', fourQuarters(), { keys: [key(5, 3)] }),
+        measure('2', fourQuarters(), { keys: [key(5, 4)] }),
         measure('3', fourQuarters(), { keys: [key(-1, 0)] }),
       ]),
     );
     const ms = buildScore(raw).parts[0]?.measures ?? [];
     expect(ms.map((m) => m.activeKey.fifths)).toEqual([4, 4, -1]);
+  });
+
+  it('a key change with notes after it in the same measure is rejected (D-043 item 2)', () => {
+    const raw = score(part('P1', [measure('1', fourQuarters(), { divisions: 1, keys: [key(3, 2)] }), measure('2', fourQuarters())]));
+    expect(errorOf(() => buildScore(raw))).toMatchObject({
+      code: 'UNSUPPORTED_NOTATION',
+      message: 'A key change in the middle of part P1, measure 1 is not supported. Put the key change at the start of a measure.',
+    });
+  });
+
+  it('a mid-measure key that restates the key in force is accepted, in major and in an assumed mode', () => {
+    const same = score(part('P1', [measure('1', fourQuarters(), { divisions: 1, keys: [key(2, 0), key(2, 2)] }), measure('2', fourQuarters())]));
+    expect((buildScore(same).parts[0]?.measures ?? []).map((m) => m.activeKey.fifths)).toEqual([2, 2]);
+    const carried = score(part('P1', [measure('1', fourQuarters(), { divisions: 1, keys: [key(-3, 0)] }), measure('2', fourQuarters(), { keys: [key(-3, 1)] })]));
+    expect((buildScore(carried).parts[0]?.measures ?? []).map((m) => m.activeKey.fifths)).toEqual([-3, -3]);
+  });
+
+  it('a mid-measure key with the same fifths but a different mode is a change and is rejected', () => {
+    const raw = score(part('P1', [measure('1', fourQuarters(), { divisions: 1, keys: [{ ...key(0, 0), mode: 'major' }, { ...key(0, 2), mode: 'minor' }] })]));
+    expect(errorOf(() => buildScore(raw))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
   });
 
   it('maps modes: major, minor pass through; anything else is unknown', () => {
@@ -297,16 +317,16 @@ describe('malformed raw input', () => {
   });
 
   it('a part without a measures array -> SCORE_BUILD_ERROR, not a TypeError', () => {
-    const raw = { title: 'T', parts: [{ id: 'P1', name: '', abbreviation: '' }] } as unknown as RawScore;
+    const raw = { title: 'T', repeatMeasures: [], parts: [{ id: 'P1', name: '', abbreviation: '' }] } as unknown as RawScore;
     const err = errorOf(() => buildScore(raw));
     expect(err.code).toBe('SCORE_BUILD_ERROR');
     expect(err.message).toMatch(/measures/);
   });
 
   it('a null entry in parts -> SCORE_BUILD_ERROR, not a TypeError', () => {
-    const raw = { title: 'T', parts: [null] } as unknown as RawScore;
+    const raw = { title: 'T', repeatMeasures: [], parts: [null] } as unknown as RawScore;
     expect(caught(() => buildScore(raw))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
-    const mixed = { title: 'T', parts: [part('P1', [measure('1', fourQuarters(), { divisions: 1 })]), null] } as unknown as RawScore;
+    const mixed = { title: 'T', repeatMeasures: [], parts: [part('P1', [measure('1', fourQuarters(), { divisions: 1 })]), null] } as unknown as RawScore;
     expect(caught(() => buildScore(mixed))).toMatchObject({ code: 'SCORE_BUILD_ERROR' });
   });
 });
@@ -454,7 +474,9 @@ describe('defence in depth', () => {
     expect(err.message).toMatch(/measure 2/);
   });
 
-  it('two distinct voices in a part -> UNSUPPORTED_VOICE_STRUCTURE at the first offending measure', () => {
+  // Defence in depth (D-022, D-042): the parser splits a two-voice staff into single-voice parts, so a
+  // RawPart that still holds two voices is malformed and buildScore rejects it.
+  it('two distinct voices in one RawPart -> UNSUPPORTED_VOICE_STRUCTURE at the first offending measure', () => {
     const raw = score(
       part('P1', [
         measure('1', fourQuarters(), { divisions: 1 }),

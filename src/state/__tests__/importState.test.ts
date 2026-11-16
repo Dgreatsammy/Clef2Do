@@ -2,10 +2,19 @@ import { describe, it, expect } from 'vitest';
 import type { ImportErrorCode } from '../../import/errors.ts';
 import type { Score } from '../../music/types.ts';
 import type { ScoreView } from '../../presentation/scoreViewModel.ts';
-import { errorTitle, guidanceFor, importReducer, initialImportState, liveStatusText } from '../importState.ts';
-import type { ImportState } from '../importState.ts';
+import {
+  AUDIVERIS_RELEASES_URL,
+  PDF_CONVERSION_STEPS,
+  conversionHelpFor,
+  errorTitle,
+  guidanceFor,
+  importReducer,
+  initialImportState,
+  liveStatusText,
+} from '../importState.ts';
+import type { ImportSource, ImportState } from '../importState.ts';
 
-const score: Score = { title: 'A', parts: [] };
+const score: Score = { title: 'A', repeatMeasures: [], parts: [] };
 const view: ScoreView = {
   summary: { title: 'A', measureCount: 0, timeSignature: null, key: null, parts: [] },
   notices: [],
@@ -95,7 +104,7 @@ describe('importReducer', () => {
 
 describe('guidanceFor', () => {
   const codes: ImportErrorCode[] = [
-    'FILE_UNSUPPORTED_EXTENSION', 'FILE_EMPTY', 'FILE_TOO_LARGE', 'MXL_INVALID_ZIP', 'MXL_MISSING_CONTAINER',
+    'FILE_UNSUPPORTED_EXTENSION', 'FILE_PDF_NOT_SUPPORTED', 'FILE_EMPTY', 'FILE_TOO_LARGE', 'MXL_INVALID_ZIP', 'MXL_MISSING_CONTAINER',
     'MXL_NO_ROOTFILE', 'MXL_ROOTFILE_NOT_FOUND', 'XML_MALFORMED', 'XML_NOT_MUSICXML', 'XML_TIMEWISE_UNSUPPORTED',
     'DURATION_UNKNOWN_TYPE', 'DURATION_INVALID_DOT_COUNT', 'TIME_SIG_INVALID', 'SAMPLE_NOT_FOUND',
     'SCORE_BUILD_ERROR', 'MEASURE_DURATION_MISMATCH', 'PARSER_NOT_IMPLEMENTED', 'PARSER_LOAD_FAILED',
@@ -104,7 +113,7 @@ describe('guidanceFor', () => {
   ];
 
   it('gives a non-empty, single-paragraph next step for every code', () => {
-    expect(codes).toHaveLength(23);
+    expect(codes).toHaveLength(24);
     for (const code of codes) {
       const g = guidanceFor(code);
       expect(g.length).toBeGreaterThan(10);
@@ -116,8 +125,63 @@ describe('guidanceFor', () => {
     expect(guidanceFor('FILE_TOO_LARGE')).toContain('size');
     expect(guidanceFor('MXL_INVALID_ZIP')).toContain('damaged');
     expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chords');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes and rests on a staff with two voices');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('on a one-voice staff they are read as ordinary notes and rests');
     expect(guidanceFor('PARSER_LOAD_FAILED')).toContain('reload');
     expect(guidanceFor('INTERNAL_ERROR')).toContain('report');
+  });
+});
+
+describe('PDF conversion guidance (D-041)', () => {
+  it('names Audiveris and says the conversion runs on the user\'s own computer', () => {
+    const g = guidanceFor('FILE_PDF_NOT_SUPPORTED');
+    expect(g).toBe(
+      'Convert the PDF to MusicXML on your own computer with Audiveris, a free music-recognition program, then import the MusicXML file here.',
+    );
+    expect(guidanceFor('FILE_UNSUPPORTED_EXTENSION')).not.toContain('Audiveris');
+  });
+
+  it('gives the four workflow steps in order: open, correct, export, import', () => {
+    const help = conversionHelpFor('FILE_PDF_NOT_SUPPORTED');
+    expect(help?.steps).toEqual(PDF_CONVERSION_STEPS);
+    expect(PDF_CONVERSION_STEPS).toHaveLength(4);
+    expect(PDF_CONVERSION_STEPS[0]).toMatch(/^Open the PDF in Audiveris on your computer/);
+    expect(PDF_CONVERSION_STEPS[1]).toMatch(/correct any mistakes in Audiveris/);
+    expect(PDF_CONVERSION_STEPS[2]).toMatch(/Export .* as MusicXML/);
+    expect(PDF_CONVERSION_STEPS[3]).toMatch(/Import the exported \.musicxml, \.xml or \.mxl file here/);
+  });
+
+  it('warns that errors may remain, states the shared-staff limit, and says nothing is uploaded', () => {
+    const notes = conversionHelpFor('FILE_PDF_NOT_SUPPORTED')?.notes.join(' ') ?? '';
+    expect(notes).toMatch(/Mistakes can remain/);
+    expect(notes).toMatch(/If a staff holds two parts/);
+    expect(notes).toMatch(/shown as 1a and 1b, without Soprano, Alto, Tenor or Bass names/);
+    expect(notes).not.toMatch(/cannot be imported yet/);
+    expect(notes).toMatch(/does not upload it/);
+  });
+
+  it('links only to the official Audiveris releases page on GitHub', () => {
+    expect(AUDIVERIS_RELEASES_URL).toBe('https://github.com/Audiveris/audiveris/releases');
+  });
+
+  it('no other error code gets conversion steps', () => {
+    for (const code of ['FILE_UNSUPPORTED_EXTENSION', 'FILE_EMPTY', 'XML_MALFORMED', 'UNSUPPORTED_VOICE_STRUCTURE'] as const) {
+      expect(conversionHelpFor(code)).toBeNull();
+    }
+  });
+
+  it('a failed PDF selection keeps the loaded score and its source', () => {
+    const loadedFile: ImportSource = { kind: 'file', label: 'a.mxl' };
+    const pdf: ImportSource = { kind: 'file', label: 'hymn.pdf' };
+    let s = importReducer(initialImportState, { type: 'start', requestId: 1, source: loadedFile });
+    s = importReducer(s, { type: 'success', requestId: 1, score, view });
+    s = importReducer(s, { type: 'start', requestId: 2, source: pdf });
+    s = importReducer(s, { type: 'failure', requestId: 2, error: { code: 'FILE_PDF_NOT_SUPPORTED', message: 'm' } });
+    expect(s.status).toBe('error');
+    expect(s.score).toBe(score);
+    expect(s.view).toBe(view);
+    expect(s.loadedSource).toBe(loadedFile);
+    expect(s.error?.guidance).toBe(guidanceFor('FILE_PDF_NOT_SUPPORTED'));
   });
 });
 

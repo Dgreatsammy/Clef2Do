@@ -39,7 +39,7 @@ function measure(number: string, key: KeySignature, notes: NoteEvent[]): Measure
 }
 
 function scoreOf(...measures: Measure[]): Score {
-  return { title: 'T', parts: [{ id: 'P1', name: 'Soprano', voice: 'Soprano', measures }] };
+  return { title: 'T', repeatMeasures: [], parts: [{ id: 'P1', name: 'Soprano', voice: 'Soprano', split: null, measures }] };
 }
 
 function majorKey(fifths: number): KeySignature {
@@ -208,9 +208,10 @@ describe('transposeScore: synthetic scores', () => {
     const tied: NoteEvent = { ...note('C'), tieStart: true, durationTicks: 3 };
     const s: Score = {
       title: 'T',
+      repeatMeasures: [],
       parts: [
-        { id: 'P1', name: 'Soprano', voice: 'Soprano', measures: [measure('7a', majorKey(0), [tied])] },
-        { id: 'P2', name: 'Bass', voice: 'Bass', measures: [measure('7a', majorKey(0), [note('C', 0, 3)])] },
+        { id: 'P1', name: 'Soprano', voice: 'Soprano', split: null, measures: [measure('7a', majorKey(0), [tied])] },
+        { id: 'P2', name: 'Bass', voice: 'Bass', split: null, measures: [measure('7a', majorKey(0), [note('C', 0, 3)])] },
       ],
     };
     const moved = must(transposeScore(s, 3));
@@ -377,7 +378,7 @@ describe('availableShifts', () => {
   });
 
   it('marks every shift unavailable for a score without measures', () => {
-    const empty: Score = { title: null, parts: [] };
+    const empty: Score = { title: null, repeatMeasures: [], parts: [] };
     expect(availableShifts(empty).every((o) => !o.available)).toBe(true);
     expect(firstKeyOf(empty)).toBeNull();
   });
