@@ -11,10 +11,9 @@ import type {
   KeySignature,
   LyricSyllable,
   Measure,
-  NoteEvent,
   Part,
-  RestEvent,
   Score,
+  ScoreEvent,
   TimeSignature,
 } from './types.ts';
 
@@ -24,14 +23,30 @@ function fail(code: ImportErrorCode, message: string): ImportError {
   return new ImportError(code, message.length > MAX_MESSAGE ? `${message.slice(0, MAX_MESSAGE - 1)}…` : message);
 }
 
-function partLabel(part: RawPart): string {
-  const id = String(part.id).slice(0, 30);
+/** "part P1 (Name)": for a voice split from a shared staff, the source part the user knows (D-044). */
+function staffLabel(part: RawPart): string {
+  const id = String(part.voiceSplit?.sourceId ?? part.id).slice(0, 30);
   const name = String(part.name).slice(0, 30);
   return name === '' ? `part ${id}` : `part ${id} (${name})`;
 }
 
+/** "part P1 (Name)", or "part P1 (Name), voice 3" for a voice split from a shared staff (D-044). */
+function partLabel(part: RawPart): string {
+  const split = part.voiceSplit;
+  if (split == null) return staffLabel(part);
+  // A multi-staff part names the staff too (D-049), so a voice id reused on two staves stays clear.
+  const staff = split.staves > 1 ? `, staff ${split.staff}` : '';
+  return `${staffLabel(part)}${staff}, voice ${String(split.voice).slice(0, 10)}`;
+}
+
 function where(part: RawPart, measure: RawMeasure): string {
   return `${partLabel(part)}, measure ${String(measure.number).slice(0, 20)}`;
+}
+
+/** "part P1 (Name), measure 3, voice 1": the voice of the measure's first note or rest, when it has one. */
+function whereWithVoice(part: RawPart, measure: RawMeasure): string {
+  const voice = measure.events[0]?.voice;
+  return voice === undefined ? where(part, measure) : `${where(part, measure)}, voice ${String(voice).slice(0, 10)}`;
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -58,6 +73,8 @@ interface PartState {
   activeTime: TimeSignature;
   pendingKey: KeySignature | null;
   firstVoice: string | null;
+  /** The latest explicit pickup (a measure marked implicit), recorded for D-045. */
+  pickup: { ticks: number; divisions: number; beats: number; beatType: number } | null;
 }
 
 function sameKey(a: KeySignature, b: KeySignature): boolean {
@@ -156,10 +173,14 @@ function toDomainEvent(
   divisions: number,
   part: RawPart,
   measure: RawMeasure,
-): NoteEvent | RestEvent {
+): ScoreEvent {
   const written = resolveWritten(event, divisions, part, measure);
+  if (event.kind === 'unresolved') {
+    // D-044: kept as its own kind so no later stage can mistake it for a rest.
+    return { kind: 'unresolved', durationTicks: event.duration, ...written };
+  }
   if (event.kind === 'rest') {
-    return { kind: 'rest', durationTicks: event.duration, ...written };
+    return { kind: 'rest', durationTicks: event.duration, ...written, ...(event.implied === true ? { implied: true as const } : {}) };
   }
   return {
     kind: 'note',
@@ -169,6 +190,15 @@ function toDomainEvent(
     tieStart: event.tieStart,
     tieStop: event.tieStop,
     lyrics: sortedLyrics(event.lyrics),
+    ...(event.chordTones !== undefined && event.chordTones.length > 0
+      ? {
+          chordTones: event.chordTones.map((t) => ({
+            pitch: { step: t.pitch.step, alter: t.pitch.alter, octave: t.pitch.octave },
+            tieStart: t.tieStart,
+            tieStop: t.tieStop,
+          })),
+        }
+      : {}),
   };
 }
 
@@ -207,7 +237,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   }
 
   // Single pass in document order: attribute elements sit before the event they precede.
-  const events: (NoteEvent | RestEvent)[] = [];
+  const events: ScoreEvent[] = [];
   const found: { startKey: RawKey | null; startTime: TimeSignature | null; laterKey: RawKey | null } = {
     startKey: null,
     startTime: null,
@@ -266,16 +296,43 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   if (isImplicit && total === 0) {
     throw fail('MEASURE_DURATION_MISMATCH', `${where(part, measure)} is marked implicit but contains no notes or rests.`);
   }
-  const { cells, warning } = buildBeatGrid(events, timeSignature, divisions, { isImplicit });
+  // D-045: a pickup (a measure marked implicit) and a measure that together fill exactly one bar
+  // are one bar split in two. The file states the pickup explicitly, so the short measure that
+  // completes it is accepted when it ends the part or the next measure starts a new section: it is
+  // another explicit pickup (a repeated section) or it states a time signature (the next
+  // movement). Any other short measure is still a mismatch.
+  const pickup = state.pickup;
+  const next = part.measures[index + 1];
+  const completesPickup =
+    !isImplicit &&
+    pickup !== null &&
+    (next === undefined || next.implicit === true || next.times.length > 0) &&
+    index > 0 &&
+    pickup.divisions === divisions &&
+    pickup.beats === timeSignature.beats &&
+    pickup.beatType === timeSignature.beatType &&
+    total > 0 &&
+    (pickup.ticks + total) * timeSignature.beatType === timeSignature.beats * divisions * 4;
+  const shortMeasure = isImplicit || completesPickup;
+  if (!isImplicit && index > 0 && found.startTime !== null) {
+    // A new stated time signature starts a new section, so an earlier pickup cannot be completed after it.
+    state.pickup = null;
+  }
+  if (isImplicit) {
+    state.pickup = { ticks: total, divisions, beats: timeSignature.beats, beatType: timeSignature.beatType };
+  }
+  const { cells, warning } = buildBeatGrid(events, timeSignature, divisions, { isImplicit: shortMeasure });
   if (warning !== null) {
     throw fail(
       'MEASURE_DURATION_MISMATCH',
-      `${where(part, measure)} has ${warning.actualTicks} ticks but its time signature needs ${warning.expectedTicks}.`,
+      // Every voice of a shared staff is completed to the staff's longest voice (D-044), so the
+      // length belongs to the staff, not to the voice that happens to be checked first.
+      `${part.voiceSplit == null ? whereWithVoice(part, measure) : `${staffLabel(part)}, measure ${String(measure.number).slice(0, 20)}`} has ${warning.actualTicks} ticks but its time signature needs ${warning.expectedTicks}.`,
     );
   }
   return {
     number: measure.number,
-    isImplicit,
+    isImplicit: shortMeasure,
     divisionsPerQuarter: divisions,
     activeKey: { ...state.activeKey },
     timeSignature,
@@ -311,6 +368,7 @@ export function buildScore(raw: RawScore): Score {
       activeTime: defaultTimeSignature(),
       pendingKey: null,
       firstVoice: null,
+      pickup: null,
     };
     const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
     const s = rawPart.voiceSplit;
@@ -322,12 +380,22 @@ export function buildScore(raw: RawScore): Score {
             sourceIndex: s.sourceIndex,
             voice: s.voice,
             order: s.order,
+            staff: s.staff,
+            staves: s.staves,
             restFromOtherVoice: Array.isArray(s.restFromOtherVoice) ? [...s.restFromOtherVoice] : [],
           };
-    return { id: rawPart.id, name: rawPart.name, voice: split === null ? (voices[index] ?? null) : null, split, measures };
+    const t = rawPart.transpose;
+    const base = { id: rawPart.id, name: rawPart.name, voice: split === null ? (voices[index] ?? null) : null, split, measures };
+    return t === undefined ? base : { ...base, transpose: { diatonic: t.diatonic, chromatic: t.chromatic, octaveChange: t.octaveChange } };
   });
   const repeatMeasures = Array.isArray(raw.repeatMeasures)
     ? raw.repeatMeasures.filter((n): n is string => typeof n === 'string')
     : [];
-  return { title: raw.title, parts, repeatMeasures };
+  const skippedNotes = {
+    graceNotes: raw.skippedNotes?.graceNotes ?? 0,
+    cueNotes: raw.skippedNotes?.cueNotes ?? 0,
+    lyrics: raw.skippedNotes?.lyrics ?? 0,
+  };
+  const omittedParts = Array.isArray(raw.omittedParts) ? raw.omittedParts.filter((n): n is string => typeof n === 'string') : [];
+  return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts };
 }

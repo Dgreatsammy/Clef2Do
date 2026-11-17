@@ -124,11 +124,23 @@ describe('guidanceFor', () => {
   it('maps code families', () => {
     expect(guidanceFor('FILE_TOO_LARGE')).toContain('size');
     expect(guidanceFor('MXL_INVALID_ZIP')).toContain('damaged');
-    expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chords');
-    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes and rests on a staff with two voices');
-    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('on a one-voice staff they are read as ordinary notes and rests');
+    expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chord');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('up to four voices on one staff');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes on a shared staff');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('on a one-voice staff they are read as ordinary notes');
     expect(guidanceFor('PARSER_LOAD_FAILED')).toContain('reload');
     expect(guidanceFor('INTERNAL_ERROR')).toContain('report');
+  });
+
+  it('does not list as unsupported what the importer now reads (D-046, D-048, D-049, D-050)', () => {
+    // Regression (PR #3 browser check): the text said chords, grace notes, transposing parts and a second staff were unsupported.
+    for (const code of ['UNSUPPORTED_CHORD', 'UNSUPPORTED_VOICE_STRUCTURE', 'UNSUPPORTED_NOTE_DURATION', 'UNSUPPORTED_NOTATION'] as const) {
+      const g = guidanceFor(code);
+      expect(g).not.toMatch(/does not support[^.]*\b(chords|grace notes|transposing parts)\b/);
+      expect(g).not.toContain('more than one staff in a part');
+      expect(g).toContain('unpitched');
+      expect(g).toContain('more than two staves');
+    }
   });
 });
 
@@ -154,8 +166,8 @@ describe('PDF conversion guidance (D-041)', () => {
   it('warns that errors may remain, states the shared-staff limit, and says nothing is uploaded', () => {
     const notes = conversionHelpFor('FILE_PDF_NOT_SUPPORTED')?.notes.join(' ') ?? '';
     expect(notes).toMatch(/Mistakes can remain/);
-    expect(notes).toMatch(/If a staff holds two parts/);
-    expect(notes).toMatch(/shown as 1a and 1b, without Soprano, Alto, Tenor or Bass names/);
+    expect(notes).toMatch(/If a staff holds two or more parts/);
+    expect(notes).toMatch(/shown as its own row \(1a, 1b and so on\), without Soprano, Alto, Tenor or Bass names/);
     expect(notes).not.toMatch(/cannot be imported yet/);
     expect(notes).toMatch(/does not upload it/);
   });

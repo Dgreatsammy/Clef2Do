@@ -1,6 +1,8 @@
 // Score -> timeline of sounding notes (playback spec Req 1; D-036 items 2-4). Pure: no DOM or Web Audio.
 import { classifyTimeSignature } from '../music/rhythm/timeSignature.ts';
-import type { Measure, NoteEvent, Pitch, Score } from '../music/types.ts';
+import { samePitch, toneContinuesTie, tonesOf } from '../music/ties.ts';
+import type { Measure, NoteEvent, Pitch, Score, ScoreEvent } from '../music/types.ts';
+import { soundingOffset } from '../music/types.ts';
 import type { BeatStart, PartTimeline, Timeline, TimelineNote, TimelineOptions } from './types.ts';
 
 const STEP_SEMITONES: Readonly<Record<Pitch['step'], number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -37,12 +39,8 @@ function measureLengthBeats(measure: Measure): number {
   return Math.min(nominal, ticksToBeats(ticks, measure));
 }
 
-function samePitch(a: Pitch, b: Pitch): boolean {
-  return a.step === b.step && a.alter === b.alter && a.octave === b.octave;
-}
-
 export function buildTimeline(score: Score, options: TimelineOptions = {}): Timeline {
-  const transpose = options.transposeSemitones ?? 0;
+  const userTranspose = options.transposeSemitones ?? 0;
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
 
   // Measure lengths are the longest across parts, so every part shares one measure grid.
@@ -74,9 +72,13 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
   }
 
   const parts: PartTimeline[] = score.parts.map((part, partIndex) => {
+    // Written pitch + the part's own transposition (D-050) + the user's shift, added exactly once here.
+    const transpose = userTranspose + soundingOffset(part);
     const notes: TimelineNote[] = [];
-    // The note that a following tieStop may extend, with the pitch it has to match.
-    let open: { note: TimelineNote; pitch: Pitch } | null = null;
+    // The notes that a following tieStop may extend, each with the pitch it has to match (one per tied tone).
+    let open: OpenTie[] = [];
+    // The event before the current one in this part, across barlines (for continuesTie).
+    let previous: ScoreEvent | null = null;
 
     part.measures.forEach((measure, measureIndex) => {
       const measureStart = measureStartBeats[measureIndex] ?? 0;
@@ -86,11 +88,16 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
           const startBeat = measureStart + ticksToBeats(ticks, measure);
           const lengthBeats = ticksToBeats(event.durationTicks, measure);
           ticks += event.durationTicks;
-          if (event.kind === 'rest') {
-            open = null; // a rest breaks any open tie chain
+          if (event.kind !== 'note') {
+            // A rest breaks any open tie chain. Unresolved time (D-044) also breaks it and plays
+            // nothing, because what the voice does there is unknown; the view reports it as such.
+            open = [];
+            previous = event;
             continue;
           }
-          open = placeNote(notes, open, event, startBeat, lengthBeats, measureIndex, cell.beatIndex, transpose);
+          // The view shows "tied" by the same rule (music/ties.ts), so display and playback agree.
+          open = placeNote(notes, open, previous, event, startBeat, lengthBeats, measureIndex, cell.beatIndex, transpose);
+          previous = event;
         }
       }
     });
@@ -100,27 +107,42 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
   return { parts, measureStartBeats, totalBeats: total, beatStarts };
 }
 
+interface OpenTie {
+  note: TimelineNote;
+  pitch: Pitch;
+}
+
 /**
- * Adds a note, or extends the open tied note (D-036 item 3). A tieStop only extends a note that is
- * open with the same pitch; otherwise it starts a new note. Returns the next open tie, if any.
+ * Adds one timeline note for each tone of the event (D-048; a single note has one tone), in file
+ * order, or extends the open tied note a tone continues (D-036 item 3). Returns the next open ties.
  */
 function placeNote(
   notes: TimelineNote[],
-  open: { note: TimelineNote; pitch: Pitch } | null,
+  open: OpenTie[],
+  previous: ScoreEvent | null,
   event: NoteEvent,
   startBeat: number,
   lengthBeats: number,
   measureIndex: number,
   beatIndex: number,
   transpose: number,
-): { note: TimelineNote; pitch: Pitch } | null {
-  let target: TimelineNote;
-  if (event.tieStop && open !== null && samePitch(open.pitch, event.pitch)) {
-    target = open.note;
-    target.lengthBeats += lengthBeats;
-  } else {
-    target = { startBeat, lengthBeats, frequency: frequencyOf(event.pitch, transpose), measureIndex, beatIndex };
-    notes.push(target);
+): OpenTie[] {
+  const next: OpenTie[] = [];
+  const used = new Set<OpenTie>();
+  for (const tone of tonesOf(event)) {
+    const joined = toneContinuesTie(previous, tone)
+      ? open.find((o) => !used.has(o) && samePitch(o.pitch, tone.pitch))
+      : undefined;
+    let target: TimelineNote;
+    if (joined !== undefined) {
+      used.add(joined);
+      target = joined.note;
+      target.lengthBeats += lengthBeats;
+    } else {
+      target = { startBeat, lengthBeats, frequency: frequencyOf(tone.pitch, transpose), measureIndex, beatIndex };
+      notes.push(target);
+    }
+    if (tone.tieStart) next.push({ note: target, pitch: tone.pitch });
   }
-  return event.tieStart ? { note: target, pitch: event.pitch } : null;
+  return next;
 }

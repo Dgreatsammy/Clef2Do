@@ -49,7 +49,7 @@ Musical display conventions that are decided are applied: the seven diatonic syl
 4. A pitched note SHALL show its sol-fa syllable on the top line and its verse-1 lyric (from `extractLyrics`, with hyphenation) on the line below. A note without a lyric SHALL show an empty lyric line. Only verse 1 is shown, and THE Score_View SHALL say so when a score has more verses (U-011).
 5. A continuation cell SHALL be shown as held: visually connected to the note it continues, with no syllable and no dash character (U-005, U-010), and with an accessible label such as "held".
 6. A rest SHALL be shown as a visibly distinct empty cell with the accessible text "rest", and no rest symbol (U-006).
-7. A tie-continuation cell SHALL show its syllable with a plain-language "tied" indicator, not a sol-fa tie symbol (U-005).
+7. A tie-continuation cell SHALL show its syllable with a plain-language "tied" indicator, not a sol-fa tie symbol (U-005). The indicator SHALL be shown exactly when playback holds the note on from the previous note (D-036 item 3, `src/music/ties.ts`): a tie-stop note after a rest, unresolved time, an untied note or a different pitch is sounded again and SHALL NOT be shown as tied.
 
 ### Requirement 5: Sol-fa display and the presentation layer
 

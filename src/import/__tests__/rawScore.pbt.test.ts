@@ -68,6 +68,8 @@ const voiceSplitArb = fc.oneof(
     sourceIndex: fc.integer({ min: 0, max: 3 }),
     voice: text,
     order: fc.constantFrom(1 as const, 2 as const),
+    staff: fc.constantFrom(1, 2),
+    staves: fc.constantFrom(1, 2),
     restFromOtherVoice: fc.array(text, { maxLength: 3 }),
   }),
 );

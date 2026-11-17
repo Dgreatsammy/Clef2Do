@@ -52,8 +52,8 @@ describe('summary', () => {
     expect(v.summary.timeSignature).toBe('4/4');
     expect(v.summary.key).toBe('G major · Do = G');
     expect(v.summary.parts).toEqual([
-      { id: 'P1', name: 'Soprano', abbreviation: 'S' },
-      { id: 'P2', name: 'Descant', abbreviation: 'Descant' },
+      { id: 'P1', name: 'Soprano', abbreviation: 'S', playbackIncomplete: false },
+      { id: 'P2', name: 'Descant', abbreviation: 'Descant', playbackIncomplete: false },
     ]);
   });
 
@@ -161,11 +161,17 @@ describe('grid', () => {
     expect(row?.cells[1]).toMatchObject({ kind: 'held', items: [], separator: '' });
   });
 
-  it('keeps several events in order and marks a tie', () => {
+  it('keeps several events in order and marks a tie only where playback holds the note on', () => {
     const items = row?.cells[2]?.items;
     expect(items?.map((i) => i.text)).toEqual(['Do', 'Re']);
-    expect(items?.[0]?.tied).toBe(true);
-    expect(items?.[0]?.ariaLabel).toContain('tied');
+    // This G ends a tie, but the note before it is a D without a tie start: playback sounds the G
+    // again (music/ties.ts), so it is not shown as tied.
+    expect(items?.[0]?.tied).toBe(false);
+    expect(items?.[0]?.ariaLabel).not.toContain('tied');
+    const joined = measure('1', [cell(0, [note(p('G'), { tieStart: true })]), cell(1, [note(p('G'), { tieStop: true })])], major(1));
+    const tiedItem = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [joined])] }).measures[0]?.rows[0]?.cells[1]?.items[0];
+    expect(tiedItem?.tied).toBe(true);
+    expect(tiedItem?.ariaLabel).toContain('tied from the previous note');
   });
 
   it('shows a rest as a rest cell without text', () => {

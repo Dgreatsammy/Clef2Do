@@ -1,7 +1,7 @@
 // Sole entry point of the movable-do engine (D-005, D-011, D-034).
 // Output is display-neutral: scale degree + chromatic alteration, never syllable strings.
 // Pure and synchronous; never mutates its input.
-import type { KeySignature, Pitch, Score } from '../types.ts';
+import type { KeySignature, NoteEvent, Pitch, Score } from '../types.ts';
 import { majorDegree, majorTonic } from './majorKey.ts';
 
 export type SolfaResult =
@@ -19,7 +19,15 @@ export interface SolfaRest {
   kind: 'rest';
 }
 
-export type SolfaEvent = SolfaResult | SolfaRest;
+/** Unresolved time (D-044): no pitch, so no sol-fa, and not a rest. */
+export interface SolfaUnresolved {
+  kind: 'unresolved';
+}
+
+/** A note's sol-fa result; `chordTones` holds the results of the further tones of a chord, in file order (D-048). */
+export type SolfaNote = SolfaResult & { chordTones?: SolfaResult[] };
+
+export type SolfaEvent = SolfaNote | SolfaRest | SolfaUnresolved;
 
 /** Parallel to BeatCell: events[i] corresponds to Score cell events[i]. */
 export interface SolfaBeatCell {
@@ -51,6 +59,12 @@ export function solfaForPitch(pitch: Pitch, key: KeySignature): SolfaResult {
   return { kind: 'degree', degree, alteration, modeAssumed: key.mode === 'unknown' };
 }
 
+function solfaForNote(event: NoteEvent, key: KeySignature): SolfaNote {
+  const first = solfaForPitch(event.pitch, key);
+  if (event.chordTones === undefined || event.chordTones.length === 0) return first;
+  return { ...first, chordTones: event.chordTones.map((t) => solfaForPitch(t.pitch, key)) };
+}
+
 export function solfaForScore(score: Score): SolfaScore {
   return {
     parts: score.parts.map((part) => ({
@@ -60,7 +74,7 @@ export function solfaForScore(score: Score): SolfaScore {
         beatCells: measure.beatCells.map((cell) => ({
           beatIndex: cell.beatIndex,
           events: cell.events.map((event): SolfaEvent =>
-            event.kind === 'rest' ? { kind: 'rest' } : solfaForPitch(event.pitch, measure.activeKey),
+            event.kind === 'note' ? solfaForNote(event, measure.activeKey) : { kind: event.kind },
           ),
         })),
       })),

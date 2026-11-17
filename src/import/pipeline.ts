@@ -4,6 +4,7 @@ import { buildScore } from '../music/buildScore.ts';
 import { decompressMxl } from './decompressMxl.ts';
 import { ImportError } from './errors.ts';
 import { readFile } from './readFile.ts';
+import { selectChoirParts } from './selectChoirParts.ts';
 import { SAMPLE_CATALOGUE } from './samples/catalogue.ts';
 import { validateXml } from './validateXml.ts';
 
@@ -32,11 +33,8 @@ async function runStage<T>(fn: () => Promise<T> | T): Promise<PipelineResult<T>>
   }
 }
 
-/** Stages 3-5: validate, parse (lazily loaded), build. */
-async function runXmlStages(xml: string): Promise<PipelineResult<Score>> {
-  const validated = await runStage(() => validateXml(xml));
-  if (!validated.ok) return validated;
-
+/** Stages 4-5: parse (lazily loaded) and build; `partIds` limits the parts read (D-047). */
+async function parseAndBuild(xml: string, partIds?: readonly string[]): Promise<PipelineResult<Score>> {
   // The ONLY import of the parser in production code (static specifier so Vite splits a chunk).
   const parsed = await runStage(async () => {
     const { parseMusicXml } = await import('./parseMusicXml.ts').catch(() => {
@@ -45,11 +43,37 @@ async function runXmlStages(xml: string): Promise<PipelineResult<Score>> {
         'Could not load the parser module. Check your connection and reload the page.',
       );
     });
-    return parseMusicXml(validated.value);
+    return parseMusicXml(xml, partIds === undefined ? {} : { partIds });
   });
   if (!parsed.ok) return parsed;
 
   return runStage(() => buildScore(parsed.value));
+}
+
+/** The ids of the one Soprano, Alto, Tenor and Bass part of a multi-part file, else null (D-047). */
+async function choirPartIds(xml: string): Promise<string[] | null> {
+  const listed = await runStage(async () => {
+    const { listParts } = await import('./parseMusicXml.ts');
+    return listParts(xml);
+  });
+  return listed.ok ? selectChoirParts(listed.value) : null;
+}
+
+/** Stages 3-5: validate, parse, build. */
+async function runXmlStages(xml: string): Promise<PipelineResult<Score>> {
+  const validated = await runStage(() => validateXml(xml));
+  if (!validated.ok) return validated;
+
+  const whole = await parseAndBuild(validated.value);
+  if (whole.ok || whole.error.code === 'PARSER_LOAD_FAILED') return whole;
+
+  // D-047: a file with more than four parts that names one Soprano, Alto, Tenor and Bass part is
+  // retried with only those parts, so an unsupported instrument part cannot block the choir. The
+  // first error is reported when that does not work.
+  const ids = await choirPartIds(validated.value);
+  if (ids === null) return whole;
+  const choir = await parseAndBuild(validated.value, ids);
+  return choir.ok ? choir : whole;
 }
 
 export async function runImportPipeline(file: File): Promise<PipelineResult<Score>> {

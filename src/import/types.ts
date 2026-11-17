@@ -16,6 +16,13 @@ export interface RawPitch {
   octave: number;
 }
 
+/** An extra tone of a chord (D-048): a <note> with <chord/>, kept in file order after the first tone. */
+export interface RawChordTone {
+  pitch: RawPitch;
+  tieStart: boolean;
+  tieStop: boolean;
+}
+
 export interface RawNote {
   kind: 'note';
   pitch: RawPitch;
@@ -32,6 +39,8 @@ export interface RawNote {
   /** <voice> text, "1" when absent. */
   voice: string;
   lyrics: RawLyric[];
+  /** Further tones of the chord this note starts (D-048), in file order. Absent for a single note. */
+  chordTones?: RawChordTone[];
 }
 
 export interface RawRest {
@@ -42,9 +51,31 @@ export interface RawRest {
   dotCount: number;
   /** <voice> text, "1" when absent. */
   voice: string;
+  /**
+   * True for an implied rest (D-044): time a voice of a shared staff does not write (or writes only
+   * as a hidden rest) while every other voice that writes anything there writes a visible rest and
+   * none sounds a note. The whole staff is silent there, so the voice rests. Absent (never false)
+   * on rests written in the file.
+   */
+  implied?: true;
 }
 
-export type RawEvent = RawNote | RawRest;
+/**
+ * Unresolved time (D-044): time a voice of a shared staff does not write (or writes only as a
+ * hidden rest) where the file does not establish what the voice does. The voice may rest, sing
+ * in unison with another voice, or follow another notation convention. It is NOT a rest: it is
+ * silent in playback only because nothing can be played, and it is always shown as unresolved.
+ * durationType and dotCount are ordinary note values that add up to the unwritten span.
+ */
+export interface RawUnresolved {
+  kind: 'unresolved';
+  duration: number;
+  durationType: string;
+  dotCount: number;
+  voice: string;
+}
+
+export type RawEvent = RawNote | RawRest | RawUnresolved;
 
 export interface RawKey {
   /** Integer -7..+7 (D-033) */
@@ -80,7 +111,7 @@ export interface RawMeasure {
 }
 
 /**
- * Where a part came from when one MusicXML part held two voices on one staff (D-042).
+ * Where a part came from when one MusicXML part held two to four voices on one staff (D-042, D-044).
  * Records provenance only; it never names a Soprano, Alto, Tenor or Bass role.
  */
 export interface RawVoiceSplit {
@@ -90,8 +121,15 @@ export interface RawVoiceSplit {
   sourceIndex: number;
   /** The MusicXML <voice> value, trimmed ("1" when absent) */
   voice: string;
-  /** 1 for the first of the two voices, 2 for the second (see splitVoices.ts for the order) */
-  order: 1 | 2;
+  /** 1-based position of this voice among its staff's voices (see splitVoices.ts for the order) */
+  order: number;
+  /** 1-based staff of the MusicXML part this voice is written on (D-049); 1 for a one-staff part */
+  staff: number;
+  /**
+   * Number of staves the source part has (D-049). More than 1 marks a multi-staff (for example
+   * keyboard) part: its streams are never matched to a choir role.
+   */
+  staves: number;
   /**
    * Measures where this voice had no events and takes the other voice's single written whole-measure
    * rest (D-043 item 4). Shown in a notice; nothing else is ever copied between voices.
@@ -99,12 +137,22 @@ export interface RawVoiceSplit {
   restFromOtherVoice: string[];
 }
 
+/** The part's <transpose> (D-050). The notes of a transposing part are written pitch; sounding = written + chromatic + 12 * octaveChange. */
+export interface RawTranspose {
+  /** null when the file gives no <diatonic> */
+  diatonic: number | null;
+  chromatic: number;
+  octaveChange: number;
+}
+
 export interface RawPart {
   id: string;
   name: string;
   abbreviation: string;
-  /** null for an ordinary part; set when this part is one voice of a shared staff (D-042) */
+  /** null for an ordinary part; set when this part is one voice of a shared staff or of one staff of a multi-staff part (D-042, D-049) */
   voiceSplit: RawVoiceSplit | null;
+  /** Absent for a part that does not transpose (D-050) */
+  transpose?: RawTranspose;
   measures: RawMeasure[];
 }
 
@@ -117,4 +165,8 @@ export interface RawScore {
    * repeats are never expanded (D-036).
    */
   repeatMeasures: string[];
+  /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them. Absent means none. */
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number };
+  /** Names of the parts not read because a choir subset was selected (D-047). Absent means none. */
+  omittedParts?: string[];
 }

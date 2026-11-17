@@ -174,7 +174,7 @@ describe('O1: one written whole-measure rest on a shared staff (D-043 item 4)', 
     }
     expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([[], ['3']]);
     const notice = view(s).notices.find((x) => x.kind === 'sharedStaffRest');
-    expect(notice?.text).toBe('One written rest is shown and played for both voices of a shared staff in staff 1, measure 3, because the file writes a single whole-measure rest there.');
+    expect(notice?.text).toBe('One written rest is shown and played for every voice of a shared staff in staff 1, measure 3, because the file writes a single whole-measure rest there.');
     // Nothing sounds in that measure in either voice.
     for (const part of buildTimeline(s).parts) expect(part.notes.every((x) => x.startBeat < 8)).toBe(true);
   });
@@ -187,29 +187,57 @@ describe('O1: one written whole-measure rest on a shared staff (D-043 item 4)', 
   it('a rest that does not fill the measure is rejected (checked against the time signature)', () => {
     expect(reject(one('Soprano Alto', two, r('1', 8)))).toEqual({
       code: 'MEASURE_DURATION_MISMATCH',
-      message: 'part P1~1 (Soprano Alto), measure 2 has 8 ticks but its time signature needs 16.',
+      message: 'part P1 (Soprano Alto), measure 2 has 8 ticks but its time signature needs 16.',
     });
   });
 
-  it('a single note, two rests, or a rest after a <forward> in the only voice stay rejected', () => {
-    const missing = 'Voice 2 in part P1 (Soprano Alto), measure 2 has no notes or rests, but voice 1 does. Both voices must fill every measure.';
-    expect(reject(one('Soprano Alto', two, n('1', 'G', 4))).message).toBe(missing);
-    expect(reject(one('Soprano Alto', two, r('1', 8) + r('1', 8))).message).toBe(missing);
-    expect(reject(one('Soprano Alto', two, forward(4) + r('1', 12))).message).toBe(
-      'Voice 1 in part P1 (Soprano Alto), measure 2 has a 4-tick gap with no note or rest, so its timing cannot be rebuilt.',
-    );
+  // Outside the narrow O1 case nothing is copied (D-044). The absent voice's time is an implied rest
+  // only where the rest of the staff writes a visible rest and no note; elsewhere it is unresolved.
+  const ticks = (s: Score, p: number, m: number, kind: 'implied' | 'unresolved'): number =>
+    (s.parts[p]?.measures[m]?.beatCells ?? [])
+      .flatMap((c) => c.events)
+      .filter((e) => (kind === 'unresolved' ? e.kind === 'unresolved' : e.kind === 'rest' && e.implied === true))
+      .reduce((t, e) => t + e.durationTicks, 0);
+  const both = (s: Score, p: number, m: number): [number, number] => [ticks(s, p, m, 'implied'), ticks(s, p, m, 'unresolved')];
+
+  it('a single note in the only voice: the absent voice is unresolved, no rest is copied (D-044)', () => {
+    const s = build(one('Soprano Alto', two, n('1', 'G', 4)));
+    expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([[], []]);
+    expect(both(s, 1, 1)).toEqual([0, 16]);
+    expect(view(s).notices.some((x) => x.kind === 'sharedStaffRest')).toBe(false);
+    expect(view(s).notices.some((x) => x.kind === 'unresolvedVoiceTime')).toBe(true);
   });
 
-  it('a hidden rest stays rejected', () => {
-    expect(reject(one('Soprano Alto', two, r('1', 16, '<rest/>', ' print-object="no"'))).code).toBe('UNSUPPORTED_NOTATION');
+  it('two written rests in the only voice: the staff is silent, so the absent voice has an implied rest (D-044)', () => {
+    const s = build(one('Soprano Alto', two, r('1', 8) + r('1', 8)));
+    expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([[], []]);
+    expect(both(s, 1, 1)).toEqual([16, 0]);
+    expect(view(s).notices.map((x) => x.kind)).toContain('impliedVoiceRest');
+    expect(view(s).notices.map((x) => x.kind)).not.toContain('unresolvedVoiceTime');
   });
 
-  it('a pickup (implicit) measure stays rejected', () => {
+  it('a rest after a <forward> in the only voice: the forwarded time is unresolved in both voices (D-044)', () => {
+    const s = build(one('Soprano Alto', two, forward(4) + r('1', 12)));
+    expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([[], []]);
+    // Nothing is written at ticks 0-4 by any voice; ticks 4-16 are voice 1's written rest.
+    expect(both(s, 0, 1)).toEqual([0, 4]);
+    expect(both(s, 1, 1)).toEqual([12, 4]);
+  });
+
+  it('a hidden rest is not a written rest: with nothing else written, both voices are unresolved (D-044)', () => {
+    const s = build(one('Soprano Alto', two, r('1', 16, '<rest/>', ' print-object="no"')));
+    expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([[], []]);
+    expect([both(s, 0, 1), both(s, 1, 1)]).toEqual([[0, 16], [0, 16]]);
+  });
+
+  it('a pickup (implicit) measure is not an O1 case: the absent voice gets an implied rest, not a copy (D-044)', () => {
     const xml = scoreXml({
       list: scorePartXml('P1', 'Soprano Alto'),
       parts: partXml('P1', measureXml('0', ATTRS + r('1', 4), ' implicit="yes"') + measureXml('1', two)),
     });
-    expect(reject(xml).message).toBe('Voice 2 in part P1 (Soprano Alto), measure 0 has no notes or rests, but voice 1 does. Both voices must fill every measure.');
+    const s = build(xml);
+    expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([[], []]);
+    expect(both(s, 1, 0)).toEqual([4, 0]);
   });
 
   it('a one-voice part with a whole rest is unchanged (not split)', () => {
@@ -228,7 +256,7 @@ describe('S3: several lyrics for one verse on a note (D-043 item 5)', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.code).toBe('UNSUPPORTED_NOTATION');
-      expect(result.error.message).toBe('A note in part P1 (Soprano), measure 1 has two lyrics for verse 1. Give each lyric line its own number.');
+      expect(result.error.message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Give each lyric line its own number.');
     }
   });
 
