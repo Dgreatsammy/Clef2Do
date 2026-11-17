@@ -52,7 +52,7 @@ const GUIDANCE_FILE = 'Choose a .mxl, .musicxml or .xml file that is not empty a
 const GUIDANCE_DAMAGED =
   'The file looks damaged or is not readable MusicXML. Export it again from your notation program and try once more.';
 const GUIDANCE_UNSUPPORTED =
-  'This version supports one voice per staff, or two voices on one staff that each fill every measure. It does not support chords, grace notes, transposing parts, non-traditional keys, or hidden notes and rests on a staff with two voices (on a one-voice staff they are read as ordinary notes and rests). Simplify the score or export a simpler version.';
+  'This version supports up to four voices on one staff. It does not support chords, grace notes, transposing parts, non-traditional keys, more than one staff in a part, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
 const GUIDANCE_PDF =
   'Convert the PDF to MusicXML on your own computer with Audiveris, a free music-recognition program, then import the MusicXML file here.';
 const GUIDANCE_LOAD = 'Check your connection and reload the page.';
@@ -155,7 +155,7 @@ export const PDF_CONVERSION_STEPS: readonly string[] = [
 
 export const PDF_CONVERSION_NOTES: readonly string[] = [
   'Music recognition is not perfect. Mistakes can remain after conversion, so check the score before you rely on it.',
-  'If a staff holds two parts, as many hymn books do, each part must have a note or rest for every beat. The two parts are then shown as 1a and 1b, without Soprano, Alto, Tenor or Bass names.',
+  'If a staff holds two or more parts, as many hymn books do, each part is shown as its own row (1a, 1b and so on), without Soprano, Alto, Tenor or Bass names. Beats a part does not write are shown as rests only where the whole staff rests; elsewhere they are marked ? and not played.',
   'Your PDF stays on this device. Solfa Studio does not upload it or read its contents.',
 ];
 

@@ -125,8 +125,9 @@ describe('guidanceFor', () => {
     expect(guidanceFor('FILE_TOO_LARGE')).toContain('size');
     expect(guidanceFor('MXL_INVALID_ZIP')).toContain('damaged');
     expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chords');
-    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes and rests on a staff with two voices');
-    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('on a one-voice staff they are read as ordinary notes and rests');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('up to four voices on one staff');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes on a shared staff');
+    expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('on a one-voice staff they are read as ordinary notes');
     expect(guidanceFor('PARSER_LOAD_FAILED')).toContain('reload');
     expect(guidanceFor('INTERNAL_ERROR')).toContain('report');
   });
@@ -154,8 +155,8 @@ describe('PDF conversion guidance (D-041)', () => {
   it('warns that errors may remain, states the shared-staff limit, and says nothing is uploaded', () => {
     const notes = conversionHelpFor('FILE_PDF_NOT_SUPPORTED')?.notes.join(' ') ?? '';
     expect(notes).toMatch(/Mistakes can remain/);
-    expect(notes).toMatch(/If a staff holds two parts/);
-    expect(notes).toMatch(/shown as 1a and 1b, without Soprano, Alto, Tenor or Bass names/);
+    expect(notes).toMatch(/If a staff holds two or more parts/);
+    expect(notes).toMatch(/shown as its own row \(1a, 1b and so on\), without Soprano, Alto, Tenor or Bass names/);
     expect(notes).not.toMatch(/cannot be imported yet/);
     expect(notes).toMatch(/does not upload it/);
   });

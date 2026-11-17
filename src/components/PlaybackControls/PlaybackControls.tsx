@@ -290,7 +290,10 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
           </div>
         </div>
 
-        <PartMixer names={names} parts={state.parts} myPart={state.myPart} dispatch={dispatch} />
+        <PartMixer
+          names={names}
+          incomplete={view.summary.parts.map((p) => p.playbackIncomplete)}
+          parts={state.parts} myPart={state.myPart} dispatch={dispatch} />
 
         {state.error !== null ? (
           <p className="playback__error" role="alert">

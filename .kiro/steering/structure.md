@@ -111,7 +111,7 @@ src/import/
 ├── decompressMxl.ts          Unzip .mxl → locate root XML via META-INF/container.xml
 ├── validateXml.ts            Check the document is MusicXML before full parsing
 ├── parseMusicXml.ts          Parse validated XML → raw MusicXML structure (types.ts)
-├── splitVoices.ts            Rebuild each voice's timeline; separate two voices on one staff into two parts (D-042)
+├── splitVoices.ts            Rebuild each voice's timeline; separate 2-4 voices on one staff into one part each, with unwritten time as implied rests or unresolved time (D-042, D-044)
 ├── errors.ts                 ImportError (typed code) and InvalidTimeSignatureError, with user-readable messages
 ├── pipeline.ts               Orchestrates the stages; sole dynamic import('./parseMusicXml.ts') (D-029); loadSampleScore
 ├── samples/
@@ -158,6 +158,7 @@ src/music/
 │   └── identifyParts.ts      Match <part-name> → SatbVoice (S/A/T/B); SatbVoice is a string-literal union + const object, not an enum (D-028). Split voices are never identified (D-042)
 ├── transpose.ts              Shift a Score to a new key (preserves movable-do relationships)
 ├── lyrics.ts                 Extract and align lyric syllables with beat cells
+├── ties.ts                   When a tie-stop note continues the previous note; shared by playback and the "tied" label (D-036 item 3)
 └── __tests__/
     ├── majorKey.test.ts       Test all 12 major keys × 7 diatonic notes
     ├── duration.test.ts

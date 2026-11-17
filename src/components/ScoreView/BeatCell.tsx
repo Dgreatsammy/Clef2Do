@@ -1,5 +1,6 @@
 import { Fragment, memo } from 'react'
 import type { ReactElement } from 'react'
+import { UNRESOLVED_LABEL, UNRESOLVED_TITLE } from '../../presentation/scoreViewModel.ts'
 import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 
 interface BeatCellProps {
@@ -27,6 +28,15 @@ const BeatCell = memo(function BeatCell({ cell, active }: BeatCellProps): ReactE
       </li>
     )
   }
+  if (cell.kind === 'unresolved') {
+    // D-044: time the file does not establish for this voice. Visibly marked, never shown as a rest.
+    return (
+      <li className={className} aria-current={current} title={UNRESOLVED_TITLE}>
+        <span className="beat__unresolved" aria-hidden="true">?</span>
+        <span className="sr-only">{UNRESOLVED_LABEL}</span>
+      </li>
+    )
+  }
   if (cell.kind === 'empty') {
     return (
       <li className={className} aria-current={current}>
@@ -47,6 +57,11 @@ const BeatCell = memo(function BeatCell({ cell, active }: BeatCellProps): ReactE
           {item.kind === 'rest' ? (
             <span className="note note--rest">
               <span className="sr-only">rest</span>
+            </span>
+          ) : item.kind === 'unresolved' ? (
+            <span className="note note--unresolved" title={item.title}>
+              <span className="beat__unresolved" aria-hidden="true">?</span>
+              <span className="sr-only">{item.ariaLabel}</span>
             </span>
           ) : (
             <span className={item.letter ? 'note note--letter' : 'note'} title={item.title}>

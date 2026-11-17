@@ -6,12 +6,14 @@ import type { PlaybackAction } from '../../state/playbackState.ts'
 interface PartMixerProps {
   /** Display names in score order, e.g. Soprano. */
   names: string[]
+  /** True for a part whose playback leaves out unresolved time (D-044); flagged in its row. */
+  incomplete?: boolean[]
   parts: PartMixState[]
   myPart: number | null
   dispatch: Dispatch<PlaybackAction>
 }
 
-function PartMixer({ names, parts, myPart, dispatch }: PartMixerProps): ReactElement {
+function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixerProps): ReactElement {
   const groupName = useId()
   return (
     <div className="mixer">
@@ -20,7 +22,17 @@ function PartMixer({ names, parts, myPart, dispatch }: PartMixerProps): ReactEle
           const name = names[index] ?? `Part ${index + 1}`
           return (
             <div key={index} className="mixer__row">
-              <span className="mixer__name">{name}</span>
+              <span className="mixer__name">
+                {name}
+                {incomplete[index] === true ? (
+                  <span
+                    className="mixer__incomplete"
+                    title="The file does not say what this part does in some beats, so nothing is played there."
+                  >
+                    {' '}(incomplete)
+                  </span>
+                ) : null}
+              </span>
               <button
                 type="button"
                 className="pb-button pb-button--toggle"
@@ -76,6 +88,7 @@ function PartMixer({ names, parts, myPart, dispatch }: PartMixerProps): ReactEle
                 onChange={() => dispatch({ type: 'setMyPart', part: index })}
               />
               {names[index] ?? `Part ${index + 1}`}
+              {incomplete[index] === true ? <span className="mixer__incomplete"> (incomplete)</span> : null}
             </label>
           ))}
         </div>

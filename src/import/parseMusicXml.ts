@@ -3,11 +3,41 @@
 // No descendant-search DOM APIs are used to find musical content.
 import { ImportError } from './errors.ts';
 import type { ImportErrorCode } from './errors.ts';
-import { splitVoices } from './splitVoices.ts';
+import { MAX_STAVES, MAX_VOICES_PER_STAFF, splitVoices } from './splitVoices.ts';
 import type { TimedMeasure } from './splitVoices.ts';
-import type { RawEvent, RawKey, RawLyric, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime } from './types.ts';
+import type { RawEvent, RawKey, RawLyric, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime, RawTranspose } from './types.ts';
 
 const MAX_MESSAGE = 200;
+
+/** Notes left out or turned into rests while reading (D-046); reported in a notice, never silent. */
+interface SkippedNotes {
+  graceNotes: number;
+  cueNotes: number;
+  /** Lyric syllables that were on a grace or cue note and so are not shown. */
+  lyrics: number;
+}
+
+/** Options for {@link parseMusicXml}. */
+export interface ParseOptions {
+  /**
+   * When set, only the parts with these ids are read (D-047). The other parts are not parsed, so
+   * their notation cannot fail the import; their names are returned in `RawScore.omittedParts`.
+   */
+  partIds?: readonly string[];
+}
+
+/** id, name and abbreviation of every part the file declares, without reading any music (D-047). */
+export function listParts(xml: string): { id: string; name: string; abbreviation: string }[] {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const root = doc.documentElement as Element | null;
+  const list = root === null ? null : child(root, 'part-list');
+  if (list === null) return [];
+  return childrenNamed(list, 'score-part').map((sp) => ({
+    id: sp.getAttribute('id') ?? '',
+    name: childText(sp, 'part-name'),
+    abbreviation: childText(sp, 'part-abbreviation'),
+  }));
+}
 const STEPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 const SYLLABIC = ['begin', 'middle', 'end', 'single'] as const;
 const ELISION_DEFAULT = '\u203F';
@@ -154,29 +184,75 @@ function readLyrics(note: Element, at: string): RawLyric[] {
   return out;
 }
 
+/** The staves a part declares (D-049): null until a <staves> element is read, which means one staff. */
+interface StaffState {
+  declared: number | null;
+  /** The part's <transpose> (D-050); null until one is read, which means no transposition. */
+  transpose: RawTranspose | null;
+  /** <transpose number="N"> values by staff number; they are resolved with `transpose` when the part ends. */
+  numbered: Map<number, RawTranspose>;
+  /** True once a note or rest of the part has been read, so a later first <transpose> is a change. */
+  notesSeen: boolean;
+}
+
+/**
+ * The 1-based staff named by a <note> or <forward> (D-049): 1 when <staff> is absent, which is how
+ * the schema defaults it. A non-numeric value, or one outside 1 to the declared <staves>, is rejected.
+ */
+function readStaff(el: Element, part: PartCtx, number: string, staves: StaffState): number {
+  const staffEl = child(el, 'staff');
+  if (staffEl === null) return 1;
+  const raw = textOf(staffEl).trim();
+  const staff = parseInteger(raw);
+  const count = staves.declared ?? 1;
+  if (staff === null || staff < 1 || staff > count) {
+    throw fail(
+      'UNSUPPORTED_NOTATION',
+      `A <${el.localName}> in ${where(part, number)} is on staff "${raw.slice(0, 10)}", but the part has ${count} ${count === 1 ? 'staff' : 'staves'}. A staff must be a whole number from 1 to ${count}.`,
+    );
+  }
+  return staff;
+}
+
 /** Validates and converts one <note>. Throws on the first unsupported feature. */
-function readNote(note: Element, part: PartCtx, measureNumber: string, voices: string[]): RawEvent {
-  const at = where(part, measureNumber);
+function readNote(
+  note: Element,
+  part: PartCtx,
+  measureNumber: string,
+  staff: number,
+  voices: { staff: number; voice: string }[],
+  skipped: SkippedNotes,
+): RawEvent | null {
+  const voiceText = childText(note, 'voice');
+  const voice = voiceText === '' ? '1' : voiceText;
+  const place = where(part, measureNumber);
+  const at = `${place}, voice ${voice.slice(0, 10)}`;
+  // D-046: a grace note has no <duration> and takes no time, so it is left out and counted.
   if (child(note, 'grace') !== null) {
-    throw fail('UNSUPPORTED_NOTE_DURATION', `A grace note was found in ${at}. Grace notes are not supported.`);
+    skipped.graceNotes += 1;
+    skipped.lyrics += readLyrics(note, at).length;
+    return null;
   }
-  if (child(note, 'chord') !== null) {
-    throw fail('UNSUPPORTED_CHORD', `Chords are not supported. A chord note was found in ${at}.`);
+  const isCue = child(note, 'cue') !== null;
+  if (isCue && child(note, 'chord') !== null) {
+    // An extra tone of a cue chord takes no time of its own.
+    skipped.cueNotes += 1;
+    skipped.lyrics += readLyrics(note, at).length;
+    return null;
   }
-  if (child(note, 'cue') !== null) {
-    throw fail('UNSUPPORTED_NOTATION', `A cue note was found in ${at}. Cue notes are not supported.`);
-  }
+  const isChord = child(note, 'chord') !== null;
   const pitchEl = child(note, 'pitch');
   const restEl = child(note, 'rest');
-  if (child(note, 'unpitched') !== null) {
+  // D-046: a cue note shows another instrument's music. It takes time but this part does not play
+  // it, so it becomes a rest of the same length and is counted.
+  if (!isCue && child(note, 'unpitched') !== null) {
     throw fail('UNSUPPORTED_NOTATION', `An unpitched note was found in ${at}. Unpitched notes are not supported.`);
   }
-  if ((pitchEl === null) === (restEl === null)) {
-    throw fail('UNSUPPORTED_NOTATION', `A note in ${at} must contain exactly one of pitch or rest.`);
+  if (isChord && pitchEl === null) {
+    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} is not a pitched note. Only pitched chord tones are supported.`);
   }
-  const staffEl = child(note, 'staff');
-  if (staffEl !== null && parseInteger(textOf(staffEl)) !== 1) {
-    throw fail('UNSUPPORTED_NOTATION', `A note in ${at} is on staff "${textOf(staffEl).trim().slice(0, 10)}". Only staff 1 is supported.`);
+  if (!isCue && (pitchEl === null) === (restEl === null)) {
+    throw fail('UNSUPPORTED_NOTATION', `A note in ${at} must contain exactly one of pitch or rest.`);
   }
   const durationEl = child(note, 'duration');
   if (durationEl === null) {
@@ -186,20 +262,25 @@ function readNote(note: Element, part: PartCtx, measureNumber: string, voices: s
   if (duration === null || !Number.isInteger(duration) || duration <= 0) {
     throw fail('UNSUPPORTED_NOTE_DURATION', `A note or rest in ${at} has an invalid duration "${textOf(durationEl).trim().slice(0, 20)}". It must be a positive whole number.`);
   }
-  const voiceText = childText(note, 'voice');
-  const voice = voiceText === '' ? '1' : voiceText;
-  // Up to two voices per part (D-042): two voices on one staff are separated by splitVoices.ts.
-  if (!voices.includes(voice)) {
-    if (voices.length >= 2) {
-      throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A third voice ("${voice.slice(0, 10)}") was found in ${at}. At most two voices per staff are supported.`);
+  // Up to MAX_VOICES_PER_STAFF voices per staff (D-042, D-044, D-049); splitVoices.ts separates them.
+  if (!voices.some((v) => v.voice === voice && v.staff === staff)) {
+    if (voices.filter((v) => v.staff === staff).length >= MAX_VOICES_PER_STAFF) {
+      throw fail(
+        'UNSUPPORTED_VOICE_STRUCTURE',
+        `A fifth voice ("${voice.slice(0, 10)}") was found in ${place}. At most ${MAX_VOICES_PER_STAFF} voices per staff are supported.`,
+      );
     }
-    voices.push(voice);
+    voices.push({ staff, voice });
   }
   const typeText = childText(note, 'type');
   const durationType = typeText === '' ? null : typeText;
   const dotCount = countChildren(note, 'dot');
 
-  if (restEl !== null) {
+  if (restEl !== null || isCue) {
+    if (isCue) {
+      skipped.cueNotes += 1;
+      skipped.lyrics += readLyrics(note, at).length;
+    }
     const rest: RawRest = { kind: 'rest', duration, durationType, dotCount, voice };
     return rest;
   }
@@ -219,7 +300,7 @@ function readNote(note: Element, part: PartCtx, measureNumber: string, voices: s
     dotCount,
     tieStart,
     tieStop,
-    isChord: false,
+    isChord,
     voice,
     lyrics: readLyrics(note, at),
   };
@@ -262,16 +343,83 @@ function readTime(time: Element, number: string, eventIndex: number): RawTime {
   return { beats, beatType, measureNumber: number, eventIndex };
 }
 
-/** Sounding pitch would differ from written pitch, so transposed parts are rejected (M1). */
-function checkTranspose(transpose: Element, at: string): void {
-  const reject = (): ImportError =>
-    fail('UNSUPPORTED_NOTATION', `Transposed parts are not supported. A transposition was found in ${at}.`);
-  for (const name of ['chromatic', 'diatonic']) {
-    const el = child(transpose, name);
-    if (el === null) continue;
-    const v = parseNumber(textOf(el));
-    if (v === null || v !== 0) throw reject();
+/** Semitones of a major-scale interval of 0..6 diatonic steps (D-050 consistency check). */
+const MAJOR_SCALE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+const MAX_CHROMATIC = 24;
+const MAX_OCTAVE_CHANGE = 3;
+
+/**
+ * Reads a <transpose> (D-050). The values must be whole numbers, the diatonic and chromatic steps
+ * must describe the same interval (within one semitone of the major-scale interval of that many
+ * steps, which covers minor, augmented and diminished forms), and <double> is rejected because it
+ * adds doubled notes that the file does not write.
+ */
+function readTranspose(el: Element, at: string): RawTranspose {
+  const whole = (name: string, required: boolean): number | null => {
+    const found = child(el, name);
+    if (found === null) {
+      if (required) throw fail('UNSUPPORTED_NOTATION', `A <transpose> in ${at} has no <${name}>, so the transposition cannot be read.`);
+      return null;
+    }
+    const v = parseInteger(textOf(found));
+    if (v === null) {
+      throw fail('UNSUPPORTED_NOTATION', `The <${name}> of a <transpose> in ${at} is "${textOf(found).trim().slice(0, 20)}", which is not a whole number. It is not supported.`);
+    }
+    return v;
+  };
+  if (child(el, 'double') !== null) {
+    throw fail('UNSUPPORTED_NOTATION', `A <transpose> in ${at} has <double>, which doubles the notes at another octave. That would add notes the file does not write, so it is not supported.`);
   }
+  const chromatic = whole('chromatic', true) as number;
+  const diatonic = whole('diatonic', false);
+  const octaveChange = whole('octave-change', false) ?? 0;
+  if (Math.abs(chromatic) > MAX_CHROMATIC || Math.abs(octaveChange) > MAX_OCTAVE_CHANGE) {
+    throw fail('UNSUPPORTED_NOTATION', `The <transpose> in ${at} (chromatic ${chromatic}, octave-change ${octaveChange}) is out of range.`);
+  }
+  if (diatonic !== null) {
+    const octaves = Math.floor(diatonic / 7);
+    const expected = octaves * 12 + (MAJOR_SCALE_SEMITONES[((diatonic % 7) + 7) % 7] as number);
+    if (Math.abs(chromatic - expected) > 1) {
+      throw fail('UNSUPPORTED_NOTATION', `The <transpose> in ${at} has diatonic ${diatonic} and chromatic ${chromatic}, which are not the same interval, so it is not supported.`);
+    }
+  }
+  return { diatonic, chromatic, octaveChange };
+}
+
+function sameTranspose(a: RawTranspose, b: RawTranspose): boolean {
+  return a.diatonic === b.diatonic && a.chromatic === b.chromatic && a.octaveChange === b.octaveChange;
+}
+
+/** No transposition: what a part has before any <transpose> and after one with all zeros. */
+function isIdentity(t: RawTranspose): boolean {
+  return t.chromatic === 0 && t.octaveChange === 0 && (t.diatonic ?? 0) === 0;
+}
+
+/**
+ * The part's one transposition. A <transpose number="N"> applies to staff N only, but the model keeps
+ * one offset per part, so the staves must agree: each staff takes its own element, else the part-wide
+ * one, else none. Staves that differ, or a number beyond the part's staves, are rejected.
+ */
+function resolveTranspose(staves: StaffState, part: PartCtx): RawTranspose | null {
+  if (staves.numbered.size === 0) return staves.transpose;
+  const count = staves.declared ?? 1;
+  for (const n of staves.numbered.keys()) {
+    if (n > count) {
+      throw fail('UNSUPPORTED_NOTATION', `${partLabel(part)} has a <transpose> for staff ${n}, but the part has ${count} ${count === 1 ? 'staff' : 'staves'}.`);
+    }
+  }
+  const none: RawTranspose = { diatonic: null, chromatic: 0, octaveChange: 0 };
+  const perStaff: RawTranspose[] = [];
+  for (let n = 1; n <= count; n++) perStaff.push(staves.numbered.get(n) ?? staves.transpose ?? none);
+  const first = perStaff[0] as RawTranspose;
+  const differs = perStaff.some((t) => !sameTranspose(t, first) && !(isIdentity(t) && isIdentity(first)));
+  if (differs) {
+    throw fail(
+      'UNSUPPORTED_NOTATION',
+      `${partLabel(part)} transposes its staves differently (a <transpose> applies to some staves only). One offset per part is kept, so playing every staff at the same offset would be wrong. This score cannot be imported.`,
+    );
+  }
+  return first;
 }
 
 /**
@@ -280,7 +428,15 @@ function checkTranspose(transpose: Element, at: string): void {
  * come from the cursor, not from how many notes precede the element in the file, so an element
  * written after a <backup> to the start of the measure applies from the start (D-033 item 1).
  */
-function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: string, cursor: number, inForce: number | null): void {
+function readAttributes(
+  attrs: Element,
+  acc: MeasureAcc,
+  part: PartCtx,
+  number: string,
+  cursor: number,
+  inForce: number | null,
+  staves: StaffState,
+): void {
   const at = where(part, number);
   for (let i = 0; i < attrs.children.length; i++) {
     const c = attrs.children[i] as Element;
@@ -309,12 +465,44 @@ function readAttributes(attrs: Element, acc: MeasureAcc, part: PartCtx, number: 
       acc.times.push(readTime(c, number, acc.events.length));
       acc.timeTicks.push(cursor);
     } else if (c.localName === 'staves') {
-      const s = parseInteger(textOf(c));
-      if (s === null || s < 1 || s > 1) {
-        throw fail('UNSUPPORTED_NOTATION', `${at} declares ${textOf(c).trim().slice(0, 10)} staves. Only one staff per part is supported.`);
+      const n = parseInteger(textOf(c));
+      if (n === null || n < 1 || n > MAX_STAVES) {
+        throw fail(
+          'UNSUPPORTED_NOTATION',
+          `${partLabel(part)} has ${textOf(c).trim().slice(0, 10)} staves (declared in measure ${number.slice(0, 20)}). Only 1 to ${MAX_STAVES} staves per part are supported, so this score cannot be imported.`,
+        );
       }
+      // A later restatement may repeat the count but not change it: notes already read would then
+      // belong to a different staff layout.
+      if (staves.declared !== null && staves.declared !== n) {
+        throw fail(
+          'UNSUPPORTED_NOTATION',
+          `${partLabel(part)} changes from ${staves.declared} to ${n} staves in measure ${number.slice(0, 20)}. A change in the number of staves is not supported.`,
+        );
+      }
+      staves.declared = n;
     } else if (c.localName === 'transpose') {
-      checkTranspose(c, at);
+      const t = readTranspose(c, at);
+      const numAttr = c.getAttribute('number');
+      let key: number | null = null;
+      if (numAttr !== null) {
+        key = parseInteger(numAttr);
+        if (key === null || key < 1) {
+          throw fail('UNSUPPORTED_NOTATION', `A <transpose> in ${at} names staff "${numAttr.slice(0, 10)}", which is not a staff number.`);
+        }
+      }
+      const previous = key === null ? staves.transpose : (staves.numbered.get(key) ?? null);
+      // Before any note the first <transpose> sets the value; after notes, none means no transposition.
+      const current = previous ?? (staves.notesSeen ? { diatonic: null, chromatic: 0, octaveChange: 0 } : t);
+      // One value is stored per staff (or per part), so a different one later cannot be represented.
+      if (!sameTranspose(t, current) && !(isIdentity(t) && isIdentity(current))) {
+        throw fail(
+          'UNSUPPORTED_NOTATION',
+          `The transposition${key === null ? '' : ` of staff ${key}`} changes in ${at} (from chromatic ${current.chromatic}, octave-change ${current.octaveChange} to chromatic ${t.chromatic}, octave-change ${t.octaveChange}). A change of transposition is not supported.`,
+        );
+      }
+      if (key === null) staves.transpose = t;
+      else staves.numbered.set(key, t);
     }
   }
 }
@@ -337,12 +525,45 @@ function isRepeatBarline(barline: Element): boolean {
 }
 
 /**
- * Reads one part. Returns one RawPart, or two when the part has two voices on its staff (D-042).
+ * Attaches a <chord/> note to the note before it (D-048). The tone keeps its place in file order,
+ * is never dropped, and never becomes a part of its own. Anything that would make the chord
+ * ambiguous is rejected by name instead.
+ */
+function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, staff: number, part: PartCtx, number: string): void {
+  const at = `${where(part, number)}, voice ${tone.voice.slice(0, 10)}`;
+  if (base === null) {
+    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} does not follow a pitched note, so it has no chord to join.`);
+  }
+  if (tone.voice !== base.voice) {
+    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} is in a different voice from the note before it.`);
+  }
+  if (staff !== baseStaff) {
+    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} is on staff ${staff} but the note before it is on staff ${baseStaff}.`);
+  }
+  if (tone.duration !== base.duration) {
+    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} lasts ${tone.duration} ticks but the note before it lasts ${base.duration}.`);
+  }
+  if (tone.lyrics.length > 0) {
+    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} carries a lyric. Lyrics are only supported on the first note of a chord.`);
+  }
+  (base.chordTones ??= []).push({ pitch: tone.pitch, tieStart: tone.tieStart, tieStop: tone.tieStop });
+}
+
+/**
+ * Reads one part. Returns one RawPart, or one per voice when its staff holds two to four voices (D-042, D-044).
  * Numbers of measures with repeat signs or endings are added to `repeatMeasures`.
  */
-function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: string, repeatMeasures: string[]): RawPart[] {
+function readPart(
+  partEl: Element,
+  ctx: PartCtx,
+  index: number,
+  abbreviation: string,
+  repeatMeasures: string[],
+  skipped: SkippedNotes,
+): RawPart[] {
   const measures: TimedMeasure[] = [];
-  const voices: string[] = [];
+  const voices: { staff: number; voice: string }[] = [];
+  const staves: StaffState = { declared: null, transpose: null, numbered: new Map(), notesSeen: false };
   let inForce: number | null = null;
   let position = 0;
   for (let pi = 0; pi < partEl.children.length; pi++) {
@@ -355,30 +576,46 @@ function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: st
     const timed: TimedMeasure['events'] = [];
     let firstMove: 'backup' | 'forward' | null = null;
     // Cursor in ticks from the start of the measure. A note advances it by its duration; a
-    // <backup> moves it back and a <forward> moves it on (D-042). Chords are rejected by readNote.
+    // <backup> moves it back and a <forward> moves it on (D-042). A chord tone does not move it (D-048).
     let cursor = 0;
+    // The note a following <chord/> note belongs to: the note element just before it (D-048).
+    let chordBase: RawNote | null = null;
+    let chordBaseStaff = 1;
+    // Furthest cursor position reached. A trailing <forward> extends the measure past the last note,
+    // and a trailing <backup> does not shorten it, so this, not the final cursor, is its length.
+    let extent = 0;
     for (let mi = 0; mi < m.children.length; mi++) {
       const c = m.children[mi] as Element;
       if (c.localName === 'attributes') {
-        readAttributes(c, acc, ctx, number, cursor, inForce);
+        readAttributes(c, acc, ctx, number, cursor, inForce, staves);
       } else if (c.localName === 'note') {
-        const event = readNote(c, ctx, number, voices);
+        const staff = readStaff(c, ctx, number, staves);
+        const event = readNote(c, ctx, number, staff, voices, skipped);
+        if (event === null) continue;
+        if (event.kind === 'note' && event.isChord) {
+          addChordTone(event, chordBase, chordBaseStaff, staff, ctx, number);
+          continue;
+        }
+        chordBase = event.kind === 'note' ? event : null;
+        chordBaseStaff = staff;
+        staves.notesSeen = true;
         acc.events.push(event);
-        timed.push({ event, start: cursor, hidden: c.getAttribute('print-object') === 'no' });
+        timed.push({ event, start: cursor, staff, hidden: c.getAttribute('print-object') === 'no' });
         cursor += event.duration;
+        extent = Math.max(extent, cursor);
       } else if (c.localName === 'backup') {
         firstMove ??= 'backup';
+        chordBase = null;
         cursor -= cursorMove(c, where(ctx, number));
         if (cursor < 0) {
           throw fail('UNSUPPORTED_VOICE_STRUCTURE', `A <backup> in ${where(ctx, number)} moves before the start of the measure, so the voices cannot be timed.`);
         }
       } else if (c.localName === 'forward') {
-        const staffEl = child(c, 'staff');
-        if (staffEl !== null && parseInteger(textOf(staffEl)) !== 1) {
-          throw fail('UNSUPPORTED_NOTATION', `A <forward> in ${where(ctx, number)} is on staff "${textOf(staffEl).trim().slice(0, 10)}". Only staff 1 is supported.`);
-        }
+        readStaff(c, ctx, number, staves);
         firstMove ??= 'forward';
+        chordBase = null;
         cursor += cursorMove(c, where(ctx, number));
+        extent = Math.max(extent, cursor);
       } else if (c.localName === 'barline') {
         if (isRepeatBarline(c) && !repeatMeasures.includes(number)) repeatMeasures.push(number);
       }
@@ -397,13 +634,19 @@ function readPart(partEl: Element, ctx: PartCtx, index: number, abbreviation: st
       keyTicks: acc.keyTicks,
       timeTicks: acc.timeTicks,
       firstMove,
+      divisionsInForce: acc.divisions ?? inForce,
+      extent,
     });
     if (acc.divisions !== null) inForce = acc.divisions;
   }
-  return splitVoices(
-    { id: ctx.id, name: ctx.name, abbreviation, index, at: (n) => where(ctx, n) },
+  const out = splitVoices(
+    { id: ctx.id, name: ctx.name, abbreviation, index, staves: staves.declared ?? 1, at: (n) => where(ctx, n) },
     measures,
   );
+  // Every stream of the part sounds with the part's transposition (D-050); a part without one has no field.
+  const transpose = resolveTranspose(staves, ctx);
+  if (transpose === null || isIdentity(transpose)) return out;
+  return out.map((p) => ({ ...p, transpose: { ...transpose } }));
 }
 
 function readTitle(root: Element): string | null {
@@ -414,7 +657,7 @@ function readTitle(root: Element): string | null {
   return movement === '' ? null : movement;
 }
 
-export function parseMusicXml(xml: string): RawScore {
+export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const root = doc.documentElement as Element | null;
   if (root === null || root.localName === 'parsererror' || child(root, 'parsererror') !== null) {
@@ -460,8 +703,15 @@ export function parseMusicXml(xml: string): RawScore {
   // Parts are read and validated one at a time in part-list order (D-033 item 8).
   const parts: RawPart[] = [];
   const repeatMeasures: string[] = [];
+  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0 };
+  const omittedParts: string[] = [];
+  const selected = options.partIds;
   declared.forEach((d, index) => {
-    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation, repeatMeasures));
+    if (selected !== undefined && !selected.includes(d.ctx.id)) {
+      omittedParts.push(d.ctx.name === '' ? `Part ${index + 1}` : d.ctx.name);
+      return;
+    }
+    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation, repeatMeasures, skipped));
   });
   const ids = new Set<string>();
   for (const p of parts) {
@@ -470,5 +720,5 @@ export function parseMusicXml(xml: string): RawScore {
     }
     ids.add(p.id);
   }
-  return { title: readTitle(root), parts, repeatMeasures };
+  return { title: readTitle(root), parts, repeatMeasures, skippedNotes: skipped, omittedParts };
 }

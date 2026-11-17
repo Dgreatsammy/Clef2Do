@@ -182,31 +182,29 @@ describe('parseMusicXml: key and time', () => {
     }
   });
 
-  it('staves > 1 -> UNSUPPORTED_NOTATION; staves 1 is fine', () => {
+  it('staves above the supported maximum -> UNSUPPORTED_NOTATION; 1 and 2 are fine', () => {
     const s = (n: string): string => singlePart(measureXml('1', `<attributes><divisions>1</divisions><staves>${n}</staves></attributes>` + noteXml()));
-    expect(caught(() => parseMusicXml(s('2')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(caught(() => parseMusicXml(s('3')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
     expect(parseMusicXml(s('1')).parts).toHaveLength(1);
+    expect(parseMusicXml(s('2')).parts).toHaveLength(1);
   });
 });
 
 describe('parseMusicXml: transpose (M1)', () => {
   const t = (inner: string): string => singlePart(measureXml('4', `<attributes><divisions>1</divisions>${inner}</attributes>` + noteXml()));
 
-  it('rejects a non-zero chromatic, naming part and measure, message <= 200 chars', () => {
-    for (const inner of ['<transpose><chromatic>-2</chromatic></transpose>', '<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic><octave-change>-1</octave-change></transpose>']) {
-      expect(caught(() => parseMusicXml(t(inner)))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
-      const m = msg(() => parseMusicXml(t(inner)));
-      expect(m).toContain('Transposed parts are not supported');
-      expect(m).toContain('P1');
-      expect(m).toContain('measure 4');
-      expect(m.length).toBeLessThanOrEqual(200);
-    }
+  // D-050: a non-zero transposition is now read (the old rejection was the M1 stop-gap). What stays
+  // rejected is metadata that cannot be represented: inconsistent steps, <double>, a mid-score change.
+  it('reads a non-zero chromatic, diatonic and octave-change into the part', () => {
+    const p = parseMusicXml(t('<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic><octave-change>-1</octave-change></transpose>')).parts[0];
+    expect(p?.transpose).toEqual({ diatonic: -1, chromatic: -2, octaveChange: -1 });
   });
 
-  it('rejects a non-zero diatonic with chromatic 0, and a non-numeric chromatic', () => {
+  it('rejects a diatonic that does not match the chromatic, and a missing or non-numeric chromatic', () => {
     expect(caught(() => parseMusicXml(t('<transpose><diatonic>1</diatonic><chromatic>0</chromatic></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
     expect(caught(() => parseMusicXml(t('<transpose><chromatic>x</chromatic></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
     expect(caught(() => parseMusicXml(t('<transpose><chromatic></chromatic></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
+    expect(caught(() => parseMusicXml(t('<transpose><octave-change>-1</octave-change></transpose>')))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
   });
 
   it('checks every transpose element (per-staff numbers)', () => {
@@ -214,10 +212,11 @@ describe('parseMusicXml: transpose (M1)', () => {
     expect(caught(() => parseMusicXml(t(inner)))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
   });
 
-  it('accepts octave-change only, chromatic 0 / diatonic 0, and an empty transpose', () => {
-    for (const inner of ['<transpose><octave-change>-1</octave-change></transpose>', '<transpose><diatonic>0</diatonic><chromatic>0</chromatic></transpose>', '<transpose><chromatic>0</chromatic><octave-change>1</octave-change></transpose>', '<transpose/>']) {
-      expect(parseMusicXml(t(inner)).parts).toHaveLength(1);
-    }
+  it('accepts chromatic 0 with octave-change or diatonic 0, and records no transposition for all zeros', () => {
+    const octave = parseMusicXml(t('<transpose><chromatic>0</chromatic><octave-change>1</octave-change></transpose>')).parts[0];
+    expect(octave?.transpose).toEqual({ diatonic: null, chromatic: 0, octaveChange: 1 });
+    const zero = parseMusicXml(t('<transpose><diatonic>0</diatonic><chromatic>0</chromatic></transpose>')).parts[0];
+    expect(zero?.transpose).toBeUndefined();
   });
 });
 
@@ -259,10 +258,7 @@ describe('parseMusicXml: nested decoys are not structural (L2)', () => {
 
 describe('parseMusicXml: note rejections', () => {
   const cases: [string, string, string][] = [
-    ['grace', '<note><grace/><pitch><step>C</step><octave>4</octave></pitch><type>eighth</type></note>', 'UNSUPPORTED_NOTE_DURATION'],
-    ['grace with duration', '<note><grace slash="yes"/><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
     ['chord', noteXml('<chord/>'), 'UNSUPPORTED_CHORD'],
-    ['cue', noteXml('<cue/>'), 'UNSUPPORTED_NOTATION'],
     ['missing duration', '<note><pitch><step>C</step><octave>4</octave></pitch><type>quarter</type></note>', 'UNSUPPORTED_NOTE_DURATION'],
     ['non-numeric duration', '<note><pitch><step>C</step><octave>4</octave></pitch><duration>abc</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
     ['fractional duration', '<note><pitch><step>C</step><octave>4</octave></pitch><duration>1.5</duration></note>', 'UNSUPPORTED_NOTE_DURATION'],
@@ -293,18 +289,24 @@ describe('parseMusicXml: note rejections', () => {
     expect(firstMeasure(one(noteXml('<staff>1</staff>'))).events).toHaveLength(1);
   });
 
-  it('a third distinct voice is rejected at the first note that introduces it (D-042)', () => {
-    const xml = singlePart(measureXml('1', ATTRS + noteXml('<voice>1</voice>') + noteXml('<voice>1</voice>')) + measureXml('2', noteXml('<voice>2</voice>')) + measureXml('3', noteXml('<voice>3</voice>')));
+  it('a fifth distinct voice is rejected at the first note that introduces it (D-044: at most four)', () => {
+    const v = (n: string): string => noteXml(`<voice>${n}</voice>`);
+    const xml = singlePart(measureXml('1', ATTRS + v('1') + v('1')) + measureXml('2', v('2')) + measureXml('3', v('3')) + measureXml('4', v('4')) + measureXml('5', v('5')));
     expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
     expect(msg(() => parseMusicXml(xml))).toBe(
-      'A third voice ("3") was found in part P1 (Soprano), measure 3. At most two voices per staff are supported.',
+      'A fifth voice ("5") was found in part P1 (Soprano), measure 5. At most 4 voices per staff are supported.',
     );
   });
 
-  it('a rest in a second voice written after the first voice, without a backup, leaves a gap and is rejected', () => {
-    const xml = one(noteXml() + restXml('<voice>2</voice>'));
-    expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE' });
-    expect(msg(() => parseMusicXml(xml))).toMatch(/^Voice 2 in part P1 \(Soprano\), measure 1 has a 4-tick gap/);
+  it('a rest in a second voice written after the first voice, without a backup, keeps its onset (D-044)', () => {
+    const raw = parseMusicXml(one(noteXml() + restXml('<voice>2</voice>')));
+    expect(raw.parts.map((p) => p.id)).toEqual(['P1~1', 'P1~2']);
+    const shape = (p: number): unknown[] =>
+      (raw.parts[p]?.measures[0]?.events ?? []).map((e) => [e.kind, e.duration, e.kind === 'rest' && e.implied === true]);
+    // Voice 2 writes nothing for the first 4 ticks while voice 1 sings: unresolved, then its own rest.
+    expect(shape(1)).toEqual([['unresolved', 4, false], ['rest', 4, false]]);
+    // Voice 1 is completed to the same length; voice 2 rests there, so the staff is silent: an implied rest.
+    expect(shape(0)).toEqual([['note', 4, false], ['rest', 4, true]]);
   });
 
   it('voice is trimmed and a part using only voice "2" is accepted; absent voice is "1"', () => {
@@ -336,7 +338,7 @@ describe('parseMusicXml: precedence', () => {
   it('across parts the first part in part-list order is reported', () => {
     const xml = scoreXml({
       list: scorePartXml('P2', 'Alto') + scorePartXml('P1', 'Soprano'),
-      parts: partXml('P1', measureXml('1', ATTRS + noteXml('<chord/>'))) + partXml('P2', measureXml('1', ATTRS + noteXml('<cue/>'))),
+      parts: partXml('P1', measureXml('1', ATTRS + noteXml('<chord/>'))) + partXml('P2', measureXml('1', ATTRS + noteXml('<staff>2</staff>'))),
     });
     expect(caught(() => parseMusicXml(xml))).toMatchObject({ code: 'UNSUPPORTED_NOTATION' });
     expect(msg(() => parseMusicXml(xml))).toContain('P2');

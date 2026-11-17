@@ -183,6 +183,16 @@
     border-bottom: 2px dotted #000;
   }
 
+  /* Unresolved time (D-044) prints as "?" in a dashed box, distinct from a rest. */
+  .beat--unresolved {
+    outline: 1px dashed #000;
+    outline-offset: -3px;
+  }
+
+  .beat__unresolved {
+    color: #000;
+  }
+
   .note__tied,
   .note__lyric {
     color: #000;

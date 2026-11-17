@@ -3,7 +3,7 @@
 // A shift of n semitones is applied as ONE diatonic interval (letter steps + semitones) to every
 // pitch, and as the matching number of fifths to every key signature. Movable-do syllables are
 // therefore unchanged (D-005); only letter names, the key label and the sounding pitch change.
-import type { KeySignature, Measure, NoteEvent, Part, Pitch, RestEvent, Score } from './types.ts';
+import type { ChordTone, KeySignature, Measure, Part, Pitch, Score, ScoreEvent } from './types.ts';
 import { LETTERS, NATURAL_PITCH_CLASS } from './solfa/majorKey.ts';
 
 export const MIN_SHIFT = -6;
@@ -73,14 +73,27 @@ function transposeMeasure(measure: Measure, delta: number, steps: number, n: num
   let failed = false;
   const beatCells = measure.beatCells.map((cell) => ({
     ...cell,
-    events: cell.events.map((event): NoteEvent | RestEvent => {
-      if (event.kind === 'rest') return event;
+    events: cell.events.map((event): ScoreEvent => {
+      if (event.kind !== 'note') return event;
       const pitch = transposePitch(event.pitch, steps, n);
       if (pitch === null) {
         failed = true;
         return event;
       }
-      return { ...event, pitch };
+      const moved = { ...event, pitch };
+      if (event.chordTones !== undefined) {
+        const tones: ChordTone[] = [];
+        for (const tone of event.chordTones) {
+          const toneMoved = transposePitch(tone.pitch, steps, n);
+          if (toneMoved === null) {
+            failed = true;
+            return event;
+          }
+          tones.push({ ...tone, pitch: toneMoved });
+        }
+        moved.chordTones = tones;
+      }
+      return moved;
     }),
   }));
   if (failed) return null;

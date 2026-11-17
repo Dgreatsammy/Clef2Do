@@ -8,7 +8,7 @@
 
 The `score-model-import` feature builds the five-stage client-side pipeline that converts a `.mxl`, `.musicxml`, or `.xml` file (or a bundled sample score) into a typed, framework-independent `Score` domain model. The pipeline implements decision D-017 exactly: stages 1-4 live in `src/import/`, stage 5 (musical interpretation) lives in `src/music/buildScore.ts`. No sol-fa conversion, chromatic syllables or minor-key handling is included; the last two are blocked on unresolved decisions U-002 and U-003. Shared-part splitting was outside this feature's original scope and was added later in `src/import/splitVoices.ts` (D-042, which resolved U-009).
 
-**Scope: one voice per part.** Every `RawPart` and `Part` holds exactly one musical voice (C5; Req 6.10-6.12, 8.12, 14.6-14.7). There is no flattening or merging of voices or chords. A MusicXML `<part>` with exactly two voices on one staff is separated into two parts by `src/import/splitVoices.ts` (D-042, which resolves the former U-009); the separated parts have no SATB role (U-020). Scores with chords, more than two voices in one part, `<backup>` or `<forward>` in a one-voice part, or two voices that cannot be separated exactly are rejected for the whole import with a typed `ImportError` (no partial `Score`).
+**Scope: one voice per part.** Every `RawPart` and `Part` holds exactly one musical voice (C5; Req 6.10-6.12, 8.12, 14.6-14.7). There is no flattening or merging of voices or chords. A MusicXML `<part>` with two to four voices on one staff is separated into one part per voice by `src/import/splitVoices.ts` (D-042, which resolves the former U-009, and D-044); the separated parts have no SATB role (U-020), and time a voice does not write is an implied rest only where every other voice of the staff that writes anything there rests; anywhere else it is unresolved time (`kind: 'unresolved'`), which is never a rest, plays nothing, is shown as "?" and makes the part's playback "incomplete" (D-044, proposed). Scores with chords, more than four voices in one part, `<backup>` or `<forward>` in a one-voice part, overlapping events in one voice, or hidden notes on a shared staff are rejected for the whole import with a typed `ImportError` (no partial `Score`).
 
 **Scope: no grace notes, no duration-less notes (D-030).** Grace notes and any note or rest lacking a MusicXML `<duration>` are unsupported in the first implementation. They are rejected for the whole import (no partial `Score`) with `ImportError` code `UNSUPPORTED_NOTE_DURATION`. They are never silently omitted, never given an invented duration and never mis-timed. Future grace-note support is out of scope for the current implementation.
 
@@ -62,8 +62,8 @@ User File / Sample Score
         v
 +------------------------+
 |  parseMusicXml.ts      |  string -> RawScore
-|                        |  Separates two voices on one staff (D-042); rejects
-|                        |  chords / a third voice / backup or forward in a
+|                        |  Separates 2-4 voices on one staff (D-042, D-044);
+|                        |  rejects chords / a fifth voice / backup or forward in a
 |                        |  one-voice part / unseparable voices /
 |                        |  grace notes / notes without <duration>
 |                        |  Strategy D-032; rules D-033
@@ -364,8 +364,8 @@ This module is loaded only via the single dynamic import in `pipeline.ts` (secti
 Under D-032 the parser is the first line of defence for the one-voice-per-part scope (as amended by D-042). It must **reject**, not skip, the following, failing the whole import with a typed `ImportError` whose message (<= 200 characters) names the part id/name and the first offending measure number:
 
 - any `<chord/>` on a note -> `UNSUPPORTED_CHORD`;
-- more than two distinct `<voice>` values among a part's notes and rests, any `<backup>` or `<forward>` in a part with one voice, and a part with two voices that cannot be separated exactly (gaps, overlaps, a voice missing from a measure, unequal voice lengths, a cursor move before the measure start or without a valid duration) -> `UNSUPPORTED_VOICE_STRUCTURE` (D-042);
-- a hidden note or rest (`print-object="no"`) in a part with two voices -> `UNSUPPORTED_NOTATION` (D-042);
+- more than four distinct `<voice>` values among a part's notes and rests, any `<backup>` or `<forward>` in a part with one voice, and a shared staff that cannot be separated exactly (overlapping events in one voice, a cursor move before the measure start or without a valid duration, unwritten time that is not made of ordinary note values) -> `UNSUPPORTED_VOICE_STRUCTURE` (D-042, D-044); gaps, a voice missing from a measure and unequal voice lengths are not errors: the unwritten time becomes implied rests where the rest of the staff rests and unresolved time elsewhere (D-044); each measure is as long as the furthest cursor position (`TimedMeasure.extent`), so a trailing `<forward>` counts;
+- a hidden note (`print-object="no"`) in a part with two or more voices -> `UNSUPPORTED_NOTATION` (D-042, D-044); a hidden rest there is unwritten time, classified in the same way (D-044);
 - any `<note>` carrying `<grace/>`, and any `<note>` without a `<duration>` element (rests included) -> `UNSUPPORTED_NOTE_DURATION` (D-030).
 
 This is a deliberate carve-out from the rule that unrecognised child elements are skipped (Req 6.8): `<chord/>`, `<backup>`, `<forward>`, `<grace/>` and a missing `<duration>` change timing or voice structure, so skipping them would silently corrupt the score. `<backup>` and `<forward>` move the measure cursor; each note, rest, `<key>` and `<time>` records the cursor tick where it is written (D-042). A `<voice>` element that is absent is normalised to the string `"1"`.

@@ -1,6 +1,6 @@
 // Beat grid builder (task 6.4; Req 10). Pure, integer arithmetic only.
 import { ImportError, InvalidTimeSignatureError } from '../../import/errors.ts';
-import type { BeatCell, MeasureWarning, NoteEvent, RestEvent, TimeSignature } from '../types.ts';
+import type { BeatCell, MeasureWarning, ScoreEvent, TimeSignature } from '../types.ts';
 import { classifyTimeSignature } from './timeSignature.ts';
 
 export interface BeatGridResult {
@@ -27,7 +27,7 @@ function emptyCell(beatIndex: number): BeatCell {
  * in (cells are never created beyond beatCount); it still counts towards the warning total.
  */
 export function buildBeatGrid(
-  events: (NoteEvent | RestEvent)[],
+  events: ScoreEvent[],
   timeSig: TimeSignature,
   divisionsPerQuarter: number,
   options?: { isImplicit: boolean },

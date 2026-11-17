@@ -63,14 +63,14 @@ describe('attribute positions come from the cursor (bug 1, D-033 item 1)', () =>
     const m2 = vn('1', 'E', 5, 8) + key(2) + vn('1', 'F', 5, 8) + backup(16) + vn('2', 'C', 5);
     expect(reject(part('Soprano Alto', ATTRS() + twoVoices(), m2, twoVoices()))).toEqual({
       code: 'UNSUPPORTED_NOTATION',
-      message: 'A key change in the middle of part P1~1 (Soprano Alto), measure 2 is not supported. Put the key change at the start of a measure.',
+      message: 'A key change in the middle of part P1 (Soprano Alto), voice 1, measure 2 is not supported. Put the key change at the start of a measure.',
     });
   });
 
   it('a key at tick 8 reached by <forward> is rejected when the second voice has a note after it', () => {
     const m2 = vn('1', 'E', 5) + backup(16) + forward(8) + key(2) + backup(8) + vn('2', 'C', 5, 8) + vn('2', 'D', 5, 8);
     expect(reject(part('Soprano Alto', ATTRS() + twoVoices(), m2, twoVoices())).message).toBe(
-      'A key change in the middle of part P1~2 (Soprano Alto), measure 2 is not supported. Put the key change at the start of a measure.',
+      'A key change in the middle of part P1 (Soprano Alto), voice 2, measure 2 is not supported. Put the key change at the start of a measure.',
     );
   });
 
@@ -134,17 +134,28 @@ describe('attribute positions come from the cursor (bug 1, D-033 item 1)', () =>
 });
 
 describe('hidden notes and rests (bug 2)', () => {
-  it('a hidden rest in a split part is rejected, not imported as a real rest', () => {
-    const r = reject(part('Soprano Alto', ATTRS() + vn('1', 'E', 5) + backup(16) + vr('2', 16, ' print-object="no"')));
-    expect(r).toEqual({
-      code: 'UNSUPPORTED_NOTATION',
-      message: 'Part P1 (Soprano Alto), measure 1: a hidden rest in voice 2. Hidden notes and rests are not supported on a shared staff.',
-    });
+  it('a hidden rest while another voice sings is unresolved (D-044): marked, not played, not a rest', () => {
+    const s = build(part('Soprano Alto', ATTRS() + vn('1', 'E', 5) + backup(16) + vr('2', 16, ' print-object="no"')));
+    const events = s.parts[1]?.measures[0]?.beatCells.flatMap((c) => c.events) ?? [];
+    expect(events.map((e) => [e.kind, e.durationTicks])).toEqual([['unresolved', 16]]);
+    const view = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
+    expect(view.measures[0]?.rows[1]?.cells.map((c) => c.kind)).toEqual(['unresolved', 'unresolved', 'unresolved', 'unresolved']);
+    expect(view.summary.parts.map((p) => p.playbackIncomplete)).toEqual([false, true]);
+    expect(buildTimeline(s).parts[1]?.notes).toEqual([]);
   });
 
-  it('a hidden note in a split part is rejected, not imported as an audible note', () => {
+  it('a hidden rest where the other voice rests is an implied rest: shown and played as a rest', () => {
+    const s = build(part('Soprano Alto', ATTRS() + vr('1', 16) + backup(16) + vr('2', 16, ' print-object="no"')));
+    const events = s.parts[1]?.measures[0]?.beatCells.flatMap((c) => c.events) ?? [];
+    expect(events.map((e) => [e.kind, e.durationTicks, e.kind === 'rest' && e.implied === true])).toEqual([['rest', 16, true]]);
+    const view = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
+    expect(view.measures[0]?.rows[1]?.cells.map((c) => c.kind)).toEqual(['rest', 'rest', 'rest', 'rest']);
+    expect(view.summary.parts.map((p) => p.playbackIncomplete)).toEqual([false, false]);
+  });
+
+  it('a hidden note in a split part is still rejected, not imported as an audible note', () => {
     const r = reject(part('Soprano Alto', ATTRS() + twoVoices(), vn('1', 'E', 5) + backup(16) + vn('2', 'C', 5, 16, '', ' print-object="no"')));
-    expect(r.message).toBe('Part P1 (Soprano Alto), measure 2: a hidden note in voice 2. Hidden notes and rests are not supported on a shared staff.');
+    expect(r).toEqual({ code: 'UNSUPPORTED_NOTATION', message: 'Part P1 (Soprano Alto), measure 2: a hidden note in voice 2. Hidden notes are not supported on a shared staff.' });
   });
 
   it('a hidden element in voice 1 is reported for voice 1', () => {
@@ -192,57 +203,67 @@ describe('one-voice parts keep the D-022 restriction (review item 4)', () => {
   });
 });
 
-describe('two-voice structures that stay rejected (nothing invented)', () => {
-  it('voice 2 absent for a whole measure (for example a unison written once)', () => {
-    expect(reject(part('Soprano Alto', ATTRS() + twoVoices(), vn('1', 'G', 4)))).toEqual({
-      code: 'UNSUPPORTED_VOICE_STRUCTURE',
-      message: 'Voice 2 in part P1 (Soprano Alto), measure 2 has no notes or rests, but voice 1 does. Both voices must fill every measure.',
-    });
+// D-044 replaces the D-042 rejections below: time a voice does not write while another voice sings
+// is unresolved (kept with its timing, marked, nothing played); no note or rest is invented and
+// nothing is copied between voices.
+describe('two-voice structures with unwritten time (D-044; previously rejected)', () => {
+  const unwritten = (s: Score, p: number, m: number): number =>
+    (s.parts[p]?.measures[m]?.beatCells ?? []).flatMap((c) => c.events).filter((e) => e.kind === 'unresolved').reduce((t, e) => t + e.durationTicks, 0);
+  const notesIn = (s: Score, p: number, m: number): number =>
+    (s.parts[p]?.measures[m]?.beatCells ?? []).flatMap((c) => c.events).filter((e) => e.kind === 'note').length;
+
+  it('voice 2 absent for a whole measure: unresolved there, voice 1 notes are not copied', () => {
+    const s = build(part('Soprano Alto', ATTRS() + twoVoices(), vn('1', 'G', 4)));
+    expect([notesIn(s, 1, 1), unwritten(s, 1, 1)]).toEqual([0, 16]);
   });
 
   it('<forward> standing for an invisible rest at the end of a voice', () => {
-    const r = reject(part('Soprano Alto', ATTRS() + vn('1', 'E', 5) + backup(16) + vn('2', 'C', 5, 8) + forward(8, '2')));
-    expect(r.message).toBe('The two voices in part P1 (Soprano Alto), measure 1 have different lengths (16 and 8 ticks). Both voices must fill the measure.');
+    expect(unwritten(build(part('Soprano Alto', ATTRS() + vn('1', 'E', 5) + backup(16) + vn('2', 'C', 5, 8) + forward(8, '2'))), 1, 0)).toBe(8);
   });
 
-  it('a voice entering late after a <forward>', () => {
-    const r = reject(part('Soprano Alto', ATTRS() + vn('1', 'E', 5) + backup(16) + forward(8, '2') + vn('2', 'C', 5, 8)));
-    expect(r.message).toBe('Voice 2 in part P1 (Soprano Alto), measure 1 has a 8-tick gap with no note or rest, so its timing cannot be rebuilt.');
+  it('a voice entering late after a <forward>: its note keeps its onset', () => {
+    const s = build(part('Soprano Alto', ATTRS() + vn('1', 'E', 5) + backup(16) + forward(8, '2') + vn('2', 'C', 5, 8)));
+    expect(buildTimeline(s).parts[1]?.notes.map((x) => x.startBeat)).toEqual([2]);
   });
 
-  it('divisi for only part of the piece: the measures without a second voice are reported', () => {
-    const r = reject(part('Soprano', ATTRS() + vn('1', 'E', 5), vn('1', 'E', 5), twoVoices()));
-    expect(r.message).toBe('Voice 2 in part P1 (Soprano), measure 1 has no notes or rests, but voice 1 does. Both voices must fill every measure.');
+  it('divisi for only part of the piece: the measures without a second voice are unresolved for it', () => {
+    const s = build(part('Soprano', ATTRS() + vn('1', 'E', 5), vn('1', 'E', 5), twoVoices()));
+    expect([unwritten(s, 1, 0), unwritten(s, 1, 1), notesIn(s, 1, 2)]).toEqual([16, 16, 1]);
   });
 
-  it('unequal lengths in a pickup measure', () => {
+  it('unequal lengths in a pickup measure: the shorter voice is completed with unresolved time', () => {
     const pickup = scoreXml({
       list: scorePartXml('P1', 'Soprano Alto'),
       parts: partXml('P1', measureXml('0', ATTRS() + vn('1', 'E', 5, 4) + backup(4) + vn('2', 'C', 5, 4) + vn('2', 'D', 5, 4), ' implicit="yes"')),
     });
-    expect(reject(pickup).message).toBe('The two voices in part P1 (Soprano Alto), measure 0 have different lengths (4 and 8 ticks). Both voices must fill the measure.');
+    expect(unwritten(build(pickup), 0, 0)).toBe(4);
   });
 
-  it('a third voice first written in a later measure is reported at that measure', () => {
-    const r = reject(part('Choir', ATTRS() + twoVoices(), twoVoices(), vn('1', 'E', 5) + backup(16) + vn('3', 'C', 5)));
-    expect(r.message).toBe('A third voice ("3") was found in part P1 (Choir), measure 3. At most two voices per staff are supported.');
+  it('a third voice first written in a later measure is now a third part, unresolved before it appears', () => {
+    const s = build(part('Choir', ATTRS() + twoVoices(), twoVoices(), vn('1', 'E', 5) + backup(16) + vn('3', 'C', 5)));
+    expect(s.parts.map((p) => p.id)).toEqual(['P1~1', 'P1~2', 'P1~3']);
+    expect([unwritten(s, 2, 0), unwritten(s, 2, 1), notesIn(s, 2, 2)]).toEqual([16, 16, 1]);
+    // Voice 2 writes nothing in measure 3 either.
+    expect(unwritten(s, 1, 2)).toBe(16);
   });
 
-  it('splitVoices itself names the measure of a third voice (defence in depth)', () => {
+  it('splitVoices itself names the measure of a fifth voice (defence in depth)', () => {
     const note = (voice: string): RawNote => ({
       kind: 'note', pitch: { step: 'C', alter: 0, octave: 4 }, duration: 16, durationType: 'whole', dotCount: 0,
       tieStart: false, tieStop: false, isChord: false, voice, lyrics: [],
     });
     const m = (number: string, voices: string[]): TimedMeasure => ({
       measure: { number, implicit: false, divisions: 4, keys: [], times: [], events: [] },
-      events: voices.map((v) => ({ event: note(v), start: 0, hidden: false })),
+      events: voices.map((v) => ({ event: note(v), start: 0, staff: 1, hidden: false })),
       keyTicks: [],
       timeTicks: [],
       firstMove: voices.length > 1 ? 'backup' : null,
+      divisionsInForce: 4,
+      extent: 16,
     });
-    const source = { id: 'P1', name: 'Choir', abbreviation: '', index: 0, at: (n: string) => `part P1 (Choir), measure ${n}` };
-    const e = caught(() => splitVoices(source, [m('1', ['1', '2']), m('2', ['1', '2']), m('7', ['1', '2', '4'])]));
-    expect(e).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE', message: 'A third voice ("4") was found in part P1 (Choir), measure 7. At most two voices per staff are supported.' });
+    const source = { id: 'P1', name: 'Choir', abbreviation: '', index: 0, staves: 1, at: (n: string) => `part P1 (Choir), measure ${n}` };
+    const e = caught(() => splitVoices(source, [m('1', ['1', '2']), m('2', ['1', '2', '3', '4']), m('7', ['1', '2', '4', '5'])]));
+    expect(e).toMatchObject({ code: 'UNSUPPORTED_VOICE_STRUCTURE', message: 'A fifth voice ("5") was found in part P1 (Choir), measure 7. At most 4 voices per staff are supported.' });
   });
 
   it('every new message fits 200 characters with the longest part label', () => {
@@ -250,7 +271,7 @@ describe('two-voice structures that stay rejected (nothing invented)', () => {
     const name = 'N'.repeat(30);
     const big = '9'.repeat(20);
     const bodies = [
-      ATTRS() + vn('1', 'E', 5) + backup(16) + vr('2', 16, ' print-object="no"'),
+      ATTRS() + vn('1', 'E', 5) + backup(16) + vn('2', 'C', 5, 16, '', ' print-object="no"'),
       ATTRS() + vn('1', 'E', 5) + backup(16) + forward(16),
       ATTRS() + vn('1', 'E', 5) + backup(16) + '<attributes><divisions>8</divisions></attributes>' + vn('2', 'C', 5, 32),
     ];

@@ -41,6 +41,13 @@ export interface LyricSyllable {
 
 export type DurationType = 'whole' | 'half' | 'quarter' | 'eighth' | '16th' | '32nd';
 
+/** One further tone of a chord (D-048). Each tone has its own tie flags. */
+export interface ChordTone {
+  pitch: Pitch;
+  tieStart: boolean;
+  tieStop: boolean;
+}
+
 /**
  * durationTicks is the MusicXML <duration> integer (> 0) and is the AUTHORITATIVE timing
  * of the event, including rests and tuplets (Req 7.14, 8.13). durationType and dotCount
@@ -56,6 +63,11 @@ export interface NoteEvent {
   tieStop: boolean;
   /** Empty array when no lyric is attached */
   lyrics: LyricSyllable[];
+  /**
+   * Further tones of a chord on this voice (D-048), in file order after `pitch`. They share the
+   * duration and lyrics of the event, never become separate parts, and are absent for a single note.
+   */
+  chordTones?: ChordTone[];
 }
 
 /**
@@ -67,7 +79,28 @@ export interface RestEvent {
   durationTicks: number;
   durationType: DurationType;
   dotCount: 0 | 1 | 2;
+  /**
+   * True for an implied rest (D-044): the voice writes nothing here, but every other voice on its
+   * staff that writes anything writes a rest, so the staff is silent. Shown and played as a rest,
+   * and listed in a notice. Absent (never false) on rests written in the file.
+   */
+  implied?: true;
 }
+
+/**
+ * Unresolved time (D-044): a voice of a shared staff writes nothing here (or only a hidden rest),
+ * and the file does not establish whether it rests, sings with another voice, or something else.
+ * Never a rest. Nothing is played for it, it is shown as unresolved, and the voice's playback is
+ * reported as incomplete. durationType and dotCount are the ordinary note values of the span.
+ */
+export interface UnresolvedEvent {
+  kind: 'unresolved';
+  durationTicks: number;
+  durationType: DurationType;
+  dotCount: 0 | 1 | 2;
+}
+
+export type ScoreEvent = NoteEvent | RestEvent | UnresolvedEvent;
 
 /**
  * One beat position within a measure. An event is stored once, in the cell where it starts.
@@ -77,13 +110,13 @@ export interface RestEvent {
 export interface BeatCell {
   /** Zero-based beat index within the measure */
   beatIndex: number;
-  events: (NoteEvent | RestEvent)[];
+  events: ScoreEvent[];
   isContinuation: boolean;
   /** Index of the cell where the covering event started; null unless isContinuation */
   originBeatIndex: number | null;
   /** True when a NoteEvent in this cell has tieStop: true (display deferred to U-005) */
   isTieContinuation: boolean;
-  /** True when this cell contains only rest events (display deferred to U-006) */
+  /** True when this cell contains only rest events (display deferred to U-006); unresolved time is not a rest */
   isRest: boolean;
 }
 
@@ -115,7 +148,12 @@ export interface VoiceSplit {
   sourceId: string;
   sourceIndex: number;
   voice: string;
-  order: 1 | 2;
+  /** 1-based position among the staff's voices */
+  order: number;
+  /** 1-based staff of the source part this voice is written on (D-049) */
+  staff: number;
+  /** Number of staves of the source part; more than 1 for a multi-staff (for example keyboard) part (D-049) */
+  staves: number;
   /** Measures where this voice shows the other voice's single written whole-measure rest (D-043 item 4) */
   restFromOtherVoice: string[];
 }
@@ -125,9 +163,26 @@ export interface Part {
   name: string;
   /** null when voice could not be identified; always null for a split part (D-042) */
   voice: SatbVoice | null;
-  /** null for an ordinary part; set when this part is one of two voices from one staff (D-042) */
+  /** null for an ordinary part; set when this part is one of the voices of a shared staff (D-042, D-044) */
   split: VoiceSplit | null;
+  /**
+   * The part's transposition (D-050). Pitches stay as written; the sounding pitch is the written
+   * pitch plus `chromatic + 12 * octaveChange` semitones (see soundingOffset). Absent when none.
+   */
+  transpose?: PartTranspose;
   measures: Measure[];
+}
+
+export interface PartTranspose {
+  /** null when the file gives no diatonic step count */
+  diatonic: number | null;
+  chromatic: number;
+  octaveChange: number;
+}
+
+/** Semitones from written to sounding pitch for a part; 0 when it does not transpose. */
+export function soundingOffset(part: Part): number {
+  return part.transpose === undefined ? 0 : part.transpose.chromatic + 12 * part.transpose.octaveChange;
 }
 
 /** Top-level model. There is no score-wide divisions field (Req 7.12). */
@@ -136,4 +191,8 @@ export interface Score {
   parts: Part[];
   /** Measures with repeat signs or alternate endings (D-043 item 3); playback never expands them (D-036). */
   repeatMeasures: string[];
+  /** Grace notes left out and cue notes shown as rests (D-046); both zero when none. */
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number };
+  /** Names of the parts of the file that were not imported because the SATB parts were selected (D-047). */
+  omittedParts?: string[];
 }

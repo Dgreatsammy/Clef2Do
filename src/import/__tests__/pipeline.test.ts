@@ -84,7 +84,7 @@ describe('runImportPipeline failures propagate typed codes', () => {
   });
 
   it('UNSUPPORTED_CHORD from the parser', async () => {
-    const xml = singlePart(measureXml('1', ATTRS + noteXml() + noteXml('<chord/>') + noteXml() + noteXml()));
+    const xml = singlePart(measureXml('1', ATTRS + noteXml() + noteXml('<chord/>', 'E', 2, 'eighth') + noteXml() + noteXml() + noteXml()));
     const result = await runImportPipeline(xmlFile(xml));
     expect(failure(result).code).toBe('UNSUPPORTED_CHORD');
   });

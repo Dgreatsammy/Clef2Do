@@ -6,7 +6,7 @@ export interface PartNameInput {
   partAbbreviation: string;
   /**
    * True for one voice of a shared staff (D-042). Such a part is never identified: MusicXML
-   * has no per-voice role names, and the shared part's name describes both voices.
+   * has no per-voice role names, and the shared part's name describes all of its voices.
    */
   isSplitVoice?: boolean;
 }
@@ -19,15 +19,18 @@ const TABLE: Readonly<Record<string, SatbVoice>> = {
   a: SatbVoice.Alto,
   alt: SatbVoice.Alto,
   tenor: SatbVoice.Tenor,
+  tenore: SatbVoice.Tenor,
   t: SatbVoice.Tenor,
   ten: SatbVoice.Tenor,
   bass: SatbVoice.Bass,
+  basso: SatbVoice.Bass,
   b: SatbVoice.Bass,
   bas: SatbVoice.Bass,
 };
 
 function match(text: string): SatbVoice | null {
-  const key = text.trim().toLowerCase();
+  // A closing full stop is an abbreviation mark ("Soprano.", "S."), not part of the name.
+  const key = text.trim().replace(/\.$/, '').toLowerCase();
   return Object.hasOwn(TABLE, key) ? (TABLE[key] ?? null) : null;
 }
 

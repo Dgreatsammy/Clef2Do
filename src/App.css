@@ -359,6 +359,17 @@ h3 {
   );
 }
 
+/* Unresolved time (D-044): no note or visible rest written for this voice. Never styled as a rest. */
+.beat--unresolved {
+  outline: 1px dashed var(--text-muted);
+  outline-offset: -3px;
+}
+
+.beat__unresolved {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 /* A held cell is joined to the note before it by a bar. */
 .beat--held::before {
   content: '';
@@ -570,6 +581,13 @@ h3 {
 .mixer__name {
   flex: 0 0 5.5rem;
   font-weight: 600;
+}
+
+/* D-044: this part's playback leaves out unresolved time. */
+.mixer__incomplete {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--text-muted);
 }
 
 .mixer__mine {
