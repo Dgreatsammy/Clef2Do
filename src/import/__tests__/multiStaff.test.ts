@@ -76,6 +76,20 @@ describe('two staves with independent voices', () => {
     const view = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
     expect(view.summary.parts.map((p) => p.name)).toEqual(['Piano (part 1, staff 1), voice 1', 'Piano (part 1, staff 2), voice 5']);
   });
+
+  it('a keyboard part with one voice on each staff is not described as holding several voices on a staff', () => {
+    // Regression (PR #3 browser check, Carol of the Bells and Canon in D): the notice said "Some staves hold more than one voice".
+    const view = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
+    const notice = view.notices.find((x) => x.kind === 'sharedStaff');
+    expect(notice?.text).toContain('two staves');
+    expect(notice?.text).not.toContain('more than one voice');
+  });
+
+  it('a staff that does hold several voices still gets the several-voices notice', () => {
+    const two = build(piano([n(1, '1', 'C', 5, 16, 'whole') + backup(16) + n(1, '2', 'E', 4, 16, 'whole')]));
+    const view = buildScoreView(two, solfaForScore(two), DEFAULT_CONVENTIONS);
+    expect(view.notices.find((x) => x.kind === 'sharedStaff')?.text).toContain('more than one voice');
+  });
 });
 
 describe('simultaneous notes, alternating staves, backup and forward', () => {

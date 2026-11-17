@@ -52,7 +52,7 @@ const GUIDANCE_FILE = 'Choose a .mxl, .musicxml or .xml file that is not empty a
 const GUIDANCE_DAMAGED =
   'The file looks damaged or is not readable MusicXML. Export it again from your notation program and try once more.';
 const GUIDANCE_UNSUPPORTED =
-  'This version supports up to four voices on one staff. It does not support chords, grace notes, transposing parts, non-traditional keys, more than one staff in a part, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
+  'This version reads chords, grace notes, transposing parts, up to two staves in a part and up to four voices on one staff. It does not read unpitched (percussion) notes, more than two staves in a part, a voice that moves between staves, a change of transposition, non-traditional keys, unusual chord notation, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
 const GUIDANCE_PDF =
   'Convert the PDF to MusicXML on your own computer with Audiveris, a free music-recognition program, then import the MusicXML file here.';
 const GUIDANCE_LOAD = 'Check your connection and reload the page.';

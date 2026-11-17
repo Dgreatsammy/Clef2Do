@@ -549,10 +549,22 @@ export function buildScoreView(
   if (hasMoreVerses) {
     notices.push({ kind: 'verses', text: moreVersesText(conventions.verses.value) });
   }
-  if (score.parts.some((part) => part.split !== null)) {
+  const splitParts = score.parts.filter((part) => part.split !== null);
+  if (splitParts.length > 0) {
+    // A keyboard part with one voice on each staff has no staff holding several voices (D-049).
+    const severalVoices = splitParts.some((part) =>
+      splitParts.some(
+        (other) =>
+          other !== part &&
+          other.split?.sourceIndex === part.split?.sourceIndex &&
+          other.split?.staff === part.split?.staff,
+      ),
+    );
     notices.push({
       kind: 'sharedStaff',
-      text: 'Some staves hold more than one voice. Each voice is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which voice is which.',
+      text: severalVoices
+        ? 'Some staves hold more than one voice. Each voice is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which voice is which.'
+        : 'Some parts are written on two staves, such as a piano part. Each staff is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which staff is which.',
     });
   }
   if (score.repeatMeasures.length > 0) {
