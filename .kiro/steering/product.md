@@ -18,7 +18,7 @@ Solfa Studio helps choir members read and practise tonic sol-fa from MusicXML sc
 - Accept `.mxl` (compressed MusicXML), `.musicxml`, and `.xml` files via file picker or drag-and-drop.
 - Parse and validate the file client-side.
 - Support pickup (implicit) measures.
-- Reject unsupported structures (chords, multiple voices in one part, grace notes and notes without a `<duration>`) with clear, user-readable errors that name the part and first offending measure.
+- Reject unsupported structures (more than four voices in one part, unpitched notes, and notes without a `<duration>`) with clear, user-readable errors that name the part and first offending measure.
 
 ### Sol-Fa Conversion
 - Detect SATB parts from MusicXML part data, with one independent voice per part in the first implementation.
@@ -85,4 +85,4 @@ Solfa Studio helps choir members read and practise tonic sol-fa from MusicXML sc
 - Real-time collaboration.
 - Score editing or notation authoring.
 - Grace notes and notes without a `<duration>` (rejected on import with a clear error; D-030).
-- Interpreting chords, or more than four voices within a single MusicXML part (rejected on import). Two to four voices on one staff, such as S/A or T/B with an occasional divisi voice, are separated into one part per voice (D-042, D-044); beats a voice does not write are a rest only where the whole staff rests; elsewhere they are marked "?", nothing is played and the part is flagged "incomplete" (D-044, proposed), and assigning SATB roles is open (U-020). Hidden notes on such a staff are rejected.
+- More than four voices within a single MusicXML part (rejected on import). Chords are read (D-048): the tones are shown slash-joined and all play. Two to four voices on one staff, such as S/A or T/B with an occasional divisi voice, are separated into one part per voice (D-042, D-044); beats a voice does not write are a rest only where the whole staff rests; elsewhere they are marked "?", nothing is played and the part is flagged "incomplete" (D-044), and assigning SATB roles is open (U-020). Hidden notes on such a staff are rejected.

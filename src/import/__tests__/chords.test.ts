@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Regression tests for D-048 (proposed): chord tones stay on the note event of their voice, in file
+// Regression tests for D-048: chord tones stay on the note event of their voice, in file
 // order, and reach ties, transposition, sol-fa, the score view and playback. Self-authored fixtures.
 import { describe, it, expect } from 'vitest';
 import { caught } from './testHelpers.ts';

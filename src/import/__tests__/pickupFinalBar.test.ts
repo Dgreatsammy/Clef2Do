@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Regression tests for D-045 (proposed): an explicit pickup plus the short final bar that
+// Regression tests for D-045: an explicit pickup plus the short final bar that
 // completes it. Shape taken from Bach Chorale-Corpus B001/B002 (MuseScore 4); the file is not bundled.
 import { describe, it, expect } from 'vitest';
 import { caught } from './testHelpers.ts';
