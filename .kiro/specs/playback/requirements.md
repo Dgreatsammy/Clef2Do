@@ -39,6 +39,7 @@ Playback lets a choir member hear the imported SATB score: all parts or selected
 2. WHILE playing, the beat cell being sounded SHALL be highlighted in every part, and the highlight SHALL move once per beat (D-036 item 8). The current measure SHALL be scrolled into view without moving focus.
 3. Playback state SHALL not be lost when the score display re-renders, and SHALL reset when a different score is loaded.
 4. IF Web Audio is unavailable or the engine fails to load, THEN the controls SHALL show a clear message and the score display SHALL keep working.
+5. A floating practice toolbar (D-059) SHALL offer Play, Pause, Stop and Import while a score is loaded. It SHALL use the same playback state, handlers and import panel as the inline controls, SHALL keep the position on Pause, and SHALL NOT cover the sounding cells, the import controls or the footer.
 
 ### Requirement 6: Verification
 

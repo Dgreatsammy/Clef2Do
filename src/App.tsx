@@ -40,6 +40,12 @@ function App(): ReactElement {
   const [notation, setNotation] = useNotationStyle()
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
+  // The import panel registers its file chooser opener here; the floating toolbar calls it (D-059).
+  const openImport = useRef<(() => void) | null>(null)
+  const registerOpenImport = useCallback((open: (() => void) | null): void => {
+    openImport.current = open
+  }, [])
+  const onToolbarImport = useCallback((): void => openImport.current?.(), [])
 
   // The shift belongs to one imported score; a new import shows the original key (Req 2.4).
   const source = state.score
@@ -170,6 +176,7 @@ function App(): ReactElement {
           hasScore={state.view !== null}
           onImportFile={importFile}
           onImportSample={importSample}
+          onRegisterOpenImport={registerOpenImport}
         />
         {source !== null && playScore !== null && playView !== null ? (
           <PlaybackControls
@@ -180,6 +187,8 @@ function App(): ReactElement {
             dispatch={playbackDispatch}
             initialMyPart={initialMyPart}
             loadEngine={loadEngine}
+            onImport={onToolbarImport}
+            importBusy={state.status === 'loading'}
           />
         ) : null}
         {source !== null && playView !== null ? (

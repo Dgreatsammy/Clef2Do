@@ -32,6 +32,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Standard and compact sol-fa notation styles. Compact style uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
 - Playback with tempo, mute, solo and "My part".
+- A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
 - Print layout.
 - Practice links.
 - "Suggest a Feature" link in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.

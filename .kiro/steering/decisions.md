@@ -812,6 +812,19 @@ These entries are reasonable working assumptions but have not been verified agai
 
 ---
 
+### D-059 — Floating practice toolbar: Play, Pause, Stop and Import always in reach
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-19 |
+| **Status** | Proposed (awaiting owner review) |
+| **Decision** | (1) **One state, one engine, one import path.** A `role="toolbar"` ("Practice controls") with four icon buttons (Play, Pause, Stop, Import a MusicXML file) is rendered by `PlaybackControls` and calls the same `startPlayback`, pause and `onStop` handlers as the inline transport; it reads the one `playbackReducer` status. Import calls a function that `ImportPanel` registers and that clicks the existing file input from the user's click, so the chosen file goes through the existing `importFile` pipeline; there is no second input. (2) **Availability.** Play: idle, paused, error (busy while the engine loads). Pause: playing only, and it keeps the position, so Play resumes from the same beat. Stop: playing, paused or loading (the inline Stop rule). Import: not while an import runs. Unavailable buttons use `aria-disabled` and stay focusable. One tab stop; arrow keys, Home and End move between buttons. (3) **Placement.** Shown only with a score. Desktop (64 rem and wider): fixed bottom right, 44 px targets. Tablet (40 to 64 rem): fixed bottom right, 52 px targets. Phone (under 40 rem): centred, directly above the existing fixed transport bar and the bottom safe area; the transport bar (with the tempo slider) is unchanged, so no control is lost, at the cost of one extra 54 px row. It is hidden on phones while a text-like input, select or the tempo slider has focus, or while the visual viewport is much shorter than the window (virtual keyboard). Hidden in print (`no-print`). (4) **Room.** `.app--has-transport` reserves 6 rem (10 rem on phones) plus the safe-area inset, and `.beat` scroll-margin keeps a followed beat clear of the bars. `MeasureBlock` now follows the lowest sounding cell of a measure when all rows fit in half the viewport, so the lower parts are not covered either. |
+| **Rationale** | Play, Stop and Import were far from the score while practising. Reusing the handlers keeps playback behaviour, iOS audio unlock and import validation in one place. Stacking above the transport on phones keeps the tempo slider reachable while scrolling. |
+| **Impact** | `FloatingToolbar.tsx`, `PlaybackControls.tsx`, `ImportPanel.tsx`, `App.tsx`, `MeasureBlock.tsx`, `App.css`. Tests: `PlaybackControls/__tests__/floatingToolbar.test.ts`. |
+| **Source** | Owner request for a responsive floating practice toolbar. |
+
+---
+
 ## Unresolved Decisions
 
 These items must not be implemented until each is resolved. When a decision is made, move the entry to the Accepted or Proposed section above, record the date and rationale, and update `solfa-rules.md`.
@@ -1019,8 +1032,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 50 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058) |
-| Proposed (pending verification or review) | 6 (D-016, D-018, D-020, D-053, D-056, D-057) |
+| Proposed (pending verification or review) | 7 (D-016, D-018, D-020, D-053, D-056, D-057, D-059) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **75** |
+| **Total entries** | **76** |

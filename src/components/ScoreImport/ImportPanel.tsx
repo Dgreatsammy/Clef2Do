@@ -18,10 +18,12 @@ interface ImportPanelProps {
   hasScore: boolean
   onImportFile: (file: File) => void
   onImportSample: (name: string, displayName: string) => void
+  /** Hands the owner a function that opens this panel's file chooser (the floating toolbar, D-059). */
+  onRegisterOpenImport?: (open: (() => void) | null) => void
 }
 
 function ImportPanel(props: ImportPanelProps): ReactElement {
-  const { status, source, error, hasScore, onImportFile, onImportSample } = props
+  const { status, source, error, hasScore, onImportFile, onImportSample, onRegisterOpenImport } = props
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [dropNote, setDropNote] = useState('')
@@ -30,6 +32,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const guideRef = useRef<HTMLDetailsElement>(null)
+  const statusRef = useRef<HTMLDivElement>(null)
   // Open for a first-time visitor with no score; closed once a score is loaded. After the user opens
   // or closes it themselves, it is never changed automatically again in this visit.
   const [guideOpen, setGuideOpen] = useState(!hasScore)
@@ -52,6 +55,13 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
     if (file === undefined || busy) return
     setDropNote('')
     onImportFile(file)
+    // A file chosen from the floating toolbar may be imported while the status is scrolled out of
+    // view; bring it (and the error box below it) back so the progress or error message is seen.
+    const status = statusRef.current
+    const rect = status?.getBoundingClientRect()
+    if (rect !== undefined && (rect.bottom < 0 || rect.top > window.innerHeight * 0.6)) {
+      status?.scrollIntoView?.({ block: 'start' })
+    }
   }
 
   function goToImport(): void {
@@ -60,6 +70,27 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
     input.scrollIntoView?.({ block: 'center' })
     input.focus()
   }
+
+  // Opens the one existing file input from the toolbar click, so the native chooser is allowed.
+  // No second input and no second import path: the chosen file reaches handleChange.
+  const busyRef = useRef(busy)
+  useEffect(() => {
+    busyRef.current = busy
+  })
+  useEffect(() => {
+    if (onRegisterOpenImport === undefined) return
+    onRegisterOpenImport(() => {
+      const input = fileInput.current
+      if (input === null || busyRef.current) return
+      try {
+        input.click()
+      } catch {
+        input.scrollIntoView?.({ block: 'center' })
+        input.focus()
+      }
+    })
+    return () => onRegisterOpenImport(null)
+  }, [onRegisterOpenImport])
 
   function openGuide(): void {
     guideTouched.current = true
@@ -154,7 +185,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         </ul>
       </div>
 
-      <div className="import__status" aria-live="polite">
+      <div ref={statusRef} className="import__status" aria-live="polite">
         <p>{liveStatusText(status, source)}</p>
         {dropNote !== '' ? <p>{dropNote}</p> : null}
       </div>
