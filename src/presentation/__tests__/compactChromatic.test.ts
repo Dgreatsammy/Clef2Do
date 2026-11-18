@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { parseMusicXml } from '../../import/parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForPitch } from '../../music/solfa/convert.ts';
+import { partReferenceMedian } from '../../music/solfa/register.ts';
+import type { Part } from '../../music/types.ts';
 import {
   MINOR_COMPACT_NOTICE,
   NOT_YET_SUPPORTED_TEXT,
@@ -27,20 +29,21 @@ const tokensOf = (view: ScoreView, p = 0): ReturnType<typeof compactBeatTokens> 
 describe('every approved syllable through the real path', () => {
   it('C major: de ri fi se le moh loh toh', () => {
     const view = fixtureView([[['C#4:2', 'D#4:2', 'F#4:2', 'G#4:2'], ['A#4:2', 'Eb4:2', 'Ab4:2', 'Bb4:2']]]);
-    expect(rowTexts(view)).toEqual(['de:ri:fi:se:', 'le:moh:loh:toh:']);
+    // Sounding 61 63 66 68 | 70 63 68 70: median 67, C4 is 7 away and C5 is 5 away, so Do = C5 and all eight are one octave below it.
+    expect(rowTexts(view)).toEqual(['de,:ri,:fi,:se,:', 'le,:moh,:loh,:toh,:']);
     for (const item of itemsOf(view)) {
       expect(item.compactLetter).toBe(false);
       expect(item.compactStatus).toBeUndefined();
     }
     // Standard style fields are unchanged: letter names, the old reason and title.
-    expect(itemsOf(view).map((i) => i.text)).toEqual(['C♯', 'D♯', 'F♯', 'G♯', 'A♯', 'E♭', 'A♭', 'B♭']);
+    expect(itemsOf(view).map((i) => i.text)).toEqual(['C♯,', 'D♯,', 'F♯,', 'G♯,', 'A♯,', 'E♭,', 'A♭,', 'B♭,']); // each one octave below Do = C5
     expect(itemsOf(view).every((i) => i.letter && i.letterReason === 'chromatic')).toBe(true);
     expect(itemsOf(view)[0]?.title).toBe('Chromatic sol-fa syllables are not decided yet, so the letter name is shown.');
     // Compact tooltip and screen-reader text name the syllable, its meaning and the written pitch.
-    expect(itemsOf(view)[0]?.compactTitle).toBe('de (raised Do), written as C♯');
-    expect(itemsOf(view)[0]?.compactAriaLabel).toBe('de, raised Do, written as C sharp');
-    expect(itemsOf(view)[4]?.compactAriaLabel).toBe('le, raised La, written as A sharp');
-    expect(itemsOf(view)[5]?.compactAriaLabel).toBe('moh, lowered Mi, written as E flat');
+    expect(itemsOf(view)[0]?.compactTitle).toBe('de, (raised Do), written as C♯');
+    expect(itemsOf(view)[0]?.compactAriaLabel).toBe('de, raised Do, lower octave, written as C sharp');
+    expect(itemsOf(view)[4]?.compactAriaLabel).toBe('le, raised La, lower octave, written as A sharp');
+    expect(itemsOf(view)[5]?.compactAriaLabel).toBe('moh, lowered Mi, lower octave, written as E flat');
   });
 
   it('A minor (Do = A): the same syllables from the pitch against the A tonic', () => {
@@ -62,14 +65,15 @@ describe('every approved syllable through the real path', () => {
 
   it('harmonic and melodic raised notes read as plain t and l', () => {
     const view = fixtureView([[['A4:2', 'F#4:2', 'G#4:2', 'A4:2']]], { fifths: 0, mode: 'minor' });
-    // F#4 and G#4 lie below the tonic A4: l, and t, (D-058).
+    // The median is (68 + 69) / 2 = 68.5, just below A4: A3 is 11.5 away and A4 is 0.5 away, so the reference Do is A4 (D-058, nearest tonic).
+    // F#4 and G#4 lie below it: l, and t,.
     expect(rowTexts(view)).toEqual(['d:l,:t,:d:']);
   });
 
   it('key signatures with accidentals and local accidentals use the actual pitch', () => {
     // G major: F♯ (key signature, written as alter 1) is t; F natural (a local accidental) is toh.
     const g = fixtureView([[['G4:2', 'F#4:2', 'F4:2', 'C#5:2']]], { fifths: 1, mode: 'major' });
-    // F#4 and F4 are below the tonic G4 (t, toh,); C#5 is within G4..F#5.
+    // The median is (66 + 67) / 2 = 66.5, just below G4 (0.5 away; G3 is 11.5 away), so the reference Do is G4: F#4 and F4 are below it (t, toh,); C#5 is fi.
     expect(rowTexts(g)).toEqual(['d:t,:toh,:fi:']);
     // F major: B♭ is plain f; B natural is fi.
     const f = fixtureView([[['F4:2', 'Bb4:2', 'B4:2', 'F4:2']]], { fifths: -1, mode: 'major' });
@@ -78,9 +82,10 @@ describe('every approved syllable through the real path', () => {
 
   it('enharmonic readings stay: E♯ = f, B♯ = d, F♭ = m, C♭ = t in C major', () => {
     const view = fixtureView([[['E#4:2', 'B#4:2', 'Fb4:2', 'Cb5:2']]]);
-    // B#4 sounds C5, so it is d' (D-058); Cb5 sounds B4, so it is t in the tonic octave.
-    expect(rowTexts(view)).toEqual(["f:d':m:t:"]);
-    expect(itemsOf(view)[0]?.compactTitle).toBe('Fa, written as E♯');
+    // Sounding 65 72 64 71: median 68 (C5 is 4 away, C4 is 8 away), so Do = C5. E#4 is f, and F♭4 is m, (one octave below),
+    // B#4 sounds C5 so it is d (D-058), and Cb5 sounds B4 so it is t, (the octave below C5).
+    expect(rowTexts(view)).toEqual(['f,:d:m,:t,:']);
+    expect(itemsOf(view)[0]?.compactTitle).toBe('Fa,, written as E♯'); // the syllable carries its mark: Fa, (lower octave), then ", written as"
     expect(itemsOf(view).every((i) => !i.compactLetter && i.compactStatus === undefined)).toBe(true);
   });
 
@@ -109,7 +114,7 @@ describe('standard style is unchanged for the same pitches', () => {
       const view = viewOf(score);
       const event = score.parts[0]?.measures[0]?.beatCells[0]?.events[0];
       if (event?.kind !== 'note') throw new Error('fixture');
-      const expected = formatNote(solfaForPitch(event.pitch, score.parts[0]?.measures[0]?.activeKey ?? k), event.pitch, DEFAULT_CONVENTIONS);
+      const expected = formatNote(solfaForPitch(event.pitch, score.parts[0]?.measures[0]?.activeKey ?? k, { referenceMedian: partReferenceMedian(score.parts[0] as Part) ?? undefined }), event.pitch, DEFAULT_CONVENTIONS);
       const item = itemsOf(view)[0];
       expect(item?.text, text).toBe(expected.text);
       expect(item?.ariaLabel.startsWith(expected.ariaLabel), text).toBe(true);

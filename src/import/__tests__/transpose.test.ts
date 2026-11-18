@@ -79,12 +79,13 @@ describe('written pitch is kept: sol-fa and key follow the written key', () => {
     const clarinet = build(single('Clarinet in Bb', tr(-1, -2)));
     const plain = build(single('Clarinet', ''));
     // Degrees and alterations follow the WRITTEN key, as for a C instrument. The register follows the SOUNDING
-    // pitch (D-058): the written D4 sounds C4, a second above the sounding tonic B-flat 3, so one octave below B-flat 4: r,.
+    // pitch (D-058): the written D4 sounds C4, a second above the sounding tonic B-flat 3. The part's median is that C4, so its
+    // reference Do is B-flat 3 (58 <= 60 < 70) and the note is unmarked: r.
     const degrees = (s: Score): unknown => JSON.parse(JSON.stringify(solfaForScore(s), (k, v: unknown) => (k === 'register' ? undefined : v))) as unknown;
     expect(degrees(clarinet)).toEqual(degrees(plain));
     const first = (s: Score): unknown => solfaForScore(s).parts[0]?.measures[0]?.beatCells[0]?.events[0];
     expect(first(plain)).toMatchObject({ degree: 2, register: 0 });
-    expect(first(clarinet)).toMatchObject({ degree: 2, register: -1 });
+    expect(first(clarinet)).toMatchObject({ degree: 2, register: 0 });
     expect(clarinet.parts[0]?.measures[0]?.activeKey.fifths).toBe(0);
   });
 

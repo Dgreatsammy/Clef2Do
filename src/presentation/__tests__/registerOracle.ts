@@ -1,7 +1,8 @@
-// Test-only INDEPENDENT oracle for sol-fa degree, register and sounding pitch (D-058). It shares no code with
-// src/music/solfa: tables are written out by hand and the arithmetic is deliberately different (diatonic
-// positions and semitone counts, not the engine's letter distances). Real-score tests read the source MusicXML
-// with it and compare the result with what the app displays and plays.
+// Test-only INDEPENDENT oracle for sol-fa degree, register and sounding pitch (D-058, part-relative reference,
+// Option B). It shares no code with src/music/solfa: tables are written out by hand and the arithmetic is
+// deliberately different (diatonic positions and semitone counts; the reference Do octave is found by SEARCHING
+// every octave for the tonic NEAREST the median, ties to the lower, not by the engine's lower/upper comparison). Real-score tests read
+// the source MusicXML with it and compare the result with what the app displays and plays.
 
 export const LETTER = 'CDEFGAB';
 export const NATURAL = [0, 2, 4, 5, 7, 9, 11];
@@ -60,7 +61,47 @@ function stepsOf(t: OracleTranspose): number {
   return diatonic + 7 * t.octaveChange;
 }
 
-export function oracleTone(step: string, alter: number, octave: number, fifths: number, mode: string, transpose?: OracleTranspose): OracleTone {
+/** Median of sounding MIDI numbers: middle value, or the mean of the two middle ones; undefined when there are none. */
+export function oracleMedian(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  const ordered = values.slice().sort((a, b) => a - b);
+  const n = ordered.length;
+  return n % 2 === 1 ? ordered[(n - 1) / 2] : ((ordered[n / 2 - 1] ?? 0) + (ordered[n / 2] ?? 0)) / 2;
+}
+
+/**
+ * Scientific octave of the reference Do (owner's rule, 2026-11-19): the sounding tonic (letter + alteration at that
+ * octave) NEAREST the median. Every octave is tried from the bottom up and a later one wins only if it is strictly
+ * nearer, so an exact tie keeps the lower tonic.
+ */
+export function oracleReferenceOctave(fifths: number, mode: string, median: number, transpose?: OracleTranspose): number {
+  const [tonicLetter, tonicAlter] = (mode === 'minor' ? MINOR_DO : MAJOR_DO)[fifths] ?? ['C', 0];
+  const tonicIndex = LETTER.indexOf(tonicLetter);
+  const steps = transpose === undefined ? 0 : stepsOf(transpose) - 7 * transpose.octaveChange;
+  const letterIndex = (((tonicIndex + steps) % 7) + 7) % 7;
+  const writtenClass = (NATURAL[tonicIndex] ?? 0) + tonicAlter;
+  const soundingClass = writtenClass + (transpose === undefined ? 0 : transpose.chromatic + 12 * transpose.octaveChange);
+  let alter = (((soundingClass - (NATURAL[letterIndex] ?? 0)) % 12) + 12) % 12;
+  if (alter > 6) alter -= 12;
+  let best = -4;
+  let bestDistance = Infinity;
+  for (let octave = -4; octave < 14; octave += 1) {
+    const distance = Math.abs(12 * (octave + 1) + (NATURAL[letterIndex] ?? 0) + alter - median);
+    if (distance < bestDistance) {
+      best = octave;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** A median that puts the reference Do in octave 4: used only to reproduce the superseded fixed octave-4 rule for comparison. */
+export function oracleOctave4Median(fifths: number, mode: string, transpose?: OracleTranspose): number {
+  for (let median = 30; median <= 100; median += 1) if (oracleReferenceOctave(fifths, mode, median, transpose) === 4) return median;
+  throw new RangeError('no octave-4 median');
+}
+
+export function oracleTone(step: string, alter: number, octave: number, fifths: number, mode: string, median: number, transpose?: OracleTranspose): OracleTone {
   const [tonicLetter, tonicAlter] = (mode === 'minor' ? MINOR_DO : MAJOR_DO)[fifths] ?? ['C', 0];
   const tonicIndex = LETTER.indexOf(tonicLetter);
   const tonicClass = (NATURAL[tonicIndex] ?? 0) + tonicAlter;
@@ -72,12 +113,12 @@ export function oracleTone(step: string, alter: number, octave: number, fifths: 
   const degree = index + 1;
 
   // Register: how many whole octaves the note's diatonic position lies from the reference Do.
-  // Position = 7 * octave + letter. The reference Do is the tonic letter in octave 4. In the sounding frame both
-  // move by the transposition's letter steps, and the reference letter follows the sounding key.
+  // Position = 7 * octave + letter. The reference Do is the tonic letter in the octave of the tonic nearest the part's
+  // median. In the sounding frame both move by the transposition's letter steps, and the reference letter follows the sounding key.
   const shift = transpose === undefined ? 0 : stepsOf(transpose);
   const referenceLetter = (((tonicIndex + (transpose === undefined ? 0 : stepsOf(transpose) - 7 * transpose.octaveChange)) % 7) + 7) % 7;
   const position = 7 * octave + letterIndex + shift;
-  const reference = 7 * 4 + referenceLetter;
+  const reference = 7 * oracleReferenceOctave(fifths, mode, median, transpose) + referenceLetter;
   let register = Math.floor((position - reference) / 7);
   const letterRegister = register;
 
@@ -97,28 +138,19 @@ export function oracleTone(step: string, alter: number, octave: number, fifths: 
  * MIDI number the displayed syllable and marks stand for: the sounding Do of the key, plus the syllable's interval,
  * plus 12 per register. Independent of the pitch that produced the display.
  */
-export function midiOfDisplayed(syllable: string, register: number, fifths: number, mode: string, transpose?: OracleTranspose): number | null {
+export function midiOfDisplayed(syllable: string, register: number, fifths: number, mode: string, median: number, transpose?: OracleTranspose): number | null {
   // The seven plain syllables first: d, f, m and t are also the enharmonic readings, and then mean degree 1, 4, 3 and 7.
   const plain = SYL.indexOf(syllable);
   const chromatic = plain >= 0 ? undefined : Object.entries(APPROVED).find(([, name]) => name === syllable);
   if (plain < 0 && chromatic === undefined) return null;
   const [degree, alteration] = plain >= 0 ? [plain + 1, 0] : (chromatic?.[0] ?? '1,0').split(',').map(Number) as [number, number];
   const [tonicLetter, tonicAlter] = (mode === 'minor' ? MINOR_DO : MAJOR_DO)[fifths] ?? ['C', 0];
-  // Reference Do: the tonic letter in octave 4, written pitch. Sounding frame adds the transposition once.
-  const writtenDo = 12 * 5 + (NATURAL[LETTER.indexOf(tonicLetter)] ?? 0) + tonicAlter;
-  const transposed = transpose === undefined ? 0 : transpose.chromatic + 12 * transpose.octaveChange;
-  // The reference letter itself moves with the transposition's letter steps (e.g. horn in F: C -> F), but its
-  // octave number stays 4, so the sounding reference is the written one plus the transposition, re-based onto octave 4.
-  let referenceDo = writtenDo + transposed;
-  if (transpose !== undefined) {
-    const soundingLetter = (((LETTER.indexOf(tonicLetter) + stepsOf(transpose) - 7 * transpose.octaveChange) % 7) + 7) % 7;
-    // Sounding tonic pitch class, then the octave-4 position of the sounding tonic letter.
-    const soundingClass = (((writtenDo + transposed) % 12) + 12) % 12;
-    const letterClass = NATURAL[soundingLetter] ?? 0;
-    let spelled = soundingClass - letterClass;
-    if (spelled > 6) spelled -= 12;
-    if (spelled < -6) spelled += 12;
-    referenceDo = 12 * 5 + letterClass + spelled;
+  // Reference Do by pitch class alone: the sounding tonic's pitch class, at the MIDI number of that class nearest
+  // the median (an exact tie goes to the lower).
+  const soundingClass = (((NATURAL[LETTER.indexOf(tonicLetter)] ?? 0) + tonicAlter + (transpose === undefined ? 0 : transpose.chromatic + 12 * transpose.octaveChange)) % 12 + 12) % 12;
+  let referenceDo = soundingClass;
+  for (let candidate = soundingClass; candidate < 160; candidate += 12) {
+    if (Math.abs(candidate - median) < Math.abs(referenceDo - median)) referenceDo = candidate;
   }
   // The enharmonic readings need nothing extra: B#-as-d already carries +1 octave, Cb-as-t -1, in the register.
   return referenceDo + (MAJOR_OFFSETS[degree - 1] ?? 0) + alteration + 12 * register;
