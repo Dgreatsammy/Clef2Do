@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { loadSampleScore } from '../../import/pipeline.ts';
 import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
+import { splitRegisterMarks } from '../../music/solfa/register.ts';
 import type { Score } from '../../music/types.ts';
 import { DEFAULT_CONVENTIONS } from '../conventions.ts';
 import { buildScoreView } from '../scoreViewModel.ts';
@@ -55,7 +56,8 @@ describe('bundled samples through the presentation layer', () => {
           expect(s).not.toMatch(/\bSo\b/);
         }
         for (const n of notes) {
-          if (!n.letter) expect(['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Ti']).toContain(n.text);
+          // The syllable, without its register marks (D-058).
+          if (!n.letter) expect(['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Ti']).toContain(splitRegisterMarks(n.text).base);
         }
       });
     });

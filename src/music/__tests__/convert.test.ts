@@ -7,11 +7,13 @@ import { loadSampleScore } from '../../import/pipeline.ts';
 
 const major = (fifths: number): KeySignature => ({ fifths, mode: 'major' });
 const p = (step: Pitch['step'], alter = 0, octave = 4): Pitch => ({ step, alter, octave });
-const deg = (degree: 1 | 2 | 3 | 4 | 5 | 6 | 7, alteration: number, modeAssumed = false): SolfaResult => ({
+// `register` is written by hand from the D-058 rule (octaves from the tonic letter's octave 4).
+const deg = (degree: 1 | 2 | 3 | 4 | 5 | 6 | 7, alteration: number, modeAssumed = false, register = 0): SolfaResult => ({
   kind: 'degree',
   degree,
   alteration,
   modeAssumed,
+  register,
 });
 
 describe('solfaForPitch: chromatic alterations', () => {
@@ -22,7 +24,7 @@ describe('solfaForPitch: chromatic alterations', () => {
     expect(solfaForPitch(p('B', -1), major(0))).toEqual(deg(7, -1));
   });
   it('G major F natural is degree 7, -1', () => {
-    expect(solfaForPitch(p('F', 0), major(1))).toEqual(deg(7, -1));
+    expect(solfaForPitch(p('F', 0), major(1))).toEqual(deg(7, -1, false, -1)); // F4 is below G4
   });
   it('Eb major A natural is degree 4, +1', () => {
     expect(solfaForPitch(p('A', 0), major(-3))).toEqual(deg(4, 1));
@@ -34,19 +36,22 @@ describe('solfaForPitch: chromatic alterations', () => {
   it('double sharps and flats give +/-2', () => {
     expect(solfaForPitch(p('C', 2), major(0))).toEqual(deg(1, 2));
     expect(solfaForPitch(p('D', -2), major(0))).toEqual(deg(2, -2));
-    expect(solfaForPitch(p('F', 2), major(1))).toEqual(deg(7, 1)); // F## in G major: F# is diatonic
-    expect(solfaForPitch(p('C', -2), major(-2))).toEqual(deg(2, -2)); // Cbb in Bb major: C is diatonic degree 2
+    expect(solfaForPitch(p('F', 2), major(1))).toEqual(deg(7, 1, false, 0)); // F## in G major: F# is diatonic; F##4 sounds G4 = Do (D-058: the register follows the sounding Do)
+    expect(solfaForPitch(p('C', -2), major(-2))).toEqual(deg(2, -2, false, -1)); // Cbb in Bb major: C is diatonic degree 2; C4 is below Bb4
   });
   it('Mi# and Ti# keep their letter degree with +1', () => {
     expect(solfaForPitch(p('E', 1), major(0))).toEqual(deg(3, 1));
-    expect(solfaForPitch(p('B', 1), major(0))).toEqual(deg(7, 1));
+    expect(solfaForPitch(p('B', 1), major(0))).toEqual(deg(7, 1, false, 1)); // B#4 sounds C5 = d'
   });
   it('alteration is relative to the key, not the letter: Cb major C natural, C# major B natural', () => {
     expect(solfaForPitch(p('C', 0), major(-7))).toEqual(deg(1, 1));
-    expect(solfaForPitch(p('B', 0), major(7))).toEqual(deg(7, -1));
+    expect(solfaForPitch(p('B', 0), major(7))).toEqual(deg(7, -1, false, 0));
   });
-  it('ignores octave', () => {
-    expect(solfaForPitch(p('F', 1, 2), major(0))).toEqual(solfaForPitch(p('F', 1, 6), major(0)));
+  it('the octave changes only the register, never the degree or alteration (D-058)', () => {
+    const low = solfaForPitch(p('F', 1, 2), major(0));
+    const high = solfaForPitch(p('F', 1, 6), major(0));
+    expect(low).toEqual(deg(4, 1, false, -2));
+    expect(high).toEqual(deg(4, 1, false, 2));
   });
 });
 
@@ -55,16 +60,17 @@ describe('solfaForPitch: mode and unsupported cases', () => {
     expect(solfaForPitch(p('A'), { fifths: 0, mode: 'minor' })).toEqual({
       kind: 'unsupported',
       reason: 'minor-key',
+      register: 0,
     });
   });
   it('unknown mode converts as major with modeAssumed true', () => {
-    expect(solfaForPitch(p('D'), { fifths: 2, mode: 'unknown' })).toEqual(deg(1, 0, true));
+    expect(solfaForPitch(p('D'), { fifths: 2, mode: 'unknown' })).toEqual(deg(1, 0, true, 0));
   });
   it('major mode has modeAssumed false', () => {
     expect(solfaForPitch(p('D'), major(2))).toEqual(deg(1, 0, false));
   });
   it('fractional alter is unsupported (microtonal)', () => {
-    expect(solfaForPitch(p('C', 0.5), major(0))).toEqual({ kind: 'unsupported', reason: 'microtonal' });
+    expect(solfaForPitch(p('C', 0.5), major(0))).toEqual({ kind: 'unsupported', reason: 'microtonal', register: 0 });
   });
 });
 
@@ -132,8 +138,9 @@ describe('solfaForScore', () => {
       [deg(5, 0)],
       [{ kind: 'rest' }],
     ]);
-    expect(measures[1]?.beatCells.map((c) => c.events)).toEqual([[deg(7, 0)], [deg(1, 0)]]);
-    expect(measures[2]?.beatCells.map((c) => c.events)).toEqual([[deg(7, -1)]]);
+    // D major, tonic D4: C#4 is the seventh below it (t,), D4 is d.
+    expect(measures[1]?.beatCells.map((c) => c.events)).toEqual([[deg(7, 0, false, -1)], [deg(1, 0)]]);
+    expect(measures[2]?.beatCells.map((c) => c.events)).toEqual([[deg(7, -1, false, -1)]]);
   });
 
   it('is parallel to the input structure', () => {
@@ -213,7 +220,7 @@ describe('integration: bundled samples', () => {
     if (!loaded.ok) throw new Error('sample failed to load');
     const first = firstNote(loaded.value, 0);
     expect(first.voice).toBe('Soprano');
-    expect(first.result).toEqual(deg(3, 0));
+    expect(first.result).toEqual(deg(3, 0)); // B4 / A4 sit in the tonic octave (G4 / F4): register 0
   });
 
   it('evening-song first soprano note: A4 in F major (fifths -1) is degree 3', async () => {
@@ -223,6 +230,6 @@ describe('integration: bundled samples', () => {
     if (!loaded.ok) throw new Error('sample failed to load');
     const first = firstNote(loaded.value, 0);
     expect(first.voice).toBe('Soprano');
-    expect(first.result).toEqual(deg(3, 0));
+    expect(first.result).toEqual(deg(3, 0)); // B4 / A4 sit in the tonic octave (G4 / F4): register 0
   });
 });

@@ -129,13 +129,18 @@ Both conventions are used in English-speaking choral traditions. **Do not implem
 
 ## 5. Octave Representation and Reference Pitch
 
-🔵 **PROPOSED DEFAULT**
+✅ **DECIDED by the owner's instruction of 2026-11-18 (D-058).** Supersedes the earlier proposed default (D-019: octave-neutral display) and resolves U-004. The reference register below is the rule in force; see U-024 for what the owner may still confirm.
 
-- Sol-fa syllables are inherently octave-neutral — the same syllable names are used regardless of which octave the note sounds in.
-- For display purposes, Solfa Studio will **not** show an octave number alongside the syllable by default, matching common choir sheet practice.
-- MusicXML provides the octave via the `<octave>` element (scientific notation, middle C = C4). The engine must use this for audio synthesis (correct pitch frequency) even if it is not displayed in the sol-fa view.
-
-⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: Some sol-fa notations mark notes above or below the central octave with a superscript or subscript dot (e.g. ṡ for high Sol, ḍ for low Do). Confirm whether Solfa Studio should support this for multi-octave passages. Do not implement until confirmed.
+- Every sol-fa token carries its **register**: the number of octaves from the reference register. It is shown with Curwen marks written after the syllable or letter: an apostrophe for one octave up (`d'`, `Do'`), a comma for one octave down (`s,`, `Sol,`). Two octaves are two marks (`d''`, `d,,`). Marks of the two kinds are never mixed. There are no dots, no octave numbers and no superscripts.
+- **Unmarked = the reference register**: the tonic octave that begins on the tonic **letter** in scientific octave 4 (the middle-C octave). Do is C4 in C major, G4 in G major, F4 in F major, B♭4 in B♭ major. A minor key uses its minor tonic as Do (A minor: A4), as in §4 and D-054.
+- **Register of a note** = `floor((diatonicIndex(note) − diatonicIndex(Do)) / 7)`, with `diatonicIndex = 7 × octave + letter (C = 0 … B = 6)`. This is the same letter distance that gives the degree, so degree and register never disagree. In C major: `d r m f s l t d'` ascending, `d' t l s f m r d` descending, and `d,` for the C below middle C.
+- The register depends only on the note's own pitch (step, alteration, `<octave>`) and the key in force at that note. It is **never** inferred from melodic direction, note order or staff position, and a key change inside a score is respected.
+- **Enharmonic readings keep the sounding register** (§3): B♯4 in C major sounds C5, so it is `d'`; C♭4 sounds B3, so it is `t,`; E♯ as Fa and F♭ as Mi keep their letter's register. A note shown as a letter name is marked by its own letter. Chromatic syllables are marked the same way: `toh,` below Do, `de'` above Do'.
+- **Sounding pitch.** For a transposing part (`<transpose>`, D-050) the degree stays in the written frame, but the register is taken from the SOUNDING pitch against the SOUNDING tonic: a horn in F with written C5 sounds F4 in F, so it is unmarked `d`; a tenor written an octave up with `<octave-change>` −1 and written G4 sounds G3, so it is `s,`.
+- **Clefs and octave lines are display-only.** `<clef-octave-change>` (for example the tenor's treble-8vb clef) and `<octave-shift>` (8va, 8vb) do not alter `<pitch>`: MusicXML says the pitch data is the true pitch. The importer applies no adjustment for them.
+- **Key shifts** (D-037) keep the degrees and recompute the marks from the transposed pitches and the new Do; a shift that moves the tonic across the B/C boundary can change marks (C major `d r m d` becomes `d, r, m, d,` in B major).
+- Playback and the displayed sol-fa agree: MIDI = `(octave + 1) × 12 + step + alter` plus the part's transposition once (D-050); this equals the reference Do plus the syllable's interval plus 12 per register.
+- *History:* the earlier proposed default (octave-neutral syllables, octave used only for audio, dot notation undecided) is recorded in D-019 and U-004.
 
 ---
 
@@ -329,7 +334,7 @@ The following items are unresolved and must not be implemented until each is con
 |---|---|---|
 | 2 | Lowered chromatic syllable set (Me/Ma, Te/Ta, etc.) | §3 |
 | 3 | Minor key convention: La-based vs Do-based | §4 |
-| 4 | Octave dot notation for high/low notes | §5 |
+| 4 | ~~Octave dot notation for high/low notes~~ — resolved by D-058 (marks `d'` and `d,`); the reference register is listed in U-024 | §5 |
 | 5 | Tied-note display: dash, repeated syllable, or blank | §6 |
 | 6 | Rest display symbol (— vs z vs other) | §6 |
 | 7 | Fermata audio extension factor | §6 |

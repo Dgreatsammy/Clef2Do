@@ -217,6 +217,8 @@ export function compactColumnWidths(rows: readonly (readonly ViewCell[])[]): num
 
 export interface ParsedEvent {
   letter: string;
+  /** Octaves from the reference register read from the marks after the syllable (D-058); 0 for none and for a rest. */
+  register: number;
   crotchets: Crotchets;
   rest: boolean;
 }
@@ -235,7 +237,8 @@ const DURATION_TABLE: readonly (readonly [string, Crotchets])[] = [
 ];
 
 /**
- * Reads a note-duration sequence such as `s:.f.m:-`. Each token is a syllable (d r m f s l t, or de ri fi se le moh loh toh) or the
+ * Reads a note-duration sequence such as `s:.f.m:-` or `d':s,:-`. Each token is a syllable (d r m f s l t, or de ri fi se le moh loh toh)
+ * with optional register marks (a run of ' for octaves up or of , for octaves down, never mixed; D-058) or the
  * rest mark '_', then exactly one duration group, matched longest first: ':-:-' (4), ':-:' (3),
  * ':-' (2), ':.' (3/2), ':' (1), '.' (1/2), or a bracket fallback such as (5) or (5/2) for a length
  * the rules do not define. The group is consumed whole, so what follows must start a new token:
@@ -254,9 +257,31 @@ export function parseCompactNotation(text: string): ParseResult {
     const ch = syllable === '' ? text.charAt(i) : syllable;
     if (syllable === '') {
       const isDuration = ch === ':' || ch === '.' || ch === '(';
-      return { ok: false, at: i, reason: isDuration ? `duration symbol "${ch}" has no note before it` : `unknown character "${ch}"` };
+      const isMark = ch === "'" || ch === ',';
+      const reason = isDuration
+        ? `duration symbol "${ch}" has no note before it`
+        : isMark
+          ? i === 0 || events.length === 0
+            ? `register mark "${ch}" has no note before it`
+            : `register mark "${ch}" must come right after the note, before its duration`
+          : `unknown character "${ch}"`;
+      return { ok: false, at: i, reason };
     }
     i += syllable.length;
+    // Register marks (D-058): a run of ONE kind straight after the syllable, before the duration. A rest has none.
+    let register = 0;
+    const markChar = text.charAt(i);
+    if (markChar === "'" || markChar === ',') {
+      if (isRest) return { ok: false, at: i, reason: `a rest has no register mark "${markChar}"` };
+      let count = 0;
+      while (text.charAt(i) === markChar) {
+        count += 1;
+        i += 1;
+      }
+      const next = text.charAt(i);
+      if (next === "'" || next === ',') return { ok: false, at: i, reason: `register marks must not be mixed: "${next}" follows "${markChar}"` };
+      register = markChar === "'" ? count : -count;
+    }
     const rest = text.slice(i);
     let crotchets: Crotchets | null = null;
     let length = 0;
@@ -275,7 +300,7 @@ export function parseCompactNotation(text: string): ParseResult {
       length = match[0].length;
     }
     if (crotchets === null) return { ok: false, at: i, reason: `note "${ch}" has no duration` };
-    events.push({ letter: ch, crotchets, rest: isRest });
+    events.push({ letter: ch, register, crotchets, rest: isRest });
     i += length;
   }
   return { ok: true, events };

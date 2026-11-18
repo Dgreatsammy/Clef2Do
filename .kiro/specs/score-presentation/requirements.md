@@ -4,7 +4,7 @@
 
 This feature turns the import pipeline (`score-model-import`) into a working Solfa Studio screen. A user imports a MusicXML or MXL file, or chooses a bundled sample, sees clear loading and error feedback, and then sees the imported SATB score as movable-do tonic sol-fa laid out bar by bar and beat by beat with lyrics.
 
-Musical display conventions that are decided are applied: the seven diatonic syllables Do, Re, Mi, Fa, **Sol**, La, Ti (D-005, D-035), and an octave-neutral display (D-019). Conventions that are not decided are never invented. They live in one configurable presentation layer and fall back to a neutral, plain-language display. These are chromatic syllables (U-002), minor keys (U-003), tie display (U-005), rest symbol (U-006), sub-beat separator (U-008), melisma (U-010), multiple verses (U-011) and key-change notation (U-012).
+Musical display conventions that are decided are applied: the seven diatonic syllables Do, Re, Mi, Fa, **Sol**, La, Ti (D-005, D-035), and octave marks written after the syllable (`d'` up, `d,` down; D-058, which superseded the octave-neutral display of D-019). Conventions that are not decided are never invented. They live in one configurable presentation layer and fall back to a neutral, plain-language display. These are chromatic syllables (U-002), minor keys (U-003), tie display (U-005), rest symbol (U-006), sub-beat separator (U-008), melisma (U-010), multiple verses (U-011) and key-change notation (U-012).
 
 ---
 
@@ -58,7 +58,7 @@ Musical display conventions that are decided are applied: the seven diatonic syl
 3. Enharmonic spellings that land on a diatonic pitch SHALL show that diatonic syllable: degree 3 raised (Mi♯) as Fa, degree 7 raised (Ti♯) as Do, degree 4 lowered (Fa♭) as Mi, degree 1 lowered (Do♭) as Ti (solfa-rules §3).
 4. Any other chromatic note SHALL show its letter name with accidental (for example F♯), styled distinctly, with an accessible explanation that the chromatic sol-fa convention is not decided (U-002, D-018).
 5. A note the engine reports as unsupported SHALL show its letter name with accidental.
-6. Octave markers SHALL NOT be shown (D-019).
+6. Every note SHALL show its register with Curwen marks written after the syllable or letter: `'` per octave above the reference register, `,` per octave below, never mixed, nothing for the reference register (the tonic octave beginning on the tonic letter in octave 4). The register SHALL be computed from the sounding pitch and the key in force by the engine (D-058); the marks apply to both notation styles and to each tone of a chord. *(Earlier text: "Octave markers SHALL NOT be shown (D-019)"; superseded by D-058.)*
 7. `SolfaConventions` SHALL list each convention above with its status (decided with decision ID, or unresolved with its U-number) and fallback, and the Presentation_Layer SHALL read display choices only from it. Changing a fallback SHALL NOT require changes to components.
 8. THE Presentation_Layer SHALL be pure TypeScript with no React or DOM, and SHALL be covered by unit tests, including tests on both bundled samples and a test that no output string equals "So".
 

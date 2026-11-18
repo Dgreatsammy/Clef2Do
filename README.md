@@ -28,6 +28,7 @@ Some tests read real-world score collections that are not part of this repositor
 
 ## Features
 
+- Octave-aware sol-fa in both styles: marks after the syllable show the register (`d'` one octave up, `d,` one octave down, unmarked = the tonic octave that begins on the tonic letter in octave 4), taken from the sounding pitch (D-058).
 - Standard and compact sol-fa notation styles. Compact style uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
 - Playback with tempo, mute, solo and "My part".

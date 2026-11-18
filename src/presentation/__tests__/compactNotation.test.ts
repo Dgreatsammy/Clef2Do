@@ -9,6 +9,7 @@ import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts';
 import { measureXml, partXml, scorePartXml, scoreXml } from '../../import/__tests__/musicXmlBuilders.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
+import { splitRegisterMarks } from '../../music/solfa/register.ts';
 import { transposeScore } from '../../music/transpose.ts';
 import type { Score } from '../../music/types.ts';
 import {
@@ -410,10 +411,14 @@ function audit(score: Score, view: ScoreView, label: string): AuditStats {
         const std = item.text.split('/');
         const compact = item.compact.split('/');
         expect(compact.length).toBe(std.length);
-        std.forEach((s, k) => {
+        std.forEach((stdTone, k) => {
+          // EDITED (D-058): both styles carry the same register marks; the names are compared without them.
+          const { base: s, marks: stdMarks } = splitRegisterMarks(stdTone);
+          const { base: c, marks: compactMarks } = splitRegisterMarks(compact[k] ?? '');
+          expect(compactMarks, `${where}: register marks agree between the styles`).toBe(stdMarks);
           const short = Object.keys(NAME).find((key) => NAME[key] === s);
-          if (short !== undefined) expect(compact[k]).toBe(short);
-          else expect(compact[k] === s || /^(d|r|m|f|s|l|t|de|ri|fi|se|le|moh|loh|toh)$/.test(compact[k] ?? '')).toBe(true);
+          if (short !== undefined) expect(c).toBe(short);
+          else expect(c === s || /^(d|r|m|f|s|l|t|de|ri|fi|se|le|moh|loh|toh)$/.test(c)).toBe(true);
         });
       });
     });

@@ -176,7 +176,7 @@ describe('hark-style closed score (voice 3 appears in measure 23)', () => {
         if (e.kind === 'note' && e.pitch.step === 'C') found.push([e.pitch, solfa[ci]?.events[ei]]);
       }),
     );
-    expect(found).toEqual([[{ step: 'C', alter: 1, octave: 5 }, { kind: 'degree', degree: 4, alteration: 1, modeAssumed: false }]]);
+    expect(found).toEqual([[{ step: 'C', alter: 1, octave: 5 }, { kind: 'degree', degree: 4, alteration: 1, modeAssumed: false, register: 0 }]]); // C5 in G major: inside the tonic octave G4..F#5
     // F sharp, written with <alter>1</alter> in G major, is the plain seventh degree
     const all = score.parts.flatMap((_, i) => notes(score, i));
     const fs = all.filter((n) => n.pitch.step === 'F');

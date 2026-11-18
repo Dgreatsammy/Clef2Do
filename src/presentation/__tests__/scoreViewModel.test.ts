@@ -154,7 +154,7 @@ describe('grid', () => {
 
   it('shows syllables with Sol for degree 5 and the lyric under it', () => {
     expect(row?.cells[0]?.kind).toBe('notes');
-    expect(row?.cells[0]?.items[0]).toMatchObject({ text: 'Sol', lyric: 'a', tied: false, letter: false });
+    expect(row?.cells[0]?.items[0]).toMatchObject({ text: 'Sol,', lyric: 'a', tied: false, letter: false, registers: [-1] }); // D4 in G major is below the tonic G4 (D-058)
   });
 
   it('shows continuation as held with no text', () => {
@@ -231,7 +231,7 @@ describe('conventions drive the view (Req 5.7)', () => {
   const m = measure('1', longNote, major(0));
   const cells = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] }).measures[0]?.rows[0]?.cells;
 
-  it('shows the held cell, rest cell, tie label, separator and hidden octave the conventions name', () => {
+  it('shows the held cell, rest cell, tie label, separator and register marks the conventions name', () => {
     expect(DEFAULT_CONVENTIONS.melisma.value).toBe('held-cell');
     expect(cells?.[1]?.kind).toBe('held');
     expect(DEFAULT_CONVENTIONS.restDisplay.value).toBe('empty-cell');
@@ -240,8 +240,8 @@ describe('conventions drive the view (Req 5.7)', () => {
     expect(cells?.[2]?.items[0]?.tied).toBe(true);
     expect(DEFAULT_CONVENTIONS.subBeatSeparator.value).toBe('none');
     expect(cells?.[2]?.separator).toBe('');
-    expect(DEFAULT_CONVENTIONS.octave.value).toBe('hidden');
-    expect(cells?.[0]?.items[0]?.octave).toBeNull();
+    expect(DEFAULT_CONVENTIONS.octave.value).toBe('curwen-marks');
+    expect(cells?.[0]?.items[0]?.registers).toEqual([0]); // D4 in C major: the tonic octave, so unmarked
   });
 
   it('shows verse 1 only and says so when other verses exist', () => {

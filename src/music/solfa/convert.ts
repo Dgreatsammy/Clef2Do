@@ -1,9 +1,11 @@
 // Sole entry point of the movable-do engine (D-005, D-011, D-034).
 // Output is display-neutral: scale degree + chromatic alteration, never syllable strings.
 // Pure and synchronous; never mutates its input.
-import type { KeySignature, NoteEvent, Pitch, Score } from '../types.ts';
-import { majorDegree, majorTonic, minorTonic } from './majorKey.ts';
+import type { KeySignature, NoteEvent, PartTranspose, Pitch, Score } from '../types.ts';
+import { majorDegree, majorTonic } from './majorKey.ts';
 import { compactSyllableFor } from './syllables.ts';
+import { registerOf, referenceTonic } from './register.ts';
+import type { RegisterOptions } from './register.ts';
 
 export type SolfaResult =
   | {
@@ -13,8 +15,10 @@ export type SolfaResult =
       alteration: number;
       /** True when the key's mode was 'unknown' and was converted as major (D-034). */
       modeAssumed: boolean;
+      /** Octaves from the reference register (D-058): 0 = unmarked, +1 = d', -1 = d,. Never changes degree or alteration. */
+      register: number;
     }
-  | { kind: 'unsupported'; reason: 'minor-key' | 'microtonal' };
+  | { kind: 'unsupported'; reason: 'minor-key' | 'microtonal'; register: number };
 
 export interface SolfaRest {
   kind: 'rest';
@@ -53,11 +57,17 @@ export interface SolfaScore {
   parts: SolfaPart[];
 }
 
-export function solfaForPitch(pitch: Pitch, key: KeySignature): SolfaResult {
-  if (key.mode === 'minor') return { kind: 'unsupported', reason: 'minor-key' };
-  if (!Number.isInteger(pitch.alter)) return { kind: 'unsupported', reason: 'microtonal' };
+/** `transpose` is the part's <transpose> (D-050): the register is then that of the sounding pitch. */
+export interface SolfaOptions {
+  transpose?: PartTranspose | undefined;
+}
+
+export function solfaForPitch(pitch: Pitch, key: KeySignature, options: SolfaOptions = {}): SolfaResult {
+  const letter: RegisterOptions = { ...options, spelling: 'letter' };
+  if (key.mode === 'minor') return { kind: 'unsupported', reason: 'minor-key', register: registerOf(pitch, key, letter) };
+  if (!Number.isInteger(pitch.alter)) return { kind: 'unsupported', reason: 'microtonal', register: registerOf(pitch, key, letter) };
   const { degree, alteration } = majorDegree(pitch, majorTonic(key.fifths));
-  return { kind: 'degree', degree, alteration, modeAssumed: key.mode === 'unknown' };
+  return { kind: 'degree', degree, alteration, modeAssumed: key.mode === 'unknown', register: registerOf(pitch, key, options) };
 }
 
 /**
@@ -66,23 +76,24 @@ export function solfaForPitch(pitch: Pitch, key: KeySignature): SolfaResult {
  * unknown mode are read as major, as solfaForPitch does. The standard style never calls this.
  */
 export type CompactSolfaResult =
-  | { kind: 'syllable'; syllable: string; degree: number; alteration: number; modeAssumed: boolean }
-  | { kind: 'not-yet-supported'; reason: 'no-approved-syllable'; degree: number; alteration: number }
-  | { kind: 'microtonal' };
+  | { kind: 'syllable'; syllable: string; degree: number; alteration: number; modeAssumed: boolean; register: number }
+  | { kind: 'not-yet-supported'; reason: 'no-approved-syllable'; degree: number; alteration: number; register: number }
+  | { kind: 'microtonal'; register: number };
 
-export function compactSolfaForPitch(pitch: Pitch, key: KeySignature): CompactSolfaResult {
-  if (!Number.isInteger(pitch.alter)) return { kind: 'microtonal' };
-  const tonic = key.mode === 'minor' ? minorTonic(key.fifths) : majorTonic(key.fifths);
+export function compactSolfaForPitch(pitch: Pitch, key: KeySignature, options: SolfaOptions = {}): CompactSolfaResult {
+  if (!Number.isInteger(pitch.alter)) return { kind: 'microtonal', register: registerOf(pitch, key, { ...options, spelling: 'letter' }) };
+  const tonic = referenceTonic(key);
   const { degree, alteration } = majorDegree(pitch, tonic);
   const syllable = compactSyllableFor(degree, alteration);
-  if (syllable === null) return { kind: 'not-yet-supported', reason: 'no-approved-syllable', degree, alteration };
-  return { kind: 'syllable', syllable, degree, alteration, modeAssumed: key.mode === 'unknown' };
+  const register = registerOf(pitch, key, options);
+  if (syllable === null) return { kind: 'not-yet-supported', reason: 'no-approved-syllable', degree, alteration, register };
+  return { kind: 'syllable', syllable, degree, alteration, modeAssumed: key.mode === 'unknown', register };
 }
 
-function solfaForNote(event: NoteEvent, key: KeySignature): SolfaNote {
-  const first = solfaForPitch(event.pitch, key);
+function solfaForNote(event: NoteEvent, key: KeySignature, options: SolfaOptions): SolfaNote {
+  const first = solfaForPitch(event.pitch, key, options);
   if (event.chordTones === undefined || event.chordTones.length === 0) return first;
-  return { ...first, chordTones: event.chordTones.map((t) => solfaForPitch(t.pitch, key)) };
+  return { ...first, chordTones: event.chordTones.map((t) => solfaForPitch(t.pitch, key, options)) };
 }
 
 export function solfaForScore(score: Score): SolfaScore {
@@ -94,7 +105,7 @@ export function solfaForScore(score: Score): SolfaScore {
         beatCells: measure.beatCells.map((cell) => ({
           beatIndex: cell.beatIndex,
           events: cell.events.map((event): SolfaEvent =>
-            event.kind === 'note' ? solfaForNote(event, measure.activeKey) : { kind: event.kind },
+            event.kind === 'note' ? solfaForNote(event, measure.activeKey, { transpose: part.transpose }) : { kind: event.kind },
           ),
         })),
       })),

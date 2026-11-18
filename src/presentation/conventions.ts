@@ -14,7 +14,7 @@
 //   continuation     scoreViewModel.ts   ViewCell.kind for a cell held by a long note
 //   verses           scoreViewModel.ts   which verses are shown, and the "more verses" notice
 //   keyChange        scoreViewModel.ts   key-change notices
-//   octave           scoreViewModel.ts   ViewItem.octave
+//   octave           formatNote.ts, scoreViewModel.ts   register marks after each syllable or letter
 
 export type ConventionStatus = 'decided' | 'proposed' | 'unresolved';
 
@@ -43,7 +43,8 @@ export interface SolfaConventions {
   continuation: Convention<'held-cell'>;
   verses: Convention<'verse-1-only'>;
   keyChange: Convention<'plain-language-notice'>;
-  octave: Convention<'hidden'>;
+  /** Register marks written after the syllable or letter: d' one octave up, d, one octave down (D-058). */
+  octave: Convention<'curwen-marks'>;
 }
 
 export const DEFAULT_CONVENTIONS: SolfaConventions = {
@@ -57,5 +58,5 @@ export const DEFAULT_CONVENTIONS: SolfaConventions = {
   continuation: { status: 'unresolved', ref: 'U-005', value: 'held-cell' },
   verses: { status: 'unresolved', ref: 'U-011', value: 'verse-1-only' },
   keyChange: { status: 'unresolved', ref: 'U-012', value: 'plain-language-notice' },
-  octave: { status: 'proposed', ref: 'D-019', value: 'hidden' },
+  octave: { status: 'decided', ref: 'D-058', value: 'curwen-marks' },
 };
