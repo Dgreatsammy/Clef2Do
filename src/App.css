@@ -51,6 +51,39 @@
   padding-bottom: 1rem;
 }
 
+.suggest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin: 0 auto 1rem;
+}
+
+.suggest__title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.suggest__text,
+.suggest__status {
+  margin: 0;
+}
+
+.suggest__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+/* Keep the live region rendered (not display:none) so screen readers announce text added later;
+   cancel the flex gap while it is empty. */
+.suggest__status:empty {
+  margin-top: -0.5rem;
+}
+
 /* ---------- Shared ---------- */
 
 ul,
@@ -770,4 +803,439 @@ h3 {
 
 .offline-status__update {
   margin-top: 0.5rem;
+}
+
+/* ---------- Find music to practise (D-056) ---------- */
+
+.guide {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  min-width: 0;
+}
+
+.guide__summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guide__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 0.75rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.guide__body h3 {
+  margin-bottom: 0.25rem;
+}
+
+.guide__body p + p {
+  margin-top: 0.375rem;
+}
+
+.guide__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.guide__item {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.guide__item h4 {
+  font-size: 1rem;
+}
+
+.guide__status,
+.guide__hint,
+.guide__note {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.guide__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.guide a {
+  display: inline-block;
+  padding: 0.6875rem 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.guide__steps {
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* ---------- Compact (Tonic Sol-fa) notation, D-053 ---------- */
+/* Column widths are set per measure in MeasureBlock and are the same for every part, so beats stay
+   aligned between rows. A beat with several notes grows its column; nothing is clipped or overlaps.
+   Symbols stay at 1rem or more and lyrics at 0.75rem or more at every size. */
+
+.notation-control {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.notation-control legend {
+  float: left;
+  margin-right: 0.75rem;
+  padding: 0;
+  font-weight: 600;
+  line-height: 44px;
+}
+
+.notation-control__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  margin-right: 0.75rem;
+}
+
+.notation-control__option input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.notation-control__option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.score--compact .beat--compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 0.125rem 0.125rem;
+  border-left: 0;
+  text-align: left;
+}
+
+.score--compact .beat--compact > .note {
+  align-self: stretch;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.score--compact .note__text {
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.score--compact .note__lyric {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding-left: 0.1em;
+}
+
+/* The one-line notice above the measures in compact style. */
+.compact-notice {
+  margin: 0 0 1rem;
+}
+
+/* A duration symbol belongs to the note before it, so it sits right after the letter, in the same size. */
+.note__dur {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* A rest token (inferred "_" mark): same size, lighter colour. */
+.score--compact .note--rest .note__text {
+  color: var(--text-muted);
+}
+
+/* A duration the compact rules do not define, written in brackets: visibly different, never hidden. */
+.note--unsupported .note__dur {
+  font-style: italic;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.score--compact .beat--held::before {
+  content: none;
+}
+
+.score--compact .beat--unresolved {
+  outline-offset: -3px;
+}
+
+/* Tie arcs (D-054): drawn with borders only, never text. The start hook ends the first note, the stop hook begins the
+   second, so a tie across a barline reads as continuing on both sides. They take their own width, so nothing overlaps. */
+.score--compact .note__tie {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.6em;
+  height: 0.45em;
+  margin: 0 0.15em;
+  border-bottom: 2px solid currentColor;
+  color: var(--text);
+  vertical-align: -0.05em;
+}
+
+.score--compact .note__tie--start {
+  border-left: 2px solid currentColor;
+  border-bottom-left-radius: 0.6em;
+}
+
+.score--compact .note__tie--stop {
+  border-right: 2px solid currentColor;
+  border-bottom-right-radius: 0.6em;
+}
+
+/* A chromatic alteration with no approved syllable (D-054): its letter name, visibly marked, never hidden. */
+.score--compact .note--pitch-unsupported .note__text {
+  text-decoration: underline dashed;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+}
+
+/* Phone: tight columns, so more beats fit; a measure wider than the screen scrolls inside itself. */
+@media (max-width: 39.99rem) {
+  .score--compact .measures {
+    gap: 0.75rem 0.5rem;
+  }
+
+  .notation-control__option {
+    flex: 1 1 100%;
+  }
+}
+
+/* Tablet */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .score--compact .row__cells {
+    --col-floor: 2.25rem;
+  }
+}
+
+/* Desktop: roomier columns and larger symbols. */
+@media (min-width: 64rem) {
+  .score--compact .row__cells {
+    --col-floor: 2.5rem;
+  }
+
+  .score--compact .note__text {
+    font-size: 1.25rem;
+  }
+
+  .score--compact .note__lyric {
+    font-size: 0.8125rem;
+  }
+}
+
+/* The compact row has the same basis in every part, so parts of a wide measure stay aligned. */
+.score--compact .row__cells {
+  flex: 1 0 var(--row-min, auto);
+}
+
+/* Controls wrap inside the tools panel instead of pushing the page wider than a phone screen. */
+.tools > .tool {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tool__field {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tool__field select {
+  min-width: 0;
+}
+
+/* ---- Compact style markings (D-055): barlines, repeat signs, endings, fermatas, navigation ------------------------
+   Annotations only. Everything here is inside .score--compact, so the standard style is untouched. A marked barline is
+   drawn as a background in the border of the measure's own box (.measure__scroll), so it covers exactly the rows of the
+   measure and never the label row above it; an ordinary barline keeps the existing 3px line. */
+.score--compact .measure__scroll {
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-clip: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.score--compact .measure[data-bar-left]:not([data-bar-left='none']) .measure__scroll {
+  border-left-color: transparent;
+}
+
+.score--compact .measure[data-bar-right]:not([data-bar-right='none']) .measure__scroll {
+  border-right-color: transparent;
+}
+
+/* Double: two thin lines. Final: thin, then thick on the outer edge. */
+.score--compact .measure[data-bar-left='double'] .measure__scroll { border-left-width: 7px; --bl: linear-gradient(to right, var(--barline) 0 2px, transparent 2px 5px, var(--barline) 5px 7px); --bl-w: 7px; }
+.score--compact .measure[data-bar-right='double'] .measure__scroll { border-right-width: 7px; --br: linear-gradient(to right, var(--barline) 0 2px, transparent 2px 5px, var(--barline) 5px 7px); --br-w: 7px; }
+.score--compact .measure[data-bar-left='final'] .measure__scroll { border-left-width: 8px; --bl: linear-gradient(to right, var(--barline) 0 4px, transparent 4px 6px, var(--barline) 6px 8px); --bl-w: 8px; }
+.score--compact .measure[data-bar-right='final'] .measure__scroll { border-right-width: 8px; --br: linear-gradient(to right, var(--barline) 0 2px, transparent 2px 4px, var(--barline) 4px 8px); --br-w: 8px; }
+
+/* Repeat start: thick, thin, two dots. Repeat end: two dots, thin, thick. */
+.score--compact .measure[data-bar-left='repeat-start'] .measure__scroll {
+  border-left-width: 16px;
+  --bl: linear-gradient(to right, var(--barline) 0 4px, transparent 4px 6px, var(--barline) 6px 8px, transparent 8px);
+  --bl-dots: radial-gradient(circle 2.5px at 12px 50%, var(--barline) 95%, transparent);
+  --bl-w: 16px;
+}
+
+.score--compact .measure[data-bar-right='repeat-start'] .measure__scroll {
+  border-right-width: 16px;
+  --br: linear-gradient(to right, var(--barline) 0 4px, transparent 4px 6px, var(--barline) 6px 8px, transparent 8px);
+  --br-dots: radial-gradient(circle 2.5px at 12px 50%, var(--barline) 95%, transparent);
+  --br-w: 16px;
+}
+
+.score--compact .measure[data-bar-left='repeat-end'] .measure__scroll {
+  border-left-width: 16px;
+  --bl: linear-gradient(to right, transparent 0 8px, var(--barline) 8px 10px, transparent 10px 12px, var(--barline) 12px 16px);
+  --bl-dots: radial-gradient(circle 2.5px at 4px 50%, var(--barline) 95%, transparent);
+  --bl-w: 16px;
+}
+
+.score--compact .measure[data-bar-right='repeat-end'] .measure__scroll {
+  border-right-width: 16px;
+  --br: linear-gradient(to right, transparent 0 8px, var(--barline) 8px 10px, transparent 10px 12px, var(--barline) 12px 16px);
+  --br-dots: radial-gradient(circle 2.5px at 4px 50%, var(--barline) 95%, transparent);
+  --br-w: 16px;
+}
+
+/* The dots sit a little above and below the middle of the measure (two layers of the same dot, sized 40% high). */
+.score--compact .measure[data-bar-left]:not([data-bar-left='none']) .measure__scroll,
+.score--compact .measure[data-bar-right]:not([data-bar-right='none']) .measure__scroll {
+  background-image:
+    var(--bl, none), var(--br, none),
+    var(--bl-dots, none), var(--bl-dots, none), var(--br-dots, none), var(--br-dots, none);
+  background-size:
+    var(--bl-w, 0) 100%, var(--br-w, 0) 100%,
+    var(--bl-w, 0) 20%, var(--bl-w, 0) 20%, var(--br-w, 0) 20%, var(--br-w, 0) 20%;
+  background-position:
+    left top, right top,
+    left 0 top 30%, left 0 top 70%, right 0 top 30%, right 0 top 70%;
+}
+
+/* Fermata strips: every beat of a measure with a fermata above (below) reserves the same space in every row, so the
+   letters and lyrics of all rows stay aligned. The glyph sits in that space over (under) its own token. */
+.score--compact .measure--fermata-above .beat--compact {
+  padding-top: 1.125rem;
+}
+
+.score--compact .measure--fermata-below .beat--compact {
+  padding-bottom: 1.125rem;
+}
+
+.score--compact .note {
+  position: relative;
+}
+
+.score--compact .fermata {
+  position: absolute;
+  left: 0.2rem;
+  width: 1.25rem;
+  height: 0.75rem;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.score--compact .fermata--above {
+  top: -1rem;
+}
+
+.score--compact .fermata--below {
+  bottom: -1rem;
+  transform: scaleY(-1);
+}
+
+/* Label row above a measure: segno, coda, D.S., D.C., Fine, To Coda, repeat counts. It wraps on a narrow screen. */
+.score--compact .measure__marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  margin: 0;
+  padding: 0 0.25rem 0.125rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.score--compact .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.25rem;
+}
+
+.score--compact .mark--end,
+.score--compact .mark--right {
+  margin-left: auto;
+}
+
+.score--compact .mark__text {
+  font-weight: 700;
+  font-style: italic;
+}
+
+.score--compact .mark__dest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.score--compact .mark__arrow {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+}
+
+.score--compact .mark__glyph {
+  width: 1rem;
+  height: 1.2rem;
+  color: var(--text);
+}
+
+.score--compact .mark--bar .fermata {
+  position: static;
+  width: 1.25rem;
+  height: 0.75rem;
+}
+
+/* Alternate endings (volta): a label and a rule above the measures of the ending. */
+.score--compact .measure__volta {
+  display: flex;
+  align-items: flex-end;
+  min-height: 1.25rem;
+  margin: 0;
+  padding: 0 0.25rem;
+  border-top: 2px solid var(--barline);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.score--compact .measure__volta--start,
+.score--compact .measure__volta--only {
+  border-left: 2px solid var(--barline);
 }

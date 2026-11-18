@@ -1,12 +1,14 @@
 // Turns one engine result into display text (Req 5.2-5.6). Pure; no React or DOM.
 import type { Pitch } from '../music/types.ts';
 import type { SolfaResult } from '../music/solfa/convert.ts';
-import { syllableForDegree } from '../music/solfa/syllables.ts';
+import { shortSyllableForDegree, syllableForDegree } from '../music/solfa/syllables.ts';
 import type { ScaleDegree } from '../music/solfa/syllables.ts';
 import type { SolfaConventions } from './conventions.ts';
 
 export interface FormattedNote {
   text: string;
+  /** Compact (Tonic Sol-fa) form of `text`: d r m f s l t for syllables; the letter name otherwise. */
+  short: string;
   kind: 'solfa' | 'letter';
   /** Screen-reader text; plain words, no symbols. */
   ariaLabel: string;
@@ -83,6 +85,7 @@ function letterResult(
 ): FormattedNote {
   return {
     text,
+    short: text,
     kind: 'letter',
     letterReason: reason,
     ariaLabel: `${spokenLetterName(pitch)}, ${spokenReason}`,
@@ -112,7 +115,7 @@ export function formatNote(result: SolfaResult, pitch: Pitch, conventions: Solfa
 
   if (result.alteration === 0) {
     const text = syllableText(result.degree, conventions);
-    return { text, kind: 'solfa', ariaLabel: text };
+    return { text, short: shortSyllableForDegree(result.degree), kind: 'solfa', ariaLabel: text };
   }
 
   const enharmonic = enharmonicDegree(result.degree, result.alteration);
@@ -120,6 +123,7 @@ export function formatNote(result: SolfaResult, pitch: Pitch, conventions: Solfa
     const text = syllableText(enharmonic, conventions);
     return {
       text,
+      short: shortSyllableForDegree(enharmonic),
       kind: 'solfa',
       ariaLabel: `${text}, written as ${spokenLetterName(pitch)}`,
       title: `${text}, written as ${letterName(pitch)}`,

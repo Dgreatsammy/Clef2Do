@@ -68,12 +68,19 @@ export interface NoteEvent {
    * duration and lyrics of the event, never become separate parts, and are absent for a single note.
    */
   chordTones?: ChordTone[];
+  /** Fermata (D-055). Absent when none. */
+  fermata?: Fermata;
 }
 
 /**
  * durationTicks is the MusicXML <duration> integer and the authoritative timing.
  * durationType and dotCount are written-notation attributes only.
  */
+/** Fermata marking(s) on a note or rest (D-055): annotation only, never changes the duration. */
+export interface Fermata {
+  placements: ('upright' | 'inverted' | 'unspecified')[];
+}
+
 export interface RestEvent {
   kind: 'rest';
   durationTicks: number;
@@ -85,6 +92,8 @@ export interface RestEvent {
    * and listed in a notice. Absent (never false) on rests written in the file.
    */
   implied?: true;
+  /** Fermata (D-055). Absent when none. */
+  fermata?: Fermata;
 }
 
 /**
@@ -120,16 +129,46 @@ export interface BeatCell {
   isRest: boolean;
 }
 
+/** A barline of a measure as the file writes it (D-055). */
+export interface Barline {
+  location: 'left' | 'right' | 'middle';
+  style: string | null;
+  repeat?: { direction: 'forward' | 'backward'; times: number | null };
+  ending?: { number: string; type: 'start' | 'stop' | 'discontinue'; text: string };
+  fermata?: Fermata;
+  eventIndex: number;
+}
+
+/** A navigation marking (D-055): segno, coda, D.S., D.C., Fine, To Coda. */
+export interface NavigationMark {
+  kind: 'segno' | 'coda' | 'dalsegno' | 'dacapo' | 'fine' | 'tocoda';
+  text: string;
+  id: string | null;
+  al?: 'fine' | 'coda';
+  stated?: true;
+  eventIndex: number;
+}
+
 export interface Measure {
   /** Measure number as declared in MusicXML, verbatim (D-033) */
   number: string;
   /** True for <measure implicit="yes"> */
   isImplicit: boolean;
+  /**
+   * True when the file does not mark this first measure as a pickup but the importer read it as one,
+   * because the part's final measure completes it to exactly one bar (D-045, amended). `isImplicit` is
+   * then also true. Absent (never false) otherwise.
+   */
+  inferredPickup?: true;
   /** Divisions per quarter note in force for THIS part at this measure; never shared between parts */
   divisionsPerQuarter: number;
   activeKey: KeySignature;
   timeSignature: TimeSignature;
   beatCells: BeatCell[];
+  /** Barlines as written (D-055). Absent when the measure has none. */
+  barlines?: Barline[];
+  /** Navigation markings in this measure (D-055). Absent when none. */
+  navigation?: NavigationMark[];
 }
 
 export interface MeasureWarning {
@@ -192,7 +231,7 @@ export interface Score {
   /** Measures with repeat signs or alternate endings (D-043 item 3); playback never expands them (D-036). */
   repeatMeasures: string[];
   /** Grace notes left out and cue notes shown as rests (D-046); both zero when none. */
-  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number };
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };
   /** Names of the parts of the file that were not imported because the SATB parts were selected (D-047). */
   omittedParts?: string[];
 }

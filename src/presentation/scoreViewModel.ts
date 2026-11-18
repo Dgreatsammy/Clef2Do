@@ -1,20 +1,31 @@
 // Builds the plain, serialisable display structure for a Score (Req 3, Req 4).
 // Pure TypeScript: no React or DOM. Components render this and contain no musical logic (D-004).
 import { continuesTie } from '../music/ties.ts';
-import type { KeySignature, Measure, NoteEvent, Part, Score, ScoreEvent } from '../music/types.ts';
+import type { Barline, Fermata, KeySignature, Measure, NavigationMark, NoteEvent, Part, Score, ScoreEvent } from '../music/types.ts';
 import type { SolfaEvent, SolfaScore } from '../music/solfa/convert.ts';
 import { extractLyrics } from '../music/lyrics.ts';
 import type { SolfaConventions } from './conventions.ts';
-import { formatNote } from './formatNote.ts';
+import { compactSolfaForPitch } from '../music/solfa/convert.ts';
+import { DIATONIC_SHORT_SYLLABLES, DIATONIC_SYLLABLES, COMPACT_SYLLABLE_MEANING } from '../music/solfa/syllables.ts';
+import { formatNote, letterName, spokenLetterName } from './formatNote.ts';
+import { NOT_YET_SUPPORTED_TEXT, reduceFraction } from './compactNotation.ts';
+import type { Pitch } from '../music/types.ts';
 
 export interface ViewItem {
   /** 'unresolved': time the file does not establish for this voice (D-044); never a rest. */
   kind: 'note' | 'rest' | 'unresolved';
   /** Syllable or letter name; empty for a rest or unresolved item. */
   text: string;
+  /** Compact (Tonic Sol-fa) form of `text`, tones of a chord joined like `text`; empty for a rest or unresolved item. */
+  compact: string;
   /** Verse-1 lyric with hyphenation, or '' when none. */
   lyric: string;
   tied: boolean;
+  /**
+   * True when the NEXT sounding event of the part continues a tie from this note (music/ties.ts, the rule playback
+   * uses), also across a barline; for a chord, when any tone is continued. Read by the compact style only.
+   */
+  tieNext: boolean;
   /** True when `text` is a letter name rather than a sol-fa syllable. */
   letter: boolean;
   /** Why a letter name is shown; null for syllables and rests. */
@@ -26,6 +37,30 @@ export interface ViewItem {
   /** Screen-reader text for the note. Rendered visually hidden by BeatCell. */
   ariaLabel: string;
   title?: string;
+  /**
+   * Length of the event in crotchets (quarter notes) as a reduced fraction: durationTicks / divisionsPerQuarter.
+   * {0, 1} for unresolved time. Read by the compact style only.
+   */
+  crotchets: { num: number; den: number };
+  /** Compact style only: true when `compact` shows a letter name (microtonal, or no approved syllable), so it is not a valid chromatic syllable. */
+  compactLetter: boolean;
+  /** Compact style only: set when some tone has no approved sol-fa syllable (D-054). Never set for a rest or unresolved time. */
+  compactStatus?: 'not-yet-supported';
+  /** Compact style, chords only: how each tone (first tone, then the further tones) is shown. */
+  compactTones?: ('syllable' | 'microtonal' | 'not-yet-supported')[];
+  /** Compact style: screen-reader text, with the compact syllable and the tie wording ("tied to the next note"). */
+  compactAriaLabel: string;
+  /** Compact style: tooltip for the token (the exact status text for an unsupported pitch). */
+  compactTitle?: string;
+  /**
+   * Fermata on this note or rest (D-055): 'above' for upright or unspecified, 'below' for inverted. An annotation
+   * only; the duration is never changed. Drawn by the compact style only. When the file gives both an upright and an
+   * inverted fermata, this is the first and `fermataAlso` the other.
+   */
+  fermata?: 'above' | 'below';
+  fermataAlso?: 'above' | 'below';
+  /** The file's own word for the placement: 'unspecified' when the <fermata> has no type. */
+  fermataSource?: 'upright' | 'inverted' | 'unspecified';
 }
 
 export interface ViewCell {
@@ -47,10 +82,47 @@ export interface ViewRow {
   cells: ViewCell[];
 }
 
+/** One barline of a measure edge, classified (D-055). Never changes the measure boundary. */
+export interface ViewBar {
+  kind: 'single' | 'double' | 'final' | 'repeat-start' | 'repeat-end' | 'repeat-end-final' | 'other';
+  /** The file's <bar-style> verbatim, or null when it gives none. */
+  style: string | null;
+  repeat?: { direction: 'forward' | 'backward'; times: number | null };
+  ending?: { number: string; type: 'start' | 'stop' | 'discontinue'; text: string };
+  fermata?: 'above' | 'below';
+}
+
+export type NavDestination =
+  | { status: 'resolved'; measure: string }
+  | { status: 'start-of-score' }
+  | { status: 'not-identified' };
+
+/** A segno, coda, D.S., D.C., Fine or To Coda marking (D-055). Not a note and never a sol-fa syllable. */
+export interface ViewNavMark {
+  kind: 'segno' | 'coda' | 'dalsegno' | 'dacapo' | 'fine' | 'tocoda';
+  /** Words verbatim, or the conventional label ("Segno", "Coda", "D.S.") when the file gives a symbol or an attribute only. */
+  text: string;
+  id: string | null;
+  position: 'start' | 'middle' | 'end';
+  /** Where a D.S., D.C. or To Coda goes. Absent for a segno, coda or Fine, which are destinations. */
+  destination?: NavDestination;
+  /** For "al Fine" / "al Coda": the second destination of the instruction. */
+  al?: { kind: 'fine' | 'coda'; destination: NavDestination };
+}
+
 export interface ViewMeasure {
   number: string;
   ariaLabel: string;
   rows: ViewRow[];
+  /** Barlines of the measure edges as the file writes them (D-055). Absent when the measure has no <barline>. */
+  bars?: { left?: ViewBar; right?: ViewBar; middle?: ViewBar[] };
+  /** Navigation markings of the measure, de-duplicated across parts (D-055). Absent when none. */
+  marks?: ViewNavMark[];
+  /** The alternate ending (volta) this measure belongs to (D-055). Absent outside an ending. */
+  endingSpan?: { label: string; position: 'start' | 'middle' | 'end' | 'only' };
+  /** True when any row of the measure has a fermata above (below) one of its tokens, so every row reserves the strip. */
+  fermataAbove?: true;
+  fermataBelow?: true;
 }
 
 export interface ViewPart {
@@ -62,7 +134,7 @@ export interface ViewPart {
 }
 
 export interface ViewNotice {
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffLyrics' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected';
+  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffLyrics' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'inferredPickup' | 'fermatas' | 'navigation';
   text: string;
 }
 
@@ -239,6 +311,27 @@ function voiceTimeList(score: Score, labels: string[], test: (e: ScoreEvent) => 
 }
 
 /** "measure 1" or "measures 1, 2 and 3 more". */
+/**
+ * One sentence per distinct (first, last) measure pair of the parts whose unmarked first measure was read as
+ * a pickup (D-045, amended). Voices of one staff share a pair, so they give one sentence.
+ */
+function inferredPickups(score: Score): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of score.parts) {
+    const first = part.measures[0];
+    const last = part.measures[part.measures.length - 1];
+    if (first?.inferredPickup !== true || last === undefined) continue;
+    const key = `${first.number}\u0000${last.number}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(
+      `Measure ${first.number.slice(0, 20)} is shorter than a full measure and the file does not mark it as a pickup. It was read as a pickup because the final measure (${last.number.slice(0, 20)}) completes it to exactly one measure.`,
+    );
+  }
+  return out;
+}
+
 export function listMeasures(numbers: string[]): string {
   const shown = numbers.slice(0, 8).join(', ');
   const rest = numbers.length - 8;
@@ -277,20 +370,24 @@ function tiedLabelShown(value: SolfaConventions['tieDisplay']['value'], continue
  * after a rest, unresolved time (D-044), an untied note or a different pitch is sounded again, so
  * it is not shown as tied.
  */
-function tiedNotes(score: Score): Set<NoteEvent> {
+function tiedNotes(score: Score): { tied: Set<NoteEvent>; tieNext: Set<NoteEvent> } {
   const tied = new Set<NoteEvent>();
+  const tieNext = new Set<NoteEvent>();
   for (const part of score.parts) {
     let previous: ScoreEvent | null = null;
     for (const measure of part.measures) {
       for (const cell of measure.beatCells) {
         for (const event of cell.events) {
-          if (event.kind === 'note' && continuesTie(previous, event)) tied.add(event);
+          if (event.kind === 'note' && continuesTie(previous, event)) {
+            tied.add(event);
+            if (previous?.kind === 'note') tieNext.add(previous);
+          }
           previous = event;
         }
       }
     }
   }
-  return tied;
+  return { tied, tieNext };
 }
 
 function separatorText(value: SolfaConventions['subBeatSeparator']['value']): string {
@@ -341,12 +438,67 @@ export const UNRESOLVED_LABEL = 'no note or visible rest written for this voice'
 /** Tooltip for unresolved time (D-044); also used by BeatCell for whole unresolved cells. */
 export const UNRESOLVED_TITLE = 'No note or visible rest is written here for this voice. It may rest or sing with another voice. Nothing is played.';
 
+interface CompactTone {
+  text: string;
+  status: 'syllable' | 'microtonal' | 'not-yet-supported';
+  /** Screen-reader words for the pitch. */
+  label: string;
+  title?: string;
+}
+
+/**
+ * How one pitch is shown in the compact style (D-054). A valid syllable, a letter name for a microtone
+ * (as in the standard style), or the letter name plus the exact status text when no syllable is approved.
+ */
+function compactTone(pitch: Pitch, key: KeySignature, standard: ReturnType<typeof formatNote>): CompactTone {
+  const result = compactSolfaForPitch(pitch, key);
+  if (result.kind === 'microtonal') {
+    return { text: standard.short, status: 'microtonal', label: standard.ariaLabel, ...(standard.title === undefined ? {} : { title: standard.title }) };
+  }
+  if (result.kind === 'not-yet-supported') {
+    return {
+      text: letterName(pitch),
+      status: 'not-yet-supported',
+      label: `${spokenLetterName(pitch)}, ${NOT_YET_SUPPORTED_TEXT}`,
+      title: NOT_YET_SUPPORTED_TEXT,
+    };
+  }
+  const index = DIATONIC_SHORT_SYLLABLES.indexOf(result.syllable);
+  const full = DIATONIC_SYLLABLES[index];
+  if (full === undefined) {
+    const meaning = COMPACT_SYLLABLE_MEANING[result.syllable] ?? '';
+    return {
+      text: result.syllable,
+      status: 'syllable',
+      label: `${result.syllable}, ${meaning}, written as ${spokenLetterName(pitch)}`,
+      title: `${result.syllable} (${meaning}), written as ${letterName(pitch)}`,
+    };
+  }
+  if (result.alteration === 0) return { text: result.syllable, status: 'syllable', label: full };
+  return {
+    text: result.syllable,
+    status: 'syllable',
+    label: `${full}, written as ${spokenLetterName(pitch)}`,
+    title: `${full}, written as ${letterName(pitch)}`,
+  };
+}
+
+/** Fields of a view item for the fermata of its event (D-055). */
+function fermataFields(fermata: Fermata | undefined): Pick<ViewItem, 'fermata' | 'fermataAlso' | 'fermataSource'> {
+  const first = fermata?.placements[0];
+  if (first === undefined) return {};
+  const side = (p: 'upright' | 'inverted' | 'unspecified'): 'above' | 'below' => (p === 'inverted' ? 'below' : 'above');
+  const other = fermata?.placements.find((p) => side(p) !== side(first));
+  return { fermata: side(first), fermataSource: first, ...(other === undefined ? {} : { fermataAlso: side(other) }) };
+}
+
 function buildCell(
   measure: Measure,
   beatIndexInArray: number,
   solfaEvents: SolfaEvent[],
   conventions: SolfaConventions,
   tied: Set<NoteEvent>,
+  tieNext: Set<NoteEvent>,
 ): ViewCell {
   const cell = measure.beatCells[beatIndexInArray];
   if (cell === undefined) throw new RangeError('beat cell index out of range');
@@ -381,6 +533,7 @@ function buildCell(
       items.push({
         kind: 'unresolved',
         text: '',
+        compact: '',
         lyric: '',
         tied: false,
         letter: false,
@@ -388,6 +541,10 @@ function buildCell(
         octave: null,
         ariaLabel: UNRESOLVED_LABEL,
         title: UNRESOLVED_TITLE,
+        crotchets: { num: 0, den: 1 },
+        tieNext: false,
+        compactLetter: false,
+        compactAriaLabel: UNRESOLVED_LABEL,
       });
       return;
     }
@@ -396,12 +553,18 @@ function buildCell(
       items.push({
         kind: 'rest',
         text: '',
+        compact: '',
         lyric: '',
         tied: false,
         letter: false,
         letterReason: null,
         octave: null,
         ariaLabel: 'rest',
+        crotchets: reduceFraction(event.durationTicks, measure.divisionsPerQuarter),
+        tieNext: false,
+        compactLetter: false,
+        compactAriaLabel: 'rest',
+        ...fermataFields(event.fermata),
       });
       return;
     }
@@ -429,16 +592,37 @@ function buildCell(
     if (octave !== null) parts.push(`octave ${octave}`);
     if (isTied) parts.push('tied from the previous note');
     if (lyric !== '') parts.push(`lyric ${lyric}`);
+    // Compact style (D-054): read from the pitch and the key again with the compact vocabulary. The standard
+    // fields above are not touched.
+    const compactTones = [event.pitch, ...(event.chordTones ?? []).map((t) => t.pitch)].map((pitch, k) =>
+      compactTone(pitch, measure.activeKey, shown[k] ?? formatted),
+    );
+    const compactOctave = tones.length > 0 ? null : octave;
+    const compactParts = [tones.length > 0 ? `chord of ${compactTones.map((t) => t.label).join(', ')}` : (compactTones[0]?.label ?? '')];
+    if (compactOctave !== null) compactParts.push(`octave ${compactOctave}`);
+    if (isTied) compactParts.push('tied from the previous note');
+    if (tieNext.has(event)) compactParts.push('tied to the next note');
+    if (lyric !== '') compactParts.push(`lyric ${lyric}`);
+    const compactTitles = compactTones.flatMap((t) => (t.title === undefined ? [] : [t.title]));
     const item: ViewItem = {
       kind: 'note',
       text: shown.map((f) => f.text).join(CHORD_SEPARATOR),
+      compact: compactTones.map((t) => t.text).join(CHORD_SEPARATOR),
       lyric,
       tied: isTied,
+      tieNext: tieNext.has(event),
+      compactLetter: compactTones.some((t) => t.status !== 'syllable'),
+      compactAriaLabel: compactParts.join(', '),
       letter: shown.some((f) => f.kind === 'letter'),
       letterReason: shown.find((f) => f.letterReason !== undefined)?.letterReason ?? null,
       octave,
       ariaLabel: parts.join(', '),
+      crotchets: reduceFraction(event.durationTicks, measure.divisionsPerQuarter),
     };
+    Object.assign(item, fermataFields(event.fermata));
+    if (compactTones.some((t) => t.status === 'not-yet-supported')) item.compactStatus = 'not-yet-supported';
+    if (tones.length > 0) item.compactTones = compactTones.map((t) => t.status);
+    if (compactTitles.length > 0) item.compactTitle = compactTitles.join('; ');
     if (tones.length > 0) {
       item.letterReasons = shown.flatMap((f) => (f.letterReason === undefined ? [] : [f.letterReason]));
     }
@@ -453,6 +637,191 @@ function buildCell(
   return { beatIndex: cell.beatIndex, kind, items, separator };
 }
 
+// ---- barlines, endings, navigation, fermatas (D-055) -------------------------------------------
+
+/** Classifies one barline (D-055). A double barline is not a repeat; a final barline is not an ending. */
+export function classifyBarline(b: Barline): ViewBar {
+  const style = b.style;
+  const out: ViewBar = { kind: 'other', style };
+  if (b.repeat !== undefined) {
+    out.repeat = { direction: b.repeat.direction, times: b.repeat.times };
+    out.kind = b.repeat.direction === 'forward' ? 'repeat-start' : style === 'light-heavy' ? 'repeat-end-final' : 'repeat-end';
+  } else if (style === null || style === 'regular') out.kind = 'single';
+  else if (style === 'light-light' || style === 'heavy-heavy') out.kind = 'double';
+  else if (style === 'light-heavy') out.kind = 'final';
+  if (b.ending !== undefined) out.ending = { ...b.ending };
+  const f = b.fermata?.placements[0];
+  if (f !== undefined) out.fermata = f === 'inverted' ? 'below' : 'above';
+  return out;
+}
+
+function sameBar(a: ViewBar, b: ViewBar): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The bars of one measure across all parts: the first part that writes an edge decides it; middle bars are joined. */
+function measureBars(measures: Measure[]): ViewMeasure['bars'] | undefined {
+  const bars: NonNullable<ViewMeasure['bars']> = {};
+  for (const measure of measures) {
+    for (const b of measure.barlines ?? []) {
+      const v = classifyBarline(b);
+      if (b.location === 'middle') {
+        const list = (bars.middle ??= []);
+        if (!list.some((x) => sameBar(x, v))) list.push(v);
+      } else if (bars[b.location] === undefined) bars[b.location] = v;
+      else if (bars[b.location]?.ending === undefined && v.ending !== undefined) bars[b.location] = { ...(bars[b.location] as ViewBar), ending: v.ending };
+    }
+  }
+  return bars.left === undefined && bars.right === undefined && bars.middle === undefined ? undefined : bars;
+}
+
+function endingLabel(e: { number: string; text: string }): string {
+  if (e.text !== '') return e.text;
+  const numbers = e.number.split(',').map((n) => n.trim()).filter((n) => n !== '');
+  return numbers.length === 0 ? '' : `${numbers.join(', ')}.`;
+}
+
+/**
+ * Spans of alternate endings (D-055): from the measure with <ending type="start"> to the measure with the stop or
+ * discontinue. An ending with no stop runs to the repeat sign that closes it, the next ending, or the last measure;
+ * no stop is invented in the data (the label and rule simply continue).
+ */
+function endingSpans(bars: (ViewMeasure['bars'] | undefined)[]): (ViewMeasure['endingSpan'] | undefined)[] {
+  const out: (ViewMeasure['endingSpan'] | undefined)[] = bars.map(() => undefined);
+  let open: { label: string; from: number } | null = null;
+  const close = (to: number): void => {
+    if (open === null) return;
+    for (let i = open.from; i <= to; i++) {
+      out[i] = { label: open.label, position: open.from === to ? 'only' : i === open.from ? 'start' : i === to ? 'end' : 'middle' };
+    }
+    open = null;
+  };
+  bars.forEach((b, i) => {
+    const edges = [b?.left, ...(b?.middle ?? []), b?.right].filter((x): x is ViewBar => x !== undefined);
+    const start = edges.find((e) => e.ending?.type === 'start');
+    if (start?.ending !== undefined) {
+      if (open !== null) close(i - 1);
+      open = { label: endingLabel(start.ending), from: i };
+    }
+    const stops = edges.some((e) => e.ending?.type === 'stop' || e.ending?.type === 'discontinue');
+    const repeatBack = edges.some((e) => e.repeat?.direction === 'backward');
+    if (open !== null && (stops || (repeatBack && start === undefined))) close(i);
+  });
+  if (open !== null) close(bars.length - 1);
+  return out;
+}
+
+function eventCount(m: Measure): number {
+  let n = 0;
+  for (const c of m.beatCells) n += c.events.length;
+  return n;
+}
+
+const NAV_KEY = (index: number, k: NavigationMark): string => `${index}\u0000${k.kind}\u0000${k.id ?? ''}\u0000${k.text}`;
+
+interface FoundMark {
+  /** Position of the measure in the score; measure numbers may repeat (a renumbered section), positions do not. */
+  index: number;
+  measure: string;
+  mark: NavigationMark;
+  position: ViewNavMark['position'];
+}
+
+/**
+ * Marks of the whole score, de-duplicated across parts by (measure, kind, id, text) (D-055). The measure is its
+ * position, so two measures that share a number are never merged.
+ */
+function collectMarks(score: Score): FoundMark[][] {
+  const count = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
+  const seen = new Set<string>();
+  const out: FoundMark[][] = [];
+  for (let m = 0; m < count; m++) {
+    const list: FoundMark[] = [];
+    for (const part of score.parts) {
+      const measure = part.measures[m];
+      if (measure === undefined) continue;
+      const n = eventCount(measure);
+      for (const mark of measure.navigation ?? []) {
+        const key = NAV_KEY(m, mark);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({ index: m, measure: measure.number, mark, position: mark.eventIndex <= 0 ? 'start' : mark.eventIndex >= n ? 'end' : 'middle' });
+      }
+    }
+    out.push(list);
+  }
+  return out;
+}
+
+/** The one measure where a marking of this kind and id is, or null when there is none or several (never guessed). */
+function uniqueMeasure(all: FoundMark[], kind: NavigationMark['kind'], id: string | null): string | null {
+  const at = all.filter((f) => f.mark.kind === kind && (id === null || f.mark.id === id));
+  const positions = new Set(at.map((f) => f.index));
+  return positions.size === 1 ? (at[0]?.measure ?? null) : null;
+}
+
+/** Resolves the destination of every D.S., D.C. and To Coda (D-055). Nothing is inferred from position or text. */
+function resolveMarks(found: FoundMark[][]): ViewNavMark[][] {
+  const all = found.flat();
+  const idDest = (kind: 'segno' | 'coda', id: string | null): NavDestination => {
+    const at = id === null ? null : uniqueMeasure(all, kind, id);
+    return at === null ? { status: 'not-identified' } : { status: 'resolved', measure: at };
+  };
+  const codaReachable = (): NavDestination => {
+    const dests = new Set<string>();
+    for (const f of all) {
+      if (f.mark.kind !== 'tocoda') continue;
+      const d = idDest('coda', f.mark.id);
+      if (d.status === 'resolved') dests.add(d.measure);
+    }
+    return dests.size === 1 ? { status: 'resolved', measure: [...dests][0] as string } : { status: 'not-identified' };
+  };
+  return found.map((list) =>
+    list.map(({ mark, position }): ViewNavMark => {
+      const base: ViewNavMark = { kind: mark.kind, text: mark.text, id: mark.id, position };
+      if (mark.kind === 'segno' || mark.kind === 'coda' || mark.kind === 'fine') return base;
+      if (mark.kind === 'tocoda') return { ...base, destination: idDest('coda', mark.id) };
+      let destination: NavDestination =
+        mark.kind === 'dacapo' ? (mark.stated === true ? { status: 'start-of-score' } : { status: 'not-identified' }) : idDest('segno', mark.id);
+      if (mark.al === undefined) return { ...base, destination };
+      const alDest: NavDestination =
+        mark.al === 'fine'
+          ? ((): NavDestination => {
+              const at = uniqueMeasure(all, 'fine', null);
+              return at === null ? { status: 'not-identified' } : { status: 'resolved', measure: at };
+            })()
+          : codaReachable();
+      // "al Coda" with no coda that can be reached: the instruction as a whole is not identified.
+      if (mark.al === 'coda' && alDest.status === 'not-identified') destination = { status: 'not-identified' };
+      return { ...base, destination, al: { kind: mark.al, destination: alDest } };
+    }),
+  );
+}
+
+const NAV_NAMES: Record<NavigationMark['kind'], string> = {
+  segno: 'Segno', coda: 'Coda', dalsegno: 'D.S.', dacapo: 'D.C.', fine: 'Fine', tocoda: 'To Coda',
+};
+
+/** Fermatas shown on tokens or at barlines, de-duplicated across parts by measure and place in the measure. */
+function fermataPlaces(score: Score): string[] {
+  const seen = new Map<string, string>();
+  for (const part of score.parts) {
+    for (const measure of part.measures) {
+      let i = 0;
+      for (const cell of measure.beatCells) {
+        for (const e of cell.events) {
+          if ((e.kind === 'note' || e.kind === 'rest') && e.fermata !== undefined) seen.set(`${measure.number}#${i}`, measure.number);
+          i += 1;
+        }
+      }
+      for (const b of measure.barlines ?? []) {
+        if (b.fermata !== undefined) seen.set(`${measure.number}|${b.location}`, measure.number);
+      }
+    }
+  }
+  return [...seen.values()];
+}
+
 export function buildScoreView(
   score: Score,
   solfa: SolfaScore,
@@ -464,7 +833,7 @@ export function buildScoreView(
   const firstPart = score.parts[0];
   const firstMeasure = firstPart?.measures[0];
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
-  const tied = tiedNotes(score);
+  const { tied, tieNext } = tiedNotes(score);
 
   const measures: ViewMeasure[] = [];
   const modeAssumedAt: string[] = [];
@@ -476,14 +845,16 @@ export function buildScoreView(
 
   for (let m = 0; m < measureCount; m++) {
     const rows: ViewRow[] = [];
+    const sourceMeasures: Measure[] = [];
     let number: string | null = null;
     score.parts.forEach((part, p) => {
       const measure = part.measures[m];
       const solfaMeasure = solfa.parts[p]?.measures[m];
       if (measure === undefined || solfaMeasure === undefined) return;
       number ??= measure.number;
+      sourceMeasures.push(measure);
       const cells = measure.beatCells.map((_, k) =>
-        buildCell(measure, k, solfaMeasure.beatCells[k]?.events ?? [], conventions, tied),
+        buildCell(measure, k, solfaMeasure.beatCells[k]?.events ?? [], conventions, tied, tieNext),
       );
       for (const cell of measure.beatCells) {
         for (const event of cell.events) {
@@ -510,8 +881,22 @@ export function buildScoreView(
       rows.push({ partId: part.id, label, fullName, voice, cells });
     });
     const shownNumber = number ?? String(m + 1);
-    measures.push({ number: shownNumber, ariaLabel: `Measure ${shownNumber}`, rows });
+    const view: ViewMeasure = { number: shownNumber, ariaLabel: `Measure ${shownNumber}`, rows };
+    const bars = measureBars(sourceMeasures);
+    if (bars !== undefined) view.bars = bars;
+    const items = rows.flatMap((r) => r.cells.flatMap((c) => c.items));
+    if (items.some((i) => i.fermata === 'above' || i.fermataAlso === 'above')) view.fermataAbove = true;
+    if (items.some((i) => i.fermata === 'below' || i.fermataAlso === 'below')) view.fermataBelow = true;
+    measures.push(view);
   }
+  const spans = endingSpans(measures.map((m) => m.bars));
+  const resolved = resolveMarks(collectMarks(score));
+  measures.forEach((m, i) => {
+    const span = spans[i];
+    if (span !== undefined) m.endingSpan = span;
+    const marks = resolved[i];
+    if (marks !== undefined && marks.length > 0) m.marks = marks;
+  });
 
   // Key changes are read from the first part; the parts of a score share one key signature.
   if (firstPart !== undefined) {
@@ -571,6 +956,33 @@ export function buildScoreView(
     notices.push({
       kind: 'repeats',
       text: `This score has repeat signs or alternate endings (${listMeasures(score.repeatMeasures)}). Playback follows the written order: repeated sections are not played again and every ending is played in turn.`,
+    });
+  }
+  const fermataNumbers = fermataPlaces(score);
+  const fermataSkipped = score.skippedNotes?.fermatas ?? 0;
+  if (fermataNumbers.length > 0 || fermataSkipped > 0) {
+    const n = fermataNumbers.length;
+    const where = n > 0 ? ` (${listMeasures([...new Set(fermataNumbers)])})` : '';
+    const left = fermataSkipped > 0 ? ` ${fermataSkipped} more on grace or cue notes ${fermataSkipped === 1 ? 'is' : 'are'} not shown.` : '';
+    notices.push({
+      kind: 'fermatas',
+      text: `This score has ${n} ${n === 1 ? 'fermata' : 'fermatas'}${where}. They are shown in the compact notation but playback does not hold them: every note plays at its written length.${left}`,
+    });
+  }
+  const navKinds: NavigationMark['kind'][] = ['segno', 'coda', 'dalsegno', 'dacapo', 'fine', 'tocoda'];
+  const navMarks = measures.flatMap((m) => (m.marks ?? []).map((k) => ({ kind: k.kind, measure: m.number })));
+  if (navMarks.length > 0) {
+    const names = navKinds.filter((k) => navMarks.some((x) => x.kind === k)).map((k) => NAV_NAMES[k]);
+    notices.push({
+      kind: 'navigation',
+      text: `This score has navigation markings (${names.join(', ')}: ${listMeasures([...new Set(navMarks.map((x) => x.measure))])}). They are shown in the compact notation but not followed: playback plays the measures once, in written order, from start to end.`,
+    });
+  }
+  const pickups = inferredPickups(score);
+  if (pickups.length > 0) {
+    notices.push({
+      kind: 'inferredPickup',
+      text: `${pickups.join(' ')} Nothing was added or changed. If this is wrong, check the printed score.`,
     });
   }
   const omitted = score.omittedParts ?? [];

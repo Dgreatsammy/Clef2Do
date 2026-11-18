@@ -5,7 +5,7 @@ import { ImportError } from './errors.ts';
 import type { ImportErrorCode } from './errors.ts';
 import { MAX_STAVES, MAX_VOICES_PER_STAFF, splitVoices } from './splitVoices.ts';
 import type { TimedMeasure } from './splitVoices.ts';
-import type { RawEvent, RawKey, RawLyric, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime, RawTranspose } from './types.ts';
+import type { RawBarline, RawEvent, RawFermata, RawKey, RawLyric, RawNavigation, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime, RawTranspose } from './types.ts';
 
 const MAX_MESSAGE = 200;
 
@@ -15,6 +15,8 @@ interface SkippedNotes {
   cueNotes: number;
   /** Lyric syllables that were on a grace or cue note and so are not shown. */
   lyrics: number;
+  /** Fermatas on grace or cue notes, which are not shown on a token (D-055). */
+  fermatas: number;
 }
 
 /** Options for {@link parseMusicXml}. */
@@ -138,6 +140,20 @@ function readPitch(pitch: Element, at: string): RawPitch {
   return { step: step as RawPitch['step'], alter, octave };
 }
 
+/**
+ * The verse a <lyric number="..."> names, or 0 when it names none we can place. The schema types
+ * `number` as an NMTOKEN, so it need not be a whole number. Only two forms are read: a plain
+ * positive whole number, and "part<N>verse<M>" (the form Sibelius writes, where M is the verse and
+ * N the part's position), which is verse M. Any other token is not guessed at.
+ */
+function verseFromNumber(raw: string): number {
+  const text = raw.trim();
+  const digits = /^\d+$/.test(text) ? text : /^part\d+verse(\d+)$/.exec(text)?.[1];
+  if (digits === undefined) return 0;
+  const v = Number(digits);
+  return Number.isSafeInteger(v) ? v : 0;
+}
+
 function readLyrics(note: Element, at: string): RawLyric[] {
   const out: RawLyric[] = [];
   for (const lyric of childrenNamed(note, 'lyric')) {
@@ -165,9 +181,12 @@ function readLyrics(note: Element, at: string): RawLyric[] {
     let verse = 1;
     const num = lyric.getAttribute('number');
     if (num !== null) {
-      const v = /^\d+$/.test(num.trim()) ? Number(num.trim()) : 0;
+      const v = verseFromNumber(num);
       if (v < 1) {
-        throw fail('UNSUPPORTED_NOTATION', `A lyric in ${at} has verse number "${num.slice(0, 10)}". Only positive whole verse numbers are supported.`);
+        throw fail(
+          'UNSUPPORTED_NOTATION',
+          `A lyric in ${at} has verse number "${num.slice(0, 10)}". Only positive whole verse numbers, or "part<N>verse<M>", are supported.`,
+        );
       }
       verse = v;
     }
@@ -214,6 +233,30 @@ function readStaff(el: Element, part: PartCtx, number: string, staves: StaffStat
   return staff;
 }
 
+/** Distinct placements of <fermata> elements in file order (D-055), or undefined when there are none. */
+function fermataOf(fermatas: Element[]): RawFermata | undefined {
+  const placements: RawFermata['placements'] = [];
+  for (const f of fermatas) {
+    const t = f.getAttribute('type');
+    const p = t === 'upright' || t === 'inverted' ? t : 'unspecified';
+    if (!placements.includes(p)) placements.push(p);
+  }
+  return placements.length === 0 ? undefined : { placements };
+}
+
+/** The <fermata> elements of a note's <notations> (D-055). */
+function readFermata(parent: Element): RawFermata | undefined {
+  const found: Element[] = [];
+  for (const n of childrenNamed(parent, 'notations')) found.push(...childrenNamed(n, 'fermata'));
+  return fermataOf(found);
+}
+
+function countFermatas(parent: Element): number {
+  let n = 0;
+  for (const notations of childrenNamed(parent, 'notations')) n += countChildren(notations, 'fermata');
+  return n;
+}
+
 /** Validates and converts one <note>. Throws on the first unsupported feature. */
 function readNote(
   note: Element,
@@ -230,6 +273,7 @@ function readNote(
   // D-046: a grace note has no <duration> and takes no time, so it is left out and counted.
   if (child(note, 'grace') !== null) {
     skipped.graceNotes += 1;
+    skipped.fermatas += countFermatas(note);
     skipped.lyrics += readLyrics(note, at).length;
     return null;
   }
@@ -237,6 +281,7 @@ function readNote(
   if (isCue && child(note, 'chord') !== null) {
     // An extra tone of a cue chord takes no time of its own.
     skipped.cueNotes += 1;
+    skipped.fermatas += countFermatas(note);
     skipped.lyrics += readLyrics(note, at).length;
     return null;
   }
@@ -279,9 +324,13 @@ function readNote(
   if (restEl !== null || isCue) {
     if (isCue) {
       skipped.cueNotes += 1;
+      skipped.fermatas += countFermatas(note);
       skipped.lyrics += readLyrics(note, at).length;
     }
     const rest: RawRest = { kind: 'rest', duration, durationType, dotCount, voice };
+    // A cue note is turned into a rest; its fermata is not this part's, so it is counted, not shown.
+    const restFermata = isCue ? undefined : readFermata(note);
+    if (restFermata !== undefined) rest.fermata = restFermata;
     return rest;
   }
   const pitch = readPitch(pitchEl as Element, at);
@@ -304,6 +353,8 @@ function readNote(
     voice,
     lyrics: readLyrics(note, at),
   };
+  const fermata = readFermata(note);
+  if (fermata !== undefined) raw.fermata = fermata;
   return raw;
 }
 
@@ -317,6 +368,69 @@ interface MeasureAcc {
   /** Cursor tick of each entry in `keys` and `times` (D-033 item 1, D-042) */
   keyTicks: number[];
   timeTicks: number[];
+}
+
+// ---- barlines and navigation directions (D-055) ------------------------------------------------
+
+function readBarline(el: Element, eventIndex: number): RawBarline {
+  const loc = el.getAttribute('location');
+  const location = loc === 'left' || loc === 'middle' ? loc : 'right';
+  const styleEl = child(el, 'bar-style');
+  const out: RawBarline = { location, style: styleEl === null ? null : textOf(styleEl).trim(), eventIndex: location === 'middle' ? eventIndex : 0 };
+  const repeat = child(el, 'repeat');
+  const dir = repeat?.getAttribute('direction');
+  if (repeat !== null && (dir === 'forward' || dir === 'backward')) {
+    const times = parseInteger(repeat.getAttribute('times') ?? '');
+    out.repeat = { direction: dir, times: times !== null && times >= 1 ? times : null };
+  }
+  const ending = child(el, 'ending');
+  const type = ending?.getAttribute('type');
+  if (ending !== null && (type === 'start' || type === 'stop' || type === 'discontinue')) {
+    out.ending = { number: (ending.getAttribute('number') ?? '').trim(), type, text: textOf(ending).trim() };
+  }
+  const fermata = fermataOf(childrenNamed(el, 'fermata'));
+  if (fermata !== undefined) out.fermata = fermata;
+  return out;
+}
+
+const NAV_DS = /^(?:d\.?\s?s\.?|dal\s+segno)(?:\s+al\s+(fine|coda))?\.?$/i;
+const NAV_DC = /^(?:d\.?\s?c\.?|da\s+capo)(?:\s+al\s+(fine|coda))?\.?$/i;
+const NAV_TOCODA = /^to\s+coda\.?$/i;
+const NAV_FINE = /^fine\.?$/i;
+
+/** Navigation marks of one <direction> or measure-level <sound> (D-055). Words that name no navigation are ignored. */
+function readDirection(el: Element, eventIndex: number): RawNavigation[] {
+  const sound = el.localName === 'sound' ? el : child(el, 'sound');
+  const attr = (name: string): string | null => {
+    const v = sound?.getAttribute(name);
+    return v === undefined || v === null || v.trim() === '' ? null : v.trim();
+  };
+  const out: RawNavigation[] = [];
+  const add = (m: Omit<RawNavigation, 'eventIndex'>): void => {
+    if (!out.some((o) => o.kind === m.kind)) out.push({ ...m, eventIndex });
+  };
+  for (const type of el.localName === 'sound' ? [] : childrenNamed(el, 'direction-type')) {
+    for (const d of Array.from(type.children)) {
+      if (d.localName === 'segno') add({ kind: 'segno', text: 'Segno', id: attr('segno') ?? (d.getAttribute('id')?.trim() || null) });
+      else if (d.localName === 'coda') add({ kind: 'coda', text: 'Coda', id: attr('coda') ?? (d.getAttribute('id')?.trim() || null) });
+      else if (d.localName === 'words') {
+        const text = textOf(d).trim().replace(/\s+/g, ' ');
+        let m: RegExpExecArray | null;
+        if ((m = NAV_DS.exec(text)) !== null) add({ kind: 'dalsegno', text, id: attr('dalsegno'), ...(m[1] !== undefined ? { al: m[1].toLowerCase() as 'fine' | 'coda' } : {}) });
+        else if ((m = NAV_DC.exec(text)) !== null) add({ kind: 'dacapo', text, id: null, ...(attr('dacapo') === 'yes' ? { stated: true as const } : {}), ...(m[1] !== undefined ? { al: m[1].toLowerCase() as 'fine' | 'coda' } : {}) });
+        else if (NAV_TOCODA.test(text)) add({ kind: 'tocoda', text, id: attr('tocoda') });
+        else if (NAV_FINE.test(text)) add({ kind: 'fine', text, id: null });
+      }
+    }
+  }
+  // <sound> attributes with no matching symbol or words in the same direction.
+  if (attr('segno') !== null) add({ kind: 'segno', text: 'Segno', id: attr('segno') });
+  if (attr('coda') !== null) add({ kind: 'coda', text: 'Coda', id: attr('coda') });
+  if (attr('dalsegno') !== null) add({ kind: 'dalsegno', text: 'D.S.', id: attr('dalsegno') });
+  if (attr('dacapo') === 'yes') add({ kind: 'dacapo', text: 'D.C.', id: null, stated: true });
+  if (attr('tocoda') !== null) add({ kind: 'tocoda', text: 'To Coda', id: attr('tocoda') });
+  if (attr('fine') === 'yes') add({ kind: 'fine', text: 'Fine', id: null });
+  return out;
 }
 
 function readKey(key: Element, at: string, number: string, eventIndex: number): RawKey {
@@ -519,6 +633,15 @@ function cursorMove(el: Element, at: string): number {
   return d;
 }
 
+/** True for a <barline> that closes a repeat or an alternate ending: a section of the score ends here (D-045). */
+function endsSection(barline: Element): boolean {
+  const repeat = child(barline, 'repeat');
+  if (repeat !== null && repeat.getAttribute('direction') === 'backward') return true;
+  const ending = child(barline, 'ending');
+  const type = ending?.getAttribute('type');
+  return type === 'stop' || type === 'discontinue';
+}
+
 /** True for a <barline> that holds a repeat sign or an alternate ending (D-043 item 3). */
 function isRepeatBarline(barline: Element): boolean {
   return child(barline, 'repeat') !== null || child(barline, 'ending') !== null;
@@ -545,6 +668,11 @@ function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, st
   }
   if (tone.lyrics.length > 0) {
     throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} carries a lyric. Lyrics are only supported on the first note of a chord.`);
+  }
+  if (tone.fermata !== undefined) {
+    const merged = base.fermata?.placements ?? [];
+    for (const p of tone.fermata.placements) if (!merged.includes(p)) merged.push(p);
+    base.fermata = { placements: merged };
   }
   (base.chordTones ??= []).push({ pitch: tone.pitch, tieStart: tone.tieStart, tieStop: tone.tieStop });
 }
@@ -584,6 +712,11 @@ function readPart(
     // Furthest cursor position reached. A trailing <forward> extends the measure past the last note,
     // and a trailing <backup> does not shorten it, so this, not the final cursor, is its length.
     let extent = 0;
+    let sectionEnd = false;
+    const barlines: RawBarline[] = [];
+    const directions: RawNavigation[] = [];
+    const directionTicks: number[] = [];
+    const barlineTicks: number[] = [];
     for (let mi = 0; mi < m.children.length; mi++) {
       const c = m.children[mi] as Element;
       if (c.localName === 'attributes') {
@@ -618,6 +751,14 @@ function readPart(
         extent = Math.max(extent, cursor);
       } else if (c.localName === 'barline') {
         if (isRepeatBarline(c) && !repeatMeasures.includes(number)) repeatMeasures.push(number);
+        if (endsSection(c)) sectionEnd = true;
+        barlines.push(readBarline(c, acc.events.length));
+        barlineTicks.push(cursor);
+      } else if (c.localName === 'direction' || c.localName === 'sound') {
+        for (const d of readDirection(c, acc.events.length)) {
+          directions.push(d);
+          directionTicks.push(cursor);
+        }
       }
       // Any other child (direction, barline, print, sound, harmony, ...) is skipped (Req 6.8).
     }
@@ -625,11 +766,16 @@ function readPart(
       measure: {
         number,
         implicit: m.getAttribute('implicit') === 'yes',
+        ...(sectionEnd ? { sectionEnd: true } : {}),
         divisions: acc.divisions,
         keys: acc.keys,
         times: acc.times,
         events: [],
+        ...(barlines.length > 0 ? { barlines } : {}),
+        ...(directions.length > 0 ? { directions } : {}),
       },
+      directionTicks,
+      barlineTicks,
       events: timed,
       keyTicks: acc.keyTicks,
       timeTicks: acc.timeTicks,
@@ -703,7 +849,7 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
   // Parts are read and validated one at a time in part-list order (D-033 item 8).
   const parts: RawPart[] = [];
   const repeatMeasures: string[] = [];
-  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0 };
+  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0 };
   const omittedParts: string[] = [];
   const selected = options.partIds;
   declared.forEach((d, index) => {
@@ -720,5 +866,6 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
     }
     ids.add(p.id);
   }
-  return { title: readTitle(root), parts, repeatMeasures, skippedNotes: skipped, omittedParts };
+  const { fermatas, ...counted } = skipped;
+  return { title: readTitle(root), parts, repeatMeasures, skippedNotes: fermatas > 0 ? { ...counted, fermatas } : counted, omittedParts };
 }

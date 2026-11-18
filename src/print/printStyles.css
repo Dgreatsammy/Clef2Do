@@ -31,6 +31,7 @@
   .app__header,
   .app__footer,
   .import,
+  .guide,
   .playback,
   .transport,
   .tools,
@@ -202,5 +203,90 @@
   .beat--rest {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+/* Compact (Tonic Sol-fa) notation, D-053: durations, rests and bracketed durations stay visible in black; columns shrink to fit the page. */
+@media print {
+  .score--compact .row__cells {
+    --col-floor: 0rem;
+    --col-scale: 0;
+  }
+
+  .score--compact .beat--compact {
+    border-left: 0;
+    overflow-wrap: normal;
+  }
+
+  .note__dur,
+  .score--compact .note--rest .note__text {
+    color: #000;
+  }
+
+  /* Tie arcs are borders: black and kept in print. */
+  .score--compact .note__tie {
+    color: #000;
+    border-color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .score--compact .note--pitch-unsupported .note__text {
+    text-decoration-color: #000;
+  }
+
+  .score--compact .note__text {
+    font-size: 11pt;
+  }
+
+  .score--compact .note__lyric {
+    font-size: 9pt;
+  }
+}
+
+/* Compact style markings (D-055): barlines, repeat signs, endings, fermatas and navigation labels print in black, all shown. */
+@media print {
+  .score--compact .measure__scroll,
+  .score--compact .fermata,
+  .score--compact .mark__glyph {
+    color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .score--compact .measure,
+  .score--compact .measure__scroll {
+    --barline: #000;
+  }
+
+  /* Marked barlines keep their own widths; their transparent border holds the drawn lines. */
+  .score--compact .measure[data-bar-left]:not([data-bar-left='none']) .measure__scroll {
+    border-left-color: transparent;
+  }
+
+  .score--compact .measure[data-bar-right]:not([data-bar-right='none']) .measure__scroll {
+    border-right-color: transparent;
+  }
+
+  .score--compact .measure__marks,
+  .score--compact .mark,
+  .score--compact .mark__text,
+  .score--compact .mark__dest,
+  .score--compact .measure__volta {
+    color: #000;
+    border-color: #000;
+    overflow: visible;
+  }
+
+  .score--compact .measure__marks {
+    font-size: 9pt;
+  }
+
+  .score--compact .mark__dest {
+    font-size: 8pt;
+  }
+
+  .score--compact .measure__volta {
+    font-size: 9pt;
   }
 }

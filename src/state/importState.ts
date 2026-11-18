@@ -51,6 +51,8 @@ export const initialImportState: ImportState = {
 const GUIDANCE_FILE = 'Choose a .mxl, .musicxml or .xml file that is not empty and is within the size limit.';
 const GUIDANCE_DAMAGED =
   'The file looks damaged or is not readable MusicXML. Export it again from your notation program and try once more.';
+const GUIDANCE_BAR =
+  'A bar in this file is shorter or longer than its time signature, so its timing cannot be read with certainty. If it is a pickup (the music starts part-way through a bar), mark it as a pickup in your notation program. Otherwise complete the bar with rests. Then export the file again.';
 const GUIDANCE_UNSUPPORTED =
   'This version reads chords, grace notes, transposing parts, up to two staves in a part and up to four voices on one staff. It does not read unpitched (percussion) notes, more than two staves in a part, a voice that moves between staves, a change of transposition, non-traditional keys, unusual chord notation, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
 const GUIDANCE_PDF =
@@ -77,8 +79,9 @@ export function guidanceFor(code: ImportErrorCode): string {
     case 'DURATION_INVALID_DOT_COUNT':
     case 'TIME_SIG_INVALID':
     case 'SCORE_BUILD_ERROR':
-    case 'MEASURE_DURATION_MISMATCH':
       return GUIDANCE_DAMAGED;
+    case 'MEASURE_DURATION_MISMATCH':
+      return GUIDANCE_BAR;
     case 'XML_TIMEWISE_UNSUPPORTED':
       return 'This file uses the timewise MusicXML layout, which is not supported. Export it again as a standard (partwise) MusicXML or .mxl file.';
     case 'UNSUPPORTED_CHORD':

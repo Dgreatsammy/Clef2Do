@@ -6,9 +6,10 @@ interface ImportErrorBoxProps {
   error: ImportFailure
   sourceKind: ImportSource['kind']
   hasScore: boolean
+  onOpenGuide?: () => void
 }
 
-function ImportErrorBox({ error, sourceKind, hasScore }: ImportErrorBoxProps): ReactElement {
+function ImportErrorBox({ error, sourceKind, hasScore, onOpenGuide }: ImportErrorBoxProps): ReactElement {
   const help = conversionHelpFor(error.code)
   return (
     <div className="import__error" role="alert">
@@ -34,6 +35,15 @@ function ImportErrorBox({ error, sourceKind, hasScore }: ImportErrorBoxProps): R
             (opens in a new tab).
           </p>
         </>
+      ) : null}
+      {onOpenGuide !== undefined &&
+      (error.code === 'FILE_PDF_NOT_SUPPORTED' || error.code === 'FILE_UNSUPPORTED_EXTENSION') ? (
+        <p>
+          See Find music to practise for where to get MusicXML files.{' '}
+          <button type="button" className="import__button" onClick={onOpenGuide}>
+            Open Find music to practise
+          </button>
+        </p>
       ) : null}
       {hasScore ? <p>The previous score is still shown.</p> : null}
     </div>

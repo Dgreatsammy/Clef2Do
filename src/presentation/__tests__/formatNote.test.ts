@@ -54,7 +54,7 @@ describe('letterName', () => {
 
 describe('formatNote', () => {
   it('shows diatonic syllables for alteration 0, with Sol on degree 5', () => {
-    expect(fmt(deg(5, 0), p('D', 0))).toEqual({ text: 'Sol', kind: 'solfa', ariaLabel: 'Sol' });
+    expect(fmt(deg(5, 0), p('D', 0))).toEqual({ text: 'Sol', short: 's', kind: 'solfa', ariaLabel: 'Sol' });
     expect(fmt(deg(1, 0), p('C')).text).toBe('Do');
     expect(fmt(deg(7, 0), p('B')).text).toBe('Ti');
   });

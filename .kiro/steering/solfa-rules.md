@@ -83,6 +83,26 @@ When a note is chromatically altered (raised or lowered by a semitone from the d
 - MusicXML encodes accidentals via `<alter>` (e.g. `1` = sharp, `-1` = flat) on the `<pitch>` element, and via `<accidental>` for courtesy accidentals.
 - The conversion engine must use the **sounding pitch** (step + alter) relative to the active key signature to determine the chromatic syllable, not the printed accidental mark alone.
 
+### Compact style chromatic vocabulary (D-054)
+
+✅ **APPROVED BY THE OWNER, 2026-11-18. Compact style only.** The standard style still shows letter names for chromatic and minor-key notes, and the tables above stay as they are for it.
+
+| Syllable | Meaning | (degree, alteration) |
+|---|---|---|
+| `de` | raised Do | (1, +1) |
+| `ri` | raised Re | (2, +1) |
+| `fi` | raised Fa | (4, +1) |
+| `se` | raised Sol | (5, +1) |
+| `le` | **raised** La | (6, +1) |
+| `moh` | lowered Mi | (3, −1) |
+| `loh` | **lowered** La | (6, −1) |
+| `toh` | lowered Ti | (7, −1) |
+
+- Spelling is exact: `toh` not `tah`, `moh` not `me`, `loh` not `le`.
+- Enharmonic readings stay: raised Mi = `f`, raised Ti = `d`, lowered Fa = `m`, lowered Do = `t`.
+- **No approved syllable** for lowered Re, lowered Sol, double sharps and double flats, or any other alteration. They are shown by pitch name with the exact status text "Not yet supported — under consideration"; nothing is invented or substituted.
+- **Minor keys are Do-based on the minor tonic.** Natural minor is `d r moh f s loh toh d` (A minor: A B C D E F G A). The raised seventh is `t` and the raised sixth is `l`. The same syllables apply in major and minor, decided from the actual pitch against the major scale on Do.
+
 ---
 
 ## 4. Major and Minor Key Handling
@@ -172,6 +192,7 @@ Which notes count as tied is settled for playback (D-036 item 3): a tie-stop not
 ✅ **CONFIRMED** (MusicXML mapping, `decisions.md` D-021)
 
 - A measure marked `implicit="yes"` is accepted when it is shorter than the nominal measure duration, but it may not exceed it. Other measures must match the nominal duration exactly.
+- Exceptions, all in `decisions.md` D-045 (as amended by D-052): the short bar that completes a pickup exactly, at the end of the part or of a section (a repeat, an ending or a new time signature); and a short first measure that the file does not mark, which is read as a pickup only when the final measure completes it to exactly one bar and every other condition of D-045, amendment 2, holds. The importer then shows a notice. Nothing is added and no duration changes.
 - ⚠️ **UNDECIDED**: how a pickup measure is DISPLAYED (for example, where its beats sit in the bar) is not decided here.
 
 ### Rests
@@ -317,3 +338,12 @@ The following items are unresolved and must not be implemented until each is con
 | 10 | Melisma display treatment | §9 |
 | 11 | Multi-verse display (stacked vs selectable) | §9 |
 | 12 | Key-change display notation | §10 |
+
+---
+
+## Compact style markings (D-055)
+
+- Fermatas, barlines, repeat signs, alternate endings, segno, coda, D.S., D.C., Fine and To Coda are annotations. They are never sol-fa syllables or duration symbols and never part of the compact text (`compactRowText`) or its parser.
+- They are drawn in the compact style only: a fermata glyph over (upright, or no type) or under (inverted) its token; double, final, repeat-start and repeat-end bars on the measure edges; `N×` for a stated repeat count; a volta label and rule over an alternate ending; segno and coda glyphs and the D.S. / D.C. / Fine / To Coda words in a label row above the measure.
+- A D.S., D.C., To Coda, "al Fine" or "al Coda" names its destination only when the file identifies it uniquely (matching id, a single Fine, `dacapo="yes"`). Otherwise it says "destination not identified".
+- Playback does not hold fermatas and does not follow repeats or navigation; notices in both styles say so. Durations and the audio timeline are unchanged.
