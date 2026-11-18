@@ -38,6 +38,18 @@ export function majorTonic(fifths: number): MajorTonic {
   return { letter, pitchClass, alter: normaliseSemitones(pitchClass - (NATURAL_PITCH_CLASS[letterIndex] as number)) };
 }
 
+/**
+ * Tonic of the minor key with `fifths` sharps (+) or flats (-), -7..+7: the 6th degree of the relative
+ * major (A minor 0, E minor +1, C minor -3, A# minor +7). Used for the Do-based compact reading (D-054).
+ * Throws RangeError for a non-integer or out-of-range value.
+ */
+export function minorTonic(fifths: number): MajorTonic {
+  const major = majorTonic(fifths);
+  const letterIndex = (LETTERS.indexOf(major.letter) + 5) % 7;
+  const pitchClass = (major.pitchClass + 9) % 12;
+  return { letter: LETTERS[letterIndex] as Letter, pitchClass, alter: normaliseSemitones(pitchClass - (NATURAL_PITCH_CLASS[letterIndex] as number)) };
+}
+
 /** Normalise a semitone difference into -6..+6 (modulo the octave). */
 export function normaliseSemitones(semitones: number): number {
   const mod = ((semitones % 12) + 12) % 12; // 0..11

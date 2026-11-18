@@ -31,7 +31,7 @@
 // measure of the same part (for example a chord) is reported before them.
 import { ImportError } from './errors.ts';
 import type { ImportErrorCode } from './errors.ts';
-import type { RawEvent, RawKey, RawMeasure, RawPart, RawTime } from './types.ts';
+import type { RawEvent, RawMeasure, RawPart } from './types.ts';
 
 const MAX_MESSAGE = 200;
 
@@ -76,6 +76,9 @@ export interface TimedMeasure {
    * trailing <forward>, whichever is later. A trailing <backup> does not reduce it.
    */
   extent: number;
+  /** Cursor tick of each entry of `measure.directions` and `measure.barlines` (D-055); absent means none */
+  directionTicks?: number[];
+  barlineTicks?: number[];
 }
 
 export interface SplitSource {
@@ -294,7 +297,7 @@ function rebuildSharedVoice(
  * start of the measure); a later tick gives at least 1 (a key then applies from the next measure).
  * For a voice written in order, this equals the number of notes and rests before it in the file.
  */
-function positioned<T extends RawKey | RawTime>(items: T[], ticks: number[], starts: number[]): T[] {
+function positioned<T extends { eventIndex: number }>(items: T[], ticks: number[], starts: number[]): T[] {
   return items.map((item, i) => {
     const tick = ticks[i] ?? 0;
     return { ...item, eventIndex: starts.filter((s) => s < tick).length };
@@ -307,6 +310,10 @@ function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[]): RawMe
     keys: positioned(m.measure.keys, m.keyTicks, starts),
     times: positioned(m.measure.times, m.timeTicks, starts),
     events,
+    ...(m.measure.directions !== undefined ? { directions: positioned(m.measure.directions, m.directionTicks ?? [], starts) } : {}),
+    ...(m.measure.barlines !== undefined
+      ? { barlines: m.measure.barlines.map((b, i) => (b.location === 'middle' ? { ...b, eventIndex: starts.filter((x) => x < (m.barlineTicks?.[i] ?? 0)).length } : b)) }
+      : {}),
   };
 }
 
@@ -440,7 +447,10 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
       if (timed.length === 0 && shared !== null) {
         // D-043 item 4: one written whole-measure rest stands for the voices that write nothing here.
         restFromOther[i]?.push(m.measure.number);
-        timed = [{ ...shared, event: { ...shared.event, voice: stream.voice } }];
+        // The copy is a stand-in for the shared rest, so it does not repeat that rest's fermata.
+        const { fermata: _shared, ...sharedEvent } = shared.event as RawEvent & { fermata?: unknown };
+        void _shared;
+        timed = [{ ...shared, event: { ...sharedEvent, voice: stream.voice } as RawEvent }];
       }
       const others = m.events.filter((t) => t.staff === stream.staff && t.event.voice !== stream.voice);
       const label = multiStaff ? `Voice ${shortVoice(stream.voice)} (staff ${stream.staff}) in ${at}` : `Voice ${shortVoice(stream.voice)} in ${at}`;

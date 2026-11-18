@@ -1,75 +1,61 @@
-# React + TypeScript + Vite
+# Solfa Studio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Solfa Studio is a browser-only app for choir practice. It reads a MusicXML score and shows it in movable-do sol-fa, bar by bar and beat by beat, with one row per SATB voice, playback of each part, transposition and printing. It is built with React, Vite and TypeScript. There is no backend, no account and no upload: score files are read and processed on the device.
 
-Currently, two official plugins are available:
+This is a beta. Read the known limitations below before relying on it.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Setup
 
-## React Compiler
+Requirements: Node `^22.12.0 || >=24.0.0` (see `engines` in `package.json`) and [pnpm](https://pnpm.io/).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+pnpm install
+pnpm dev            # development server
+pnpm test           # unit tests (vitest)
+pnpm run lint       # eslint
+pnpm run build      # type-check (tsc -b) and build into dist/
+pnpm preview        # serve the production build locally
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Some tests read real-world score collections that are not part of this repository. They skip themselves unless the matching environment variable points to a local directory: `SOLFA_CORPUS_DIR` and `SOLFA_MAIALIB_DIR` (importer compatibility), `SOLFA_COMPACT_CORPUS_DIR` (compact notation and markings) and `SOLFA_W3C_SUITE_DIR` (markings). The hand-written tests always run.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Importing scores
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Accepted files: `.mxl`, `.musicxml` and `.xml`, up to 20 MB. Empty files are refused.
+- PDF files are refused and never read. The app explains how to convert a PDF to MusicXML on your own computer with Audiveris.
+- Some MusicXML structures are rejected with a message that names the part and measure, for example voices that move between staves, more than four voices on a staff, unpitched notes and notes without a duration.
+- A "Find music to practise" guide in the import panel explains MusicXML and links to sources and starter scores. Only OpenScore Lieder on GitHub has been checked. Its starter songs are for voice and piano. No verified SATB or hymn starter set exists yet.
 
-```
+## Features
+
+- Standard and compact sol-fa notation styles. Compact style uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
+- Transposition that keeps movable-do relationships.
+- Playback with tempo, mute, solo and "My part".
+- Print layout.
+- Practice links.
+- "Suggest a Feature" link in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
+
+## Offline behaviour
+
+A service worker caches the app shell, so the app can open and be used offline after a first visit. Imported scores stay on the device and are not saved across reloads, so a score must be imported again after reloading. External links (the Tally form, source sites, Audiveris) need internet.
+
+## Known limitations
+
+- Playback does not follow repeats, endings, D.S., D.C., coda or Fine, and does not hold fermatas (D-055, U-022).
+- In the standard style, chromatic and minor-key notes keep their letter names. Only the compact style has the chromatic syllables (D-054).
+- Compact style shows a pitch with no approved syllable (for example a lowered Re) by its letter name, with a notice.
+- Some MusicXML structures are rejected (see Importing scores).
+- Barlines inside a measure are named but not drawn at their place in the compact style.
+- Fourscoreandmore.org, musicxml.com and musescore.org were not reachable when the guide was written, so they are listed as not checked (D-056, U-023).
+
+## Project documentation
+
+`.kiro/steering/` holds the project's steering documents: product, technology, structure, sol-fa rules, the decision log (`decisions.md`) and the implementation manifesto. `.kiro/specs/` holds the specification documents for the import, presentation, playback, transposition and printing, and offline features, plus the real-score compatibility records.
+
+## Deployment
+
+The site is static. `wrangler.jsonc` configures Cloudflare Workers Static Assets with `./dist` as the asset directory and no Worker script. Production is deployed from the `main` branch by Cloudflare's Git integration.
+
+## Licence
+
+No licence has been chosen yet.

@@ -5,14 +5,17 @@ import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx
 import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
 import TransposeControl from './components/ScoreView/TransposeControl.tsx'
+import NotationControl from './components/ScoreView/NotationControl.tsx'
 import PrintControls from './components/Print/PrintControls.tsx'
 import OfflineStatus from './components/OfflineStatus.tsx'
+import SuggestFeature from './components/SuggestFeature.tsx'
 import ShareControls from './components/ShareControls.tsx'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
 import { parsePracticeLink, practiceLinkPart } from './share/practiceLink.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
+import { useNotationStyle } from './state/notationPreference.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
 import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
@@ -34,6 +37,7 @@ function App(): ReactElement {
   const [state, dispatch] = useReducer(importReducer, initialImportState)
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
+  const [notation, setNotation] = useNotationStyle()
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
 
@@ -186,6 +190,7 @@ function App(): ReactElement {
                 shift={shift}
                 onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
               />
+              <NotationControl value={notation} onChange={setNotation} />
               <PrintControls parts={playView.summary.parts} />
             </section>
             {loadedSource !== null ? (
@@ -198,12 +203,13 @@ function App(): ReactElement {
                 />
               </section>
             ) : null}
-            <ScoreView view={playView} position={playback.position} />
+            <ScoreView view={playView} position={playback.position} notation={notation} />
           </>
         ) : null}
       </main>
 
       <footer className="app__footer">
+        <SuggestFeature />
         <OfflineStatus />
         <p>Works in your browser. Designed for private, on-device score practice.</p>
       </footer>

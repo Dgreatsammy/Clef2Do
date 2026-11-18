@@ -124,6 +124,8 @@ describe('guidanceFor', () => {
   it('maps code families', () => {
     expect(guidanceFor('FILE_TOO_LARGE')).toContain('size');
     expect(guidanceFor('MXL_INVALID_ZIP')).toContain('damaged');
+    expect(guidanceFor('MEASURE_DURATION_MISMATCH')).toContain('pickup');
+    expect(guidanceFor('MEASURE_DURATION_MISMATCH')).not.toContain('damaged');
     expect(guidanceFor('UNSUPPORTED_CHORD')).toContain('chord');
     expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('up to four voices on one staff');
     expect(guidanceFor('UNSUPPORTED_NOTATION')).toContain('hidden notes on a shared staff');

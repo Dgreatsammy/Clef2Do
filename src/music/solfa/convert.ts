@@ -2,7 +2,8 @@
 // Output is display-neutral: scale degree + chromatic alteration, never syllable strings.
 // Pure and synchronous; never mutates its input.
 import type { KeySignature, NoteEvent, Pitch, Score } from '../types.ts';
-import { majorDegree, majorTonic } from './majorKey.ts';
+import { majorDegree, majorTonic, minorTonic } from './majorKey.ts';
+import { compactSyllableFor } from './syllables.ts';
 
 export type SolfaResult =
   | {
@@ -57,6 +58,25 @@ export function solfaForPitch(pitch: Pitch, key: KeySignature): SolfaResult {
   if (!Number.isInteger(pitch.alter)) return { kind: 'unsupported', reason: 'microtonal' };
   const { degree, alteration } = majorDegree(pitch, majorTonic(key.fifths));
   return { kind: 'degree', degree, alteration, modeAssumed: key.mode === 'unknown' };
+}
+
+/**
+ * Result for the COMPACT style (D-054). Same engine (majorDegree), different reference for minor:
+ * a minor key is read Do-based on its minor tonic, so natural minor is d r moh f s loh toh d. Major and
+ * unknown mode are read as major, as solfaForPitch does. The standard style never calls this.
+ */
+export type CompactSolfaResult =
+  | { kind: 'syllable'; syllable: string; degree: number; alteration: number; modeAssumed: boolean }
+  | { kind: 'not-yet-supported'; reason: 'no-approved-syllable'; degree: number; alteration: number }
+  | { kind: 'microtonal' };
+
+export function compactSolfaForPitch(pitch: Pitch, key: KeySignature): CompactSolfaResult {
+  if (!Number.isInteger(pitch.alter)) return { kind: 'microtonal' };
+  const tonic = key.mode === 'minor' ? minorTonic(key.fifths) : majorTonic(key.fifths);
+  const { degree, alteration } = majorDegree(pitch, tonic);
+  const syllable = compactSyllableFor(degree, alteration);
+  if (syllable === null) return { kind: 'not-yet-supported', reason: 'no-approved-syllable', degree, alteration };
+  return { kind: 'syllable', syllable, degree, alteration, modeAssumed: key.mode === 'unknown' };
 }
 
 function solfaForNote(event: NoteEvent, key: KeySignature): SolfaNote {

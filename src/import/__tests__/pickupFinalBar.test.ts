@@ -24,9 +24,9 @@ describe('D-045: pickup and complementary short final bar', () => {
     expect(t.totalBeats).toBe(8);
   });
 
-  it('still rejects a short final bar when the first measure is not an explicit pickup', () => {
-    const e = caught(() => build(measureXml('1', ATTRS + q(1)) + measureXml('2', q(4)) + measureXml('3', q(3))));
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  it('reads an unmarked short first measure as a pickup when the final bar completes it (D-045 amended; was a rejection)', () => {
+    const s = build(measureXml('1', ATTRS + q(1)) + measureXml('2', q(4)) + measureXml('3', q(3)));
+    expect(s.parts[0]?.measures.map((x) => [x.isImplicit, x.inferredPickup === true])).toEqual([[true, true], [false, false], [true, false]]);
   });
 
   it('still rejects a short final bar that does not complete the pickup', () => {

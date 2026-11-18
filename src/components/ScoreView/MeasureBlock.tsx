@@ -1,17 +1,21 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure } from '../../presentation/scoreViewModel.ts'
-import BeatCell from './BeatCell.tsx'
+import { compactColumnWidths } from '../../presentation/compactNotation.ts'
+import type { NotationStyle } from '../../presentation/compactNotation.ts'
+import BeatCell, { FermataGlyph } from './BeatCell.tsx'
+import { markAlText, barSides, endingTitle, markDestinationText, markTitle, orderedMarks } from '../../presentation/markings.ts'
 
 interface MeasureBlockProps {
   measure: ViewMeasure
   /** Beat index sounding in this measure during playback, or null. */
   activeBeat: number | null
+  notation?: NotationStyle
 }
 
 // memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
 // so a beat change re-renders at most two measures.
-const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: MeasureBlockProps): ReactElement {
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation = 'standard' }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
@@ -30,7 +34,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
     const observer = new ResizeObserver(check)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [measure])
+  }, [measure, notation])
 
   // Follow playback: bring the sounding cell into view only if it is outside the viewport, with a
   // single scrollIntoView call. It does not move focus. No smooth scrolling when the user prefers
@@ -43,8 +47,60 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
     cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
   }, [activeBeat])
 
+  // Compact style: one column width per beat, shared by every part, so beats stay aligned between rows.
+  const columns = useMemo(() => {
+    if (notation !== 'compact') return null
+    const tracks = compactColumnWidths(measure.rows.map((row) => row.cells)).map(
+      (ch) => ({ min: `max(var(--col-floor, 2rem), calc(var(--col-scale, 1) * (${ch}ch + 0.75rem)))`, ch }),
+    )
+    return {
+      template: tracks.map((t) => `minmax(${t.min}, ${t.ch}fr)`).join(' '),
+      // Same flex-basis for every part, so a wide measure gives all parts the same width.
+      rowMin: `calc(${tracks.map((t) => t.min).join(' + ')})`,
+    }
+  }, [measure, notation])
+
+  // Compact style only (D-055): classes and attributes that draw the barlines and reserve the fermata strips.
+  const compact = notation === 'compact'
+  const marking = compact && measure.bars !== undefined ? barSides(measure) : null
+  const className = compact
+    ? `measure${measure.fermataAbove === true ? ' measure--fermata-above' : ''}${measure.fermataBelow === true ? ' measure--fermata-below' : ''}`
+    : 'measure'
+  const marks = compact ? orderedMarks(measure) : []
+  const hasLabels = compact && (marks.length > 0 || (marking?.chips.length ?? 0) > 0)
   return (
-    <li className="measure" ref={blockRef}>
+    <li
+      className={className}
+      ref={blockRef}
+      {...(marking === null ? {} : { 'data-bar-left': marking.left, 'data-bar-right': marking.right })}
+    >
+      {compact && measure.endingSpan !== undefined ? (
+        <p className={`measure__volta measure__volta--${measure.endingSpan.position}`} title={endingTitle(measure.endingSpan.label)}>
+          {measure.endingSpan.position === 'start' || measure.endingSpan.position === 'only' ? (
+            <span className="measure__volta-label">{measure.endingSpan.label}</span>
+          ) : null}
+          <span className="sr-only">{`${endingTitle(measure.endingSpan.label)}, ${measure.endingSpan.position === 'start' || measure.endingSpan.position === 'only' ? 'starts here' : 'continues'}`}</span>
+        </p>
+      ) : null}
+      {hasLabels ? (
+        <p className="measure__marks">
+          {marking?.chips.map((chip) => (
+            <span key={chip.key} className={`mark mark--bar mark--${chip.side}`} title={chip.title}>
+              {chip.fermata !== undefined ? <FermataGlyph side={chip.fermata} /> : null}
+              <span aria-hidden={chip.fermata !== undefined ? 'true' : undefined}>{chip.text}</span>
+              <span className="sr-only">{chip.title}</span>
+            </span>
+          ))}
+          {marks.map((mark, i) => (
+            <span key={`${mark.kind}-${i}`} className={`mark mark--${mark.kind} mark--${mark.position}`} title={markTitle(mark)}>
+              {mark.kind === 'segno' || mark.kind === 'coda' ? <MarkGlyph kind={mark.kind} /> : <span className="mark__text">{mark.text}</span>}
+              {mark.destination !== undefined ? <Destination text={markDestinationText(mark)} /> : null}
+              {mark.al !== undefined ? <Destination text={markAlText(mark)} /> : null}
+              <span className="sr-only">{markTitle(mark)}</span>
+            </span>
+          ))}
+        </p>
+      ) : null}
       <div
         ref={scrollRef}
         className="measure__scroll"
@@ -57,7 +113,11 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
         </p>
         {measure.rows.map((row) => {
           // React passes custom properties through unchanged; a number gets no "px".
-          const style = { '--beats': row.cells.length } as CSSProperties
+          const style = (
+            columns === null
+              ? { '--beats': row.cells.length }
+              : { '--beats': row.cells.length, '--row-min': columns.rowMin, gridTemplateColumns: columns.template }
+          ) as unknown as CSSProperties
           return (
             <div
               key={row.partId}
@@ -71,7 +131,12 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
               </span>
               <ul className="row__cells" role="list" style={style}>
                 {row.cells.map((cell) => (
-                  <BeatCell key={cell.beatIndex} cell={cell} active={cell.beatIndex === activeBeat} />
+                  <BeatCell
+                    key={cell.beatIndex}
+                    cell={cell}
+                    active={cell.beatIndex === activeBeat}
+                    notation={notation}
+                  />
                 ))}
               </ul>
             </div>
@@ -81,5 +146,37 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat }: Measure
     </li>
   )
 })
+
+/** A destination label. The arrow is drawn as SVG so it never depends on a font; the words follow it. */
+function Destination({ text }: { text: string }): ReactElement {
+  const arrow = text.startsWith('→ ')
+  return (
+    <span className="mark__dest">
+      {arrow ? (
+        <svg className="mark__arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+          <path d="M1 6 H10 M6.5 2.5 L10 6 L6.5 9.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : null}
+      {arrow ? text.slice(2) : text}
+    </span>
+  )
+}
+
+/** Segno and coda drawn as small inline SVG (no fonts or images). */
+function MarkGlyph({ kind }: { kind: 'segno' | 'coda' }): ReactElement {
+  return kind === 'segno' ? (
+    <svg className="mark__glyph" viewBox="0 0 20 24" width="16" height="19" aria-hidden="true" focusable="false">
+      <path d="M14 4 C14 0 6 0 6 5 C6 10 14 12 14 18 C14 24 5 23 5 19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M2 21 L18 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="3" cy="8" r="1.6" fill="currentColor" />
+      <circle cx="17" cy="15" r="1.6" fill="currentColor" />
+    </svg>
+  ) : (
+    <svg className="mark__glyph" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M12 1 V23 M1 12 H23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 export default MeasureBlock

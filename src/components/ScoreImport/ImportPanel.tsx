@@ -1,9 +1,10 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, MouseEvent, ReactElement } from 'react'
 import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts'
 import { liveStatusText } from '../../state/importState.ts'
 import type { ImportState } from '../../state/importState.ts'
 import ImportErrorBox from './ImportErrorBox.tsx'
+import FindMusicGuide from './FindMusicGuide.tsx'
 
 // PDFs are listed so that pickers which enforce `accept` (common on phones) still let a user choose one
 // and see the conversion guidance (D-041). Their content is never read.
@@ -27,6 +28,15 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   // dragenter/dragleave fire for every child element, so count them instead of trusting
   // relatedTarget (which is null in Safari).
   const dragDepth = useRef(0)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const guideRef = useRef<HTMLDetailsElement>(null)
+  // Open for a first-time visitor with no score; closed once a score is loaded. After the user opens
+  // or closes it themselves, it is never changed automatically again in this visit.
+  const [guideOpen, setGuideOpen] = useState(!hasScore)
+  const guideTouched = useRef(false)
+  useEffect(() => {
+    if (hasScore && !guideTouched.current) setGuideOpen(false)
+  }, [hasScore])
   const busy = status === 'loading'
 
   // Controls use aria-disabled, not disabled, so keyboard focus is not lost while loading.
@@ -42,6 +52,19 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
     if (file === undefined || busy) return
     setDropNote('')
     onImportFile(file)
+  }
+
+  function goToImport(): void {
+    const input = fileInput.current
+    if (input === null) return
+    input.scrollIntoView?.({ block: 'center' })
+    input.focus()
+  }
+
+  function openGuide(): void {
+    guideTouched.current = true
+    setGuideOpen(true)
+    guideRef.current?.scrollIntoView?.({ block: 'start' })
   }
 
   function handleSampleClick(name: string, displayName: string): void {
@@ -102,6 +125,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         </label>
         <input
           id={inputId}
+          ref={fileInput}
           className="import__file"
           type="file"
           accept={ACCEPT}
@@ -136,8 +160,23 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
       </div>
 
       {error !== null && status === 'error' ? (
-        <ImportErrorBox error={error} sourceKind={source?.kind ?? 'file'} hasScore={hasScore} />
+        <ImportErrorBox
+          error={error}
+          sourceKind={source?.kind ?? 'file'}
+          hasScore={hasScore}
+          onOpenGuide={openGuide}
+        />
       ) : null}
+
+      <FindMusicGuide
+        open={guideOpen}
+        detailsRef={guideRef}
+        onToggle={setGuideOpen}
+        onUserToggle={() => {
+          guideTouched.current = true
+        }}
+        onGoToImport={goToImport}
+      />
     </section>
   )
 }

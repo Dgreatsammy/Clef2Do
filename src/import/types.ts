@@ -23,6 +23,14 @@ export interface RawChordTone {
   tieStop: boolean;
 }
 
+/**
+ * Fermata marking(s) of a note or rest (D-055). 'upright' is above the staff, 'inverted' below;
+ * 'unspecified' is a <fermata> with no type (shown above). Distinct values only, in file order.
+ */
+export interface RawFermata {
+  placements: ('upright' | 'inverted' | 'unspecified')[];
+}
+
 export interface RawNote {
   kind: 'note';
   pitch: RawPitch;
@@ -41,6 +49,8 @@ export interface RawNote {
   lyrics: RawLyric[];
   /** Further tones of the chord this note starts (D-048), in file order. Absent for a single note. */
   chordTones?: RawChordTone[];
+  /** Fermata on the note, or on any tone of its chord (D-055). Annotation only. */
+  fermata?: RawFermata;
 }
 
 export interface RawRest {
@@ -58,6 +68,8 @@ export interface RawRest {
    * on rests written in the file.
    */
   implied?: true;
+  /** Fermata on the rest (D-055). Annotation only. */
+  fermata?: RawFermata;
 }
 
 /**
@@ -98,16 +110,53 @@ export interface RawTime {
   eventIndex: number;
 }
 
+/** A <barline> of a measure, recorded verbatim (D-055). Never changes durations or events. */
+export interface RawBarline {
+  /** Location attribute; 'right' when absent */
+  location: 'left' | 'right' | 'middle';
+  /** <bar-style> text verbatim, or null when absent */
+  style: string | null;
+  repeat?: { direction: 'forward' | 'backward'; /** Whole number of <repeat times>, null when absent or invalid */ times: number | null };
+  ending?: { number: string; type: 'start' | 'stop' | 'discontinue'; text: string };
+  fermata?: RawFermata;
+  /** Notes and rests of this part that start before a middle barline (0 for the others) */
+  eventIndex: number;
+}
+
+/** A navigation marking found in a <direction> (D-055). Not a note and never played. */
+export interface RawNavigation {
+  kind: 'segno' | 'coda' | 'dalsegno' | 'dacapo' | 'fine' | 'tocoda';
+  /** Words verbatim, or the conventional label when the file gives only a <sound> attribute or a symbol */
+  text: string;
+  /** The segno / coda / dalsegno / tocoda identifier, or null when the file gives none */
+  id: string | null;
+  /** 'al Fine' / 'al Coda' read from the words of a D.S. or D.C., else absent */
+  al?: 'fine' | 'coda';
+  /** True for a D.C. whose <sound dacapo="yes"> states that it returns to the start of the score */
+  stated?: true;
+  /** Number of this part's notes and rests that start before the direction's position in its measure */
+  eventIndex: number;
+}
+
 export interface RawMeasure {
   /** Original number attribute verbatim; "#n" (1-based position) when missing (D-033) */
   number: string;
   /** True for <measure implicit="yes"> */
   implicit: boolean;
+  /**
+   * True when a <barline> of this measure closes a repeat (<repeat direction="backward">) or an
+   * alternate ending (<ending type="stop"> or "discontinue"): the file states that a section ends here (D-045).
+   */
+  sectionEnd?: boolean;
   /** null if not declared in this measure */
   divisions: number | null;
   keys: RawKey[];
   times: RawTime[];
   events: RawEvent[];
+  /** Barlines of the measure in file order (D-055). Absent when none. */
+  barlines?: RawBarline[];
+  /** Navigation markings of the measure in file order (D-055). Absent when none. */
+  directions?: RawNavigation[];
 }
 
 /**
@@ -166,7 +215,7 @@ export interface RawScore {
    */
   repeatMeasures: string[];
   /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them. Absent means none. */
-  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number };
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };
   /** Names of the parts not read because a choir subset was selected (D-047). Absent means none. */
   omittedParts?: string[];
 }
