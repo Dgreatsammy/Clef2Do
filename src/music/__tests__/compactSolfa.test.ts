@@ -103,7 +103,7 @@ describe('compactSolfaForPitch: major keys', () => {
     expect(show(p('C', 2), major(0))).toBe('UNSUPPORTED');
     expect(show(p('D', -2), major(0))).toBe('UNSUPPORTED');
     expect(show(p('F', 2), major(0))).toBe('UNSUPPORTED');
-    expect(compactSolfaForPitch(p('D', -1), major(0))).toEqual({ kind: 'not-yet-supported', reason: 'no-approved-syllable', degree: 2, alteration: -1 });
+    expect(compactSolfaForPitch(p('D', -1), major(0))).toEqual({ kind: 'not-yet-supported', reason: 'no-approved-syllable', degree: 2, alteration: -1, register: 0 });
   });
 
   it('key signatures with accidentals: the reference moves with Do', () => {
@@ -127,7 +127,7 @@ describe('compactSolfaForPitch: major keys', () => {
 
   it('unknown mode is read as major, with modeAssumed set', () => {
     const r = compactSolfaForPitch(p('F', 1), { fifths: 0, mode: 'unknown' });
-    expect(r).toEqual({ kind: 'syllable', syllable: 'fi', degree: 4, alteration: 1, modeAssumed: true });
+    expect(r).toEqual({ kind: 'syllable', syllable: 'fi', degree: 4, alteration: 1, modeAssumed: true, register: 0 });
     expect(compactSolfaForPitch(p('F', 1), major(0))).toMatchObject({ modeAssumed: false });
   });
 });
@@ -184,15 +184,16 @@ describe('compactSolfaForPitch: minor keys are Do-based on the minor tonic', () 
   });
 
   it('does not touch the standard engine: solfaForPitch still refuses minor keys', () => {
-    expect(solfaForPitch(p('A'), minor(0))).toEqual({ kind: 'unsupported', reason: 'minor-key' });
-    expect(solfaForPitch(p('C', 1), major(0))).toEqual({ kind: 'degree', degree: 1, alteration: 1, modeAssumed: false });
+    expect(solfaForPitch(p('A'), minor(0))).toEqual({ kind: 'unsupported', reason: 'minor-key', register: 0 });
+    expect(solfaForPitch(p('C', 1), major(0))).toEqual({ kind: 'degree', degree: 1, alteration: 1, modeAssumed: false, register: 0 });
   });
 });
 
 describe('compactSolfaForPitch: microtones', () => {
   it('a non-integer alter stays microtonal in every mode', () => {
-    expect(compactSolfaForPitch(p('C', 0.5), major(0))).toEqual({ kind: 'microtonal' });
-    expect(compactSolfaForPitch(p('C', -0.5), minor(0))).toEqual({ kind: 'microtonal' });
-    expect(compactSolfaForPitch(p('C', 0.5), { fifths: 0, mode: 'unknown' })).toEqual({ kind: 'microtonal' });
+    expect(compactSolfaForPitch(p('C', 0.5), major(0))).toEqual({ kind: 'microtonal', register: 0 });
+    // A minor: Do = A4, so C4 lies in the octave below (D-058).
+    expect(compactSolfaForPitch(p('C', -0.5), minor(0))).toEqual({ kind: 'microtonal', register: -1 });
+    expect(compactSolfaForPitch(p('C', 0.5), { fifths: 0, mode: 'unknown' })).toEqual({ kind: 'microtonal', register: 0 });
   });
 });

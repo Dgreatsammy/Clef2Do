@@ -46,27 +46,31 @@ describe('every approved syllable through the real path', () => {
   it('A minor (Do = A): the same syllables from the pitch against the A tonic', () => {
     // Raised: A♯ B♯ D♯ E♯ ; F double sharp is raised La. Lowered: C natural, F natural, G natural.
     const view = fixtureView([[['A#4:2', 'B#4:2', 'D#5:2', 'E#5:2'], ['Fx4:2', 'C5:2', 'F5:2', 'G5:2']]], { mode: 'minor' });
-    expect(rowTexts(view)).toEqual(['de:ri:fi:se:', 'le:moh:loh:toh:']);
+    // Do = A4: F double sharp 4 is raised La in the octave below (le,), everything else is in A4..G#5 (D-058).
+    expect(rowTexts(view)).toEqual(['de:ri:fi:se:', 'le,:moh:loh:toh:']);
   });
 
   it('natural minor scale d r moh f s loh toh d in A minor, E minor and C minor', () => {
     const a = fixtureView([[['A4:2', 'B4:2', 'C5:2', 'D5:2'], ['E5:2', 'F5:2', 'G5:2', 'A5:2']]], { fifths: 0, mode: 'minor' });
-    expect(rowTexts(a).join('')).toBe('d:r:moh:f:s:loh:toh:d:');
+    // The closing tonic is an octave above the first (D-058): d'.
+    expect(rowTexts(a).join('')).toBe("d:r:moh:f:s:loh:toh:d':");
     const e = fixtureView([[['E4:2', 'F#4:2', 'G4:2', 'A4:2'], ['B4:2', 'C5:2', 'D5:2', 'E5:2']]], { fifths: 1, mode: 'minor' });
-    expect(rowTexts(e).join('')).toBe('d:r:moh:f:s:loh:toh:d:');
+    expect(rowTexts(e).join('')).toBe("d:r:moh:f:s:loh:toh:d':");
     const c = fixtureView([[['C4:2', 'D4:2', 'Eb4:2', 'F4:2'], ['G4:2', 'Ab4:2', 'Bb4:2', 'C5:2']]], { fifths: -3, mode: 'minor' });
-    expect(rowTexts(c).join('')).toBe('d:r:moh:f:s:loh:toh:d:');
+    expect(rowTexts(c).join('')).toBe("d:r:moh:f:s:loh:toh:d':");
   });
 
   it('harmonic and melodic raised notes read as plain t and l', () => {
     const view = fixtureView([[['A4:2', 'F#4:2', 'G#4:2', 'A4:2']]], { fifths: 0, mode: 'minor' });
-    expect(rowTexts(view)).toEqual(['d:l:t:d:']);
+    // F#4 and G#4 lie below the tonic A4: l, and t, (D-058).
+    expect(rowTexts(view)).toEqual(['d:l,:t,:d:']);
   });
 
   it('key signatures with accidentals and local accidentals use the actual pitch', () => {
     // G major: F♯ (key signature, written as alter 1) is t; F natural (a local accidental) is toh.
     const g = fixtureView([[['G4:2', 'F#4:2', 'F4:2', 'C#5:2']]], { fifths: 1, mode: 'major' });
-    expect(rowTexts(g)).toEqual(['d:t:toh:fi:']);
+    // F#4 and F4 are below the tonic G4 (t, toh,); C#5 is within G4..F#5.
+    expect(rowTexts(g)).toEqual(['d:t,:toh,:fi:']);
     // F major: B♭ is plain f; B natural is fi.
     const f = fixtureView([[['F4:2', 'Bb4:2', 'B4:2', 'F4:2']]], { fifths: -1, mode: 'major' });
     expect(rowTexts(f)).toEqual(['d:f:fi:d:']);
@@ -74,7 +78,8 @@ describe('every approved syllable through the real path', () => {
 
   it('enharmonic readings stay: E♯ = f, B♯ = d, F♭ = m, C♭ = t in C major', () => {
     const view = fixtureView([[['E#4:2', 'B#4:2', 'Fb4:2', 'Cb5:2']]]);
-    expect(rowTexts(view)).toEqual(['f:d:m:t:']);
+    // B#4 sounds C5, so it is d' (D-058); Cb5 sounds B4, so it is t in the tonic octave.
+    expect(rowTexts(view)).toEqual(["f:d':m:t:"]);
     expect(itemsOf(view)[0]?.compactTitle).toBe('Fa, written as E♯');
     expect(itemsOf(view).every((i) => !i.compactLetter && i.compactStatus === undefined)).toBe(true);
   });
@@ -116,7 +121,7 @@ describe('standard style is unchanged for the same pitches', () => {
 
   it('minor key letter names in the standard style are exactly as before', () => {
     const view = fixtureView([[['A4:2', 'B4:2', 'C5:2', 'D5:2'], ['E5:2', 'F5:2', 'G5:2', 'A5:2']]], { mode: 'minor' });
-    expect(itemsOf(view).map((i) => i.text)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'A']);
+    expect(itemsOf(view).map((i) => i.text)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', "A'"]); // the last A is A5, one octave above Do = A4 (D-058)
     expect(itemsOf(view).every((i) => i.letter && i.letterReason === 'minor')).toBe(true);
   });
 });
@@ -168,7 +173,7 @@ describe('a chromatic alteration with no approved syllable', () => {
 
   it('lowered Re and lowered Sol in a minor key are unsupported too (A minor: B♭, E♭)', () => {
     const minor = fixtureView([[['Bb4:2', 'Eb4:2', 'A4:2', 'C#5:2']]], { mode: 'minor' });
-    expect(rowTexts(minor)).toEqual(['B♭:E♭:d:m:']);
+    expect(rowTexts(minor)).toEqual(['B♭:E♭,:d:m:']); // E♭4 is below the tonic A4
     expect(countUnsupportedPitches(minor)).toBe(2);
   });
 

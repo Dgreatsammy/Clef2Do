@@ -49,9 +49,7 @@ chord tones. It does not judge how the audio sounds. The temporary files and scr
 
 ## Known limitations
 
-- Chord octaves are not displayed (D-048). The octave setting is hidden by default (D-019); when it is switched on,
-  a single note shows its octave but a chord item never does, because its tones may lie in different octaves. Every
-  tone still plays at its written octave.
+- Chord octaves (D-048, D-058): each tone of a chord shows its own register mark (`Do/Mi'`), and every tone plays at its written octave. (Before D-058 the octave was hidden for chords.)
 - Multi-staff parts (D-049): every (part, staff, voice) stream is compared with an independent XML extraction. A voice
   id written on two staves that never sound together is rejected (it may be one voice crossing staves). More than two
   staves in one part are rejected. A voice with no events in a measure where another voice of its staff sounds shows

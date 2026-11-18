@@ -58,7 +58,7 @@ describe('tie model', () => {
     expect(flags(viewOf(fixtureScore([[['C4:2^s', 'D4:2^e', 'E4:4']]])))).toEqual(['d', 'r', 'm']);
     expect(flags(viewOf(fixtureScore([[['C4:2^s', '_:2', 'C4:2^e', 'E4:2']]])))).toEqual(['d', 'd', 'm']);
     expect(flags(viewOf(fixtureScore([[['C4:2', 'C4:2^e', 'E4:4']]])))).toEqual(['d', 'd', 'm']);
-    expect(flags(viewOf(fixtureScore([[['C4:2^s', 'C5:2^e', 'E4:4']]])))).toEqual(['d', 'd', 'm']);
+    expect(flags(viewOf(fixtureScore([[['C4:2^s', 'C5:2^e', 'E4:4']]])))).toEqual(['d', "d'", 'm']); // C5 is d' (D-058)
   });
 
   it('chords tie per tone: the arc is set when any tone is continued', () => {

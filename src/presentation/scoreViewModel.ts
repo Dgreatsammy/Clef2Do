@@ -1,13 +1,14 @@
 // Builds the plain, serialisable display structure for a Score (Req 3, Req 4).
 // Pure TypeScript: no React or DOM. Components render this and contain no musical logic (D-004).
 import { continuesTie } from '../music/ties.ts';
-import type { Barline, Fermata, KeySignature, Measure, NavigationMark, NoteEvent, Part, Score, ScoreEvent } from '../music/types.ts';
+import type { Barline, Fermata, KeySignature, Measure, NavigationMark, NoteEvent, Part, PartTranspose, Score, ScoreEvent } from '../music/types.ts';
 import type { SolfaEvent, SolfaScore } from '../music/solfa/convert.ts';
 import { extractLyrics } from '../music/lyrics.ts';
 import type { SolfaConventions } from './conventions.ts';
 import { compactSolfaForPitch } from '../music/solfa/convert.ts';
 import { DIATONIC_SHORT_SYLLABLES, DIATONIC_SYLLABLES, COMPACT_SYLLABLE_MEANING } from '../music/solfa/syllables.ts';
-import { formatNote, letterName, spokenLetterName } from './formatNote.ts';
+import { formatNote, letterName, marksFor, spokenLetterName } from './formatNote.ts';
+import { registerSpoken } from '../music/solfa/register.ts';
 import { NOT_YET_SUPPORTED_TEXT, reduceFraction } from './compactNotation.ts';
 import type { Pitch } from '../music/types.ts';
 
@@ -32,8 +33,11 @@ export interface ViewItem {
   letterReason: 'minor' | 'microtonal' | 'chromatic' | null;
   /** Chords only (D-048): the letter reason of each tone that is shown as a letter name. */
   letterReasons?: ('minor' | 'microtonal' | 'chromatic')[];
-  /** Octave number to display, or null while the octave is hidden (conventions.octave). */
-  octave: number | null;
+  /**
+   * Octaves from the reference register of each tone (D-058): one entry for a note, one per tone for a chord,
+   * none for a rest or unresolved time. 0 = unmarked. `text`, `compact` and the labels already carry the marks.
+   */
+  registers: number[];
   /** Screen-reader text for the note. Rendered visually hidden by BeatCell. */
   ariaLabel: string;
   title?: string;
@@ -397,14 +401,6 @@ function separatorText(value: SolfaConventions['subBeatSeparator']['value']): st
   }
 }
 
-/** Returns the function that maps a pitch octave to the octave number to display, or null. */
-function octaveDisplay(value: SolfaConventions['octave']['value']): (octave: number) => number | null {
-  switch (value) {
-    case 'hidden':
-      return () => null;
-  }
-}
-
 function verseShown(value: SolfaConventions['verses']['value'], verse: number): boolean {
   switch (value) {
     case 'verse-1-only':
@@ -433,6 +429,14 @@ function keyChangeNotice(
 /** Text between the tones of a chord in one cell item (D-048). */
 const CHORD_SEPARATOR = '/';
 
+/**
+ * Spoken list of the tones of a chord. Tones are separated by commas, unless a tone's own label has one (a register
+ * such as "Do, upper octave", or "written as"): then semicolons keep each tone's words together.
+ */
+function joinTones(labels: string[]): string {
+  return labels.join(labels.some((l) => l.includes(',')) ? '; ' : ', ');
+}
+
 /** Screen-reader text for unresolved time (D-044); also used by BeatCell. */
 export const UNRESOLVED_LABEL = 'no note or visible rest written for this voice';
 /** Tooltip for unresolved time (D-044); also used by BeatCell for whole unresolved cells. */
@@ -450,16 +454,26 @@ interface CompactTone {
  * How one pitch is shown in the compact style (D-054). A valid syllable, a letter name for a microtone
  * (as in the standard style), or the letter name plus the exact status text when no syllable is approved.
  */
-function compactTone(pitch: Pitch, key: KeySignature, standard: ReturnType<typeof formatNote>): CompactTone {
-  const result = compactSolfaForPitch(pitch, key);
+function compactTone(
+  pitch: Pitch,
+  key: KeySignature,
+  transpose: PartTranspose | undefined,
+  standard: ReturnType<typeof formatNote>,
+  conventions: SolfaConventions,
+): CompactTone {
+  const result = compactSolfaForPitch(pitch, key, { transpose });
+  const marks = marksFor(conventions.octave.value, result.register);
+  const spokenRegister = registerSpoken(result.register);
+  const at = spokenRegister === '' ? '' : `, ${spokenRegister}`;
   if (result.kind === 'microtonal') {
+    // The letter name of a microtone is formatted like the standard style's, with the register of its own letter.
     return { text: standard.short, status: 'microtonal', label: standard.ariaLabel, ...(standard.title === undefined ? {} : { title: standard.title }) };
   }
   if (result.kind === 'not-yet-supported') {
     return {
-      text: letterName(pitch),
+      text: letterName(pitch) + marks,
       status: 'not-yet-supported',
-      label: `${spokenLetterName(pitch)}, ${NOT_YET_SUPPORTED_TEXT}`,
+      label: `${spokenLetterName(pitch)}${at}, ${NOT_YET_SUPPORTED_TEXT}`,
       title: NOT_YET_SUPPORTED_TEXT,
     };
   }
@@ -468,18 +482,18 @@ function compactTone(pitch: Pitch, key: KeySignature, standard: ReturnType<typeo
   if (full === undefined) {
     const meaning = COMPACT_SYLLABLE_MEANING[result.syllable] ?? '';
     return {
-      text: result.syllable,
+      text: result.syllable + marks,
       status: 'syllable',
-      label: `${result.syllable}, ${meaning}, written as ${spokenLetterName(pitch)}`,
-      title: `${result.syllable} (${meaning}), written as ${letterName(pitch)}`,
+      label: `${result.syllable}, ${meaning}${at}, written as ${spokenLetterName(pitch)}`,
+      title: `${result.syllable}${marks} (${meaning}), written as ${letterName(pitch)}`,
     };
   }
-  if (result.alteration === 0) return { text: result.syllable, status: 'syllable', label: full };
+  if (result.alteration === 0) return { text: result.syllable + marks, status: 'syllable', label: full + at };
   return {
-    text: result.syllable,
+    text: result.syllable + marks,
     status: 'syllable',
-    label: `${full}, written as ${spokenLetterName(pitch)}`,
-    title: `${full}, written as ${letterName(pitch)}`,
+    label: `${full}${at}, written as ${spokenLetterName(pitch)}`,
+    title: `${full}${marks}, written as ${letterName(pitch)}`,
   };
 }
 
@@ -494,6 +508,7 @@ function fermataFields(fermata: Fermata | undefined): Pick<ViewItem, 'fermata' |
 
 function buildCell(
   measure: Measure,
+  transpose: PartTranspose | undefined,
   beatIndexInArray: number,
   solfaEvents: SolfaEvent[],
   conventions: SolfaConventions,
@@ -523,7 +538,6 @@ function buildCell(
     return { beatIndex: cell.beatIndex, kind: heldCellKind(value), items: [], separator };
   }
 
-  const showOctave = octaveDisplay(conventions.octave.value);
   const items: ViewItem[] = [];
   cell.events.forEach((event, index) => {
     if (event.kind === 'unresolved') {
@@ -538,7 +552,7 @@ function buildCell(
         tied: false,
         letter: false,
         letterReason: null,
-        octave: null,
+        registers: [],
         ariaLabel: UNRESOLVED_LABEL,
         title: UNRESOLVED_TITLE,
         crotchets: { num: 0, den: 1 },
@@ -558,7 +572,7 @@ function buildCell(
         tied: false,
         letter: false,
         letterReason: null,
-        octave: null,
+        registers: [],
         ariaLabel: 'rest',
         crotchets: reduceFraction(event.durationTicks, measure.divisionsPerQuarter),
         tieNext: false,
@@ -585,21 +599,15 @@ function buildCell(
       .map((l) => l.text)
       .join(' ');
     const isTied = tiedLabelShown(conventions.tieDisplay.value, tied.has(event));
-    // The octave is not shown for a chord, whose tones may lie in different octaves (the octave
-    // convention is 'hidden' only for now, so nothing is lost today).
-    const octave = tones.length > 0 ? null : showOctave(event.pitch.octave);
-    const parts = [tones.length > 0 ? `chord of ${shown.map((f) => f.ariaLabel).join(', ')}` : formatted.ariaLabel];
-    if (octave !== null) parts.push(`octave ${octave}`);
+    const parts = [tones.length > 0 ? `chord of ${joinTones(shown.map((f) => f.ariaLabel))}` : formatted.ariaLabel];
     if (isTied) parts.push('tied from the previous note');
     if (lyric !== '') parts.push(`lyric ${lyric}`);
     // Compact style (D-054): read from the pitch and the key again with the compact vocabulary. The standard
     // fields above are not touched.
     const compactTones = [event.pitch, ...(event.chordTones ?? []).map((t) => t.pitch)].map((pitch, k) =>
-      compactTone(pitch, measure.activeKey, shown[k] ?? formatted),
+      compactTone(pitch, measure.activeKey, transpose, shown[k] ?? formatted, conventions),
     );
-    const compactOctave = tones.length > 0 ? null : octave;
-    const compactParts = [tones.length > 0 ? `chord of ${compactTones.map((t) => t.label).join(', ')}` : (compactTones[0]?.label ?? '')];
-    if (compactOctave !== null) compactParts.push(`octave ${compactOctave}`);
+    const compactParts = [tones.length > 0 ? `chord of ${joinTones(compactTones.map((t) => t.label))}` : (compactTones[0]?.label ?? '')];
     if (isTied) compactParts.push('tied from the previous note');
     if (tieNext.has(event)) compactParts.push('tied to the next note');
     if (lyric !== '') compactParts.push(`lyric ${lyric}`);
@@ -615,7 +623,7 @@ function buildCell(
       compactAriaLabel: compactParts.join(', '),
       letter: shown.some((f) => f.kind === 'letter'),
       letterReason: shown.find((f) => f.letterReason !== undefined)?.letterReason ?? null,
-      octave,
+      registers: shown.map((f) => f.register),
       ariaLabel: parts.join(', '),
       crotchets: reduceFraction(event.durationTicks, measure.divisionsPerQuarter),
     };
@@ -854,7 +862,7 @@ export function buildScoreView(
       number ??= measure.number;
       sourceMeasures.push(measure);
       const cells = measure.beatCells.map((_, k) =>
-        buildCell(measure, k, solfaMeasure.beatCells[k]?.events ?? [], conventions, tied, tieNext),
+        buildCell(measure, part.transpose, k, solfaMeasure.beatCells[k]?.events ?? [], conventions, tied, tieNext),
       );
       for (const cell of measure.beatCells) {
         for (const event of cell.events) {

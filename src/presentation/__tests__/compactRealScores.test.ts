@@ -9,10 +9,16 @@ import { decompressMxl } from '../../import/decompressMxl.ts';
 import { runImportPipeline } from '../../import/pipeline.ts';
 import { compactBeatTokens, compactRowText, countUnsupportedPitches, unsupportedPitchNotice } from '../compactNotation.ts';
 import type { ScoreView } from '../scoreViewModel.ts';
+import { buildTimeline } from '../../audio/timeline.ts';
+import type { Score } from '../../music/types.ts';
 import { viewOf } from './compactFixtures.ts';
+import { marksOf, midiOfDisplayed, oracleTone } from './registerOracle.ts';
+import type { OracleTranspose } from './registerOracle.ts';
 
 interface NodeFs {
   existsSync: (p: string) => boolean;
+  readdirSync: (p: string) => string[];
+  statSync: (p: string) => { size: number };
   readFileSync: (p: string) => Uint8Array & { buffer: ArrayBuffer; byteOffset: number; byteLength: number; toString: (enc: string) => string };
 }
 const fsSpec = 'node:fs';
@@ -27,7 +33,19 @@ interface SrcTone {
   alter: number;
   tieStart: boolean;
   tieStop: boolean;
+  /** Syllable or letter name WITHOUT register marks; '!' first when no syllable is approved. */
   syllable: string;
+  /** The same with the register marks of D-058, computed from the source pitch, key and transposition. */
+  marked: string;
+  octave: number;
+  /** Sounding MIDI number from the source (transposition included). */
+  midi: number;
+  /** Register marks the standard style shows for this tone. */
+  standardMarks: string;
+  /** Sounding MIDI number implied by the displayed syllable and marks (null for a letter name). */
+  displayedMidi: number | null;
+  /** This tone continues a tie, so playback holds the earlier note instead of sounding it again. */
+  continued?: boolean;
 }
 interface SrcEvent {
   measure: number;
@@ -36,41 +54,6 @@ interface SrcEvent {
   ticks: number;
   divisions: number;
   tones: SrcTone[];
-}
-
-const LETTER = 'CDEFGAB';
-const NATURAL = [0, 2, 4, 5, 7, 9, 11];
-// Tonic of each key signature, written out by hand (letter, alteration). Minor keys: the minor tonic (Do).
-const MAJOR_DO: Record<number, [string, number]> = {
-  [-7]: ['C', -1], [-6]: ['G', -1], [-5]: ['D', -1], [-4]: ['A', -1], [-3]: ['E', -1], [-2]: ['B', -1], [-1]: ['F', 0],
-  0: ['C', 0], 1: ['G', 0], 2: ['D', 0], 3: ['A', 0], 4: ['E', 0], 5: ['B', 0], 6: ['F', 1], 7: ['C', 1],
-};
-const MINOR_DO: Record<number, [string, number]> = {
-  [-7]: ['A', -1], [-6]: ['E', -1], [-5]: ['B', -1], [-4]: ['F', 0], [-3]: ['C', 0], [-2]: ['G', 0], [-1]: ['D', 0],
-  0: ['A', 0], 1: ['E', 0], 2: ['B', 0], 3: ['F', 1], 4: ['C', 1], 5: ['G', 1], 6: ['D', 1], 7: ['A', 1],
-};
-const SYL = ['d', 'r', 'm', 'f', 's', 'l', 't'];
-// (degree, alteration) -> syllable, from the approved table (D-054) plus the existing enharmonic readings.
-const APPROVED: Record<string, string> = {
-  '1,1': 'de', '2,1': 'ri', '4,1': 'fi', '5,1': 'se', '6,1': 'le', '3,-1': 'moh', '6,-1': 'loh', '7,-1': 'toh',
-  '3,1': 'f', '7,1': 'd', '4,-1': 'm', '1,-1': 't',
-};
-const ACCIDENTAL: Record<number, string> = { [-2]: '𝄫', [-1]: '♭', 0: '', 1: '♯', 2: '𝄪' };
-
-/** Syllable, or the letter name when none is approved. Returns [text, supported]. */
-function expectedSyllable(step: string, alter: number, fifths: number, mode: string): [string, boolean] {
-  const [letter, tonicAlter] = (mode === 'minor' ? MINOR_DO : MAJOR_DO)[fifths] ?? ['C', 0];
-  const tonicIndex = LETTER.indexOf(letter);
-  const tonicClass = (NATURAL[tonicIndex] ?? 0) + tonicAlter;
-  const index = (LETTER.indexOf(step) - tonicIndex + 7) % 7;
-  const semitones = (((NATURAL[LETTER.indexOf(step)] ?? 0) + alter - tonicClass) % 12 + 12) % 12;
-  const diatonic = [0, 2, 4, 5, 7, 9, 11][index] ?? 0;
-  let diff = (((semitones - diatonic) % 12) + 12) % 12;
-  if (diff > 6) diff -= 12;
-  if (diff === 0) return [SYL[index] ?? '?', true];
-  const found = APPROVED[`${index + 1},${diff}`];
-  if (found !== undefined) return [found, true];
-  return [`${step}${ACCIDENTAL[alter] ?? ''}`, false];
 }
 
 function durationText(ticks: number, divisions: number): string {
@@ -99,6 +82,7 @@ function readSource(xml: string): { events: SrcEvent[]; measures: number; minor:
     let fifths = 0;
     let mode = 'major';
     let divisions = 1;
+    let transpose: OracleTranspose | undefined;
     kids(part, 'measure').forEach((measure, m) => {
       measures = Math.max(measures, m + 1);
       let last: SrcEvent | null = null;
@@ -106,6 +90,13 @@ function readSource(xml: string): { events: SrcEvent[]; measures: number; minor:
         if (el.localName === 'attributes') {
           const d = kid(el, 'divisions');
           if (d !== undefined) divisions = Number(text(d));
+          const tr = kid(el, 'transpose');
+          if (tr !== undefined) {
+            const diatonic = kid(tr, 'diatonic');
+            const octaveChange = kid(tr, 'octave-change');
+            transpose = { diatonic: diatonic === undefined ? null : Number(text(diatonic)), chromatic: Number(text(kid(tr, 'chromatic'))), octaveChange: octaveChange === undefined ? 0 : Number(text(octaveChange)) };
+            if (transpose.chromatic === 0 && transpose.octaveChange === 0 && (transpose.diatonic ?? 0) === 0) transpose = undefined;
+          }
           const key = kid(el, 'key');
           if (key !== undefined) {
             fifths = Number(text(kid(key, 'fifths')));
@@ -127,26 +118,37 @@ function readSource(xml: string): { events: SrcEvent[]; measures: number; minor:
         const step = text(kid(pitch, 'step'));
         const alter = Number(text(kid(pitch, 'alter')) || '0');
         if (mode === 'minor') minor = true;
-        const [syllable] = expectedSyllable(step, alter, fifths, mode);
+        const octave = Number(text(kid(pitch, 'octave')));
+        const found = oracleTone(step, alter, octave, fifths, mode, transpose);
         const ties = kids(el, 'tie').map((t) => t.getAttribute('type'));
-        const tone: SrcTone = { step, alter, tieStart: ties.includes('start'), tieStop: ties.includes('stop'), syllable };
-        const supported = expectedSyllable(step, alter, fifths, mode)[1];
-        if (!supported) tone.syllable = `!${syllable}`;
+        const tone: SrcTone = {
+          step, alter, octave, tieStart: ties.includes('start'), tieStop: ties.includes('stop'),
+          syllable: found.supported ? found.base : `!${found.base}`, marked: found.text, midi: found.soundingMidi,
+          standardMarks: marksOf(found.standardRegister),
+          displayedMidi: found.supported ? midiOfDisplayed(found.base, found.register, fifths, mode, transpose) : null,
+        };
         if (isChord && last !== null && !last.rest) {
           last.tones.push(tone);
-          (tone as SrcTone & { octave?: string }).octave = text(kid(pitch, 'octave'));
         } else {
-          (tone as SrcTone & { octave?: string }).octave = text(kid(pitch, 'octave'));
           last = { measure: m, line: `${p}:${text(kid(el, 'staff'))}:${text(kid(el, 'voice'))}`, rest: false, ticks: duration, divisions, tones: [tone] };
           events.push(last);
         }
       }
     });
   });
+  // A tone that continues a tie from the previous event of its line is held by playback, not sounded again.
+  const previous = new Map<string, SrcEvent>();
+  for (const e of events) {
+    const before = previous.get(e.line);
+    previous.set(e.line, e);
+    if (e.rest || before === undefined || before.rest) continue;
+    for (const t of e.tones) {
+      t.continued = t.tieStop && before.tones.some((b) => b.tieStart && b.step === t.step && b.alter === t.alter && b.octave === t.octave);
+    }
+  }
   return { events, measures, minor };
 }
 
-const octaveOf = (t: SrcTone): string => (t as SrcTone & { octave?: string }).octave ?? '';
 
 /** Per measure: the sorted tokens the source says must be drawn (notes), and the rests written in the file. */
 function expectedTokens(events: SrcEvent[]): { notes: Map<number, string[]>; rests: Map<number, string[]>; unsupportedTones: number; syllables: Map<string, number> } {
@@ -157,7 +159,7 @@ function expectedTokens(events: SrcEvent[]): { notes: Map<number, string[]>; res
   for (const e of events) {
     const dur = durationText(e.ticks, e.divisions);
     const target = e.rest ? rests : notes;
-    const token = e.rest ? `_${dur}` : `${e.tones.map((t) => t.syllable.replace('!', '')).join('/')}${dur}`;
+    const token = e.rest ? `_${dur}` : `${e.tones.map((t) => t.marked).join('/')}${dur}`;
     target.set(e.measure, [...(target.get(e.measure) ?? []), token]);
     for (const t of e.tones) {
       if (t.syllable.startsWith('!')) unsupportedTones += 1;
@@ -176,7 +178,7 @@ function sourceTies(events: SrcEvent[]): { held: number; acrossBarline: number }
     const before = previous.get(e.line);
     previous.set(e.line, e);
     if (e.rest || before === undefined || before.rest) continue;
-    const continues = e.tones.some((t) => t.tieStop && before.tones.some((b) => b.tieStart && b.step === t.step && b.alter === t.alter && octaveOf(b) === octaveOf(t)));
+    const continues = e.tones.some((t) => t.tieStop && before.tones.some((b) => b.tieStart && b.step === t.step && b.alter === t.alter && b.octave === t.octave));
     if (!continues) continue;
     held += 1;
     if (before.measure !== e.measure) acrossBarline += 1;
@@ -215,15 +217,64 @@ function viewTokens(view: ScoreView): { notes: Map<number, string[]>; rests: Map
   return { notes, rests, tieStop, tieStart, tieStopFirstInMeasure, letters };
 }
 
+/**
+ * Register checks (D-058) against the independent reading of the source:
+ *  1. the standard style's marks for every tone, measure by measure;
+ *  2. the oracle's own consistency: the displayed syllable + marks stand for the source's sounding MIDI number;
+ *  3. playback: the timeline's pitches, measure by measure, are the source's sounding pitches (tied tones once).
+ * The compact style's marks are part of the token strings compared by the caller.
+ */
+function registerChecks(source: ReturnType<typeof readSource>, view: ScoreView, score: Score): Record<string, number> {
+  const stats = { tones: 0, marked: 0, up: 0, down: 0, timelineNotes: 0 };
+  const shownMarks = new Map<number, string[]>();
+  view.measures.forEach((measure, m) => {
+    for (const row of measure.rows) {
+      for (const cell of row.cells) {
+        for (const item of cell.items) {
+          if (item.kind === 'note') shownMarks.set(m, [...(shownMarks.get(m) ?? []), ...item.registers.map(marksOf)]);
+        }
+      }
+    }
+  });
+  const sourceMarks = new Map<number, string[]>();
+  const sourceMidi = new Map<number, number[]>();
+  for (const e of source.events) {
+    for (const t of e.tones) {
+      stats.tones += 1;
+      if (t.standardMarks !== '') stats.marked += 1;
+      if (t.standardMarks.startsWith("'")) stats.up += 1;
+      if (t.standardMarks.startsWith(',')) stats.down += 1;
+      sourceMarks.set(e.measure, [...(sourceMarks.get(e.measure) ?? []), t.standardMarks]);
+      if (t.displayedMidi !== null) expect(t.displayedMidi, `${t.marked}: displayed pitch is the sounding pitch`).toBe(t.midi);
+      if (t.continued !== true) sourceMidi.set(e.measure, [...(sourceMidi.get(e.measure) ?? []), t.midi]);
+    }
+  }
+  for (let m = 0; m < source.measures; m++) {
+    expect([...(shownMarks.get(m) ?? [])].sort(), `measure index ${m}: standard register marks`).toEqual([...(sourceMarks.get(m) ?? [])].sort());
+  }
+  const timeline = buildTimeline(score);
+  const played = new Map<number, number[]>();
+  for (const part of timeline.parts) {
+    for (const n of part.notes) {
+      stats.timelineNotes += 1;
+      played.set(n.measureIndex, [...(played.get(n.measureIndex) ?? []), Math.round(69 + 12 * Math.log2(n.frequency / 440))]);
+    }
+  }
+  for (let m = 0; m < source.measures; m++) {
+    expect([...(played.get(m) ?? [])].sort((a, b) => a - b), `measure index ${m}: playback pitches`).toEqual([...(sourceMidi.get(m) ?? [])].sort((a, b) => a - b));
+  }
+  return stats;
+}
+
 const sorted = (m: Map<number, string[]>, i: number): string[] => [...(m.get(i) ?? [])].sort();
 
-async function load(path: string): Promise<{ xml: string; view: ScoreView }> {
+async function load(path: string): Promise<{ xml: string; view: ScoreView; score: Score }> {
   const bytes = fs.readFileSync(path);
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   const xml = path.endsWith('.mxl') ? await decompressMxl(buffer) : bytes.toString('utf8');
   const result = await runImportPipeline(new File([buffer], path.slice(path.lastIndexOf('/') + 1)));
   if (!result.ok) throw new Error(`${path}: ${result.error.message}`);
-  return { xml, view: viewOf(result.value) };
+  return { xml, view: viewOf(result.value), score: result.value };
 }
 
 interface Case {
@@ -231,7 +282,7 @@ interface Case {
   features: string[];
   path: string;
   /** Source features that must really be present in the file (counted from the MusicXML). */
-  expect: { minor?: true; ties?: true; acrossBarline?: true; unsupported?: true; restsOf?: string[]; syllables?: string[]; longNotes?: true };
+  expect: { minor?: true; ties?: true; acrossBarline?: true; unsupported?: true; restsOf?: string[]; syllables?: string[]; longNotes?: true; /** Text that must be in the source MusicXML (proves the file really has the octave feature). */ contains?: string[] };
 }
 
 const CASES: Case[] = [
@@ -248,16 +299,28 @@ const CASES: Case[] = [
   { features: ['prelude rest + 4-crotchet rests + ties'], path: 'mt/Canon_in_D.mxl', expect: { ties: true, restsOf: ['_:-:-'], longNotes: true, syllables: ['toh'] } },
   { features: ['3-crotchet rests + prelude + unsupported'], path: 'mt/Carol_of_the_Bells.mxl', expect: { ties: true, unsupported: true, restsOf: ['_:-:'], longNotes: true } },
   { features: ['many parts, minor key, ties, prelude rests, unsupported'], path: 'mai/maialib_xml-scores-examples_Beethoven_Symphony_5_mov_1.xml', expect: { minor: true, ties: true, unsupported: true, syllables: ['moh', 'loh', 'toh', 'fi', 'de'] } },
+  // Octave features (D-058). <clef-octave-change> and <octave-shift> are display-only in MusicXML: the <pitch> is the sounding
+  // pitch, so the importer applies nothing for them, and the oracle (which reads <pitch> only) must agree with the app.
+  { features: ['SATB, tenor in a treble-8vb clef'], path: 'lieder/6c49d78a73e1.mxl', expect: { contains: ['<clef-octave-change>-1'] } },
+  { features: ['SATB, tenor in a treble-8vb clef (second file)'], path: 'lieder/42b070f38e9d.mxl', expect: { contains: ['<clef-octave-change>-1'] } },
+  { features: ['voice and piano, treble-8vb clef'], path: 'lieder/a607466fc318.mxl', expect: { contains: ['<clef-octave-change>-1'] } },
+  { features: ['two sopranos, tenor and bass, treble-8vb clef'], path: 'lieder/a9059ed0482d.mxl', expect: { contains: ['<clef-octave-change>-1'] } },
+  { features: ['8va octave-shift line (voice and piano)'], path: 'lieder/3bd808fffdc3.mxl', expect: { unsupported: true, contains: ['<octave-shift type="up" size="8"'] } },
+  { features: ['8vb octave-shift line (no octave clef)'], path: 'lieder/67cc574071e0.mxl', expect: { contains: ['<octave-shift type="down" size="8"'] } },
+  { features: ['8vb octave-shift line (second file)'], path: 'lieder/e208a02e9d96.mxl', expect: { contains: ['<octave-shift type="down" size="8"'] } },
+  { features: ['Requiem: transposing parts incl. octave-change -1'], path: 'mai/maialib_xml-scores-examples_Mozart_Requiem_Introitus.mxl', expect: { contains: ['<octave-change>-1</octave-change>', '<chromatic>-7</chromatic>'] } },
 ];
 
 describe('compact tokens equal the independent reading of the real MusicXML', () => {
   for (const c of CASES) {
     const path = `${CORPUS}/${c.path}`;
     it.skipIf(!fs.existsSync(path))(`${c.path} (${c.features.join('; ')})`, { timeout: 120_000 }, async () => {
-      const { xml, view } = await load(path);
+      const { xml, view, score } = await load(path);
       const source = readSource(xml);
       const wanted = expectedTokens(source.events);
       const drawn = viewTokens(view);
+      const stats = registerChecks(source, view, score);
+      console.log(`octave check ${c.path}: ${JSON.stringify(stats)}`);
 
       expect(view.measures.length).toBe(source.measures);
       // Every note token, measure by measure: syllable or letter name, then the duration symbols.
@@ -289,6 +352,7 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
       expect(drawn.tieStart, 'start arcs').toBe(ties.held);
       expect(drawn.tieStopFirstInMeasure, 'ties across a barline').toBeGreaterThanOrEqual(ties.acrossBarline === 0 ? 0 : 1);
       // The features this file was chosen for are really in the file.
+      for (const needle of c.expect.contains ?? []) expect(xml.replace(/\s+/g, ' ').includes(needle), `source contains ${needle}`).toBe(true);
       if (c.expect.minor === true) expect(source.minor).toBe(true);
       if (c.expect.ties === true) expect(ties.held).toBeGreaterThan(0);
       for (const s of c.expect.syllables ?? []) expect(wanted.syllables.get(s) ?? 0, `source has ${s}`).toBeGreaterThan(0);
@@ -300,6 +364,44 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
       }
     });
   }
+
+  // Sweep (D-058): every importable file of these corpus folders is checked against the independent reading, in both styles
+  // and in playback. Files the importer rejects (unsupported notation) are counted, never silently skipped.
+  it.skipIf(!fs.existsSync(`${CORPUS}/bach`))('sweep: every importable Bach chorale and maialib/test example agrees with the independent reading', { timeout: 600_000 }, async () => {
+    const totals = { files: 0, rejected: 0, tones: 0, marked: 0, timelineNotes: 0 };
+    for (const dir of ['bach', 'mai', 'lieder']) {
+      if (!fs.existsSync(`${CORPUS}/${dir}`)) continue;
+      let taken = 0;
+      for (const name of fs.readdirSync(`${CORPUS}/${dir}`).sort()) {
+        if (!/\.(xml|musicxml|mxl)$/.test(name)) continue;
+        const path = `${CORPUS}/${dir}/${name}`;
+        // Memory is limited: compressed files expand about tenfold, so large orchestral scores are covered by the named cases above.
+        if (fs.statSync(path).size > (name.endsWith('.mxl') ? 60_000 : 200_000)) continue;
+        if (dir === 'lieder' && taken >= 60) break; // the first 60 small lieder, by file name
+        taken += 1;
+        let loaded: Awaited<ReturnType<typeof load>>;
+        try {
+          loaded = await load(path);
+        } catch {
+          totals.rejected += 1;
+          continue;
+        }
+        const source = readSource(loaded.xml);
+        const wanted = expectedTokens(source.events);
+        const drawn = viewTokens(loaded.view);
+        for (let m = 0; m < source.measures; m++) {
+          expect(sorted(drawn.notes, m), `${dir}/${name} measure index ${m}`).toEqual(sorted(wanted.notes, m));
+        }
+        const stats = registerChecks(source, loaded.view, loaded.score);
+        totals.files += 1;
+        totals.tones += stats.tones ?? 0;
+        totals.marked += stats.marked ?? 0;
+        totals.timelineNotes += stats.timelineNotes ?? 0;
+      }
+    }
+    console.log(`octave sweep: ${JSON.stringify(totals)}`);
+    expect(totals.files).toBeGreaterThan(0);
+  });
 
   it.skipIf(!fs.existsSync(`${CORPUS}/bach/B001.musicxml`))('SATB real chorales: four separate rows per measure, none merged', async () => {
     for (const name of ['B001', 'B097', 'B203']) {
@@ -320,6 +422,7 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
     expect(view.summary.key).toBe('A minor');
     const line = view.measures.map((m) => compactRowText(m.rows[0]?.cells ?? [])).join('');
     // The file writes C D E F G A B C, which against Do = A is lowered-Mi Fa Sol lowered-La lowered-Ti Do Re lowered-Mi.
-    expect(line).toContain('moh:f:s:loh:toh:d:r:moh:');
+    // EDITED (D-058): the scale starts on C4, below Do = A4, so the first five notes carry the lower mark; A4 B4 C5 are unmarked.
+    expect(line).toContain('moh,:f,:s,:loh,:toh,:d:r:moh:');
   });
 });

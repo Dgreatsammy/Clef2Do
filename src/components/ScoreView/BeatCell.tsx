@@ -4,6 +4,7 @@ import { UNRESOLVED_LABEL, UNRESOLVED_TITLE } from '../../presentation/scoreView
 import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 import { UNRESOLVED_MARK, compactBeatTokens, durationSpoken } from '../../presentation/compactNotation.ts'
 import type { NotationStyle } from '../../presentation/compactNotation.ts'
+import { splitRegisterMarks } from '../../music/solfa/register.ts'
 
 interface BeatCellProps {
   cell: ViewCell
@@ -71,8 +72,7 @@ const BeatCell = memo(function BeatCell({ cell, active, notation = 'standard' }:
           ) : (
             <span className={item.letter ? 'note note--letter' : 'note'} title={item.title}>
               <span className="note__text" aria-hidden="true">
-                {item.text}
-                {item.octave !== null ? <sub>{item.octave}</sub> : null}
+                <MarkedText text={item.text} />
               </span>
               <span className="sr-only">{item.ariaLabel}</span>
               {item.tied ? (
@@ -90,6 +90,28 @@ const BeatCell = memo(function BeatCell({ cell, active, notation = 'standard' }:
     </li>
   )
 })
+
+/**
+ * Text of one or more tones (joined by '/') with the register marks of each tone drawn as a small suffix (D-058).
+ * The marks are real characters (' and ,), so they print, copy and stay in the text of the cell.
+ */
+function MarkedText({ text }: { text: string }): ReactElement {
+  const tones = text.split('/')
+  return (
+    <>
+      {tones.map((tone, index) => {
+        const { base, marks } = splitRegisterMarks(tone)
+        return (
+          <Fragment key={index}>
+            {index > 0 ? '/' : null}
+            {base}
+            {marks === '' ? null : <span className="note__reg">{marks}</span>}
+          </Fragment>
+        )
+      })}
+    </>
+  )
+}
 
 /** A fermata drawn as inline SVG (no fonts or images): an arc over a dot. It is an annotation, never a duration. */
 export function FermataGlyph({ side }: { side: 'above' | 'below' }): ReactElement {
@@ -187,7 +209,7 @@ function CompactBeat({ cell, active }: { cell: ViewCell; active: boolean }): Rea
             ))}
             <span className="note__text" aria-hidden="true">
               {token.tieStop ? <span className="note__tie note__tie--stop" aria-hidden="true" /> : null}
-              {token.letter}
+              <MarkedText text={token.letter} />
               {duration}
               {token.tieStart ? <span className="note__tie note__tie--start" aria-hidden="true" /> : null}
             </span>

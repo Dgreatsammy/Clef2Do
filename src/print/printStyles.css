@@ -206,6 +206,13 @@
   }
 }
 
+/* Register marks (D-058) print in black, never hidden. */
+@media print {
+  .note__reg {
+    color: #000;
+  }
+}
+
 /* Compact (Tonic Sol-fa) notation, D-053: durations, rests and bracketed durations stay visible in black; columns shrink to fit the page. */
 @media print {
   .score--compact .row__cells {

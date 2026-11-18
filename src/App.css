@@ -427,6 +427,15 @@ h3 {
   font-size: 1rem;
 }
 
+/* Register marks after a syllable or letter (D-058): d' one octave up, d, one octave down. Real characters, in the
+   text colour, so they copy and print; bold and slightly wider so a comma or apostrophe stays readable on a phone. */
+.note__reg {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: inherit;
+  font-style: normal;
+}
+
 .note--letter .note__text {
   font-style: italic;
   color: var(--text-muted);

@@ -591,11 +591,12 @@ These entries are reasonable working assumptions but have not been verified agai
 | Field | |
 |---|---|
 | **Date** | 2026-11-11 |
-| **Status** | Proposed |
+| **Status** | Superseded by D-058 (was Proposed) |
 | **Decision** | Sol-fa syllables are displayed without octave markers by default. The MusicXML `<octave>` value is used for audio synthesis only. Superscript/subscript dot notation for high/low octaves is not implemented until confirmed. |
 | **Rationale** | Most printed choir sol-fa sheets do not mark octaves explicitly for voices that stay within a single octave range. Dot notation adds visual complexity and its convention varies. |
 | **Impact** | The audio engine receives octave data for correct pitch synthesis. The display layer does not render octave markers until this decision is confirmed. |
 | **Source** | `solfa-rules.md` §5 |
+| **Note (2026-11-18)** | **Superseded by D-058.** The owner instructed that octave/register be part of the sol-fa display (`d'`, `d,`). The text above is kept as the history of the earlier default. |
 
 ---
 
@@ -680,6 +681,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Rationale** | A chord on one voice is one event in time with several pitches, and the ties, lyrics and duration belong to the event, so storing the extra pitches on the event is the smallest change that keeps every note. Splitting tones into extra parts would add vocal parts the file does not have. A slash keeps one cell per beat and keeps the order the file wrote; sorting by pitch would hide the file order and stacking needs a new cell layout, so both are left for the owner. Which tone is "the melody" is not decided. |
 | **Impact** | `parseMusicXml.ts` (`addChordTone`), `src/import/types.ts`, `src/music/types.ts`, `buildScore.ts`, `ties.ts` (`tonesOf`, `toneContinuesTie`), `transpose.ts`, `solfa/convert.ts` (`SolfaNote.chordTones`), `scoreViewModel.ts` (`ViewItem.letterReasons`), `audio/timeline.ts`. The harness compares chord-tone counts, pitches and tie flags with an independent XML count. Tests: `src/import/__tests__/chords.test.ts`. `cello_suite_1_violin` and `test_multiple_voices` now import. `ImportErrorCode` keeps `UNSUPPORTED_CHORD`. |
 | **Source** | FEAT-003 of task-musicxml-compat. |
+| **Note (2026-11-18)** | D-058: each tone of a chord now carries its own register mark (`Do/Mi'`), so the octave of a chord is no longer hidden. The screen-reader label lists the tones with semicolons when any tone has a register or "written as" wording ("chord of Do; Mi; Do, upper octave"). The text above is the earlier behaviour. |
 
 ---
 
@@ -741,6 +743,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Rationale** | The user supplied the compact string and asked for a selectable style that keeps one musical engine. The owner then clarified the duration rules; the first reading is withdrawn because it treated the duration symbols as separators and introductions instead of attributes of the preceding note. |
 | **Impact** | `src/presentation/compactNotation.ts` (symbols, tokens, widths, notice count, parser), `src/presentation/scoreViewModel.ts` (additive `ViewItem.crotchets`), `src/state/notationPreference.ts`, `src/components/ScoreView/NotationControl.tsx`, additive fields in `syllables.ts` and `formatNote.ts`, and `BeatCell.tsx` (compact tokens, no separator, dot or held dash), `MeasureBlock.tsx`, `ScoreView.tsx` (the compact-only notice), `App.tsx`, `App.css`, `printStyles.css`. Tests: `compactNotation.test.ts` (exact string, four patterns, the two extended patterns, longest-match parsing and error indices, sequences, unsupported durations, rests, comparison with every bundled sample and real files), `compactCss.test.ts`, `notation.test.ts`, `notationPreference.test.ts`. Open points: U-021. |
 | **Source** | User request and correction, 2026-11-18. Amended by D-054 (2026-11-18): item (f) (the tie label is replaced by an arc) and the sentence that chromatic and minor-key notes keep their letter names, both for the compact style only. |
+| **Note (2026-11-18)** | D-058: a compact token is now syllable + register marks + duration, for example `d':`, `s,:-`, `moh,.`. The parser accepts a run of one mark kind straight after a syllable and before the duration. Everything else in this entry is unchanged; the supplied exact string `s:.f.m.f.s.m.f:...d:-d:-` is written in octave 4 in C major, so it stays unmarked. |
 
 ### D-054 — Compact style: approved chromatic vocabulary, Do-based minor, rests, ties and SATB rows (amends D-053 (f); supersedes D-018 for the compact style)
 
@@ -752,6 +755,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Rationale** | The owner approved the vocabulary and the Do-based minor reading, and asked that ties, rests and SATB rows be shown clearly. One engine (`majorDegree`) with a different reference for minor keeps a single conversion path; the standard style needs no change. Showing the pitch name and an exact status text for the unmapped alterations never loses or replaces musical information. |
 | **Impact** | `src/music/solfa/majorKey.ts` (`minorTonic`), `syllables.ts` (vocabulary and mapping table), `convert.ts` (`compactSolfaForPitch`, used only by the compact path); additive fields on `ViewItem` (`tieNext`, `compactLetter`, `compactStatus`, `compactTones`, `compactAriaLabel`, `compactTitle`); `compactNotation.ts` (parser reads the new syllables longest first, notices, widths); `BeatCell`, `ScoreView`, `App.css`, `printStyles.css` (compact branch only). `solfaForPitch`, `formatNote` output and the standard DOM are unchanged. |
 | **Source** | Owner instruction of 2026-11-18. |
+| **Note (2026-11-18)** | D-058: a compact token is now syllable + register marks + duration, for example `d':`, `s,:-`, `moh,.`. The parser accepts a run of one mark kind straight after a syllable and before the duration. Everything else in this entry is unchanged; the supplied exact string `s:.f.m.f.s.m.f:...d:-d:-` is written in octave 4 in C major, so it stays unmarked. |
 
 ### D-055 — Compact style: fermatas, barlines, repeats, endings and navigation markings (annotations only; playback unchanged)
 
@@ -790,6 +794,19 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Impact** | New `SuggestFeature.tsx`, `__tests__/suggestFeature.test.ts`; edits to `App.tsx` (footer) and `App.css`. No importer, audio, sol-fa or view-model change. No new dependency. |
 | **Source** | Owner instruction "Suggest a Feature for Beta Users". |
 
+### D-058 — Octave-aware sol-fa: register marks `d'` / `d,` in both styles, from the sounding pitch (supersedes D-019, resolves U-004)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-18 |
+| **Status** | Accepted by the owner's instruction of 2026-11-18 ("octave-aware sol-fa recognition"). The reference register in item 3 is the rule in force and is listed in U-024 for the owner's confirmation. |
+| **Decision** | (1) **Root cause.** The sol-fa engine returned the degree and alteration only (`solfaForPitch`, `compactSolfaForPitch`, `majorDegree`: "Octave is ignored"), and the view model hid the octave by convention (`conventions.octave = hidden`, D-019; `octaveDisplay()` returned null; chords always null). The `<octave>` value was kept in `Pitch` and used by playback, so a note sounded in its true octave while the sol-fa on screen could not show it: a melody that spans two octaves looked like one. Playback had no defect: `midiNumber` is `(octave + 1) * 12 + step + alter`, plus `soundingOffset(part)` once (D-050); the new tests confirm display and playback agree for every tone. (2) **Marks (the owner's wording).** Curwen marks written AFTER the syllable or letter: an apostrophe for one octave up (`d'`), a comma for one octave down (`d,`); two octaves are two marks (`d''`, `d,,`); never mixed. No dots, no octave numbers, no superscripts. Standard style: `Do'`, `Sol,`, `F♯'`, with a small suffix span; chords mark each tone (`Do/Mi'`). Compact style: syllable, marks, then duration (`d':`, `s,:-`, `moh,.`); `,` and `'` are not duration symbols. Screen readers hear "Do, upper octave", "Sol, two octaves down". (3) **Reference register.** The unmarked register is the tonic octave that begins on the tonic LETTER in scientific octave 4 (the middle-C octave): Do is C4 in C major, G4 in G major, F4 in F major, B♭4 in B♭ major; a minor key uses its minor tonic (A minor: A4), as the compact style already does (D-054). A note's register is `floor((diatonicIndex(note) - diatonicIndex(Do)) / 7)` with `diatonicIndex = 7 * octave + letter (C = 0 .. B = 6)`. It is the same letter distance that gives the degree, so degree and register cannot disagree. It depends only on the note's own pitch and the key in force at that note (a key change is respected), never on order, direction or staff position. NO repository source defined the unmarked register, and external sites could not be reached from the sandbox, so this rule is an explicit choice, flagged in U-024. (4) **Enharmonic readings keep the sounding register.** A raised seventh shown as Do (B♯4 in C) is `d'`; a lowered Do shown as Ti (C♭4 in C) is `t,`; E♯ as Fa and F♭ as Mi keep their letter's register. A note shown as a letter name (no syllable) is marked by its own letter. Microtonal pitches carry the register of their letter too. (5) **Sounding frame (D-050).** For a transposing part the degree stays in the written frame (as before) but the register is computed from the SOUNDING pitch against the SOUNDING tonic: the sounding letter shift is `<diatonic>` plus 7 per `<octave-change>` (when `<diatonic>` is absent it is the usual interval of the `<chromatic>` semitones, for example -2 is one step down). A horn in F with written C5 sounds F4 in F: `d`. A tenor written an octave up (`<octave-change>` -1) with written G4 sounds G3: `s,`. (6) **Clefs and octave lines are display-only.** MusicXML 4.0 (`schema/musicxml.xsd`): "The clef-octave-change element is used for transposing clefs. A treble clef for tenors would have a value of -1" and "The octave shift type indicates where notes are shifted up or down from their true pitched values because of printing difficulty. Thus a treble clef line noted with 8va will be indicated with an octave-shift down from the pitch data indicated in the notes." The `<pitch>` is the true pitch, so the importer applies nothing for them (it never read them). Real files confirm it: in an 8va passage of a lieder file the pitch data reads C6 to A6, in an 8vb passage B0 to G4 (checked in the corpus tests). (7) **Key shifts.** Degrees are kept (D-005, D-037) and the marks are recomputed from the transposed pitches and the new Do. Because the reference is fixed to octave 4 of the tonic letter, a shift that moves the tonic across the B/C boundary can change marks: the C-major line C4 D4 E4 C4 is `d r m d`; shifted down to B major (Do = B4) it is `d, r, m, d,`. This is the expected consequence of the fixed reference, not a defect. (8) **Playback is unchanged.** Convention `octave` is now `{ status: 'decided', ref: 'D-058', value: 'curwen-marks' }`; the unused octave-number path (`ViewItem.octave`, the `<sub>` in `BeatCell`) is removed. |
+| **Rationale** | A real imported hymn showed that the degree was found but the register was lost, so two octaves looked the same on screen. Fixing it in the engine (one pure function, `registerOf`, used by both styles) keeps display, notation styles and playback in one rule. Reading the register from the sounding pitch keeps what a singer reads equal to what they hear. |
+| **Impact** | New `src/music/solfa/register.ts` (`registerOf`, `registerMarks`, `registerSpoken`, `splitRegisterMarks`, `diatonicStepsOf`, `referenceTonic`). `SolfaResult` and `CompactSolfaResult` gain `register` (additive; degree and alteration unchanged); `solfaForPitch` and `compactSolfaForPitch` take the part's transpose. `formatNote` adds the marks to `text`, `short` and the spoken label. `scoreViewModel.ts`: `ViewItem.registers` replaces `ViewItem.octave`; compact tone text and labels carry the marks. `compactNotation.ts`: the parser accepts and rejects marks as specified and `ParsedEvent.register` is new. `BeatCell.tsx`: marks drawn in `.note__reg` (print rule in `printStyles.css`). Tests: `register.test.ts`, `octaveRegister.test.ts`, `registerOracle.ts`, `registerAgreement.ts`, and the real-score checks in `compactRealScores.test.ts` (an independent oracle recomputes every register from the source MusicXML and compares both styles and the playback timeline). No dependency, backend or importer change. |
+| **Source** | Owner instruction of 2026-11-18 ("Implement and verify octave-aware sol-fa recognition throughout Solfa Studio"). |
+
+---
+
 ---
 
 ## Unresolved Decisions
@@ -826,11 +843,12 @@ These items must not be implemented until each is resolved. When a decision is m
 
 | Field | |
 |---|---|
-| **Status** | Unresolved |
+| **Status** | Resolved by D-058 (was Unresolved) |
 | **Question** | Should Solfa Studio display superscript/subscript dots to mark notes above or below the central octave (e.g. ṡ, ḍ)? |
 | **Options** | Show dots; do not show dots (octave-neutral display). |
 | **Blocked feature** | Display layer for multi-octave passages. |
 | **Source** | `solfa-rules.md` §5 |
+| **Note (2026-11-18)** | **Resolved by D-058.** The owner's instruction chose marks written after the syllable (`d'` up, `d,` down), not superscript or subscript dots. |
 
 ---
 
@@ -978,6 +996,17 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Blocked feature** | None. The guide works with the verified GitHub source and built-in samples. |
 | **Source** | D-056. |
 
+### U-024 — Open points of octave-aware sol-fa (D-058)
+
+| Field | |
+|---|---|
+| **Status** | Unresolved |
+| **Question** | (1) Confirm the reference register: the unmarked register is the tonic octave that begins on the tonic letter in octave 4. Printed Tonic Sol-fa hymnals may place the unmarked octave differently, for example for men's voices (tenor and bass often read an octave below the written pitch), or choose the unmarked octave per piece. (2) Should two or more octaves be shown as repeated marks (`d''`, `d,,`) as now, or in another style? (3) Should there be an option to hide the marks, or to choose the reference octave per score? (4) Real hymnals may print the lower mark as a subscript dot or comma; only the owner's `d,` form is implemented. (5) A tritone `<transpose>` with no `<diatonic>` is read as an augmented fourth. |
+| **Blocked feature** | None. The rule in D-058 is applied everywhere and documented. |
+| **Source** | D-058. |
+
+---
+
 ---
 
 ## Decision Count Summary
@@ -986,8 +1015,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 49 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055) |
-| Proposed (pending verification or review) | 7 (D-016, D-018 – D-020, D-053, D-056, D-057) |
-| Superseded | 1 (D-014, by D-038) |
-| Unresolved | 16 (U-002 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-023) |
-| **Total entries** | **73** |
+| Accepted | 50 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058) |
+| Proposed (pending verification or review) | 6 (D-016, D-018, D-020, D-053, D-056, D-057) |
+| Superseded | 2 (D-014, by D-038; D-019, by D-058) |
+| Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
+| Resolved | 1 (U-004, by D-058) |
+| **Total entries** | **75** |

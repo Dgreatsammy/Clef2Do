@@ -1,6 +1,6 @@
 # Implementation Plan: score-presentation
 
-Requirements: `requirements.md` in this folder. Decisions: D-004, D-005, D-013, D-016, D-018, D-019, D-034, D-035; unresolved U-002, U-003, U-005, U-006, U-008, U-010, U-011, U-012, U-017.
+Requirements: `requirements.md` in this folder. Decisions: D-004, D-005, D-013, D-016, D-018, D-019 (superseded by D-058), D-034, D-035; unresolved U-002, U-003, U-005, U-006, U-008, U-010, U-011, U-012, U-017.
 
 ## Tasks
 

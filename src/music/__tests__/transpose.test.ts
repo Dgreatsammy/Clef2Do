@@ -7,6 +7,14 @@ import { LETTERS, NATURAL_PITCH_CLASS } from '../solfa/majorKey.ts';
 import { availableShifts, firstKeyOf, transposePitch, transposeScore } from '../transpose.ts';
 import type { KeySignature, Measure, NoteEvent, Pitch, Score } from '../types.ts';
 
+/**
+ * Sol-fa as the degrees and alterations only. A key shift keeps these (D-005, D-037) but may move the register when the
+ * tonic crosses the B/C boundary (D-058), so the register is compared separately, never dropped silently.
+ */
+function degreesOnly(score: Score): unknown {
+  return JSON.parse(JSON.stringify(solfaForScore(score), (key, value: unknown) => (key === 'register' ? undefined : value))) as unknown;
+}
+
 function note(step: Pitch['step'], alter = 0, octave = 4): NoteEvent {
   return {
     kind: 'note',
@@ -201,7 +209,7 @@ describe('transposeScore: synthetic scores', () => {
     const s = scoreOf(measure('1', majorKey(0), [note('F', 1)]));
     const moved = must(transposeScore(s, 2));
     expect(pitchesOf(moved)).toEqual([{ step: 'G', alter: 1, octave: 4 }]);
-    expect(solfaForScore(moved)).toEqual(solfaForScore(s));
+    expect(degreesOnly(moved)).toEqual(degreesOnly(s));
   });
 
   it('keeps rhythm, lyrics, ties, measure numbers and part order', () => {
@@ -235,7 +243,7 @@ describe('transposeScore: synthetic scores', () => {
         expect(p.alter).toBeGreaterThanOrEqual(-2);
         expect(p.alter).toBeLessThanOrEqual(2);
       });
-      expect(solfaForScore(moved)).toEqual(solfaForScore(s));
+      expect(degreesOnly(moved)).toEqual(degreesOnly(s));
     }
   });
 });
@@ -395,7 +403,7 @@ describe('bundled samples (Req 1.3)', () => {
       const loaded = await loadSampleScore(entry.name);
       if (!loaded.ok) throw new Error(`sample ${entry.name} failed: ${loaded.error.message}`);
       const score = loaded.value;
-      const baseline = solfaForScore(score);
+      const baseline = degreesOnly(score);
       const before = pitchesOf(score);
       const shifts = availableShifts(score);
       expect(shifts.filter((o) => o.available).length).toBeGreaterThanOrEqual(7);
@@ -403,7 +411,7 @@ describe('bundled samples (Req 1.3)', () => {
         const moved = transposeScore(score, option.shift);
         expect(moved === null).toBe(!option.available);
         if (moved === null) continue;
-        expect(solfaForScore(moved)).toEqual(baseline);
+        expect(degreesOnly(moved)).toEqual(baseline);
         const after = pitchesOf(moved);
         expect(after).toHaveLength(before.length);
         after.forEach((p, i) => {
