@@ -41,7 +41,17 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
   // reduced motion.
   useEffect(() => {
     if (activeBeat === null) return
-    const cell = blockRef.current?.querySelector('[aria-current="true"]')
+    // Every row of the measure has a sounding cell. Follow the lowest one when all of them fit in the
+    // viewport, so the floating toolbar and transport bar (scroll-margin on .beat) never cover a
+    // sounding cell of a lower part (D-059); a measure taller than the screen follows its first row.
+    const cells = blockRef.current?.querySelectorAll('[aria-current="true"]')
+    const first = cells?.item(0)
+    const last = cells?.item(cells.length - 1)
+    let cell = first
+    if (first !== null && first !== undefined && last !== null && last !== undefined && typeof last.getBoundingClientRect === 'function') {
+      const span = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top
+      if (span <= window.innerHeight * 0.5) cell = last
+    }
     if (cell === null || cell === undefined || typeof cell.scrollIntoView !== 'function') return
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })

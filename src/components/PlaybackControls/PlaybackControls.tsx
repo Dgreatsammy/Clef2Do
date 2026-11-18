@@ -9,6 +9,7 @@ import type { ScoreView } from '../../presentation/scoreViewModel.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
 import PartMixer from './PartMixer.tsx'
+import FloatingToolbar from './FloatingToolbar.tsx'
 
 interface PlaybackControlsProps {
   /** The score to sound; the transposed score when a key shift is active. */
@@ -25,6 +26,10 @@ interface PlaybackControlsProps {
   initialMyPart: number | null
   /** Dynamic import of the audio engine; called when Play is first pressed. */
   loadEngine: () => Promise<EngineModule>
+  /** Opens the import panel's file chooser (D-059). The floating toolbar shows Import only through this. */
+  onImport?: () => void
+  /** True while an import is running. */
+  importBusy?: boolean
 }
 
 const LOAD_FAILED_MESSAGE =
@@ -51,7 +56,7 @@ function settledWithin(resume: Promise<void>, ms: number): Promise<boolean> {
   })
 }
 
-function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMyPart, loadEngine }: PlaybackControlsProps): ReactElement {
+function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMyPart, loadEngine, onImport, importBusy = false }: PlaybackControlsProps): ReactElement {
   const ids = useId()
   const tempoId = `${ids}-tempo`
   const startId = `${ids}-start`
@@ -200,11 +205,16 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     dispatch({ type: 'playing' })
   }, [dispatch, loadEngine, timeline, partCount])
 
+  // Pause keeps the engine's position; the next Play resumes from it (no position is passed).
+  const pause = (): void => {
+    cancelRef.current += 1
+    engineRef.current?.pause()
+    dispatch({ type: 'paused' })
+  }
+
   const onPlayPause = (): void => {
     if (state.status === 'playing') {
-      cancelRef.current += 1
-      engineRef.current?.pause()
-      dispatch({ type: 'paused' })
+      pause()
       return
     }
     void startPlayback()
@@ -228,6 +238,16 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
 
   return (
     <>
+      {onImport !== undefined ? (
+        <FloatingToolbar
+          status={state.status}
+          importBusy={importBusy}
+          onPlay={() => void startPlayback()}
+          onPause={pause}
+          onStop={onStop}
+          onImport={onImport}
+        />
+      ) : null}
       <div className="transport" role="group" aria-label="Transport">
         <button type="button" className="pb-button pb-button--primary" onClick={onPlayPause} disabled={loading}>
           {loading ? 'Loading…' : state.status === 'playing' ? 'Pause' : 'Play'}

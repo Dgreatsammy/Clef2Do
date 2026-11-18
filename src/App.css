@@ -681,14 +681,24 @@ h3 {
 
 /* Beat cells that scroll into view keep clear of the fixed bar on narrow screens. */
 .beat {
-  scroll-margin-bottom: 5.5rem;
+  scroll-margin-bottom: 6rem;
+}
+
+/* The floating practice toolbar (D-059) sits at the bottom right on wider screens, so the page keeps
+   room under the last measure and scrolled beats stay clear of it. */
+.app--has-transport {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 39.99rem) {
   /* A compact bar fixed to the bottom of the viewport, so Play, Stop and tempo stay in reach while
      the score scrolls. The app reserves matching space so the last measure is never covered. */
   .app--has-transport {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .beat {
+    scroll-margin-bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   .transport {
@@ -731,6 +741,94 @@ h3 {
 
   .mixer__choices {
     flex-direction: column;
+  }
+}
+
+/* ---------- Floating practice toolbar (D-059) ---------- */
+
+.float-toolbar {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.14);
+}
+
+.float-toolbar__button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+.float-toolbar__button--primary {
+  color: var(--bg);
+  background: var(--accent-strong);
+}
+
+.float-toolbar__button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.float-toolbar__button[aria-busy='true'] {
+  opacity: 0.8;
+  cursor: progress;
+}
+
+.float-toolbar__button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.float-toolbar__divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 0.5rem 0.125rem;
+  background: var(--border);
+}
+
+/* Tablet: slightly larger targets. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .float-toolbar {
+    right: max(1.25rem, env(safe-area-inset-right, 0px));
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.375rem;
+    padding: 0.375rem;
+  }
+
+  .float-toolbar__button {
+    min-width: 52px;
+    min-height: 52px;
+  }
+}
+
+/* Mobile: centred, directly above the fixed transport bar and clear of the bottom safe area. The
+   transport bar (one 44px row, 0.5rem padding, 1px border, plus the inset) is about 4.1rem tall. */
+@media (max-width: 39.99rem) {
+  .float-toolbar {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* A virtual keyboard or picker is likely open: the toolbar would cover the field. */
+  .float-toolbar--keyboard {
+    display: none;
   }
 }
 
