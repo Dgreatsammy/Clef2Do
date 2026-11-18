@@ -7,7 +7,7 @@ import { loadSampleScore } from '../../import/pipeline.ts';
 
 const major = (fifths: number): KeySignature => ({ fifths, mode: 'major' });
 const p = (step: Pitch['step'], alter = 0, octave = 4): Pitch => ({ step, alter, octave });
-// `register` is written by hand from the D-058 rule (octaves from the tonic letter's octave 4).
+// `register` is written by hand from the D-058 rule (octaves from the Do of the part's reference octave, which contains the part's median).
 const deg = (degree: 1 | 2 | 3 | 4 | 5 | 6 | 7, alteration: number, modeAssumed = false, register = 0): SolfaResult => ({
   kind: 'degree',
   degree,
@@ -138,9 +138,10 @@ describe('solfaForScore', () => {
       [deg(5, 0)],
       [{ kind: 'rest' }],
     ]);
-    // D major, tonic D4: C#4 is the seventh below it (t,), D4 is d.
-    expect(measures[1]?.beatCells.map((c) => c.events)).toEqual([[deg(7, 0, false, -1)], [deg(1, 0)]]);
-    expect(measures[2]?.beatCells.map((c) => c.events)).toEqual([[deg(7, -1, false, -1)]]);
+    // The part's median is 61 (sorted 60 60 61 62 67: C4 C4 C#4 D4 G4). In D major the tonic octave containing 61 starts on
+    // D3 (50 <= 61 < 62), so D4 is d' and C#4 is t, both read against that one reference (D-058, Option B).
+    expect(measures[1]?.beatCells.map((c) => c.events)).toEqual([[deg(7, 0, false, 0)], [deg(1, 0, false, 1)]]);
+    expect(measures[2]?.beatCells.map((c) => c.events)).toEqual([[deg(7, -1, false, 0)]]);
   });
 
   it('is parallel to the input structure', () => {

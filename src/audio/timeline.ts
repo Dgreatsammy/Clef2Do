@@ -1,19 +1,15 @@
 // Score -> timeline of sounding notes (playback spec Req 1; D-036 items 2-4). Pure: no DOM or Web Audio.
 import { classifyTimeSignature } from '../music/rhythm/timeSignature.ts';
+import { midiNumber } from '../music/midi.ts';
 import { samePitch, toneContinuesTie, tonesOf } from '../music/ties.ts';
 import type { Measure, NoteEvent, Pitch, Score, ScoreEvent } from '../music/types.ts';
 import { soundingOffset } from '../music/types.ts';
 import type { BeatStart, PartTimeline, Timeline, TimelineNote, TimelineOptions } from './types.ts';
 
-const STEP_SEMITONES: Readonly<Record<Pitch['step'], number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-
 /** Beats shorter than this are treated as zero when trimming short implicit measures. */
 const EPSILON = 1e-9;
 
-/** MIDI number, C4 = 60. May be fractional for microtonal alter values. */
-export function midiNumber(pitch: Pitch): number {
-  return (pitch.octave + 1) * 12 + STEP_SEMITONES[pitch.step] + pitch.alter;
-}
+export { midiNumber };
 
 /** 12-tone equal temperament, A4 (MIDI 69) = 440 Hz. */
 export function frequencyOf(pitch: Pitch, transposeSemitones: number): number {

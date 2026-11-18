@@ -5,7 +5,7 @@ import { toneContinuesTie, tonesOf } from '../../music/ties.ts';
 import type { Score, ScoreEvent } from '../../music/types.ts';
 import { splitRegisterMarks } from '../../music/solfa/register.ts';
 import type { ScoreView } from '../scoreViewModel.ts';
-import { midiOfDisplayed } from './registerOracle.ts';
+import { midiOfDisplayed, oracleMedian } from './registerOracle.ts';
 
 export interface Agreement {
   /** Tones sounded by playback (a tone held by a tie is one note). */
@@ -25,6 +25,9 @@ export function compareDisplayAndPlayback(score: Score, view: ScoreView, transpo
   const agreement: Agreement = { sounded: 0, checkedSyllables: 0, letters: 0 };
   score.parts.forEach((part, p) => {
     const played = (timeline.parts[p]?.notes ?? []).map((n) => midiOfFrequency(n.frequency));
+    // The part's reference median, taken from what PLAYBACK sounds (one note per attack, ties held once), so it does not
+    // depend on the engine's own sampling. Playback's extra shift is not part of the displayed score, so it is removed.
+    const median = oracleMedian(played.map((m) => m - transposeSemitones));
     const shown: { midi: number | null; where: string }[] = [];
     let previous: ScoreEvent | null = null;
     part.measures.forEach((measure, m) => {
@@ -42,7 +45,7 @@ export function compareDisplayAndPlayback(score: Score, view: ScoreView, transpo
           tonesOf(event).forEach((tone, t) => {
             const { base, marks } = splitRegisterMarks(tokens[t] ?? '');
             const register = marks.startsWith("'") ? marks.length : -marks.length;
-            const midi = midiOfDisplayed(base, register, measure.activeKey.fifths, measure.activeKey.mode, part.transpose);
+            const midi = midiOfDisplayed(base, register, measure.activeKey.fifths, measure.activeKey.mode, median ?? 0, part.transpose);
             if (!toneContinuesTie(previous, tone)) {
               shown.push({ midi: midi === null ? null : midi + transposeSemitones, where: `${part.id} measure ${measure.number} beat ${cell.beatIndex} tone ${t} "${tokens[t]}"` });
             }

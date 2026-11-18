@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { parseMusicXml } from '../../import/parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForPitch } from '../../music/solfa/convert.ts';
+import { partReferenceMedian } from '../../music/solfa/register.ts';
+import type { Part } from '../../music/types.ts';
 import {
   MINOR_COMPACT_NOTICE,
   NOT_YET_SUPPORTED_TEXT,
@@ -62,15 +64,15 @@ describe('every approved syllable through the real path', () => {
 
   it('harmonic and melodic raised notes read as plain t and l', () => {
     const view = fixtureView([[['A4:2', 'F#4:2', 'G#4:2', 'A4:2']]], { fifths: 0, mode: 'minor' });
-    // F#4 and G#4 lie below the tonic A4: l, and t, (D-058).
-    expect(rowTexts(view)).toEqual(['d:l,:t,:d:']);
+    // The median is (68 + 69) / 2 = 68.5, just below A4, so the reference Do is A3 and the two A4s are d' (D-058, Option B).
+    expect(rowTexts(view)).toEqual(["d':l:t:d':"]);
   });
 
   it('key signatures with accidentals and local accidentals use the actual pitch', () => {
     // G major: F♯ (key signature, written as alter 1) is t; F natural (a local accidental) is toh.
     const g = fixtureView([[['G4:2', 'F#4:2', 'F4:2', 'C#5:2']]], { fifths: 1, mode: 'major' });
-    // F#4 and F4 are below the tonic G4 (t, toh,); C#5 is within G4..F#5.
-    expect(rowTexts(g)).toEqual(['d:t,:toh,:fi:']);
+    // The median is (66 + 67) / 2 = 66.5, just below G4, so the reference Do is G3: G4 is d', F#4 t, F4 toh, C#5 fi'.
+    expect(rowTexts(g)).toEqual(["d':t:toh:fi':"]);
     // F major: B♭ is plain f; B natural is fi.
     const f = fixtureView([[['F4:2', 'Bb4:2', 'B4:2', 'F4:2']]], { fifths: -1, mode: 'major' });
     expect(rowTexts(f)).toEqual(['d:f:fi:d:']);
@@ -109,7 +111,7 @@ describe('standard style is unchanged for the same pitches', () => {
       const view = viewOf(score);
       const event = score.parts[0]?.measures[0]?.beatCells[0]?.events[0];
       if (event?.kind !== 'note') throw new Error('fixture');
-      const expected = formatNote(solfaForPitch(event.pitch, score.parts[0]?.measures[0]?.activeKey ?? k), event.pitch, DEFAULT_CONVENTIONS);
+      const expected = formatNote(solfaForPitch(event.pitch, score.parts[0]?.measures[0]?.activeKey ?? k, { referenceMedian: partReferenceMedian(score.parts[0] as Part) ?? undefined }), event.pitch, DEFAULT_CONVENTIONS);
       const item = itemsOf(view)[0];
       expect(item?.text, text).toBe(expected.text);
       expect(item?.ariaLabel.startsWith(expected.ariaLabel), text).toBe(true);

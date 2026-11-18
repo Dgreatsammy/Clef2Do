@@ -8,7 +8,7 @@ import type { SolfaConventions } from './conventions.ts';
 import { compactSolfaForPitch } from '../music/solfa/convert.ts';
 import { DIATONIC_SHORT_SYLLABLES, DIATONIC_SYLLABLES, COMPACT_SYLLABLE_MEANING } from '../music/solfa/syllables.ts';
 import { formatNote, letterName, marksFor, spokenLetterName } from './formatNote.ts';
-import { registerSpoken } from '../music/solfa/register.ts';
+import { partReferenceMedians, registerSpoken } from '../music/solfa/register.ts';
 import { NOT_YET_SUPPORTED_TEXT, reduceFraction } from './compactNotation.ts';
 import type { Pitch } from '../music/types.ts';
 
@@ -458,10 +458,11 @@ function compactTone(
   pitch: Pitch,
   key: KeySignature,
   transpose: PartTranspose | undefined,
+  referenceMedian: number | undefined,
   standard: ReturnType<typeof formatNote>,
   conventions: SolfaConventions,
 ): CompactTone {
-  const result = compactSolfaForPitch(pitch, key, { transpose });
+  const result = compactSolfaForPitch(pitch, key, { transpose, referenceMedian });
   const marks = marksFor(conventions.octave.value, result.register);
   const spokenRegister = registerSpoken(result.register);
   const at = spokenRegister === '' ? '' : `, ${spokenRegister}`;
@@ -509,6 +510,7 @@ function fermataFields(fermata: Fermata | undefined): Pick<ViewItem, 'fermata' |
 function buildCell(
   measure: Measure,
   transpose: PartTranspose | undefined,
+  referenceMedian: number | undefined,
   beatIndexInArray: number,
   solfaEvents: SolfaEvent[],
   conventions: SolfaConventions,
@@ -605,7 +607,7 @@ function buildCell(
     // Compact style (D-054): read from the pitch and the key again with the compact vocabulary. The standard
     // fields above are not touched.
     const compactTones = [event.pitch, ...(event.chordTones ?? []).map((t) => t.pitch)].map((pitch, k) =>
-      compactTone(pitch, measure.activeKey, transpose, shown[k] ?? formatted, conventions),
+      compactTone(pitch, measure.activeKey, transpose, referenceMedian, shown[k] ?? formatted, conventions),
     );
     const compactParts = [tones.length > 0 ? `chord of ${joinTones(compactTones.map((t) => t.label))}` : (compactTones[0]?.label ?? '')];
     if (isTied) compactParts.push('tied from the previous note');
@@ -842,6 +844,8 @@ export function buildScoreView(
   const firstMeasure = firstPart?.measures[0];
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
   const { tied, tieNext } = tiedNotes(score);
+  // One reference median per part (D-058, Option B): the compact style reads the same reference as solfaForScore.
+  const referenceMedians = partReferenceMedians(score.parts);
 
   const measures: ViewMeasure[] = [];
   const modeAssumedAt: string[] = [];
@@ -862,7 +866,7 @@ export function buildScoreView(
       number ??= measure.number;
       sourceMeasures.push(measure);
       const cells = measure.beatCells.map((_, k) =>
-        buildCell(measure, part.transpose, k, solfaMeasure.beatCells[k]?.events ?? [], conventions, tied, tieNext),
+        buildCell(measure, part.transpose, referenceMedians[p] ?? undefined, k, solfaMeasure.beatCells[k]?.events ?? [], conventions, tied, tieNext),
       );
       for (const cell of measure.beatCells) {
         for (const event of cell.events) {

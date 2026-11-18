@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-// Octave-aware sol-fa (D-058) through the real pipeline: MusicXML -> parseMusicXml -> buildScore -> solfaForScore ->
-// buildScoreView -> both notation styles -> playback timeline. Expected strings are written BY HAND from the rule:
-// the unmarked register is the tonic octave that begins on the tonic letter in scientific octave 4; ' = octave up, , = octave down.
+// Octave-aware sol-fa (D-058, part-relative reference, Option B) through the real pipeline: MusicXML -> parseMusicXml ->
+// buildScore -> solfaForScore -> buildScoreView -> both notation styles -> playback timeline. Expected strings are written
+// BY HAND from the rule: each part's unmarked register is the tonic octave that contains the median sounding pitch of that
+// part; ' = octave up, , = octave down.
 // The fixtures are CONSTRUCTED for these tests. They are not any hymn's arrangement.
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadSampleScore } from '../../import/pipeline.ts';
@@ -10,7 +11,7 @@ import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts';
 import { measureXml, partXml, scorePartXml, scoreXml } from '../../import/__tests__/musicXmlBuilders.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { compactSolfaForPitch, solfaForPitch } from '../../music/solfa/convert.ts';
-import { registerMarks } from '../../music/solfa/register.ts';
+import { partReferenceMedian, registerMarks, splitRegisterMarks } from '../../music/solfa/register.ts';
 import { transposeScore } from '../../music/transpose.ts';
 import type { KeySignature, Pitch, Score } from '../../music/types.ts';
 import { buildTimeline } from '../../audio/timeline.ts';
@@ -18,7 +19,7 @@ import { compactBeatTokens, compactColumnWidths, compactRowText, parseCompactNot
 import type { ScoreView } from '../scoreViewModel.ts';
 import { mountScoreView, viewOf } from './compactFixtures.ts';
 import { compareDisplayAndPlayback } from './registerAgreement.ts';
-import { ACCIDENTAL, MAJOR_DO, MINOR_DO, SYL, midiOfDisplayed, oracleTone } from './registerOracle.ts';
+import { ACCIDENTAL, MAJOR_DO, MAJOR_OFFSETS, MINOR_DO, NATURAL, SYL, midiOfDisplayed, oracleTone } from './registerOracle.ts';
 
 let unmount: (() => void) | null = null;
 afterEach(() => {
@@ -97,25 +98,28 @@ const q = (...notes: string[]): MeasureSpec => ({ notes: notes.map((n) => `${n}:
 
 // ---- 1. constructed SATB hymn-style fixture ------------------------------------------------------------------------
 
-/** C major, four 4/4 measures of crotchets. Soprano reaches d', the bass reaches s,, and d,,; the tenor is written in a treble-8vb clef. */
+/** C major, four 4/4 measures of crotchets. Medians (sounding MIDI): soprano 67, alto 64, tenor 60 (all in the C4 octave, Do = C4), bass 48 (Do = C3). */
 const SATB: PartSpec[] = [
   { name: 'Soprano', measures: [q('E4', 'F4', 'G4', 'A4'), q('B4', 'C5', 'D5', 'C5'), q('B4', 'A4', 'G4', 'F4'), q('E4', 'D4', 'C4', 'G3')] },
   { name: 'Alto', measures: [q('C4', 'D4', 'E4', 'F4'), q('G4', 'A4', 'B4', 'A4'), q('G4', 'F4', 'E4', 'D4'), q('C4', 'B3', 'A3', 'G3')] },
   { name: 'Tenor', measures: [q('G3', 'A3', 'B3', 'C4'), q('D4', 'E4', 'D4', 'C4'), q('B3', 'C4', 'D4', 'E4'), q('C4', 'D4', 'E4', 'G3')] },
   { name: 'Bass', measures: [q('C3', 'D3', 'E3', 'F3'), q('G3', 'A3', 'G3', 'E3'), q('G2', 'A2', 'B2', 'C3'), q('G2', 'C3', 'G2', 'C2')] },
 ];
-// Hand-computed: Do = C4. Soprano m4 ends on G3 = s,; bass m3 starts on G2 = s,, ; bass m4 ends on C2 = d,,, .
+// Hand-computed. Soprano: 16 notes, sorted 55 60 62 64 64 65 65 67 | 67 69 69 71 71 72 72 74, median 67, Do = C4.
+// Alto: ... 64 | 64 ... median 64, Do = C4. Tenor: 8th and 9th of 16 are both 60, Do = C4.
+// Bass: sorted 36 43 43 43 45 47 48 48 | 48 50 52 52 53 55 55 57, median 48 (C3), so Do = C3 and the bass reads one octave
+// higher than it did against the fixed octave-4 reference: C3 is unmarked, G2 = s, and C2 = d, .
 const SATB_COMPACT = [
   ['m:f:s:l:', "t:d':r':d':", "t:l:s:f:", 'm:r:d:s,:'],
   ['d:r:m:f:', 's:l:t:l:', 's:f:m:r:', 'd:t,:l,:s,:'],
   ['s,:l,:t,:d:', 'r:m:r:d:', 't,:d:r:m:', 'd:r:m:s,:'],
-  ['d,:r,:m,:f,:', 's,:l,:s,:m,:', 's,,:l,,:t,,:d,:', 's,,:d,:s,,:d,,:'],
+  ['d:r:m:f:', 's:l:s:m:', 's,:l,:t,:d:', 's,:d:s,:d,:'],
 ];
 const SATB_STANDARD = [
   ['Mi Fa Sol La', "Ti Do' Re' Do'", 'Ti La Sol Fa', 'Mi Re Do Sol,'],
   ['Do Re Mi Fa', 'Sol La Ti La', 'Sol Fa Mi Re', 'Do Ti, La, Sol,'],
   ['Sol, La, Ti, Do', 'Re Mi Re Do', 'Ti, Do Re Mi', 'Do Re Mi Sol,'],
-  ['Do, Re, Mi, Fa,', 'Sol, La, Sol, Mi,', 'Sol,, La,, Ti,, Do,', 'Sol,, Do, Sol,, Do,,'],
+  ['Do Re Mi Fa', 'Sol La Sol Mi', 'Sol, La, Ti, Do', 'Sol, Do Sol, Do,'],
 ];
 
 describe('constructed SATB fixture (C major): every voice carries its own register', () => {
@@ -145,8 +149,8 @@ describe('constructed SATB fixture (C major): every voice carries its own regist
       const widths = compactColumnWidths(measure.rows.map((r) => r.cells));
       measure.rows.forEach((r) => r.cells.forEach((cell, k) => expect(widths[k]).toBeGreaterThanOrEqual(compactColumnWidths([[cell]])[0] ?? 0)));
     }
-    // A token with two marks is wider than the same syllable without them.
-    const widthsOf = (note: string): number[] => compactColumnWidths([viewOf(scoreOf([{ name: 'Soprano', measures: [q(note, note, note, note)] }])).measures[0]?.rows[0]?.cells ?? []]);
+    // A token with two marks is wider than the same syllable without them (the median of the line is C4, so C2 is d,,).
+    const widthsOf = (first: string): number[] => compactColumnWidths([viewOf(scoreOf([{ name: 'Soprano', measures: [q(first, 'C4', 'C4', 'C4')] }])).measures[0]?.rows[0]?.cells ?? []]);
     expect(widthsOf('C2')[0] ?? 0).toBeGreaterThan(widthsOf('C4')[0] ?? 0);
   });
 
@@ -161,8 +165,9 @@ describe('constructed SATB fixture (C major): every voice carries its own regist
       expect([...marks].sort()).toEqual([...expected].sort());
       const labels = [...mounted.container.querySelectorAll('.sr-only')].map((e) => e.textContent ?? '');
       expect(labels.some((t) => t.startsWith('Do, upper octave'))).toBe(true);
-      expect(labels.some((t) => t.startsWith('Sol, two octaves down'))).toBe(true);
-      expect(labels.some((t) => t.startsWith('Do, three octaves down') || t.startsWith('Do, two octaves down'))).toBe(true);
+      expect(labels.some((t) => t.startsWith('Sol, lower octave'))).toBe(true);
+      expect(labels.some((t) => t.startsWith('Do, lower octave'))).toBe(true);
+      expect(labels.some((t) => t.includes('two octaves'))).toBe(false);
       mounted.unmount();
       unmount = null;
     }
@@ -209,20 +214,16 @@ describe('octave clef and octave-shift lines are display-only (MusicXML: <pitch>
 
 // ---- 2. transposed keys: the marks follow the transposed pitches and the new tonic -------------------------------
 
-describe('key shifts (transposeScore): degrees are kept, the register follows the new tonic octave', () => {
+describe('key shifts (transposeScore): the reference moves with the key, so the marks do not change (rule 8)', () => {
   const score = scoreOf(SATB);
 
-  it('C to B-flat (-2): Do = Bb4, so the soprano line that sat in the tonic octave now sits partly below it', () => {
+  it('C to B-flat (-2): every voice and its median move down a tone, so the text is exactly the original', () => {
     const moved = transposeScore(score, -2);
     if (moved === null) throw new Error('shift not available');
     const view = viewOf(moved);
-    // Hand-computed, see the derivation in the D-058 notes: notes are the C-major ones moved down a tone; Do = Bb4.
-    expect(rowsOf(view)).toEqual([
-      ['m,:f,:s,:l,:', 't,:d:r:d:', 't,:l,:s,:f,:', 'm,:r,:d,:s,,:'],
-      ['d,:r,:m,:f,:', 's,:l,:t,:l,:', 's,:f,:m,:r,:', 'd,:t,,:l,,:s,,:'],
-      ['s,,:l,,:t,,:d,:', 'r,:m,:r,:d,:', 't,,:d,:r,:m,:', 'd,:r,:m,:s,,:'],
-      ['d,,:r,,:m,,:f,,:', 's,,:l,,:s,,:m,,:', 's,,,:l,,,:t,,,:d,,:', 's,,,:d,,:s,,,:d,,,:'],
-    ]);
+    // Medians 65, 62, 58, 46 against Do = Bb4/Bb3/Bb3/Bb2 (46 is exactly on Do, and belongs to the octave starting there).
+    expect(rowsOf(view)).toEqual(SATB_COMPACT);
+    expect(standardRows(view)).toEqual(SATB_STANDARD);
     // Same tones, one tone lower, so the playback is the original minus 2 semitones, and display still equals playback.
     expect(compareDisplayAndPlayback(moved, view).mismatches).toEqual([]);
     const before = buildTimeline(score).parts[0]?.notes.map((n) => n.frequency) ?? [];
@@ -230,33 +231,28 @@ describe('key shifts (transposeScore): degrees are kept, the register follows th
     after.forEach((f, i) => expect(f / (before[i] ?? 1)).toBeCloseTo(Math.pow(2, -2 / 12), 9));
   });
 
-  it('every available shift keeps display and playback in agreement, and degrees equal the original', () => {
-    const degrees = (v: ScoreView): string[][] => rowsOf(v).map((r) => r.map((t) => t.replace(/[',]/g, '')));
-    const original = degrees(viewOf(score));
+  it('every available shift keeps display and playback in agreement, and gives the original compact and standard text', () => {
+    let shifts = 0;
     for (let shift = -6; shift <= 6; shift++) {
       const moved = transposeScore(score, shift);
       if (moved === null) continue;
+      shifts += 1;
       const view = viewOf(moved);
-      expect(degrees(view), `shift ${shift}`).toEqual(original);
+      expect(rowsOf(view), `shift ${shift}`).toEqual(SATB_COMPACT);
+      expect(standardRows(view), `shift ${shift}`).toEqual(SATB_STANDARD);
       expect(compareDisplayAndPlayback(moved, view).mismatches, `shift ${shift}`).toEqual([]);
     }
+    expect(shifts).toBeGreaterThanOrEqual(7);
   });
 
-  it('crossing the B/C reference boundary moves the marks (documented consequence of the fixed reference)', () => {
+  it('a melody crossing the B/C boundary under a shift keeps its marks (the fixed-reference rule changed them)', () => {
     const one = scoreOf([{ name: 'Soprano', measures: [q('C4', 'D4', 'E4', 'C4')] }]);
-    const marksAfter = (shift: number): string => {
+    for (let shift = -6; shift <= 6; shift++) {
       const moved = transposeScore(one, shift);
-      if (moved === null) throw new Error('shift');
-      return rowsOf(viewOf(moved))[0]?.[0] ?? '';
-    };
-    expect(marksAfter(0)).toBe('d:r:m:d:');
-    expect(marksAfter(1)).toBe('d:r:m:d:'); // D-flat major: Db4 Eb4 F4 Db4, Do = Db4
-    expect(marksAfter(2)).toBe('d:r:m:d:'); // D major: D4 E4 F#4 D4, Do = D4
-    expect(marksAfter(5)).toBe('d:r:m:d:'); // F major: F4 G4 A4 F4, Do = F4
-    // Moving down puts the tonic letter's octave 4 above the melody: G3 A3 B3 G3 is below G4, and so on.
-    expect(marksAfter(-1)).toBe('d,:r,:m,:d,:'); // B major: B3 C#4 D#4 B3, Do = B4
-    expect(marksAfter(-2)).toBe('d,:r,:m,:d,:'); // B-flat major: Bb3 C4 D4 Bb3, Do = Bb4
-    expect(marksAfter(-5)).toBe('d,:r,:m,:d,:'); // G major: G3 A3 B3 G3, Do = G4
+      if (moved === null) continue;
+      // Shifts -1, -2 and -5 (B, B-flat, G major) and +1, +2, +5 all read d:r:m:d: now.
+      expect(rowsOf(viewOf(moved))[0]?.[0], `shift ${shift}`).toBe('d:r:m:d:');
+    }
   });
 });
 
@@ -311,10 +307,10 @@ describe('transposing parts read the register from the SOUNDING pitch', () => {
     expect(compareDisplayAndPlayback(score, view).mismatches).toEqual([]);
   });
 
-  it('tenor written an octave up (octave-change -1): written G4 sounds G3 = s,; written C5 sounds C4 = d', () => {
+  it('tenor written an octave up (octave-change -1): written G4 A4 B4 C5 sound G3 A3 B3 C4, median 58, so Do = C3 and C4 = d\'', () => {
     const score = scoreOf([{ name: 'Tenor', clefOctaveChange: -1, transpose: { diatonic: 0, chromatic: 0, octaveChange: -1 }, measures: [q('G4', 'A4', 'B4', 'C5')] }]);
     const view = viewOf(score);
-    expect(rowsOf(view)).toEqual([['s,:l,:t,:d:']]);
+    expect(rowsOf(view)).toEqual([["s:l:t:d':"]]);
     expect(compareDisplayAndPlayback(score, view).mismatches).toEqual([]);
   });
 });
@@ -322,19 +318,23 @@ describe('transposing parts read the register from the SOUNDING pitch', () => {
 // ---- 5. samples: hand-checked first chords, and display == playback for original and transposed -------------------
 
 describe('bundled samples', () => {
-  it('alleluia first chord (G major, Do = G4): B4 m, G4 d, D4 s, , G3 d,', async () => {
+  // Medians (sounding MIDI) of the four voices, hand-checked against the notes: Alleluia S 71 (Do = G4), A 67 (G4), T 62 (G3), B 50 (G2).
+  it("alleluia first chord (G major): S B4 m (Do G4), A G4 d (Do G4), T D4 s (Do G3), B G3 d' (Do G2)", async () => {
     const loaded = await loadSampleScore('alleluia');
     if (!loaded.ok) throw new Error(loaded.error.message);
     const view = viewOf(loaded.value);
     const firstBeat = view.measures[0]?.rows.map((r) => compactBeatTokens(r.cells[0]!).map((t) => t.letter).join(''));
-    expect(firstBeat).toEqual(['m', 'd', 's,', 'd,']);
+    expect(firstBeat).toEqual(['m', 'd', 's', "d'"]);
+    expect(loaded.value.parts.map((p) => partReferenceMedian(p))).toEqual([71, 67, 62, 50]);
   });
-  it('evening-song first chord (F major, Do = F4): A4 m, F4 d, C4 s, , F3 d,', async () => {
+  // Evening Song medians: S 72 (Do = F4), A 67 (F4), T 64 (F3), B 48 (F2).
+  it("evening-song first chord (F major): S A4 m, A F4 d, T C4 s (Do F3), B F3 d' (Do F2)", async () => {
     const loaded = await loadSampleScore('evening-song');
     if (!loaded.ok) throw new Error(loaded.error.message);
     const view = viewOf(loaded.value);
     const firstBeat = view.measures[0]?.rows.map((r) => compactBeatTokens(r.cells[0]!).map((t) => t.letter).join(''));
-    expect(firstBeat).toEqual(['m', 'd', 's,', 'd,']);
+    expect(firstBeat).toEqual(['m', 'd', 's', "d'"]);
+    expect(loaded.value.parts.map((p) => partReferenceMedian(p))).toEqual([72, 67, 64, 48]);
   });
   for (const entry of SAMPLE_CATALOGUE) {
     it(`${entry.name}: display equals playback for every tone, original and every key shift`, async () => {
@@ -353,6 +353,9 @@ describe('bundled samples', () => {
         const result = compareDisplayAndPlayback(moved, viewOf(moved));
         expect(result.mismatches, `${entry.name} shift ${shift}`).toEqual([]);
         expect(result.agreement.sounded).toBe(base.agreement.sounded);
+        // Rule 8: the reference moves with the key, so the compact and standard text are exactly the original's.
+        expect(rowsOf(viewOf(moved)), `${entry.name} shift ${shift}: compact`).toEqual(rowsOf(viewOf(score)));
+        expect(standardRows(viewOf(moved)), `${entry.name} shift ${shift}: standard`).toEqual(standardRows(viewOf(score)));
       }
       expect(shifts).toBeGreaterThanOrEqual(7);
     });
@@ -421,43 +424,51 @@ describe('parseCompactNotation: register marks', () => {
 // ---- 7. exhaustive: engine == independent oracle for every key, letter, accidental and octave ----------------------------
 
 describe('engine against the independent oracle (all keys, letters, alterations, octaves)', () => {
-  it('compact: text, register and sounding pitch for 15 major + 15 minor keys x 7 letters x 5 alterations x octaves 1..7', () => {
+  /** Medians that put the reference Do in different octaves, including a .5 median and one exactly on a C. */
+  const MEDIANS = [41, 52.5, 60, 66.5, 78];
+
+  it('compact: text, register and sounding pitch for 15 major + 15 minor keys x 7 letters x 5 alterations x octaves 1..7 x 5 medians', () => {
     let checked = 0;
-    for (const mode of ['major', 'minor'] as const) {
-      for (let fifths = -7; fifths <= 7; fifths++) {
-        const key: KeySignature = { fifths, mode };
-        for (const step of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) {
-          for (const alter of [-2, -1, 0, 1, 2]) {
-            for (let octave = 1; octave <= 7; octave++) {
-              const pitch: Pitch = { step, alter, octave };
-              const got = compactSolfaForPitch(pitch, key);
-              const want = oracleTone(step, alter, octave, fifths, mode);
-              if (got.kind === 'microtonal') throw new Error('integer alter cannot be microtonal');
-              expect(got.register, `${mode} ${fifths} ${step}${alter}/${octave}`).toBe(want.register);
-              const text = got.kind === 'syllable' ? got.syllable : `${step}${ACCIDENTAL[alter]}`;
-              expect(text + registerMarks(got.register), `${mode} ${fifths} ${step}${alter}/${octave}`).toBe(want.text);
-              if (got.kind === 'syllable') {
-                // The displayed syllable and marks stand for exactly the pitch that was written.
-                expect(midiOfDisplayed(got.syllable, got.register, fifths, mode), `${mode} ${fifths} ${step}${alter}/${octave}`).toBe(want.soundingMidi);
+    for (const median of MEDIANS) {
+      for (const mode of ['major', 'minor'] as const) {
+        for (let fifths = -7; fifths <= 7; fifths++) {
+          const key: KeySignature = { fifths, mode };
+          for (const step of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) {
+            for (const alter of [-2, -1, 0, 1, 2]) {
+              for (let octave = 1; octave <= 7; octave++) {
+                const pitch: Pitch = { step, alter, octave };
+                const got = compactSolfaForPitch(pitch, key, { referenceMedian: median });
+                const want = oracleTone(step, alter, octave, fifths, mode, median);
+                const where = `median ${median} ${mode} ${fifths} ${step}${alter}/${octave}`;
+                if (got.kind === 'microtonal') throw new Error('integer alter cannot be microtonal');
+                expect(got.register, where).toBe(want.register);
+                const text = got.kind === 'syllable' ? got.syllable : `${step}${ACCIDENTAL[alter]}`;
+                expect(text + registerMarks(got.register), where).toBe(want.text);
+                if (got.kind === 'syllable') {
+                  // The displayed syllable and marks stand for exactly the pitch that was written.
+                  expect(midiOfDisplayed(got.syllable, got.register, fifths, mode, median), where).toBe(want.soundingMidi);
+                }
+                checked += 1;
               }
-              checked += 1;
             }
           }
         }
       }
     }
-    expect(checked).toBe(2 * 15 * 7 * 5 * 7);
+    expect(checked).toBe(MEDIANS.length * 2 * 15 * 7 * 5 * 7);
   });
 
   it('standard engine: the major keys agree with the oracle; minor keys show letters with their own register', () => {
-    for (let fifths = -7; fifths <= 7; fifths++) {
-      for (const step of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) {
-        for (let octave = 1; octave <= 7; octave++) {
-          for (const alter of [-1, 0, 1]) {
-            const major = solfaForPitch({ step, alter, octave }, { fifths, mode: 'major' });
-            if (major.kind === 'degree') expect(major.register).toBe(oracleTone(step, alter, octave, fifths, 'major').register);
-            const minor = solfaForPitch({ step, alter, octave }, { fifths, mode: 'minor' });
-            expect(minor).toMatchObject({ kind: 'unsupported', reason: 'minor-key', register: oracleTone(step, alter, octave, fifths, 'minor').standardRegister });
+    for (const median of MEDIANS) {
+      for (let fifths = -7; fifths <= 7; fifths++) {
+        for (const step of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) {
+          for (let octave = 1; octave <= 7; octave++) {
+            for (const alter of [-1, 0, 1]) {
+              const major = solfaForPitch({ step, alter, octave }, { fifths, mode: 'major' }, { referenceMedian: median });
+              if (major.kind === 'degree') expect(major.register).toBe(oracleTone(step, alter, octave, fifths, 'major', median).register);
+              const minor = solfaForPitch({ step, alter, octave }, { fifths, mode: 'minor' }, { referenceMedian: median });
+              expect(minor).toMatchObject({ kind: 'unsupported', reason: 'minor-key', register: oracleTone(step, alter, octave, fifths, 'minor', median).standardRegister });
+            }
           }
         }
       }
@@ -468,5 +479,249 @@ describe('engine against the independent oracle (all keys, letters, alterations,
     expect(Object.keys(MAJOR_DO)).toHaveLength(15);
     expect(Object.keys(MINOR_DO)).toHaveLength(15);
     expect(SYL).toEqual(['d', 'r', 'm', 'f', 's', 'l', 't']);
+  });
+});
+
+// ---- 8. part-relative reference (D-058, Option B): tessituras, keys, crossings, short passages, chords --------------------
+
+/** Standard-style register of every tone of the view, and the compact-style register read back from the compact tokens. */
+function registersBothStyles(view: ScoreView): { standard: number[]; compact: number[] } {
+  const standard: number[] = [];
+  const compact: number[] = [];
+  for (const measure of view.measures) {
+    for (const row of measure.rows) {
+      for (const cell of row.cells) {
+        for (const item of cell.items.filter((i) => i.kind === 'note')) {
+          standard.push(...item.registers);
+          for (const token of item.compact.split('/')) {
+            const { marks } = splitRegisterMarks(token);
+            compact.push(marks === '' ? 0 : marks.startsWith("'") ? marks.length : -marks.length);
+          }
+        }
+      }
+    }
+  }
+  return { standard, compact };
+}
+
+describe('SATB voices with different tessituras: each voice has its own reference', () => {
+  // C major, two measures. Hand-computed medians (sounding MIDI) and Do:
+  //  soprano 72 (C5, exactly on Do)  G4 A4 B4 C5 D5 E5 D5 C5  sorted 67 69 71 72 72 74 74 76 -> (72+72)/2, Do = C5
+  //  alto 66                         E4 F4 G4 A4 G4 F4 E4 G4  sorted 64 64 65 65 67 67 67 69 -> (65+67)/2 = 66, Do = C4
+  //  tenor 60 (C4), treble-8vb       G3 A3 C4 D4 E4 D4 C4 G3  sorted 55 55 57 60 60 62 62 64 -> (60+60)/2, Do = C4
+  //  bass 48 (C3)                    C3 D3 E3 G2 A2 B2 C3 C3  sorted 43 45 47 48 48 48 50 52 -> (48+48)/2, Do = C3
+  const TESSITURAS: PartSpec[] = [
+    { name: 'Soprano', measures: [q('G4', 'A4', 'B4', 'C5'), q('D5', 'E5', 'D5', 'C5')] },
+    { name: 'Alto', measures: [q('E4', 'F4', 'G4', 'A4'), q('G4', 'F4', 'E4', 'G4')] },
+    { name: 'Tenor', measures: [q('G3', 'A3', 'C4', 'D4'), q('E4', 'D4', 'C4', 'G3')] },
+    { name: 'Bass', measures: [q('C3', 'D3', 'E3', 'G2'), q('A2', 'B2', 'C3', 'C3')] },
+  ];
+  const EXPECTED = [
+    ['s,:l,:t,:d:', 'r:m:r:d:'],
+    ['m:f:s:l:', 's:f:m:s:'],
+    ['s,:l,:d:r:', 'm:r:d:s,:'],
+    ['d:r:m:s,:', 'l,:t,:d:d:'],
+  ];
+  it('medians are those worked out by hand', () => {
+    expect(scoreOf(TESSITURAS).parts.map((p) => partReferenceMedian(p))).toEqual([72, 66, 60, 48]);
+  });
+  it('each voice reads against its own Do, in both styles', () => {
+    const view = viewOf(scoreOf(TESSITURAS));
+    expect(rowsOf(view)).toEqual(EXPECTED);
+    const names = (row: string[]): string[] => row;
+    expect(standardRows(view).map(names)).toEqual([
+      ['Sol, La, Ti, Do', 'Re Mi Re Do'],
+      ['Mi Fa Sol La', 'Sol Fa Mi Sol'],
+      ['Sol, La, Do Re', 'Mi Re Do Sol,'],
+      ['Do Re Mi Sol,', 'La, Ti, Do Do'],
+    ]);
+  });
+  it('a treble-8vb clef on the tenor changes nothing (the <pitch> is the sounding pitch)', () => {
+    const withClef = TESSITURAS.map((p) => (p.name === 'Tenor' ? { ...p, clefOctaveChange: -1 } : p));
+    const score = buildScore(parseMusicXml(xmlOf(withClef)));
+    expect(rowsOf(viewOf(score))).toEqual(EXPECTED);
+    expect(compareDisplayAndPlayback(score, viewOf(score)).mismatches).toEqual([]);
+  });
+  it('rule 7: replacing the bass with a very different line leaves the other three voices unchanged, and the reverse', () => {
+    const alien: PartSpec = { name: 'Bass', measures: [q('C6', 'D6', 'E6', 'G5'), q('A5', 'B5', 'C6', 'C6')] };
+    const changed = rowsOf(viewOf(scoreOf([...TESSITURAS.slice(0, 3), alien])));
+    expect(changed.slice(0, 3)).toEqual(EXPECTED.slice(0, 3));
+    expect(changed[3]).toEqual(EXPECTED[3]); // the same shape, four octaves up: its own median moved with it
+    const loud: PartSpec = { name: 'Soprano', measures: [q('C2', 'D2', 'E2', 'G1'), q('A1', 'B1', 'C2', 'C2')] };
+    expect(rowsOf(viewOf(scoreOf([loud, ...TESSITURAS.slice(1)]))).slice(1)).toEqual(EXPECTED.slice(1));
+  });
+  it('simultaneous rows stay aligned and the display equals playback', () => {
+    const score = scoreOf(TESSITURAS);
+    const view = viewOf(score);
+    for (const measure of view.measures) {
+      expect(new Set(measure.rows.map((r) => r.cells.map((c) => c.beatIndex).join(','))).size).toBe(1);
+    }
+    const { agreement, mismatches } = compareDisplayAndPlayback(score, view);
+    expect(mismatches).toEqual([]);
+    expect(agreement.checkedSyllables).toBe(32);
+  });
+  it('the same register is shown in the standard and the compact style, tone by tone', () => {
+    const { standard, compact } = registersBothStyles(viewOf(scoreOf(TESSITURAS)));
+    expect(compact).toEqual(standard);
+    expect(standard).toHaveLength(32);
+  });
+});
+
+describe('the same phrase in every key reads the same (rule 8)', () => {
+  // (degree, octave offset from the tonic octave). Semitones from the tonic: 0 2 4 7 4 2 0 -5 -1 0 4 7 12 11 0 0.
+  // 16 attacks sorted: -5 -1 0 0 0 0 2 2 4 4 4 7 7 11 12 ... the 8th and 9th are 2 and 4, median 3 above the tonic, so Do = the tonic.
+  const PHRASE: [number, number][] = [[1, 0], [2, 0], [3, 0], [5, 0], [3, 0], [2, 0], [1, 0], [5, -1], [7, -1], [1, 0], [3, 0], [5, 0], [1, 1], [7, 0], [1, 0], [1, 0]];
+  const COMPACT = ['d:r:m:s:', 'm:r:d:s,:', 't,:d:m:s:', "d':t:d:d:"];
+  const STANDARD = ['Do Re Mi Sol', 'Mi Re Do Sol,', 'Ti, Do Mi Sol', "Do' Ti Do Do"];
+
+  /** The phrase spelled in the major key with `fifths`, the tonic written in `tonicOctave`. */
+  function spelled(fifths: number, tonicOctave: number): string[] {
+    const [letter, tonicAlter] = MAJOR_DO[fifths] ?? ['C', 0];
+    const tonicIndex = 'CDEFGAB'.indexOf(letter);
+    const tonicClass = (NATURAL[tonicIndex] ?? 0) + tonicAlter;
+    return PHRASE.map(([degree, offset]) => {
+      const total = tonicIndex + degree - 1;
+      const index = total % 7;
+      let alter = (((tonicClass + (MAJOR_OFFSETS[degree - 1] ?? 0) - (NATURAL[index] ?? 0)) % 12) + 12) % 12;
+      if (alter > 6) alter -= 12;
+      return `${'CDEFGAB'[index]}${alter === 1 ? '#' : alter === -1 ? 'b' : alter === 0 ? '' : '??'}${tonicOctave + offset + Math.floor(total / 7)}`;
+    });
+  }
+  const phraseScore = (fifths: number, tonicOctave: number): Score => {
+    const notes = spelled(fifths, tonicOctave);
+    const measures = [0, 4, 8, 12].map((i) => q(...notes.slice(i, i + 4)));
+    return scoreOf([{ name: 'Soprano', measures }], fifths);
+  };
+
+  it('the 15 major keys, tonic written in octave 3, 4 and 5: identical compact and standard text, display = playback', () => {
+    let checked = 0;
+    for (let fifths = -7; fifths <= 7; fifths++) {
+      for (const octave of [3, 4, 5]) {
+        const score = phraseScore(fifths, octave);
+        const view = viewOf(score);
+        expect(rowsOf(view)[0], `fifths ${fifths} octave ${octave}`).toEqual(COMPACT);
+        expect(standardRows(view)[0], `fifths ${fifths} octave ${octave}`).toEqual(STANDARD);
+        expect(compareDisplayAndPlayback(score, view).mismatches, `fifths ${fifths} octave ${octave}`).toEqual([]);
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(45);
+  });
+
+  it('the transpose feature: every available shift of the phrase, in every starting key, keeps the text', () => {
+    let shifted = 0;
+    for (const fifths of [-7, -3, 0, 2, 5, 7]) {
+      const original = phraseScore(fifths, 4);
+      for (let shift = -6; shift <= 6; shift++) {
+        const moved = transposeScore(original, shift);
+        if (moved === null) continue;
+        const view = viewOf(moved);
+        expect(rowsOf(view)[0], `from ${fifths} shift ${shift}`).toEqual(COMPACT);
+        expect(standardRows(view)[0], `from ${fifths} shift ${shift}`).toEqual(STANDARD);
+        shifted += 1;
+      }
+    }
+    expect(shifted).toBeGreaterThan(40);
+  });
+
+  it('a minor-key phrase read Do-based in the compact style keeps its marks when the key moves', () => {
+    // A minor: A4 C5 E5 A5 E5 C5 A4 E4 | ... median in the A4 octave; every minor key, tonic in octave 4.
+    const marksIn = (fifths: number): string[] => {
+      const [letter, alter] = MINOR_DO[fifths] ?? ['A', 0];
+      const tonicIndex = 'CDEFGAB'.indexOf(letter);
+      const tonicClass = (NATURAL[tonicIndex] ?? 0) + alter;
+      const steps: [number, number][] = [[0, 0], [2, 3], [4, 7], [0, 12], [4, 7], [2, 3], [0, 0], [4, -5]];
+      const notes = steps.map(([degreeStep, semitones]) => {
+        const total = tonicIndex + degreeStep;
+        const index = total % 7;
+        let a = (((tonicClass + semitones - (NATURAL[index] ?? 0)) % 12) + 12) % 12;
+        if (a > 6) a -= 12;
+        const octave = 4 + Math.floor(total / 7) + (semitones < 0 ? -1 : semitones >= 12 ? 1 : 0);
+        return `${'CDEFGAB'[index]}${a === 1 ? '#' : a === -1 ? 'b' : ''}${octave}`;
+      });
+      return rowsOf(viewOf(scoreOf([{ name: 'Soprano', measures: [q(...notes.slice(0, 4)), q(...notes.slice(4))] }], fifths, 'minor')))[0] ?? [];
+    };
+    const reference = marksIn(0);
+    expect(reference).toEqual(["d:moh:s:d':", "s:moh:d:s,:"]);
+    for (let fifths = -7; fifths <= 7; fifths++) expect(marksIn(fifths), `minor ${fifths}`).toEqual(reference);
+  });
+});
+
+describe('melodies crossing octave boundaries, short passages and equal medians (through the view)', () => {
+  const compactOf = (...measures: MeasureSpec[]): string[] => rowsOf(viewOf(scoreOf([{ name: 'Soprano', measures }])))[0] ?? [];
+  /** A measure of the given crotchet notes, completed with rests; the rests are dropped again from the compact text. */
+  const shortOf = (...notes: string[]): string[] =>
+    compactOf({ notes: [...notes.map((x) => `${x}:2`), ...Array<string>(4 - notes.length).fill('_:2')] }).map((t) => t.replace(/_:/g, ''));
+
+  it('an arpeggio rising through three octaves: double marks at the extremes, one per octave between', () => {
+    // 36 48 60 60 60 72 72 84, median 60, Do = C4.
+    expect(compactOf(q('C2', 'C3', 'C4', 'C4'), q('C4', 'C5', 'C5', 'C6'))).toEqual(['d,,:d,:d:d:', "d:d':d':d'':"]);
+  });
+  it('a melody that wanders across the reference Do mid-phrase marks only the notes that left the octave', () => {
+    // E4 F4 G4 A4 | B4 C5 B4 A4 | G4 F4 E4 D4 | C4 B3 C4 D4: sorted 59 60 60 62 62 64 64 65 | 65 67 67 69 69 71 71 72,
+    // the middle two are both 65 -> median 65, Do = C4. Only B3 is below it and only C5 is above it.
+    expect(compactOf(q('E4', 'F4', 'G4', 'A4'), q('B4', 'C5', 'B4', 'A4'), q('G4', 'F4', 'E4', 'D4'), q('C4', 'B3', 'C4', 'D4'))).toEqual([
+      'm:f:s:l:', "t:d':t:l:", 's:f:m:r:', 'd:t,:d:r:',
+    ]);
+  });
+  it('short passages: one note, two notes an octave apart, two notes whose mean is on a Do, a .5 median below a Do', () => {
+    expect(shortOf('G6')).toEqual(['s:']);
+    expect(shortOf('C2')).toEqual(['d:']);
+    expect(shortOf('C4', 'C5')).toEqual(["d:d':"]);
+    expect(shortOf('A3', 'D#4')).toEqual(['l,:ri:']);
+    expect(shortOf('B3', 'C4')).toEqual(["t:d':"]);
+  });
+  it('equal-median candidates are resolved by the mean, not by the order of appearance', () => {
+    // 48 and 72 with nothing between: mean 60 = C4. Either order gives the same marks per note.
+    expect(shortOf('C3', 'C5')).toEqual(['d,:d\':']);
+    expect(shortOf('C5', 'C3')).toEqual(["d':d,:"]);
+    // Four notes, two middle values 60 and 64: median 62, Do = C4.
+    expect(compactOf(q('C3', 'C4', 'E4', 'C6'))).toEqual(["d,:d:m:d'':"]);
+    expect(compactOf(q('C6', 'E4', 'C4', 'C3'))).toEqual(["d'':m:d:d,:"]);
+  });
+  it('a part with only rests builds a view with rests and no marks', () => {
+    const score = scoreOf([{ name: 'Soprano', measures: [{ notes: ['C5:2', '_:2', '_:2', '_:2'] }] }, { name: 'Alto', measures: [{ notes: ['_:2', '_:2', '_:2', '_:2'] }] }]);
+    const view = viewOf(score);
+    expect(rowsOf(view)[1]).toEqual(['_:_:_:_:']);
+    expect(rowsOf(view)[0]).toEqual(['d:_:_:_:']);
+  });
+});
+
+describe('chords and simultaneous SATB notes use every tone of their own part', () => {
+  it('every chord tone is one attack of the median: C3 G3 C4 / E4 G4 C5 twice -> median 62, Do = C4', () => {
+    const score = scoreOf([{ name: 'Soprano', measures: [{ notes: ['C3:2+G3:2+C4:2', 'E4:2+G4:2+C5:2', 'C3:2+G3:2+C4:2', 'E4:2+G4:2+C5:2'] }] }]);
+    expect(partReferenceMedian(score.parts[0]!)).toBe(62);
+    const view = viewOf(score);
+    expect(rowsOf(view)).toEqual([["d,/s,/d:m/s/d':d,/s,/d:m/s/d':"]]);
+    expect(registersBothStyles(view).standard).toEqual([-1, -1, 0, 0, 0, 1, -1, -1, 0, 0, 0, 1]);
+    expect(registersBothStyles(view).compact).toEqual(registersBothStyles(view).standard);
+    expect(compareDisplayAndPlayback(score, view).mismatches).toEqual([]);
+  });
+  it('a chord in one voice does not move the median of the voice sounding with it', () => {
+    const alone = scoreOf([{ name: 'Alto', measures: [q('E4', 'F4', 'G4', 'A4')] }]);
+    const withChords = scoreOf([
+      { name: 'Soprano', measures: [{ notes: ['C3:2+C6:2', 'C3:2+C6:2', 'C3:2+C6:2', 'C3:2+C6:2'] }] },
+      { name: 'Alto', measures: [q('E4', 'F4', 'G4', 'A4')] },
+    ]);
+    expect(rowsOf(viewOf(withChords))[1]).toEqual(rowsOf(viewOf(alone))[0]);
+  });
+});
+
+describe('displayed notes equal playback pitch under the part-relative reference', () => {
+  it('SATB fixture, tessituras, original and every key shift (tone by tone, transposition included)', () => {
+    for (const base of [scoreOf(SATB)]) {
+      for (let shift = -6; shift <= 6; shift++) {
+        const moved = shift === 0 ? base : transposeScore(base, shift);
+        if (moved === null) continue;
+        const { agreement, mismatches } = compareDisplayAndPlayback(moved, viewOf(moved));
+        expect(mismatches, `shift ${shift}`).toEqual([]);
+        expect(agreement.checkedSyllables).toBe(64);
+      }
+    }
+  });
+  it("playback's own transposition option moves the sound, not the displayed register", () => {
+    const score = scoreOf(SATB);
+    const { mismatches } = compareDisplayAndPlayback(score, viewOf(score), 3);
+    expect(mismatches).toEqual([]);
   });
 });

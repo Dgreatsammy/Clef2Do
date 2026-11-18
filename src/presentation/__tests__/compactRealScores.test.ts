@@ -12,7 +12,7 @@ import type { ScoreView } from '../scoreViewModel.ts';
 import { buildTimeline } from '../../audio/timeline.ts';
 import type { Score } from '../../music/types.ts';
 import { viewOf } from './compactFixtures.ts';
-import { marksOf, midiOfDisplayed, oracleTone } from './registerOracle.ts';
+import { marksOf, midiOfDisplayed, oracleMedian, oracleOctave4Median, oracleTone } from './registerOracle.ts';
 import type { OracleTranspose } from './registerOracle.ts';
 
 interface NodeFs {
@@ -31,6 +31,10 @@ const CORPUS = env.SOLFA_COMPACT_CORPUS_DIR ?? '/nonexistent-corpus';
 interface SrcTone {
   step: string;
   alter: number;
+  /** Key and transposition in force at the tone (read from the source). */
+  fifths: number;
+  mode: string;
+  transpose: OracleTranspose | undefined;
   tieStart: boolean;
   tieStop: boolean;
   /** Syllable or letter name WITHOUT register marks; '!' first when no syllable is approved. */
@@ -42,6 +46,8 @@ interface SrcTone {
   midi: number;
   /** Register marks the standard style shows for this tone. */
   standardMarks: string;
+  /** The marks the superseded fixed octave-4 rule would have shown (for the before/after comparison only). */
+  oldMarks: string;
   /** Sounding MIDI number implied by the displayed syllable and marks (null for a letter name). */
   displayedMidi: number | null;
   /** This tone continues a tie, so playback holds the earlier note instead of sounding it again. */
@@ -119,13 +125,12 @@ function readSource(xml: string): { events: SrcEvent[]; measures: number; minor:
         const alter = Number(text(kid(pitch, 'alter')) || '0');
         if (mode === 'minor') minor = true;
         const octave = Number(text(kid(pitch, 'octave')));
-        const found = oracleTone(step, alter, octave, fifths, mode, transpose);
         const ties = kids(el, 'tie').map((t) => t.getAttribute('type'));
+        const midi = 12 * (octave + 1) + (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 } as Record<string, number>)[step] ?? 0) + alter + (transpose === undefined ? 0 : transpose.chromatic + 12 * transpose.octaveChange);
+        // The derived fields (syllable, marks) need the part's median, so they are filled in below once every tone is known.
         const tone: SrcTone = {
-          step, alter, octave, tieStart: ties.includes('start'), tieStop: ties.includes('stop'),
-          syllable: found.supported ? found.base : `!${found.base}`, marked: found.text, midi: found.soundingMidi,
-          standardMarks: marksOf(found.standardRegister),
-          displayedMidi: found.supported ? midiOfDisplayed(found.base, found.register, fifths, mode, transpose) : null,
+          step, alter, octave, fifths, mode, transpose, tieStart: ties.includes('start'), tieStop: ties.includes('stop'),
+          syllable: '', marked: '', midi, standardMarks: '', oldMarks: '', displayedMidi: null,
         };
         if (isChord && last !== null && !last.rest) {
           last.tones.push(tone);
@@ -144,6 +149,24 @@ function readSource(xml: string): { events: SrcEvent[]; measures: number; minor:
     if (e.rest || before === undefined || before.rest) continue;
     for (const t of e.tones) {
       t.continued = t.tieStop && before.tones.some((b) => b.tieStart && b.step === t.step && b.alter === t.alter && b.octave === t.octave);
+    }
+  }
+  // The part's reference median (D-058, Option B): sounding MIDI of every attack of the line (staff + voice of the source
+  // part), tie continuations and rests excluded, read from the source only.
+  const samples = new Map<string, number[]>();
+  for (const e of events) {
+    for (const t of e.tones) if (t.continued !== true) samples.set(e.line, [...(samples.get(e.line) ?? []), t.midi]);
+  }
+  for (const e of events) {
+    const median = oracleMedian(samples.get(e.line) ?? []);
+    for (const t of e.tones) {
+      if (median === undefined) throw new Error('a line with a tone always has a median');
+      const found = oracleTone(t.step, t.alter, t.octave, t.fifths, t.mode, median, t.transpose);
+      t.syllable = found.supported ? found.base : `!${found.base}`;
+      t.marked = found.text;
+      t.standardMarks = marksOf(found.standardRegister);
+      t.oldMarks = marksOf(oracleTone(t.step, t.alter, t.octave, t.fifths, t.mode, oracleOctave4Median(t.fifths, t.mode, t.transpose), t.transpose).standardRegister);
+      t.displayedMidi = found.supported ? midiOfDisplayed(found.base, found.register, t.fifths, t.mode, median, t.transpose) : null;
     }
   }
   return { events, measures, minor };
@@ -225,7 +248,7 @@ function viewTokens(view: ScoreView): { notes: Map<number, string[]>; rests: Map
  * The compact style's marks are part of the token strings compared by the caller.
  */
 function registerChecks(source: ReturnType<typeof readSource>, view: ScoreView, score: Score): Record<string, number> {
-  const stats = { tones: 0, marked: 0, up: 0, down: 0, timelineNotes: 0 };
+  const stats = { tones: 0, marked: 0, markedOld: 0, up: 0, down: 0, timelineNotes: 0 };
   const shownMarks = new Map<number, string[]>();
   view.measures.forEach((measure, m) => {
     for (const row of measure.rows) {
@@ -242,6 +265,7 @@ function registerChecks(source: ReturnType<typeof readSource>, view: ScoreView, 
     for (const t of e.tones) {
       stats.tones += 1;
       if (t.standardMarks !== '') stats.marked += 1;
+      if (t.oldMarks !== '') stats.markedOld += 1;
       if (t.standardMarks.startsWith("'")) stats.up += 1;
       if (t.standardMarks.startsWith(',')) stats.down += 1;
       sourceMarks.set(e.measure, [...(sourceMarks.get(e.measure) ?? []), t.standardMarks]);
@@ -368,7 +392,7 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
   // Sweep (D-058): every importable file of these corpus folders is checked against the independent reading, in both styles
   // and in playback. Files the importer rejects (unsupported notation) are counted, never silently skipped.
   it.skipIf(!fs.existsSync(`${CORPUS}/bach`))('sweep: every importable Bach chorale and maialib/test example agrees with the independent reading', { timeout: 600_000 }, async () => {
-    const totals = { files: 0, rejected: 0, tones: 0, marked: 0, timelineNotes: 0 };
+    const totals = { files: 0, rejected: 0, tones: 0, marked: 0, markedOld: 0, timelineNotes: 0 };
     for (const dir of ['bach', 'mai', 'lieder']) {
       if (!fs.existsSync(`${CORPUS}/${dir}`)) continue;
       let taken = 0;
@@ -396,6 +420,8 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
         totals.files += 1;
         totals.tones += stats.tones ?? 0;
         totals.marked += stats.marked ?? 0;
+        totals.markedOld += stats.markedOld ?? 0;
+        console.log(`octave sweep file ${dir}/${name}: ${JSON.stringify(stats)}`);
         totals.timelineNotes += stats.timelineNotes ?? 0;
       }
     }
@@ -422,7 +448,8 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
     expect(view.summary.key).toBe('A minor');
     const line = view.measures.map((m) => compactRowText(m.rows[0]?.cells ?? [])).join('');
     // The file writes C D E F G A B C, which against Do = A is lowered-Mi Fa Sol lowered-La lowered-Ti Do Re lowered-Mi.
-    // EDITED (D-058): the scale starts on C4, below Do = A4, so the first five notes carry the lower mark; A4 B4 C5 are unmarked.
-    expect(line).toContain('moh,:f,:s,:loh,:toh,:d:r:moh:');
+    // EDITED (D-058, Option B): the part's 20 notes (C4 D4 ... C5 ... C4 B3 A3 B3 C4 C4) have median 64 (E4), so the reference Do is
+    // A3, not A4: C4 to B4... read moh f s loh toh unmarked, and A4 B4 C5 are d' r' moh'. Before: the first five were marked ',' .
+    expect(line).toContain("moh:f:s:loh:toh:d':r':moh':");
   });
 });

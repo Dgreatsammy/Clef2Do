@@ -4,7 +4,7 @@
 import type { KeySignature, NoteEvent, PartTranspose, Pitch, Score } from '../types.ts';
 import { majorDegree, majorTonic } from './majorKey.ts';
 import { compactSyllableFor } from './syllables.ts';
-import { registerOf, referenceTonic } from './register.ts';
+import { partReferenceMedian, registerOf, referenceTonic } from './register.ts';
 import type { RegisterOptions } from './register.ts';
 
 export type SolfaResult =
@@ -60,6 +60,8 @@ export interface SolfaScore {
 /** `transpose` is the part's <transpose> (D-050): the register is then that of the sounding pitch. */
 export interface SolfaOptions {
   transpose?: PartTranspose | undefined;
+  /** The part's reference median (partReferenceMedian, D-058). Production paths always pass it. */
+  referenceMedian?: number | undefined;
 }
 
 export function solfaForPitch(pitch: Pitch, key: KeySignature, options: SolfaOptions = {}): SolfaResult {
@@ -98,17 +100,21 @@ function solfaForNote(event: NoteEvent, key: KeySignature, options: SolfaOptions
 
 export function solfaForScore(score: Score): SolfaScore {
   return {
-    parts: score.parts.map((part) => ({
-      id: part.id,
-      measures: part.measures.map((measure) => ({
-        number: measure.number,
-        beatCells: measure.beatCells.map((cell) => ({
-          beatIndex: cell.beatIndex,
-          events: cell.events.map((event): SolfaEvent =>
-            event.kind === 'note' ? solfaForNote(event, measure.activeKey, { transpose: part.transpose }) : { kind: event.kind },
-          ),
+    parts: score.parts.map((part) => {
+      // Each part reads only its own notes for its reference register (D-058, Option B).
+      const options: SolfaOptions = { transpose: part.transpose, referenceMedian: partReferenceMedian(part) ?? undefined };
+      return {
+        id: part.id,
+        measures: part.measures.map((measure) => ({
+          number: measure.number,
+          beatCells: measure.beatCells.map((cell) => ({
+            beatIndex: cell.beatIndex,
+            events: cell.events.map((event): SolfaEvent =>
+              event.kind === 'note' ? solfaForNote(event, measure.activeKey, options) : { kind: event.kind },
+            ),
+          })),
         })),
-      })),
-    })),
+      };
+    }),
   };
 }
