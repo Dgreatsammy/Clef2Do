@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // Octave-aware sol-fa (D-058, part-relative reference, Option B) through the real pipeline: MusicXML -> parseMusicXml ->
 // buildScore -> solfaForScore -> buildScoreView -> both notation styles -> playback timeline. Expected strings are written
-// BY HAND from the rule: each part's unmarked register is the tonic octave that contains the median sounding pitch of that
-// part; ' = octave up, , = octave down.
+// BY HAND from the rule: each part's unmarked Do is the tonic NEAREST the median sounding pitch of that part (a tie, exactly
+// 6 semitones above the lower tonic, picks the lower tonic; owner's clarification 2026-11-19); ' = octave up, , = octave down.
 // The fixtures are CONSTRUCTED for these tests. They are not any hymn's arrangement.
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadSampleScore } from '../../import/pipeline.ts';
@@ -98,25 +98,25 @@ const q = (...notes: string[]): MeasureSpec => ({ notes: notes.map((n) => `${n}:
 
 // ---- 1. constructed SATB hymn-style fixture ------------------------------------------------------------------------
 
-/** C major, four 4/4 measures of crotchets. Medians (sounding MIDI): soprano 67, alto 64, tenor 60 (all in the C4 octave, Do = C4), bass 48 (Do = C3). */
+/** C major, four 4/4 measures of crotchets. Medians (sounding MIDI): soprano 67 (Do = C5, 5 away; C4 is 7 away), alto 64 (C4), tenor 60 (C4), bass 48 (C3). */
 const SATB: PartSpec[] = [
   { name: 'Soprano', measures: [q('E4', 'F4', 'G4', 'A4'), q('B4', 'C5', 'D5', 'C5'), q('B4', 'A4', 'G4', 'F4'), q('E4', 'D4', 'C4', 'G3')] },
   { name: 'Alto', measures: [q('C4', 'D4', 'E4', 'F4'), q('G4', 'A4', 'B4', 'A4'), q('G4', 'F4', 'E4', 'D4'), q('C4', 'B3', 'A3', 'G3')] },
   { name: 'Tenor', measures: [q('G3', 'A3', 'B3', 'C4'), q('D4', 'E4', 'D4', 'C4'), q('B3', 'C4', 'D4', 'E4'), q('C4', 'D4', 'E4', 'G3')] },
   { name: 'Bass', measures: [q('C3', 'D3', 'E3', 'F3'), q('G3', 'A3', 'G3', 'E3'), q('G2', 'A2', 'B2', 'C3'), q('G2', 'C3', 'G2', 'C2')] },
 ];
-// Hand-computed. Soprano: 16 notes, sorted 55 60 62 64 64 65 65 67 | 67 69 69 71 71 72 72 74, median 67, Do = C4.
-// Alto: ... 64 | 64 ... median 64, Do = C4. Tenor: 8th and 9th of 16 are both 60, Do = C4.
-// Bass: sorted 36 43 43 43 45 47 48 48 | 48 50 52 52 53 55 55 57, median 48 (C3), so Do = C3 and the bass reads one octave
-// higher than it did against the fixed octave-4 reference: C3 is unmarked, G2 = s, and C2 = d, .
+// Hand-computed. Soprano: 16 notes, sorted 55 60 62 64 64 65 65 67 | 67 69 69 71 71 72 72 74, median 67: C4 is 7 away and C5 is 5
+// away, so Do = C5 (the containing-octave rule gave C4). Alto: ... 64 | 64 ... median 64, C4 (4 away) wins. Tenor: 8th and 9th are
+// both 60, Do = C4. Bass: sorted 36 43 43 43 45 47 48 48 | 48 50 52 52 53 55 55 57, median 48 = C3 exactly, so C3 is unmarked,
+// G2 = s, and C2 = d, .
 const SATB_COMPACT = [
-  ['m:f:s:l:', "t:d':r':d':", "t:l:s:f:", 'm:r:d:s,:'],
+  ['m,:f,:s,:l,:', 't,:d:r:d:', 't,:l,:s,:f,:', 'm,:r,:d,:s,,:'],
   ['d:r:m:f:', 's:l:t:l:', 's:f:m:r:', 'd:t,:l,:s,:'],
   ['s,:l,:t,:d:', 'r:m:r:d:', 't,:d:r:m:', 'd:r:m:s,:'],
   ['d:r:m:f:', 's:l:s:m:', 's,:l,:t,:d:', 's,:d:s,:d,:'],
 ];
 const SATB_STANDARD = [
-  ['Mi Fa Sol La', "Ti Do' Re' Do'", 'Ti La Sol Fa', 'Mi Re Do Sol,'],
+  ['Mi, Fa, Sol, La,', 'Ti, Do Re Do', 'Ti, La, Sol, Fa,', 'Mi, Re, Do, Sol,,'],
   ['Do Re Mi Fa', 'Sol La Ti La', 'Sol Fa Mi Re', 'Do Ti, La, Sol,'],
   ['Sol, La, Ti, Do', 'Re Mi Re Do', 'Ti, Do Re Mi', 'Do Re Mi Sol,'],
   ['Do Re Mi Fa', 'Sol La Sol Mi', 'Sol, La, Ti, Do', 'Sol, Do Sol, Do,'],
@@ -164,10 +164,11 @@ describe('constructed SATB fixture (C major): every voice carries its own regist
       // The DOM lists measure by measure, the hand strings voice by voice: compare as sorted lists.
       expect([...marks].sort()).toEqual([...expected].sort());
       const labels = [...mounted.container.querySelectorAll('.sr-only')].map((e) => e.textContent ?? '');
-      expect(labels.some((t) => t.startsWith('Do, upper octave'))).toBe(true);
+      // No voice sits above its Do now (soprano Do = C5), so there is no upper octave; lower and double-lower ones are spoken.
       expect(labels.some((t) => t.startsWith('Sol, lower octave'))).toBe(true);
       expect(labels.some((t) => t.startsWith('Do, lower octave'))).toBe(true);
-      expect(labels.some((t) => t.includes('two octaves'))).toBe(false);
+      expect(labels.some((t) => t.startsWith('Sol, two octaves down'))).toBe(true);
+      expect(labels.some((t) => t.includes('upper octave'))).toBe(false);
       mounted.unmount();
       unmount = null;
     }
@@ -276,12 +277,13 @@ describe('chords carry one mark per tone', () => {
 });
 
 describe('key changes use the key in force at each note', () => {
-  it('G4 is Sol in C major and Do in G major; D4 is Re then Sol, (below G4)', () => {
+  it('G4 is Sol, in C major (Do = C5, median 67) and Do in G major (Do = G4); D4 is Re, then Sol, (below G4)', () => {
     const score = scoreOf([
       { name: 'Soprano', measures: [q('G4', 'D4', 'G4', 'D5'), { key: { fifths: 1, mode: 'major' }, notes: ['G4:2', 'D4:2', 'G4:2', 'D5:2'] }] },
     ]);
     const view = viewOf(score);
-    expect(rowsOf(view)).toEqual([["s:r:s:r':", 'd:s,:d:s:']]);
+    // Notes G4 D4 G4 D5 twice: median 67. C major: C4 is 7 away, C5 is 5 away, so Do = C5. G major: Do = G4 itself.
+    expect(rowsOf(view)).toEqual([['s,:r,:s,:r:', 'd:s,:d:s:']]);
     expect(compareDisplayAndPlayback(score, view).mismatches).toEqual([]);
   });
 });
@@ -299,18 +301,19 @@ describe('transposing parts read the register from the SOUNDING pitch', () => {
     expect(Math.round(69 + 12 * Math.log2(firstHz / 440))).toBe(65); // F4
   });
 
-  it('B-flat clarinet without <diatonic>, written in D major: it sounds in C major, Do = C4', () => {
+  it('B-flat clarinet without <diatonic>, written in D major: it sounds in C major; sounding C4 E4 C5 E5 has median 68, Do = C5', () => {
     const score = scoreOf([{ name: 'Clarinet in Bb', transpose: { chromatic: -2 }, measures: [q('D4', 'D5', 'F#4', 'F#5')] }], 2);
     const view = viewOf(score);
-    // Written key D major (Do = D4): degrees d d m m. It sounds in C major (Do = C4): C4 C5 E4 E5, so d d' m m'.
-    expect(rowsOf(view)).toEqual([["d:d':m:m':"]]);
+    // Written key D major: degrees d d m m. It sounds in C major: C4 C5 E4 E5 = 60 72 64 76, median 68 (C4 8 away, C5 4 away),
+    // so Do = C5 and the notes read d, d m, m.
+    expect(rowsOf(view)).toEqual([['d,:d:m,:m:']]);
     expect(compareDisplayAndPlayback(score, view).mismatches).toEqual([]);
   });
 
-  it('tenor written an octave up (octave-change -1): written G4 A4 B4 C5 sound G3 A3 B3 C4, median 58, so Do = C3 and C4 = d\'', () => {
+  it('tenor written an octave up (octave-change -1): written G4 A4 B4 C5 sound G3 A3 B3 C4, median 58, so Do = C4 (2 away; C3 is 10 away)', () => {
     const score = scoreOf([{ name: 'Tenor', clefOctaveChange: -1, transpose: { diatonic: 0, chromatic: 0, octaveChange: -1 }, measures: [q('G4', 'A4', 'B4', 'C5')] }]);
     const view = viewOf(score);
-    expect(rowsOf(view)).toEqual([["s:l:t:d':"]]);
+    expect(rowsOf(view)).toEqual([['s,:l,:t,:d:']]);
     expect(compareDisplayAndPlayback(score, view).mismatches).toEqual([]);
   });
 });
@@ -318,23 +321,52 @@ describe('transposing parts read the register from the SOUNDING pitch', () => {
 // ---- 5. samples: hand-checked first chords, and display == playback for original and transposed -------------------
 
 describe('bundled samples', () => {
-  // Medians (sounding MIDI) of the four voices, hand-checked against the notes: Alleluia S 71 (Do = G4), A 67 (G4), T 62 (G3), B 50 (G2).
-  it("alleluia first chord (G major): S B4 m (Do G4), A G4 d (Do G4), T D4 s (Do G3), B G3 d' (Do G2)", async () => {
+  // Medians (sounding MIDI) of the four voices, hand-checked against the notes, with the nearest tonic (distance below L / above U):
+  // Alleluia S 71 (G4: 4 / G5: 8 -> G4), A 67 (G4: 0 -> G4), T 62 (G3: 7 / G4: 5 -> G4), B 50 (G2: 7 / G3: 5 -> G3).
+  it('alleluia first chord (G major): S B4 m (Do G4), A G4 d (Do G4), T D4 s, (Do G4), B G3 d (Do G3)', async () => {
     const loaded = await loadSampleScore('alleluia');
     if (!loaded.ok) throw new Error(loaded.error.message);
     const view = viewOf(loaded.value);
     const firstBeat = view.measures[0]?.rows.map((r) => compactBeatTokens(r.cells[0]!).map((t) => t.letter).join(''));
-    expect(firstBeat).toEqual(['m', 'd', 's', "d'"]);
+    expect(firstBeat).toEqual(['m', 'd', 's,', 'd']);
     expect(loaded.value.parts.map((p) => partReferenceMedian(p))).toEqual([71, 67, 62, 50]);
   });
-  // Evening Song medians: S 72 (Do = F4), A 67 (F4), T 64 (F3), B 48 (F2).
-  it("evening-song first chord (F major): S A4 m, A F4 d, T C4 s (Do F3), B F3 d' (Do F2)", async () => {
+  // Evening Song medians: S 72 (F4: 7 / F5: 5 -> F5), A 67 (F4: 2 -> F4), T 64 (F3: 11 / F4: 1 -> F4), B 48 (F2: 7 / F3: 5 -> F3).
+  it('evening-song first chord (F major): S A4 m, (Do F5), A F4 d (Do F4), T C4 s, (Do F4), B F3 d (Do F3)', async () => {
     const loaded = await loadSampleScore('evening-song');
     if (!loaded.ok) throw new Error(loaded.error.message);
     const view = viewOf(loaded.value);
     const firstBeat = view.measures[0]?.rows.map((r) => compactBeatTokens(r.cells[0]!).map((t) => t.letter).join(''));
-    expect(firstBeat).toEqual(['m', 'd', 's', "d'"]);
+    expect(firstBeat).toEqual(['m,', 'd', 's,', 'd']);
     expect(loaded.value.parts.map((p) => partReferenceMedian(p))).toEqual([72, 67, 64, 48]);
+  });
+  // Owner's clarification 2026-11-19, worked by hand. Alleluia bass: G major, median D3 = 50, lower tonic G2 = 43 (7 away),
+  // upper tonic G3 = 55 (5 away), so Do = G3. Its first measure G3 G3 C3 G3 reads d d f, d (the containing-octave rule gave d' d' f d').
+  it('alleluia bass: median D3 is nearer G3 than G2, so G3 is the unmarked d; C3 below it is f,', async () => {
+    const loaded = await loadSampleScore('alleluia');
+    if (!loaded.ok) throw new Error(loaded.error.message);
+    const view = viewOf(loaded.value);
+    expect(partReferenceMedian(loaded.value.parts[3]!)).toBe(50);
+    expect(rowsOf(view)[3]?.[0]).toBe('d:d:f,:d:');
+    expect(standardRows(view)[3]?.[0]).toBe('Do Do Fa, Do');
+    // playback unchanged: the first bass note still sounds G3 = 55.
+    const midi = (f: number): number => Math.round(69 + 12 * Math.log2(f / 440));
+    expect(midi(buildTimeline(loaded.value).parts[3]?.notes[0]?.frequency ?? 0)).toBe(55);
+    // Notes above G3 take apostrophes: every bass mark in the piece is a comma or an apostrophe relative to G3.
+    expect(compareDisplayAndPlayback(loaded.value, view).mismatches).toEqual([]);
+  });
+  it('every voice of both samples: first measure under the nearest-tonic rule (hand-worked from the pitches)', async () => {
+    const want: Record<string, string[]> = {
+      // Alleluia (G major): medians 71 (G4 4 / G5 8), 67 (G4 0), 62 (G3 7 / G4 5), 50 (G2 7 / G3 5).
+      alleluia: ['m:m:f:m:', 'd:d:d:d:', 's,:s,:l,:s,:', 'd:d:f,:d:'],
+      // Evening Song (F major): medians 72 (F4 7 / F5 5), 67 (F4 2), 64 (F3 11 / F4 1), 48 (F2 7 / F3 5).
+      'evening-song': ['m,:m,:f,:', 'd:d:d:', 's,:s,:l,:', 'd:d:f,:'],
+    };
+    for (const [name, rows] of Object.entries(want)) {
+      const loaded = await loadSampleScore(name);
+      if (!loaded.ok) throw new Error(loaded.error.message);
+      expect(rowsOf(viewOf(loaded.value)).map((r) => r[0]), name).toEqual(rows);
+    }
   });
   for (const entry of SAMPLE_CATALOGUE) {
     it(`${entry.name}: display equals playback for every tone, original and every key shift`, async () => {
@@ -424,8 +456,12 @@ describe('parseCompactNotation: register marks', () => {
 // ---- 7. exhaustive: engine == independent oracle for every key, letter, accidental and octave ----------------------------
 
 describe('engine against the independent oracle (all keys, letters, alterations, octaves)', () => {
-  /** Medians that put the reference Do in different octaves, including a .5 median and one exactly on a C. */
-  const MEDIANS = [41, 52.5, 60, 66.5, 78];
+  /**
+   * Medians that put the reference Do in different octaves: a .5 median, one exactly on a C, and a run around the
+   * midpoint 6 semitones above C4 (65.5 below it, 66 on it, 66.5 above it) so that, across the 30 tonics, medians on
+   * both sides of the midpoint, on it and at .5 are all compared with the oracle.
+   */
+  const MEDIANS = [41, 52.5, 60, 65, 65.5, 66, 66.5, 67, 69.5, 72, 78];
 
   it('compact: text, register and sounding pitch for 15 major + 15 minor keys x 7 letters x 5 alterations x octaves 1..7 x 5 medians', () => {
     let checked = 0;
@@ -475,6 +511,30 @@ describe('engine against the independent oracle (all keys, letters, alterations,
     }
   });
 
+  it('around the midpoint of every tonic: 6 semitones above the lower tonic picks the lower one, 5.5 the lower one, 6.5 the upper one', () => {
+    let checked = 0;
+    for (const mode of ['major', 'minor'] as const) {
+      for (let fifths = -7; fifths <= 7; fifths++) {
+        const key: KeySignature = { fifths, mode };
+        const [letter, alter] = (mode === 'minor' ? MINOR_DO : MAJOR_DO)[fifths] ?? ['C', 0];
+        for (const octave of [2, 3, 4]) {
+          const lowerDo = 12 * (octave + 1) + (NATURAL['CDEFGAB'.indexOf(letter)] ?? 0) + alter;
+          for (const above of [0, 1, 5, 5.5, 6, 6.5, 7, 11, 11.5]) {
+            const median = lowerDo + above;
+            const lowerWins = above <= 6; // exactly 6 is the tie: the lower tonic
+            const at = (o: number): Pitch => ({ step: letter as Pitch['step'], alter, octave: o });
+            const where = `${mode} ${fifths} lower Do ${lowerDo} + ${above}`;
+            expect(solfaForPitch(at(octave), key, { referenceMedian: median }), where).toMatchObject({ register: lowerWins ? 0 : -1 });
+            expect(solfaForPitch(at(octave + 1), key, { referenceMedian: median }), where).toMatchObject({ register: lowerWins ? 1 : 0 });
+            expect(oracleTone(letter, alter, octave, fifths, mode, median).register, where).toBe(lowerWins ? 0 : -1);
+            checked += 1;
+          }
+        }
+      }
+    }
+    expect(checked).toBe(2 * 15 * 3 * 9);
+  });
+
   it('the oracle itself: its tonic tables are the 15 major and 15 minor keys and every syllable is one of the 15', () => {
     expect(Object.keys(MAJOR_DO)).toHaveLength(15);
     expect(Object.keys(MINOR_DO)).toHaveLength(15);
@@ -505,7 +565,7 @@ function registersBothStyles(view: ScoreView): { standard: number[]; compact: nu
 }
 
 describe('SATB voices with different tessituras: each voice has its own reference', () => {
-  // C major, two measures. Hand-computed medians (sounding MIDI) and Do:
+  // C major, two measures. Hand-computed medians (sounding MIDI) and the nearest Do (the alto's 66 is exactly 6 above C4 and 6 below C5: the tie goes to C4):
   //  soprano 72 (C5, exactly on Do)  G4 A4 B4 C5 D5 E5 D5 C5  sorted 67 69 71 72 72 74 74 76 -> (72+72)/2, Do = C5
   //  alto 66                         E4 F4 G4 A4 G4 F4 E4 G4  sorted 64 64 65 65 67 67 67 69 -> (65+67)/2 = 66, Do = C4
   //  tenor 60 (C4), treble-8vb       G3 A3 C4 D4 E4 D4 C4 G3  sorted 55 55 57 60 60 62 62 64 -> (60+60)/2, Do = C4
@@ -664,12 +724,12 @@ describe('melodies crossing octave boundaries, short passages and equal medians 
       'm:f:s:l:', "t:d':t:l:", 's:f:m:r:', 'd:t,:d:r:',
     ]);
   });
-  it('short passages: one note, two notes an octave apart, two notes whose mean is on a Do, a .5 median below a Do', () => {
-    expect(shortOf('G6')).toEqual(['s:']);
+  it('short passages: one note, two notes an octave apart, two notes whose mean is on a Do, a .5 median just below a Do', () => {
+    expect(shortOf('G6')).toEqual(['s,:']); // 7 above C6, 5 below C7: the nearer Do is C7
     expect(shortOf('C2')).toEqual(['d:']);
     expect(shortOf('C4', 'C5')).toEqual(["d:d':"]);
     expect(shortOf('A3', 'D#4')).toEqual(['l,:ri:']);
-    expect(shortOf('B3', 'C4')).toEqual(["t:d':"]);
+    expect(shortOf('B3', 'C4')).toEqual(['t,:d:']); // median 59.5 is 0.5 below C4
   });
   it('equal-median candidates are resolved by the mean, not by the order of appearance', () => {
     // 48 and 72 with nothing between: mean 60 = C4. Either order gives the same marks per note.

@@ -149,7 +149,8 @@ describe('the four duration symbols attach to the preceding note', () => {
         const parts = ticks.filter((t) => t > 0);
         const view = viewOf(scoreOf([parts.map((t): Ev => ['s', t])], time, div));
         const tokens = tokensOf(view);
-        expect(tokens.map((t) => t.letter)).toEqual(parts.map(() => 's'));
+        // A part of only G4s has median G4 = 67: C4 is 7 away and C5 is 5 away, so Do = C5 and every Sol is s, (one octave below).
+        expect(tokens.map((t) => t.letter)).toEqual(parts.map(() => 's,'));
         expect(tokens.every((t) => t.supported), label).toBe(true);
         const text = textsOf(view)[0] ?? '';
         const parsed = parseCompactNotation(text);
@@ -157,14 +158,14 @@ describe('the four duration symbols attach to the preceding note', () => {
         expect(parsed.events.map((e) => value(e.crotchets))).toEqual(parts.map((t) => t / div));
         expect(tokens.map((t) => value(t.crotchets))).toEqual(parts.map((t) => t / div));
         const symbol: Record<number, string> = { 0.5: '.', 1: ':', 1.5: ':.', 2: ':-' };
-        expect(text).toBe(parts.map((t) => `s${symbol[t / div] ?? '(?)'}`).join(''));
+        expect(text).toBe(parts.map((t) => `s,${symbol[t / div] ?? '(?)'}`).join(''));
       }
     });
   }
 
   it('s: s. s:. s:- exactly', () => {
     const view = viewOf(scoreOf([[['s', 2], ['s', 1], ['s', 1], ['s', 3], ['s', 1]], [['s', 4], ['s', 4]]]));
-    expect(textsOf(view)).toEqual(['s:s.s.s:.s.', 's:-s:-']);
+    expect(textsOf(view)).toEqual(['s,:s,.s,.s,:.s,.', 's,:-s,:-']);
   });
 });
 
@@ -224,9 +225,9 @@ describe('parseCompactNotation rejects what it cannot read', () => {
 describe('durations the rules do not define', () => {
   it('5, 5/2, 1/4 and a triplet 1/3 show the exact length in brackets, and nothing is dropped', () => {
     const cases: [string, ReturnType<typeof scoreOf>, string, number][] = [
-      ['5', scoreOf([[['s', 10]]], [5, 4]), 's(5)', 1],
-      ['6', scoreOf([[['s', 12]]], [6, 4]), 's(6)', 1],
-      ['5/2', scoreOf([[['s', 5], ['f', 3]]]), 's(5/2)f:.', 1],
+      ['5', scoreOf([[['s', 10]]], [5, 4]), 's,(5)', 1], // lone G4: median 67, Do = C5
+      ['6', scoreOf([[['s', 12]]], [6, 4]), 's,(6)', 1],
+      ['5/2', scoreOf([[['s', 5], ['f', 3]]]), 's(5/2)f:.', 1], // G4 F4: median 66 = tie, Do = C4
       ['1/4', scoreOf([[['s', 1], ['f', 3], ['m', 4], ['r', 8]]], [4, 4], 4), 's(1/4)f(3/4)m:r:-', 2],
       ['1/3', scoreOf([[['d', 1], ['r', 1], ['m', 1], ['s', 9]]], [4, 4], 3), 'd(1/3)r(1/3)m(1/3)s:-:', 3],
     ];
@@ -268,8 +269,8 @@ describe('rests and other tokens', () => {
   it('a whole-bar prelude rest is _:-:-; other rests carry their own duration', () => {
     expect(textsOf(viewOf(scoreOf([[['_', 8]], [['s', 8]]])))[0]).toBe('_:-:-');
     const view = viewOf(scoreOf([[['_', 2], ['_', 1], ['_', 1], ['_', 3], ['_', 1]], [['_', 4], ['s', 4]]]));
-    expect(textsOf(view)).toEqual(['_:_._._:._.', '_:-s:-']);
-    expect(tokensOf(view).every((t) => t.kind === 'rest' || t.letter === 's')).toBe(true);
+    expect(textsOf(view)).toEqual(['_:_._._:._.', '_:-s,:-']); // the lone G4 reads s, (median 67, Do = C5)
+    expect(tokensOf(view).every((t) => t.kind === 'rest' || t.letter === 's,')).toBe(true);
   });
 
   it('a rest between notes', () => {
@@ -322,7 +323,7 @@ describe('rests and other tokens', () => {
     const cells = rowsOf(viewOf(scoreOf([[['s', 8]]])))[0] ?? [];
     expect(cells.map((c) => c.kind)).toEqual(['notes', 'held', 'held', 'held']);
     expect(cells.map((c) => compactBeatTokens(c).length)).toEqual([1, 0, 0, 0]);
-    expect(compactRowText(cells)).toBe('s:-:-');
+    expect(compactRowText(cells)).toBe('s,:-:-'); // lone G4: Do = C5
   });
 
   it('a chord joins its tones with a slash, then one duration', () => {
@@ -551,11 +552,12 @@ describe('extended durations: formatting', () => {
     it(`divisions ${div}: 3 and 4 crotchets in 4/4, 3/4, 2/2 and 6/8 are absolute crotchets`, () => {
       const cases: [string, [number, number], number, string][] = [
         ['4/4', [4, 4], 3, 's:-:r:'],
-        ['4/4', [4, 4], 4, 's:-:-'],
-        ['3/4', [3, 4], 3, 's:-:'],
-        ['2/2', [2, 2], 4, 's:-:-'],
+        // A lone G4 (no other note in the part) has median 67, so Do = C5 and it reads s, ; G4 with D4 has median 64.5, Do = C4.
+        ['4/4', [4, 4], 4, 's,:-:-'],
+        ['3/4', [3, 4], 3, 's,:-:'],
+        ['2/2', [2, 2], 4, 's,:-:-'],
         ['2/2', [2, 2], 3, 's:-:r:'],
-        ['6/8', [6, 8], 3, 's:-:'],
+        ['6/8', [6, 8], 3, 's,:-:'],
       ];
       for (const [name, time, crotchets, text] of cases) {
         const bar = (time[0] * 4) / time[1];
@@ -580,7 +582,9 @@ describe('extended durations: formatting', () => {
         [['s', 8, '<tie type="stop"/>']],
       ]),
     );
-    expect(textsOf(view)).toEqual(['_:-:s:', '_:-:-', 's/m:-:d:', 's:-:s:', 's:-:-', 's:-:-']);
+    // One part, six measures. Attacks (tie continuations excluded): G4 | G4 E4 C4 | G4 | G4: sorted 60 64 67 67 67 67, median 67,
+    // so Do = C5 (C4 is 7 away, C5 is 5 away): G4 = s, E4 = m, C4 = d, .
+    expect(textsOf(view)).toEqual(['_:-:s,:', '_:-:-', 's,/m,:-:d,:', 's,:-:s,:', 's,:-:-', 's,:-:-']);
     const items = rowsOf(view).flat().flatMap((c) => c.items);
     expect(items.filter((i) => i.tied).length).toBe(2);
     expect(countUnsupportedDurations(view)).toBe(0);
@@ -682,8 +686,8 @@ describe('extended durations: sequences from real events through the real path',
 describe('unsupported durations still use the bracket fallback', () => {
   it('5, 6, 5/2, 7/2, 1/4 and 1/3 are shown exactly, counted and never dropped', () => {
     const cases: [string, Score, string, number][] = [
-      ['5', scoreOf([[['s', 10]]], [5, 4]), 's(5)', 1],
-      ['6', scoreOf([[['s', 12]]], [6, 4]), 's(6)', 1],
+      ['5', scoreOf([[['s', 10]]], [5, 4]), 's,(5)', 1],
+      ['6', scoreOf([[['s', 12]]], [6, 4]), 's,(6)', 1],
       ['5/2', scoreOf([[['s', 5], ['f', 3]]]), 's(5/2)f:.', 1],
       ['7/2', scoreOf([[['s', 7], ['f', 1]]]), 's(7/2)f.', 1],
       ['1/4', scoreOf([[['s', 1], ['f', 3], ['m', 4], ['r', 8]]], [4, 4], 4), 's(1/4)f(3/4)m:r:-', 2],
@@ -707,11 +711,11 @@ describe('bundled samples use the new patterns', () => {
     return viewOf(loaded.value);
   };
 
-  it('Alleluia measure 8 reads m:-:- and Evening Song measure 3 contains s:-:', async () => {
+  it('Alleluia measure 8 reads m:-:- and Evening Song measure 3 contains s,:-:', async () => {
     const alleluia = await sample('alleluia');
     const evening = await sample('evening-song');
     expect(textsOf(alleluia)[7]).toContain('m:-:-');
-    expect(textsOf(evening)[2]).toContain('s:-:');
+    expect(textsOf(evening)[2]).toContain('s,:-:'); // soprano median 72: Do = F5, so C5 is s,
     expect(countUnsupportedDurations(alleluia)).toBe(0);
     expect(countUnsupportedDurations(evening)).toBe(0);
     for (const view of [alleluia, evening]) expect(tokensOf(view).some((t) => /\(/.test(t.duration))).toBe(false);

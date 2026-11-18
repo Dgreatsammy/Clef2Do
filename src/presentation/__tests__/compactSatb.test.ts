@@ -53,6 +53,7 @@ describe('bundled samples: four separate voice rows', () => {
 
 describe('durations are independent per voice', () => {
   // The bass is written in octave 3: its own median is C3, so its reference Do is C3 and its tokens are unmarked (D-058, Option B).
+  // The soprano is only G4s: median 67, C4 is 7 away and C5 is 5 away, so its Do = C5 and its Sol reads s, (nearest-tonic rule).
   // 4/4, divisions 2. S holds 3 crotchets then 1; A moves every crotchet; T has a rest; B has a minim and two crotchets.
   const view = fixtureView([
     [['G4:6', 'G4:2']],
@@ -63,7 +64,7 @@ describe('durations are independent per voice', () => {
   const row = (p: number): string => compactRowText(view.measures[0]?.rows[p]?.cells ?? []);
 
   it('each row has its own tokens and durations', () => {
-    expect([0, 1, 2, 3].map(row)).toEqual(['s:-:s:', 'm:m:f:m:', 'd:_:d:-', 'd:-s:d:']);
+    expect([0, 1, 2, 3].map(row)).toEqual(['s,:-:s,:', 'm:m:f:m:', 'd:_:d:-', 'd:-s:d:']);
     expect(view.measures[0]?.rows.map((r) => r.label)).toEqual(['S', 'A', 'T', 'B']);
   });
 
@@ -88,7 +89,7 @@ describe('durations are independent per voice', () => {
     const mounted = mountScoreView(view, 'compact');
     unmount = mounted.unmount;
     const lists = [...mounted.container.querySelectorAll('ul.row__cells')];
-    expect(lists.map((l) => [...l.querySelectorAll('.note__text')].map((n) => n.textContent).join(''))).toEqual(['s:-:s:', 'm:m:f:m:', 'd:_:d:-', 'd:-s:d:']);
+    expect(lists.map((l) => [...l.querySelectorAll('.note__text')].map((n) => n.textContent).join(''))).toEqual(['s,:-:s,:', 'm:m:f:m:', 'd:_:d:-', 'd:-s:d:']);
     expect(lists.map((l) => l.querySelectorAll('li.beat').length)).toEqual([4, 4, 4, 4]);
   });
 });

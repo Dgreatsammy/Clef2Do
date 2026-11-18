@@ -448,8 +448,9 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
     expect(view.summary.key).toBe('A minor');
     const line = view.measures.map((m) => compactRowText(m.rows[0]?.cells ?? [])).join('');
     // The file writes C D E F G A B C, which against Do = A is lowered-Mi Fa Sol lowered-La lowered-Ti Do Re lowered-Mi.
-    // EDITED (D-058, Option B): the part's 20 notes (C4 D4 ... C5 ... C4 B3 A3 B3 C4 C4) have median 64 (E4), so the reference Do is
-    // A3, not A4: C4 to B4... read moh f s loh toh unmarked, and A4 B4 C5 are d' r' moh'. Before: the first five were marked ',' .
-    expect(line).toContain("moh:f:s:loh:toh:d':r':moh':");
+    // EDITED (D-058, nearest tonic): the part's 20 notes (C4 D4 ... C5 ... C4 B3 A3 B3 C4 C4) have median 64 (E4). A3 = 57 is 7 away and
+    // A4 = 69 is 5 away, so the reference Do is A4: C4 to G4 read moh, f, s, loh, toh, one octave below it, and A4 B4 C5 are d r moh.
+    // Before (containing octave, Do = A3): the first five were unmarked and A4 B4 C5 were d' r' moh'.
+    expect(line).toContain('moh,:f,:s,:loh,:toh,:d:r:moh:');
   });
 });

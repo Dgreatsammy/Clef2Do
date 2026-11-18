@@ -7,7 +7,7 @@ import { loadSampleScore } from '../../import/pipeline.ts';
 
 const major = (fifths: number): KeySignature => ({ fifths, mode: 'major' });
 const p = (step: Pitch['step'], alter = 0, octave = 4): Pitch => ({ step, alter, octave });
-// `register` is written by hand from the D-058 rule (octaves from the Do of the part's reference octave, which contains the part's median).
+// `register` is written by hand from the D-058 rule (octaves from the Do of the part's reference octave: the tonic nearest the part's median).
 const deg = (degree: 1 | 2 | 3 | 4 | 5 | 6 | 7, alteration: number, modeAssumed = false, register = 0): SolfaResult => ({
   kind: 'degree',
   degree,
@@ -138,10 +138,10 @@ describe('solfaForScore', () => {
       [deg(5, 0)],
       [{ kind: 'rest' }],
     ]);
-    // The part's median is 61 (sorted 60 60 61 62 67: C4 C4 C#4 D4 G4). In D major the tonic octave containing 61 starts on
-    // D3 (50 <= 61 < 62), so D4 is d' and C#4 is t, both read against that one reference (D-058, Option B).
-    expect(measures[1]?.beatCells.map((c) => c.events)).toEqual([[deg(7, 0, false, 0)], [deg(1, 0, false, 1)]]);
-    expect(measures[2]?.beatCells.map((c) => c.events)).toEqual([[deg(7, -1, false, 0)]]);
+    // The part's median is 61 (sorted 60 60 61 62 67: C4 C4 C#4 D4 G4). In D major the nearest tonic is D4 = 62 (1 away;
+    // D3 = 50 is 11 away), so D4 is d and C#4 is t, below it, both read against that one reference (D-058, nearest-tonic rule).
+    expect(measures[1]?.beatCells.map((c) => c.events)).toEqual([[deg(7, 0, false, -1)], [deg(1, 0, false, 0)]]);
+    expect(measures[2]?.beatCells.map((c) => c.events)).toEqual([[deg(7, -1, false, -1)]]);
   });
 
   it('is parallel to the input structure', () => {
@@ -221,7 +221,7 @@ describe('integration: bundled samples', () => {
     if (!loaded.ok) throw new Error('sample failed to load');
     const first = firstNote(loaded.value, 0);
     expect(first.voice).toBe('Soprano');
-    expect(first.result).toEqual(deg(3, 0)); // B4 / A4 sit in the tonic octave (G4 / F4): register 0
+    expect(first.result).toEqual(deg(3, 0)); // B4 sits in the tonic octave of its nearest Do, G4 (median 71): register 0
   });
 
   it('evening-song first soprano note: A4 in F major (fifths -1) is degree 3', async () => {
@@ -231,6 +231,7 @@ describe('integration: bundled samples', () => {
     if (!loaded.ok) throw new Error('sample failed to load');
     const first = firstNote(loaded.value, 0);
     expect(first.voice).toBe('Soprano');
-    expect(first.result).toEqual(deg(3, 0)); // B4 / A4 sit in the tonic octave (G4 / F4): register 0
+    // Soprano median 72: F4 is 7 away, F5 is 5 away, so the nearest Do is F5 and A4 is Mi one octave below it (m,).
+    expect(first.result).toEqual(deg(3, 0, false, -1));
   });
 });

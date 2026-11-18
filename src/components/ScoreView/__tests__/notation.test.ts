@@ -222,7 +222,7 @@ describe('compact tokens in the DOM', () => {
     render(createElement(ScoreView, { view, notation: 'compact', position: { measureIndex: 0, beatIndex: 2 } }));
     const lis = cells();
     expect(lis.length).toBe(4);
-    expect(lis[0]?.querySelector('.note__text')?.textContent).toBe('s:-:-');
+    expect(lis[0]?.querySelector('.note__text')?.textContent).toBe('s,:-:-'); // a lone G4: median 67, nearest Do is C5
     for (const held of lis.slice(1)) {
       expect(held.classList.contains('beat--held')).toBe(true);
       expect(held.querySelector('.note, .note__text, .note__dur, [aria-hidden]')).toBeNull();
@@ -236,18 +236,18 @@ describe('compact tokens in the DOM', () => {
     const view = viewOfEvents([[['_', 2], ['G', 1], ['A', 1], ['B', 4]]]);
     render(createElement(ScoreView, { view, notation: 'compact' }));
     const text = [...container.querySelectorAll('.note__text')].map((n) => n.textContent);
-    expect(text).toEqual(['_:', 's.', 'l.', 't:-']);
+    expect(text).toEqual(['_:', 's,.', 'l,.', 't,:-']); // G4 A4 B4: median 69 (A4), nearest Do C5 (3 away; C4 is 9 away)
     const rest = container.querySelector('.note--rest');
     expect(rest?.querySelector('.note__text')?.getAttribute('aria-hidden')).toBe('true');
     expect(rest?.querySelector('.sr-only')?.textContent).toBe('rest, 1 crotchet');
     expect(container.querySelector('.compact-notice')).toBeNull();
   });
 
-  it('3 and 4 crotchets are defined: s:-: and s:-:- with no unsupported mark or notice', () => {
+  it('3 and 4 crotchets are defined: s,:-: and s,:-:- with no unsupported mark or notice', () => {
     const view = viewOfEvents([[['G', 6], ['A', 2]], [['G', 8]]]);
     render(createElement(ScoreView, { view, notation: 'compact' }));
     const notes = [...container.querySelectorAll('.note')];
-    expect(notes.map((n) => n.querySelector('.note__text')?.textContent)).toEqual(['s:-:', 'l:', 's:-:-']);
+    expect(notes.map((n) => n.querySelector('.note__text')?.textContent)).toEqual(['s,:-:', 'l,:', 's,:-:-']); // G4 A4 G4: median 67, Do = C5
     expect(container.querySelector('.note--unsupported')).toBeNull();
     expect(container.querySelector('.compact-notice')).toBeNull();
   });
@@ -256,7 +256,7 @@ describe('compact tokens in the DOM', () => {
     const view = viewOfEvents([[['G', 5], ['A', 3]]]);
     render(createElement(ScoreView, { view, notation: 'compact' }));
     const note = container.querySelector('.note--unsupported');
-    expect(note?.querySelector('.note__text')?.textContent).toBe('s(5/2)');
+    expect(note?.querySelector('.note__text')?.textContent).toBe('s,(5/2)'); // G4 A4: median 68, Do = C5
     expect(note?.getAttribute('title')).toContain('duration of 5/2 crotchets; the compact notation rules define only 1/2, 1, 1 1/2, 2, 3 and 4 crotchets');
     expect(note?.querySelector('.sr-only')?.textContent).toContain('duration of 5/2 crotchets');
     const notices = [...container.querySelectorAll('.compact-notice')];

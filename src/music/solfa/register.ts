@@ -4,11 +4,12 @@
 // Each part (each SATB voice, split voice or staff after the importer's separation) has its own reference
 // register, computed from that part alone: the median SOUNDING pitch of its sounded tones (one per attack,
 // tie continuations, rests and unresolved time excluded, unweighted by duration). For the key in force, the
-// unmarked register (0) is the tonic octave [Do, Do + 12 semitones) that contains that median; Do is the tonic
-// letter and alteration of the key in the sounding frame. Register +1 is the octave above (d'), -1 below (d,).
-// A median exactly on a Do belongs to the octave starting there. The register of a note is its octave distance
-// from that Do by the same letter distance the degree uses (majorDegree), so degree and register cannot
-// disagree. A key shift moves the median and the tonic by the same interval, so the marks do not change.
+// unmarked register (0) is the octave of the tonic NEAREST that median (clarified 2026-11-19 by the owner, D-058);
+// Do is the tonic letter and alteration of the key in the sounding frame. L is the highest tonic at or below the
+// median and U is the tonic 12 semitones above it; the closer one is the unmarked Do, and an exact tie (the median
+// 6 semitones above L) picks the lower tonic L. Register +1 is the octave above (d'), -1 below (d,). The register
+// of a note is its octave distance from that Do by the same letter distance the degree uses (majorDegree), so
+// degree and register cannot disagree. A key shift moves the median and the tonic by the same interval, so the marks do not change.
 // Without a median (standalone unit calls only) the reference falls back to the tonic letter in octave 4.
 import type { Pitch, KeySignature, PartTranspose, Part } from '../types.ts';
 import { soundingOffset } from '../types.ts';
@@ -65,7 +66,9 @@ export function partReferenceMedians(parts: readonly Part[]): (number | null)[] 
 
 /**
  * Scientific octave k of the reference Do for `median`: the sounding tonic (letter and alteration of the key,
- * moved by the part's transposition) at octave k with MIDI(Do_k) <= median < MIDI(Do_k) + 12.
+ * moved by the part's transposition) NEAREST the median. L is the highest tonic pitch with MIDI(L) <= median and
+ * U = L + 12. U is chosen only when it is strictly closer (MIDI(U) - median < median - MIDI(L)); otherwise L, so
+ * a median exactly between them (6 semitones above L) picks the lower tonic and a median on a tonic picks it.
  */
 export function referenceOctaveFor(key: KeySignature, median: number, transpose?: PartTranspose): number {
   const tonic = referenceTonic(key);
@@ -76,7 +79,9 @@ export function referenceOctaveFor(key: KeySignature, median: number, transpose?
   // Spelled alteration of the sounding tonic, kept within a tritone of its letter.
   let alter = ((((NATURAL_PITCH_CLASS[LETTERS.indexOf(tonic.letter)] as number) + tonic.alter + offset - natural) % 12) + 12) % 12;
   if (alter > 6) alter -= 12;
-  return Math.floor((median - natural - alter) / 12) - 1;
+  const lower = Math.floor((median - natural - alter) / 12) - 1;
+  const lowerMidi = 12 * (lower + 1) + natural + alter;
+  return lowerMidi + 12 - median < median - lowerMidi ? lower + 1 : lower;
 }
 
 /** The tonic that Do is read from: the minor tonic of a minor key (D-054), otherwise the major tonic. */
