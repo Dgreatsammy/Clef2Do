@@ -13,12 +13,12 @@ describe('playbackReducer', () => {
     expect(initialPlaybackState).toMatchObject({ status: 'idle', tempo: 80, myPart: null, position: null, error: null });
   });
 
-  it('reset creates one unmuted, unsoloed entry per part and a loop over the whole score', () => {
+  it('reset creates one unsoloed entry per part and a loop over the whole score', () => {
     expect(loaded.parts).toEqual([
-      { muted: false, soloed: false },
-      { muted: false, soloed: false },
-      { muted: false, soloed: false },
-      { muted: false, soloed: false },
+      { soloed: false },
+      { soloed: false },
+      { soloed: false },
+      { soloed: false },
     ]);
     expect(loaded.loop).toEqual({ enabled: false, startMeasure: 0, endMeasure: 7 });
     expect(loaded.measureCount).toBe(8);
@@ -39,9 +39,9 @@ describe('playbackReducer', () => {
     expect(fresh).toEqual({
       ...initialPlaybackState,
       parts: [
-        { muted: false, soloed: false },
-        { muted: false, soloed: false },
-        { muted: false, soloed: false },
+        { soloed: false },
+        { soloed: false },
+        { soloed: false },
       ],
       measureCount: 2,
       loop: { enabled: false, startMeasure: 0, endMeasure: 1 },
@@ -71,8 +71,8 @@ describe('playbackReducer', () => {
   });
 
   it('keeps the mix and tempo after a failure so the score and controls stay usable', () => {
-    const state = run(loaded, { type: 'toggleMute', part: 0 }, { type: 'failed', message: 'x' });
-    expect(state.parts[0]?.muted).toBe(true);
+    const state = run(loaded, { type: 'toggleSolo', part: 0 }, { type: 'failed', message: 'x' });
+    expect(state.parts[0]?.soloed).toBe(true);
   });
 
   it('clamps and rounds tempo to 30-240', () => {
@@ -82,19 +82,30 @@ describe('playbackReducer', () => {
     expect(run(loaded, { type: 'setTempo', bpm: Number.NaN }).tempo).toBe(80);
   });
 
-  it('toggles mute and solo per part independently', () => {
-    const state = run(loaded, { type: 'toggleMute', part: 1 }, { type: 'toggleSolo', part: 2 }, { type: 'toggleSolo', part: 3 }, { type: 'toggleSolo', part: 3 });
-    expect(state.parts.map((p) => [p.muted, p.soloed])).toEqual([
-      [false, false],
-      [true, false],
-      [false, true],
-      [false, false],
-    ]);
-    expect(run(state, { type: 'toggleMute', part: 1 }).parts[1]?.muted).toBe(false);
+  it('toggles solo per part independently, so selecting one never clears another', () => {
+    const state = run(loaded, { type: 'toggleSolo', part: 2 }, { type: 'toggleSolo', part: 3 }, { type: 'toggleSolo', part: 1 }, { type: 'toggleSolo', part: 1 });
+    expect(state.parts.map((p) => p.soloed)).toEqual([false, false, true, true]);
+    const cleared = run(state, { type: 'toggleSolo', part: 2 }, { type: 'toggleSolo', part: 3 });
+    expect(cleared.parts.map((p) => p.soloed)).toEqual([false, false, false, false]);
+  });
+
+  it('keeps solo selections while tempo, loop and position change, and has no mute action', () => {
+    const state = run(
+      loaded,
+      { type: 'playing' },
+      { type: 'toggleSolo', part: 0 },
+      { type: 'toggleSolo', part: 2 },
+      { type: 'setTempo', bpm: 120 },
+      { type: 'position', position: { measureIndex: 1, beatIndex: 1 } },
+      { type: 'toggleSolo', part: 3 },
+    );
+    expect(state.parts.map((p) => p.soloed)).toEqual([true, false, true, true]);
+    expect(state).toMatchObject({ status: 'playing', tempo: 120, position: { measureIndex: 1, beatIndex: 1 } });
+    expect(state.parts.every((p) => Object.keys(p).join() === 'soloed')).toBe(true);
   });
 
   it('ignores a part index that does not exist', () => {
-    expect(run(loaded, { type: 'toggleMute', part: 9 })).toEqual(loaded);
+    expect(run(loaded, { type: 'toggleSolo', part: 9 })).toEqual(loaded);
     expect(run(loaded, { type: 'setMyPart', part: 9 })).toEqual(loaded);
   });
 

@@ -100,7 +100,8 @@ function setup(): { fake: FakeContext; engine: ReturnType<typeof createEngine> }
   return { fake, engine };
 }
 
-const open = { muted: false, soloed: false };
+const open = { soloed: false };
+const soloed = { soloed: true };
 
 describe('engine with a fake AudioContext', () => {
   it('uses the context it is given: a master gain at 0.8 connected to the destination', () => {
@@ -142,7 +143,7 @@ describe('engine with a fake AudioContext', () => {
   it('setMix sets the gains directly the first time and ramps later changes', () => {
     const { fake, engine } = setup();
     engine.load(timeline(), 2);
-    engine.setMix([{ muted: true, soloed: false }, open], null);
+    engine.setMix([open, soloed], null); // only the second part is soloed
     const [, first, second] = fake.gains;
     expect(first?.gain.value).toBe(0);
     expect(second?.gain.value).toBe(1);

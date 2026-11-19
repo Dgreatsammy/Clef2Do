@@ -17,7 +17,7 @@ Playback lets a choir member hear the imported SATB score: all parts or selected
 
 ### Requirement 2: Mix (pure)
 
-1. A pure function SHALL return each part's gain from its mute, solo and "my part" state (D-036 item 6): solo wins over mute; with no solo, muted parts are silent; "my part" plays the chosen part at full gain and the others at 0.25 unless they are muted or a solo is active.
+1. A pure function SHALL return each part's gain from its solo and "my part" state (D-036 item 6, amended by D-063): with no solo every part sounds; with one or more solos exactly the soloed parts sound; "my part" plays the chosen part at full gain and the others at 0.25 unless a solo is active. There is no mute.
 
 ### Requirement 3: Scheduler
 
@@ -31,15 +31,16 @@ Playback lets a choir member hear the imported SATB score: all parts or selected
 
 1. `src/audio/engine.ts` SHALL own the AudioContext, one gain node per part and a master gain. It SHALL be imported only through a dynamic `import()` when the user first presses Play (D-013), and SHALL resume the context in that gesture.
 2. `src/audio/synthesiser.ts` SHALL produce each note with an oscillator and a short attack and release so notes do not click, and SHALL be labelled as a placeholder pending U-014.
-3. Mute, solo, "my part" and tempo changes SHALL be audible within one scheduling window.
+3. Solo, "my part" and tempo changes SHALL be audible within one scheduling window.
 
 ### Requirement 5: Controls and display
 
-1. THE app SHALL show playback controls when a score is loaded: Play/Pause, Stop, a tempo control (30–240 BPM, default 80, with the value shown), a loop toggle with start and end measure selectors, and for each part Mute and Solo toggles and a "My part" choice. All controls SHALL be keyboard operable, labelled, and at least 44 × 44 px.
+1. THE app SHALL show playback controls when a score is loaded: Play/Pause, Stop, a tempo control (30–240 BPM, default 80, with the value shown), a loop toggle with start and end measure selectors, and for each part a Solo toggle (several parts can be soloed together, D-063) and a "My part" choice. All controls SHALL be keyboard operable, labelled, and at least 44 × 44 px.
 2. WHILE playing, the beat cell being sounded SHALL be highlighted in every part, and the highlight SHALL move once per beat (D-036 item 8). The current measure SHALL be scrolled into view without moving focus.
 3. Playback state SHALL not be lost when the score display re-renders, and SHALL reset when a different score is loaded.
 4. IF Web Audio is unavailable or the engine fails to load, THEN the controls SHALL show a clear message and the score display SHALL keep working.
 5. A floating practice toolbar (D-059) SHALL offer Play, Pause, Stop and Import while a score is loaded. It SHALL use the same playback state, handlers and import panel as the inline controls, SHALL keep the position on Pause, and SHALL NOT cover the sounding cells, the import controls or the footer.
+6. A floating Back to Top control (D-063) SHALL be hidden while the page is at the top, appear after scrolling down, scroll smoothly to the top (at once under reduced motion), stay clear of the practice toolbar and the transport bar, and cause no horizontal overflow.
 
 ### Requirement 7: Repeats and navigation (D-062)
 

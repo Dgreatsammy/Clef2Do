@@ -442,7 +442,7 @@
 | Field | |
 |---|---|
 | **Date** | 2026-11-14 |
-| **Status** | Accepted; a notice for repeats added by D-043 item 3; item 2 (repeats are not expanded) superseded by D-062, which plays repeats, endings and navigation |
+| **Status** | Accepted; a notice for repeats added by D-043 item 3; item 2 (repeats are not expanded) superseded by D-062, which plays repeats, endings and navigation; item 6 (mute) amended by D-063: Mute is removed and Solo is a multi-select |
 | **Decision** | (1) **Tempo** is set in beats per minute of the displayed beat (the beat-grid cell: the `beat-type` note in simple time, the dotted `beat-type × 3` group in compound time), from 30 to 240, default 80. The score's own tempo markings are not read yet. (2) **Timing** comes only from `durationTicks` and each measure's `divisionsPerQuarter` and time signature; repeats are not expanded (written order, as displayed); a notice says so when the score has repeat signs or alternate endings (D-043 item 3). *(Superseded by D-062: playback follows repeat signs, endings, D.C., D.S., Fine and To Coda/Coda; the notice now says what is followed.)* (3) **Ties:** a note with `tieStart` joined to following notes of the same pitch with `tieStop` sounds once, for the summed duration, and is not re-articulated (solfa-rules §6). A note with `tieStop` continues a tie only when the event just before it in the same part (across barlines) is a `tieStart` note of the same pitch; after a rest, unresolved time (D-044), an untied note or a different pitch it is sounded again. The score view shows its "tied" indicator by the same rule, from the shared `src/music/ties.ts` (clarified 2026-11-16, so display and playback cannot disagree). (4) **Pitch** is the sounding MusicXML pitch in 12-tone equal temperament, A4 = 440 Hz. (5) **Sound:** until U-014 is resolved, each part uses a simple oscillator voice with a short attack and release, labelled in code as a placeholder; no samples or soundfonts. Fermatas are not extended (U-007). (6) **Mix:** each part has mute and solo. When any part is soloed, only soloed parts sound; otherwise all unmuted parts sound. "My part" practice plays the chosen part at full level and the other parts at one quarter of full gain. (7) **Looping** repeats a contiguous range of whole measures. (8) **Highlighting:** the display follows the beat cell currently sounding, updated once per beat, not every animation frame. (9) **Loading:** the audio engine is created only when the user first presses Play (D-013) and the AudioContext is resumed from that user gesture. |
 | **Rationale** | These follow the project's accepted rules (D-012, D-013, tech.md §5, solfa-rules §6) and fill the remaining routine gaps conservatively without deciding U-014 or U-007. |
 | **Impact** | Implemented in `src/audio/` and the playback controls. A later decision on U-014 replaces only the synthesiser module. |
@@ -864,6 +864,19 @@ These entries are reasonable working assumptions but have not been verified agai
 
 ---
 
+### D-063 — Mute removed, Solo is a multi-select, Back to Top control (amends D-036 item 6; D-059 unchanged)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-22 |
+| **Status** | Accepted by the owner's requirement of 2026-11-22, sections 6 and 7 |
+| **Decision** | (1) **Mute removed.** `PartMixer` shows one Solo button per part and the "My part" choice. `PartMixState` is `{ soloed }`; the `toggleMute` action and the `muted` flag are gone. Mute was never stored, saved or part of a practice link, so there is no persisted state to migrate. (2) **Solo is a multi-select.** Each Solo button toggles only its own part (`toggleSolo`); pressing one never clears another. `partGains`: with no solo every part sounds (at the "My part" levels when a part is chosen, D-036 item 6); with one or more solos exactly the soloed parts sound at full gain and the rest are silent; clearing every solo restores the previous levels. A solo overrides "My part" while it is on, as before. (3) **Live.** Changes reach the engine through `setMix` on every state change and ramp the part gains (no restart, no click; tempo and position unchanged). Solos chosen before the first Play are applied when the engine is created. (4) **Back to Top.** `src/components/BackToTop.tsx`, rendered by `App`, is a 44 px icon button labelled "Back to top". It is not drawn while `scrollY` is at most 240 px and appears after that. Activating it scrolls to the top (smoothly, or at once under `prefers-reduced-motion`) and moves focus to the page title, so keyboard users keep their place when the button disappears. It is `position: fixed` at the bottom left (`z-index` 8, below the toolbar at 9 and the transport bar at 10). The practice toolbar stays where D-059 put it (bottom right, or centred above the transport bar on phones). On phones with a score the button sits at the toolbar's height (`4.6rem` above the bottom) so it clears the transport bar. It is left out of printing. (5) **Follow-scroll.** During playback each beat scrolls the sounding cell into view, which would undo Back to Top at the next beat. Back to Top therefore pauses that follow-scroll (`followScroll.ts`) until a sounding cell is in view again, after which following resumes as before. |
+| **Rationale** | Mute and Solo overlapped, and a single-select Solo could not play two parts together, which choirs need (for example soprano and alto). Back to Top helps on long scores without taking space from the score; the bottom left corner is free of the toolbar at every width. |
+| **Impact** | `mix.ts`, `types.ts`, `playbackState.ts`, `PartMixer.tsx`, `MeasureBlock.tsx`, `BackToTop.tsx`, `followScroll.ts`, `App.tsx`, `App.css`. Tests edited (requirement change): `mix.test.ts` (the "silences muted parts", "solo wins over mute" and "keeps muted parts silent while my part is chosen" cases are removed because Mute no longer exists; the solo and my-part cases are kept and extended), `playbackState.test.ts` (the reset shape no longer has `muted`; the toggle test covers solo alone; the failure test and the missing-part test use `toggleSolo` instead of `toggleMute`), `engine.test.ts` (the first `setMix` call soloes the second part instead of muting the first, with the same expected gains). Tests added: `soloMixer.test.ts`, `backToTop.test.ts`, `followScroll.test.ts`, and solo combinations in `mix.test.ts` and `playbackState.test.ts`. |
+| **Source** | Owner requirement of 2026-11-22, sections 6 and 7. |
+
+---
+
 ## Unresolved Decisions
 
 These items must not be implemented until each is resolved. When a decision is made, move the entry to the Accepted or Proposed section above, record the date and rationale, and update `solfa-rules.md`.
@@ -1070,9 +1083,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 53 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-062) |
+| Accepted | 54 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-063) |
 | Proposed (pending verification or review) | 7 (D-016, D-018, D-020, D-053, D-056, D-057, D-059) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **79** |
+| **Total entries** | **80** |

@@ -17,7 +17,7 @@ function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixe
   const groupName = useId()
   return (
     <div className="mixer">
-      <div className="mixer__parts" role="group" aria-label="Mute and solo">
+      <div className="mixer__parts" role="group" aria-label="Solo">
         {parts.map((part, index) => {
           const name = names[index] ?? `Part ${index + 1}`
           return (
@@ -33,21 +33,6 @@ function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixe
                   </span>
                 ) : null}
               </span>
-              <button
-                type="button"
-                className="pb-button pb-button--toggle"
-                aria-pressed={part.muted}
-                aria-label={`Mute ${name}`}
-                onClick={() => dispatch({ type: 'toggleMute', part: index })}
-              >
-                {part.muted ? (
-                  <>
-                    <span aria-hidden="true">✓ </span>Muted
-                  </>
-                ) : (
-                  'Mute'
-                )}
-              </button>
               <button
                 type="button"
                 className="pb-button pb-button--toggle"

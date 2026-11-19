@@ -47,9 +47,8 @@ export interface TimelineOptions {
   transposeSemitones?: number;
 }
 
-/** Mute and solo state of one part (D-036 item 6). */
+/** Solo state of one part (D-036 item 6, amended by D-063: there is no mute). */
 export interface PartMixState {
-  muted: boolean;
   soloed: boolean;
 }
 
