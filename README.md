@@ -35,6 +35,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Playback with tempo, solo (select several parts to hear them together; none selected plays all) and "My part" (D-063).
 - A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
 - A Back to Top button at the bottom left appears after scrolling down (D-063).
+- Sing or hum a melody (button above the score): record one voice from the microphone, see the detected notes, correct pitch and length, listen to the recording and to the notes, then open the melody in the normal score view or download it as MusicXML (D-065, D-066). The recording never leaves the device and the feature works offline. Sensitivity and tempo can be changed and the notes found again.
 - Print layout.
 - Practice links.
 - "Suggest a Feature" link in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
@@ -51,6 +52,16 @@ A service worker caches the app shell, so the app can open and be used offline a
 - Some MusicXML structures are rejected (see Importing scores).
 - Barlines inside a measure are named but not drawn at their place in the compact style.
 - Fourscoreandmore.org, musicxml.com and musescore.org were not reachable when the guide was written, so they are listed as not checked (D-056, U-023).
+
+## Microphone transcription: known limitations
+
+- One voice, one note at a time, without accompaniment. Chords, choirs and instruments with several notes at once are not transcribed. There is no harmonisation.
+- Recording needs a secure page (https or localhost), a browser with `MediaRecorder` and microphone permission. Without them the app shows a message and the rest still works. Recordings are limited to 60 seconds. Finding the notes runs on the page itself: about a second for a full recording on a computer and longer on a slow phone, during which the page may pause. The exported key signature has no major or minor label, so the score says "mode not specified".
+- Use headphones if anything plays while you record, and a quiet room. Phone and laptop microphones differ; very quiet singing needs a higher sensitivity, which can add false notes.
+- Tested only with synthesised voices (sine, harmonic-rich and weak-fundamental tones, vibrato up to 50 cents, drift, noise at roughly 20 dB signal to noise, silence, clicks) and a headless Chromium fake microphone. It has not been measured with real singers or on phones. Expect more errors with breathy, very low or very high voices, strong glides and heavy vibrato.
+- The same pitch repeated with no gap is one long note; leave a short pause between repeated notes. Notes shorter than 80 ms are dropped.
+- Rhythm is rounded to sixteenths at one steady tempo guessed from your note lengths. Check the tempo, and expect to correct some lengths. Some lengths appear as ties across a barline. The time signature is always 4/4 and the key is guessed from the notes.
+- Singing an octave low is common: use "All notes up an octave".
 
 ## Project documentation
 

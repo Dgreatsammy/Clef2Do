@@ -1,0 +1,188 @@
+// Turns a mono recording into note events (D-065): frame-wise pitch, voicing gate, median
+// smoothing, then segmentation with hysteresis so vibrato and drift do not create false notes.
+import { detectPitch, frequencyToMidi } from './pitch.ts';
+
+export interface NoteEvent {
+  /** Seconds from the start of the recording. */
+  startSec: number;
+  endSec: number;
+  /** Whole MIDI note number (60 = middle C). */
+  midi: number;
+  /** Median pitch of the note in MIDI units, before rounding. Shows how far the singer was off. */
+  exactMidi: number;
+}
+
+export interface AnalyseOptions {
+  /** 0..1. Higher accepts quieter and less clean sound. Default 0.5. */
+  sensitivity?: number;
+}
+
+export interface Analysis {
+  events: NoteEvent[];
+  /** Seconds analysed. */
+  durationSec: number;
+  /** True when the recording had no frame loud and clear enough to be a note. */
+  silent: boolean;
+}
+
+export const DEFAULT_SENSITIVITY = 0.5;
+/** Analysis rate: recordings are reduced to about this many samples per second. */
+const TARGET_RATE = 12000;
+const WINDOW_SEC = 0.064;
+const HOP_SEC = 0.01;
+const MEDIAN_FRAMES = 5;
+/** Pauses in voicing up to this many frames do not end a note (consonants, small glitches). */
+const MAX_GAP_FRAMES = 4;
+/** A new note starts only when the pitch has stayed this far from the note for REPLACE_FRAMES. */
+const SPLIT_SEMITONES = 0.75;
+const REPLACE_FRAMES = 5;
+/** Notes shorter than this are noise or glitches. */
+const MIN_NOTE_SEC = 0.08;
+/** Frames at the start of a note are ignored when taking its pitch (singers scoop into notes). */
+const ONSET_SKIP_FRAMES = 2;
+const ABSOLUTE_MIN_RMS = 0.004;
+
+/** Averages groups of samples (a crude low-pass and decimation); the mic signal is far above 5 kHz of use. */
+export function downsample(samples: Float32Array, sampleRate: number): { data: Float32Array; rate: number } {
+  const factor = Math.max(1, Math.round(sampleRate / TARGET_RATE));
+  if (factor === 1) return { data: samples, rate: sampleRate };
+  const length = Math.floor(samples.length / factor);
+  const data = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    let sum = 0;
+    for (let k = 0; k < factor; k++) sum += samples[i * factor + k]!;
+    data[i] = sum / factor;
+  }
+  return { data, rate: sampleRate / factor };
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+interface Settings {
+  /** Frame loudness must reach this fraction of the loudest frame. */
+  relativeGate: number;
+  /** YIN clarity a voiced frame must reach. */
+  minClarity: number;
+}
+
+function settingsFor(sensitivity: number): Settings {
+  const s = Math.min(1, Math.max(0, sensitivity));
+  return { relativeGate: 0.3 - 0.26 * s, minClarity: 0.92 - 0.3 * s };
+}
+
+/** Frame-wise pitch track: MIDI value per frame, or null where the frame is silent or unpitched. */
+export function pitchTrack(samples: Float32Array, sampleRate: number, sensitivity: number): {
+  track: (number | null)[];
+  hop: number;
+  window: number;
+  rate: number;
+} {
+  const { data, rate } = downsample(samples, sampleRate);
+  const window = Math.round(WINDOW_SEC * rate);
+  const hop = Math.max(1, Math.round(HOP_SEC * rate));
+  const frames = data.length >= window ? Math.floor((data.length - window) / hop) + 1 : 0;
+  const rms = new Float32Array(frames);
+  let peak = 0;
+  for (let f = 0; f < frames; f++) {
+    let sum = 0;
+    const base = f * hop;
+    for (let i = 0; i < window; i++) sum += data[base + i]! * data[base + i]!;
+    rms[f] = Math.sqrt(sum / window);
+    if (rms[f]! > peak) peak = rms[f]!;
+  }
+  const settings = settingsFor(sensitivity);
+  const gate = Math.max(ABSOLUTE_MIN_RMS, peak * settings.relativeGate);
+  const raw: (number | null)[] = new Array<number | null>(frames).fill(null);
+  for (let f = 0; f < frames; f++) {
+    if (rms[f]! < gate) continue;
+    const estimate = detectPitch(data.subarray(f * hop, f * hop + window), rate);
+    if (estimate !== null && estimate.clarity >= settings.minClarity) raw[f] = frequencyToMidi(estimate.frequency);
+  }
+  // Median smoothing over voiced neighbours removes single-frame octave or harmonic slips.
+  const half = MEDIAN_FRAMES >> 1;
+  const track: (number | null)[] = raw.map((value, f) => {
+    if (value === null) return null;
+    const near: number[] = [];
+    for (let k = Math.max(0, f - half); k <= Math.min(frames - 1, f + half); k++) {
+      const v = raw[k];
+      if (v !== null && v !== undefined && Math.abs(v - value) < 14) near.push(v);
+    }
+    return near.length >= 2 ? median(near) : null;
+  });
+  return { track, hop, window, rate };
+}
+
+/** Splits a pitch track into notes. Vibrato within about 0.75 semitone of the note's pitch never splits it. */
+export function segmentTrack(track: readonly (number | null)[], frameTime: (frame: number) => number, hopSec: number): NoteEvent[] {
+  const events: NoteEvent[] = [];
+  let frames: { index: number; midi: number }[] = [];
+  let lastVoiced = -1;
+  let pending: { index: number; midi: number }[] = [];
+
+  const close = (): void => {
+    if (frames.length === 0) return;
+    const body = frames.length > ONSET_SKIP_FRAMES + 3 ? frames.slice(ONSET_SKIP_FRAMES) : frames;
+    const exact = median(body.map((f) => f.midi));
+    const first = frames[0]!.index;
+    const last = frames[frames.length - 1]!.index;
+    const startSec = frameTime(first);
+    const endSec = frameTime(last) + hopSec;
+    if (endSec - startSec >= MIN_NOTE_SEC) events.push({ startSec, endSec, midi: Math.round(exact), exactMidi: exact });
+    frames = [];
+    pending = [];
+  };
+
+  for (let f = 0; f < track.length; f++) {
+    const midi = track[f];
+    if (midi === null || midi === undefined) {
+      if (frames.length > 0 && f - lastVoiced > MAX_GAP_FRAMES) close();
+      continue;
+    }
+    lastVoiced = f;
+    if (frames.length === 0) {
+      frames.push({ index: f, midi });
+      continue;
+    }
+    const centre = median(frames.map((x) => x.midi));
+    if (Math.abs(midi - centre) <= SPLIT_SEMITONES) {
+      // Frames held back as a possible new note were only drift or vibrato: keep them.
+      frames.push(...pending, { index: f, midi });
+      pending = [];
+      continue;
+    }
+    pending.push({ index: f, midi });
+    const anchor = pending[0]!.midi;
+    if (pending.some((p) => Math.abs(p.midi - anchor) > 0.6)) {
+      // The deviating frames disagree with each other: a slide or noise, not a new note yet.
+      pending = [{ index: f, midi }];
+      continue;
+    }
+    if (pending.length >= REPLACE_FRAMES) {
+      const next = pending;
+      closeBefore(next[0]!.index);
+      frames = next;
+      pending = [];
+    }
+  }
+  close();
+  return events;
+
+  function closeBefore(index: number): void {
+    // End the current note just before the first frame of the new one.
+    frames = frames.filter((x) => x.index < index);
+    close();
+  }
+}
+
+/** Full analysis of a mono recording. */
+export function analyse(samples: Float32Array, sampleRate: number, options: AnalyseOptions = {}): Analysis {
+  const sensitivity = options.sensitivity ?? DEFAULT_SENSITIVITY;
+  const { track, hop, window, rate } = pitchTrack(samples, sampleRate, sensitivity);
+  const hopSec = hop / rate;
+  const events = segmentTrack(track, (frame) => (frame * hop + window / 2) / rate - hopSec / 2, hopSec);
+  return { events, durationSec: samples.length / sampleRate, silent: !track.some((v) => v !== null) };
+}

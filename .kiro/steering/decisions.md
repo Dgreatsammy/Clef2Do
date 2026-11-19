@@ -896,6 +896,32 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-065 — Microphone melody transcription: local YIN pitch detection, no new dependency (new feature; reuses D-013 lazy loading, D-036 playback engine and the import pipeline)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Accepted by the owner's requirement of 2026-11-22, section 9 |
+| **Decision** | (1) **Scope.** One singer or hummer, one note at a time. No polyphony and no harmonisation; the editable `Melody` (`src/transcribe/melody.ts`) is the single hand-over type a later harmonisation feature can take. (2) **Capture.** `getUserMedia` (echo cancellation and noise suppression off, auto gain on) and `MediaRecorder`, started only by the Start Recording button. The recording is decoded with `decodeAudioData` on an `OfflineAudioContext` and analysed after Stop, not live, so no AudioWorklet file is needed. Limit 60 s. (3) **Pitch.** A pure TypeScript YIN (`pitch.ts`): cumulative-mean-normalised difference, threshold 0.15, first dip then local minimum (so a strong 2nd or 3rd harmonic is not taken for the fundamental), parabolic interpolation, 70 to 1100 Hz. Audio is averaged down to about 12 kHz first. 64 ms window, 10 ms hop. (4) **Segmentation** (`segment.ts`). A frame is voiced when its level is at least a fraction of the loudest frame and YIN clarity is high enough; both depend on one Sensitivity setting (0 to 100, default 50). A 5-frame median removes single-frame octave slips. A new note starts only when the pitch stays more than 0.75 semitone from the note's median for 5 consistent frames, so vibrato up to about 50 cents and slow drift do not split a note. Voicing gaps up to 40 ms do not end a note, notes under 80 ms are dropped, the first 2 frames are ignored when taking the note's pitch. (5) **Notation** (`melody.ts`, `toMusicXml.ts`). Quantised to sixteenths at a tempo guessed from the median note length (66 to 131 bpm) and editable; silences under 0.15 s between notes are legato, not rests. 4/4, treble clef, key signature chosen as the major key with the fewest out-of-scale notes, written **without a `<mode>`** because the key is a guess (re-import shows "1 sharp · mode not specified", consistent with D-060; amended after review). Lengths with no single symbol and notes over a barline are split and tied. (6) **Editing.** Pitch (list, plus or minus a semitone), length, rest, add after, delete, octave shift of all notes, and "Find notes again" at another sensitivity or tempo (which replaces edits). (7) **Listening.** The recording through an `<audio controls>` element; the notes through `createEngine` (lazy, D-013) with a one-part `Timeline` from `playback.ts`. (8) **Score.** "Open in score" builds MusicXML, wraps it in a `File` and calls the app's normal `runImportPipeline`; "Download MusicXML" saves the same text. (9) **Loading.** The section is behind a button and `React.lazy`; the chunk is about 20 kB (7 kB gzip) and is not loaded until opened. |
+| **Rationale** | YIN is small, well known and works on monophonic voice without a model download. Doing it in TypeScript keeps the app offline and free of dependencies (react and react-dom remain the only runtime dependencies). Going through MusicXML and the existing importer means a transcription is shown, played, transposed and printed by code that is already tested. |
+| **Impact** | Analysis runs on the main thread after one paint: about 0.9 s for a full 60 s recording on a development machine, so several seconds on a slow phone. Kept (no Worker, no new file, offline shell unchanged); the 60 s cap bounds it. Revisit with a Worker if users report freezes. A recorder failure or device loss before Stop is shown at once with its real message. New `src/transcribe/` (`pitch`, `segment`, `melody`, `toMusicXml`, `playback`, `recorder`), `src/components/MelodyRecorder/`, `App.tsx`, `App.css`. Tests added: `transcribe.test.ts`, `accuracy.test.ts`, `melody.test.ts`, `recorder.test.ts`, `melodyRecorder.test.ts`. No existing test changed. Known limits are listed in the README. The service worker needed no change: it hashes and precaches every file in `dist/`, so the new chunk is cached and the version changes by itself. |
+| **Source** | Owner requirement of 2026-11-22, section 9. |
+
+---
+
+### D-066 — Microphone audio stays on the device (privacy and offline stance for D-065)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Accepted by the owner's requirement of 2026-11-22, section 9 |
+| **Decision** | (1) Nothing is recorded until the user presses Start Recording; the browser's own permission prompt appears then and not earlier. (2) The recording is held in memory as a Blob, played from a local `blob:` URL, analysed in the page and never sent anywhere: no upload, no paid or external recognition service, no server. It is not saved: Discard, a new recording or leaving the page releases it, and the microphone is released on Stop, on error and on unmount. (3) Offline: all code is part of the precached shell, so recording and transcription work without a connection once the app has been opened online once. (4) If a future feature ever sends audio off the device it needs a new decision and explicit per-use consent. (5) Browser limits are stated to the user: recording needs a secure page (https or localhost), a browser with `MediaRecorder`, and the user's permission; denied, missing, busy and unsupported microphones each show their own message. |
+| **Rationale** | Voice recordings are personal data. A local-only design is also what the app's offline direction already requires. |
+| **Impact** | The recorder text says the recording is never uploaded. `recorder.ts` maps `getUserMedia` errors to messages. Tested with mocked `getUserMedia` and in headless Chromium with a fake device. |
+| **Source** | Owner requirement of 2026-11-22, section 9. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1096,9 +1122,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 55 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-064) |
+| Accepted | 57 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066) |
 | Proposed (pending verification or review) | 7 (D-016, D-018, D-020, D-053, D-056, D-057, D-059) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **81** |
+| **Total entries** | **83** |

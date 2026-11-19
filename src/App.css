@@ -1235,6 +1235,165 @@ h3 {
   min-width: 0;
 }
 
+/* ---------- Melody from the microphone (D-065) ---------- */
+
+.melody-entry,
+.melody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.melody {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.melody h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.melody__controls,
+.melody__actions,
+.melody__settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.melody__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.melody__state--recording {
+  color: var(--s);
+}
+
+.melody__dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.melody audio {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.melody__label {
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.melody__result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.melody__number {
+  width: 5rem;
+  min-height: 44px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.melody__settings .tool__field {
+  flex-wrap: wrap;
+}
+
+.melody__notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.melody__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.melody__index {
+  min-width: 2rem;
+  font-weight: 700;
+}
+
+.melody__field {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.melody__field-name {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.melody select,
+.melody input[type='number'] {
+  min-height: 44px;
+  max-width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.melody__step {
+  min-width: 44px;
+  padding: 0.5rem;
+}
+
+.melody select:focus-visible,
+.melody input:focus-visible,
+.melody audio:focus-visible,
+.melody-entry .import__button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.melody__empty {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .melody__dot {
+    animation: melody-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes melody-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* ---- Compact style markings (D-055): barlines, repeat signs, endings, fermatas, navigation ------------------------
    Annotations only. Everything here is inside .score--compact, so the standard style is untouched. A marked barline is
    drawn as a background in the border of the measure's own box (.measure__scroll), so it covers exactly the rows of the

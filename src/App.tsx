@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
 import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
@@ -32,6 +32,9 @@ import { buildScoreView } from './presentation/scoreViewModel.ts'
 import './App.css'
 import './print/printStyles.css'
 
+// The transcriber (and its audio analysis code) loads only when the section is opened.
+const MelodyRecorder = lazy(() => import('./components/MelodyRecorder/MelodyRecorder.tsx'))
+
 // The audio engine is loaded only when Play is first pressed (D-013).
 function loadEngine(): Promise<EngineModule> {
   return import('./audio/engine.ts')
@@ -43,6 +46,7 @@ function App(): ReactElement {
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
   const [notation, setNotation] = useNotationStyle()
   const [theme, setTheme] = useTheme()
+  const [recorderOpen, setRecorderOpen] = useState(false)
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
   // The import panel registers its file chooser opener here; the floating toolbar calls it (D-059).
@@ -185,6 +189,24 @@ function App(): ReactElement {
           onImportSample={importSample}
           onRegisterOpenImport={registerOpenImport}
         />
+        <section className="melody-entry no-print" aria-label="Melody from microphone">
+          <button
+            type="button"
+            className="import__button"
+            aria-expanded={recorderOpen}
+            aria-controls="melody-recorder"
+            onClick={() => setRecorderOpen((open) => !open)}
+          >
+            {recorderOpen ? 'Hide microphone recorder' : 'Sing or hum a melody'}
+          </button>
+          {recorderOpen ? (
+            <div id="melody-recorder">
+              <Suspense fallback={<p className="import__hint" role="status">Loading the recorder...</p>}>
+                <MelodyRecorder onUseMelody={importFile} />
+              </Suspense>
+            </div>
+          ) : null}
+        </section>
         {source !== null && playScore !== null && playView !== null ? (
           <PlaybackControls
             score={playScore}
