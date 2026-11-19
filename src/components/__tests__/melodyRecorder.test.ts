@@ -109,6 +109,22 @@ describe('MelodyRecorder: recording state and permission', () => {
     expect(button('Start Recording').disabled).toBe(false);
   });
 
+  it('shows the real error when the recorder fails before Stop and returns to idle', async () => {
+    let report: ((error: Error) => void) | undefined;
+    const { deps, start } = makeDeps();
+    start.mockImplementation((onFailure: (error: Error) => void) => {
+      report = onFailure;
+      return Promise.resolve({ stop: () => Promise.reject(new Error('unused')), cancel: vi.fn() });
+    });
+    await render(deps);
+    await act(async () => button('Start Recording').click());
+    expect(status()).toContain('Recording');
+    await act(async () => report?.(new RecorderError('error', 'The microphone stopped recording.')));
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('The microphone stopped recording.');
+    expect(status()).toBe('Not recording.');
+    expect(button('Start Recording').disabled).toBe(false);
+  });
+
   it('shows a generic message for an unexpected failure', async () => {
     const { deps } = makeDeps({ start: () => Promise.reject('weird') });
     await render(deps);

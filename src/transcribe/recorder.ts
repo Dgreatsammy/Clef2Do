@@ -48,10 +48,15 @@ export function describeMediaError(error: unknown): RecorderError {
   switch (name) {
     case 'NotAllowedError':
     case 'PermissionDeniedError':
-    case 'SecurityError':
       return new RecorderError(
         'denied',
         'Microphone access was blocked. Allow the microphone for this site in your browser settings, then press Start Recording again.',
+      );
+    case 'SecurityError':
+      // Usually an insecure page or a Permissions-Policy block, not a choice the user made.
+      return new RecorderError(
+        'denied',
+        'The browser does not allow microphone use on this page. Recording needs a secure page (https or localhost) that is not blocked from using the microphone.',
       );
     case 'NotFoundError':
     case 'DevicesNotFoundError':
@@ -69,8 +74,16 @@ export function describeMediaError(error: unknown): RecorderError {
   }
 }
 
-/** Asks for the microphone (the browser shows its own permission prompt) and starts recording. */
-export async function startRecorder(env: RecorderEnvironment = defaultEnvironment()): Promise<ActiveRecorder> {
+/**
+ * Asks for the microphone (the browser shows its own permission prompt) and starts recording.
+ * `onFailure` is called when the recorder fails or stops by itself before stop() is called (for
+ * example the device is unplugged); the microphone is already released then, and a later stop()
+ * rejects with the same error.
+ */
+export async function startRecorder(
+  env: RecorderEnvironment = defaultEnvironment(),
+  onFailure?: (error: RecorderError) => void,
+): Promise<ActiveRecorder> {
   if (env.mediaDevices === undefined || typeof env.mediaDevices.getUserMedia !== 'function' || env.MediaRecorder === undefined) {
     throw new RecorderError('unsupported', UNSUPPORTED_MESSAGE);
   }
@@ -95,19 +108,32 @@ export async function startRecorder(env: RecorderEnvironment = defaultEnvironmen
   }
   const chunks: Blob[] = [];
   let settled = false;
+  let stopRequested = false;
+  let failure: RecorderError | null = null;
   let finish: ((value: Recording) => void) | null = null;
   let fail: ((error: RecorderError) => void) | null = null;
+  // A failure before stop() is kept so the UI hears about it now and a later stop() reports it.
+  const failUnattended = (error: RecorderError): void => {
+    release();
+    if (settled) return;
+    settled = true;
+    failure = error;
+    fail?.(error);
+    if (!stopRequested) onFailure?.(error);
+  };
   recorder.ondataavailable = (event: BlobEvent): void => {
     if (event.data.size > 0) chunks.push(event.data);
   };
   recorder.onerror = (): void => {
-    release();
-    settled = true;
-    fail?.(new RecorderError('error', 'The recording failed. Please try again.'));
+    failUnattended(new RecorderError('error', 'The recording failed. Please try again.'));
   };
   recorder.onstop = (): void => {
     release();
     if (settled) return;
+    if (!stopRequested) {
+      failUnattended(new RecorderError('error', 'The microphone stopped recording. Check that it is still connected, then press Start Recording again.'));
+      return;
+    }
     settled = true;
     if (chunks.length === 0) fail?.(new RecorderError('error', 'Nothing was recorded. Please try again.'));
     else finish?.({ blob: new Blob(chunks, { type: recorder.mimeType }) });
@@ -121,6 +147,11 @@ export async function startRecorder(env: RecorderEnvironment = defaultEnvironmen
   return {
     stop(): Promise<Recording> {
       return new Promise<Recording>((resolve, reject) => {
+        if (failure !== null) {
+          reject(failure);
+          return;
+        }
+        stopRequested = true;
         finish = resolve;
         fail = reject;
         if (recorder.state === 'inactive') {

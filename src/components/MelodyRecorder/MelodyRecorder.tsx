@@ -18,13 +18,13 @@ import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 export const MAX_RECORDING_SECONDS = 60
 
 export interface RecorderDeps {
-  start: () => Promise<ActiveRecorder>
+  start: (onFailure: (error: Error) => void) => Promise<ActiveRecorder>
   decode: (blob: Blob) => Promise<DecodedAudio>
   loadEngine: () => Promise<EngineModule>
 }
 
 const defaultDeps: RecorderDeps = {
-  start: () => startRecorder(),
+  start: (onFailure) => startRecorder(undefined, onFailure),
   decode: decodeRecording,
   loadEngine: () => import('../../audio/engine.ts'),
 }
@@ -146,7 +146,14 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
     setError(null)
     setPhase('requesting')
     try {
-      const active = await deps.start()
+      const active = await deps.start((unattended) => {
+        // The recorder failed or stopped by itself before Stop: show the real reason now.
+        if (!mountedRef.current) return
+        recorderRef.current = null
+        stopTimer()
+        setError(messageOf(unattended))
+        setPhase(audioRef.current === null ? 'idle' : 'ready')
+      })
       if (!mountedRef.current) {
         active.cancel()
         return
@@ -165,7 +172,7 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
       setError(messageOf(failure))
       setPhase(audioRef.current === null ? 'idle' : 'ready')
     }
-  }, [deps, phase, stop, stopPreview])
+  }, [deps, phase, stop, stopPreview, stopTimer])
 
   const discard = useCallback((): void => {
     stopPreview()

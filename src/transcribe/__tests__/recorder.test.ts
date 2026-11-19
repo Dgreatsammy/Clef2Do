@@ -135,6 +135,42 @@ describe('startRecorder', () => {
     expect(f.track.stop).toHaveBeenCalled();
   });
 
+  it('an error before Stop is reported at once and a later stop() rejects with it', async () => {
+    const f = fake();
+    const onFailure = vi.fn();
+    const active = await startRecorder(f.env, onFailure);
+    f.instances[0]!.onerror?.();
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(onFailure.mock.calls[0]![0]).toMatchObject({ code: 'error', message: 'The recording failed. Please try again.' });
+    expect(f.track.stop).toHaveBeenCalled();
+    f.instances[0]!.onstop?.();
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    await expect(active.stop()).rejects.toMatchObject({ message: 'The recording failed. Please try again.' });
+  });
+
+  it('a recorder that stops by itself (device unplugged) is a failure, not an empty recording', async () => {
+    const f = fake();
+    const onFailure = vi.fn();
+    const active = await startRecorder(f.env, onFailure);
+    f.instances[0]!.stop();
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(onFailure.mock.calls[0]![0].message).toContain('microphone stopped');
+    await expect(active.stop()).rejects.toMatchObject({ code: 'error', message: expect.stringContaining('microphone stopped') });
+  });
+
+  it('a normal Stop does not call onFailure', async () => {
+    const f = fake();
+    const onFailure = vi.fn();
+    const active = await startRecorder(f.env, onFailure);
+    await active.stop();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it('SecurityError is not reported as a blocked permission choice', () => {
+    expect(describeMediaError(domError('SecurityError')).message).toContain('secure page');
+    expect(describeMediaError(domError('NotAllowedError')).message).toContain('browser settings');
+  });
+
   it('releases the microphone when MediaRecorder cannot be created', async () => {
     const f = fake({ throwOnConstruct: true });
     await expect(startRecorder(f.env)).rejects.toMatchObject({ code: 'unsupported' });

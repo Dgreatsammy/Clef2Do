@@ -169,6 +169,17 @@ describe('MusicXML export re-imports through the normal pipeline', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('does not claim a mode: the guessed key is exported without <mode> and shown as "mode not specified"', async () => {
+    const m: Melody = { bpm: 80, notes: [67, 69, 71, 72, 74].map((midi, i) => ({ id: i, midi, steps: 4 })) };
+    const { xml, result } = await roundTrip(m, 1);
+    expect(xml).not.toContain('<mode>');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const view = buildScoreView(result.value, solfaForScore(result.value), DEFAULT_CONVENTIONS);
+    expect(JSON.stringify(view)).toContain('mode not specified');
+    expect(JSON.stringify(view)).not.toContain('G major');
+  });
+
   it('an empty melody still imports (one measure of rest)', async () => {
     const { result } = await roundTrip({ bpm: 80, notes: [] });
     expect(result.ok).toBe(true);

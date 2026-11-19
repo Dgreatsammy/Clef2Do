@@ -56,7 +56,7 @@ A service worker caches the app shell, so the app can open and be used offline a
 ## Microphone transcription: known limitations
 
 - One voice, one note at a time, without accompaniment. Chords, choirs and instruments with several notes at once are not transcribed. There is no harmonisation.
-- Recording needs a secure page (https or localhost), a browser with `MediaRecorder` and microphone permission. Without them the app shows a message and the rest still works. Recordings are limited to 60 seconds.
+- Recording needs a secure page (https or localhost), a browser with `MediaRecorder` and microphone permission. Without them the app shows a message and the rest still works. Recordings are limited to 60 seconds. Finding the notes runs on the page itself: about a second for a full recording on a computer and longer on a slow phone, during which the page may pause. The exported key signature has no major or minor label, so the score says "mode not specified".
 - Use headphones if anything plays while you record, and a quiet room. Phone and laptop microphones differ; very quiet singing needs a higher sensitivity, which can add false notes.
 - Tested only with synthesised voices (sine, harmonic-rich and weak-fundamental tones, vibrato up to 50 cents, drift, noise at roughly 20 dB signal to noise, silence, clicks) and a headless Chromium fake microphone. It has not been measured with real singers or on phones. Expect more errors with breathy, very low or very high voices, strong glides and heavy vibrato.
 - The same pitch repeated with no gap is one long note; leave a short pause between repeated notes. Notes shorter than 80 ms are dropped.

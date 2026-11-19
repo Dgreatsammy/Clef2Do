@@ -153,4 +153,38 @@ describe('scheduler on a navigated score', () => {
     const cells = h.beats.filter((b): b is BeatPosition => b !== null).map((b) => b.measureIndex);
     expect(new Set(cells)).toEqual(new Set([0, 1]));
   });
+
+  describe('a loop over an alternate ending', () => {
+    const ending = (numbers: string, close: string): string =>
+      barline(`<ending number="${numbers}" type="start"/>`, 'left') + four() + barline(close);
+    const t = timelineOf([
+      fwd(),
+      ending('1', '<ending number="1" type="stop"/><repeat direction="backward"/>'),
+      ending('2', '<ending number="2" type="stop"/>'),
+      four(),
+    ]);
+    const measuresOf = (loop: LoopRange): number[] => {
+      const h = harness(t, loop);
+      h.scheduler.play();
+      h.advance(9);
+      return [...new Set(h.beats.filter((b): b is BeatPosition => b !== null).map((b) => b.measureIndex))].sort();
+    };
+
+    it('has the expected order: the second ending only sounds on pass 2', () => {
+      expect(t.playOrder).toEqual([0, 1, 0, 2, 3]);
+    });
+
+    it('a loop on the second ending alone loops that pass-2 slot, not the whole score', () => {
+      expect(measuresOf({ startMeasure: 2, endMeasure: 2 })).toEqual([2]);
+    });
+
+    it('a loop from the first ending to the second runs from the first pass of measure 2 to the second ending', () => {
+      // Slots 1 to 3: measure 2 (first ending), measure 1 (repeat) and the second ending.
+      expect(measuresOf({ startMeasure: 1, endMeasure: 2 })).toEqual([0, 1, 2]);
+    });
+
+    it('a loop on the first ending alone plays only the first pass of it', () => {
+      expect(measuresOf({ startMeasure: 1, endMeasure: 1 })).toEqual([1]);
+    });
+  });
 });

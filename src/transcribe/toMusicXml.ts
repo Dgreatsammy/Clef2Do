@@ -1,7 +1,8 @@
 // Writes a Melody as MusicXML 4.0 (D-065). The result is read by the normal import pipeline, so a
 // transcription opens in the same score view as any imported file. One part, 4/4, divisions = 4
 // (a sixteenth is 1 division). Notes that cross a barline or have a length with no single note
-// symbol are split and tied.
+// symbol are split and tied. The key signature is written without a <mode>: the key is a guess from
+// the notes, so the score view says "mode not specified" instead of claiming major (D-065).
 import type { Melody } from './melody.ts';
 import { STEPS_PER_BEAT, STEPS_PER_MEASURE } from './melody.ts';
 
@@ -138,7 +139,7 @@ export function melodyToMusicXml(melody: Melody, options: MusicXmlOptions = {}):
     .map((items, index) => {
       const head =
         index === 0
-          ? `<attributes><divisions>${String(STEPS_PER_BEAT)}</divisions><key><fifths>${String(fifths)}</fifths><mode>major</mode></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${String(melody.bpm)}</per-minute></metronome></direction-type><sound tempo="${String(melody.bpm)}"/></direction>`
+          ? `<attributes><divisions>${String(STEPS_PER_BEAT)}</divisions><key><fifths>${String(fifths)}</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${String(melody.bpm)}</per-minute></metronome></direction-type><sound tempo="${String(melody.bpm)}"/></direction>`
           : '';
       return `    <measure number="${String(index + 1)}">${head}${items.join('')}</measure>`;
     })
