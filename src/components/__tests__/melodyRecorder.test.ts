@@ -300,7 +300,13 @@ describe('MelodyRecorder: tonic sol-fa for the transcription (D-067)', () => {
     expect(summary()).toEqual(['d', 'm', 's']);
     expect(names()).toBe('C4 E4 G4');
     expect(keyLabel()).toBe('No sharps or flats · mode not specified · Do = C');
-    expect(container.querySelector('[role=note]')?.textContent).toContain('Choose your key to confirm it');
+    const hint = container.querySelector('[role=note]')?.textContent ?? '';
+    expect(hint).toContain('Choose your key to confirm it');
+    expect(hint).toContain('Do is placed on the tonic of the suggested key signature.');
+    expect(hint).not.toMatch(/major key/);
+    // The two sol-fa summaries are announced as groups, not as unlabeled paragraphs.
+    expect(container.querySelector('.melody__solfa')?.getAttribute('role')).toBe('group');
+    expect(container.querySelector('.melody__names')?.getAttribute('role')).toBe('group');
     expect(selectValue('Key of the melody')).toBe('unconfirmed');
   });
 
@@ -333,6 +339,20 @@ describe('MelodyRecorder: tonic sol-fa for the transcription (D-067)', () => {
     choose('Key of the melody', 'major:0');
     expect(sol()).toEqual(['d', 'm', 's']);
     expect(keyLabel()).toBe('C major · Do = C');
+  });
+
+  it('in D minor a C♯ is spelled C♯ and read as t (the key picks the spelling, the pitch stays)', async () => {
+    const { deps } = makeDeps();
+    await render(deps);
+    await record();
+    choose('Key of the melody', 'minor:-1'); // D minor
+    expect(keyLabel()).toBe('D minor · Do = D');
+    choose('Pitch of note 2', '61'); // C#4
+    expect(selectValue('Pitch of note 2')).toBe('61');
+    expect(names()).toContain('C♯4');
+    expect(sol()[1]).toMatch(/^t[',]*$/);
+    const option = container.querySelector<HTMLSelectElement>('select[aria-label="Pitch of note 2"]')!;
+    expect(option.options[option.selectedIndex]?.text).toBe('C♯4');
   });
 
   it('editing a note updates its sol-fa and pitch name at once, in the chosen key', async () => {

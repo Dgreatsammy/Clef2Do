@@ -384,15 +384,15 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
               {confirmedKey === null ? (
                 <p className="tool__hint" role="note">
                   The key is a guess from the notes, and the notes alone cannot tell major from minor. Choose your key to
-                  confirm it; until then Do is placed on the suggested major key.
+                  confirm it; until then Do is placed on the tonic of the suggested key signature.
                 </p>
               ) : null}
-              <p className="melody__solfa" aria-label="Tonic sol-fa of the melody">
+              <p className="melody__solfa" role="group" aria-label="Tonic sol-fa of the melody">
                 {tokens.map((t) => (
                   <span key={t.id} className={`melody__token${t.unsupported ? ' melody__token--letter' : ''}`}>{t.text}</span>
                 ))}
               </p>
-              <p className="melody__names" aria-label="Detected notes in order">
+              <p className="melody__names" role="group" aria-label="Detected notes in order">
                 {tokens.map((t) => (t.kind === 'rest' ? 'rest' : t.pitchName)).join(' ')}
               </p>
             </div>
@@ -427,7 +427,7 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
                       >
                         <option value="rest">Rest</option>
                         {PITCHES.map((midi) => (
-                          <option key={midi} value={midi}>{pitchName(midi, key.fifths)}</option>
+                          <option key={midi} value={midi}>{pitchName(midi, key.fifths, key.mode)}</option>
                         ))}
                       </select>
                     </label>

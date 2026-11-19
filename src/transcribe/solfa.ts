@@ -4,7 +4,7 @@
 //
 // `Transcription` is the hand-over type for later steps (for example harmony, not implemented): the recorded
 // melody, untouched, plus the key the sol-fa is read in. Changing the key never changes the melody.
-import { compactSolfaForPitch, solfaForPitch } from '../music/solfa/convert.ts';
+import { solfaForPitch } from '../music/solfa/convert.ts';
 import { medianOf } from '../music/solfa/register.ts';
 import { majorTonic, minorTonic } from '../music/solfa/majorKey.ts';
 import { DEFAULT_CONVENTIONS } from '../presentation/conventions.ts';
@@ -65,14 +65,14 @@ export interface SolfaToken {
   unsupported: boolean;
 }
 
-export function pitchOf(midi: number, fifths: number): Pitch {
-  const { step, alter, octave } = spellMidi(midi, fifths);
+export function pitchOf(midi: number, fifths: number, mode?: 'major' | 'minor'): Pitch {
+  const { step, alter, octave } = spellMidi(midi, fifths, mode);
   return { step, alter, octave };
 }
 
 /** "C4", "B♭3", "F♯5": the note named the way the score will write it in this key. */
-export function pitchName(midi: number, fifths: number): string {
-  const pitch = pitchOf(midi, fifths);
+export function pitchName(midi: number, fifths: number, mode?: 'major' | 'minor'): string {
+  const pitch = pitchOf(midi, fifths, mode);
   return `${letterName(pitch)}${String(pitch.octave)}`;
 }
 
@@ -86,20 +86,18 @@ export function melodyToSolfa(melody: Melody, key: TranscriptionKey): SolfaToken
   const referenceMedian = medianOf(melody.notes.flatMap((n) => (n.midi === null ? [] : [n.midi]))) ?? undefined;
   return melody.notes.map((note): SolfaToken => {
     if (note.midi === null) return { id: note.id, kind: 'rest', steps: note.steps, pitchName: '', text: REST_MARK, label: 'rest', unsupported: false };
-    const pitch = pitchOf(note.midi, key.fifths);
+    const pitch = pitchOf(note.midi, key.fifths, key.mode);
     const standard = formatNote(solfaForPitch(pitch, engine, { referenceMedian }), pitch, DEFAULT_CONVENTIONS);
     const tone = compactTone(pitch, engine, undefined, referenceMedian, standard, DEFAULT_CONVENTIONS);
-    // The engine result behind compactTone, read for the flag so it does not depend on the displayed text.
-    const result = compactSolfaForPitch(pitch, engine, { referenceMedian });
     return {
       id: note.id,
       kind: 'note',
       steps: note.steps,
-      pitchName: pitchName(note.midi, key.fifths),
+      pitchName: pitchName(note.midi, key.fifths, key.mode),
       text: tone.text,
       label: tone.label,
       ...(tone.title === undefined ? {} : { title: tone.title }),
-      unsupported: result.kind !== 'syllable',
+      unsupported: tone.status !== 'syllable',
     };
   });
 }

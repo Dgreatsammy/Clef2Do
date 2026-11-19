@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import type { Melody } from '../melody.ts';
-import { UNCONFIRMED_KEY, choiceOf, engineKey, keyChoices, keyFromChoice, melodyToSolfa, pitchName, transcriptionKeyLabel } from '../solfa.ts';
+import { UNCONFIRMED_KEY, choiceOf, engineKey, keyChoices, keyFromChoice, melodyToSolfa, pitchName, pitchOf, transcriptionKeyLabel } from '../solfa.ts';
 import type { TranscriptionKey } from '../solfa.ts';
 import { melodyToMusicXml, suggestKey } from '../toMusicXml.ts';
 import { runImportPipeline } from '../../import/pipeline.ts';
@@ -14,6 +14,27 @@ const melodyOf = (midis: (number | null)[], steps = 4): Melody => ({
 });
 const texts = (m: Melody, key: TranscriptionKey): string[] => melodyToSolfa(m, key).map((t) => t.text);
 const C_MAJOR: TranscriptionKey = { fifths: 0, mode: 'major' };
+
+async function importedTexts(m: Melody, key: TranscriptionKey): Promise<string[]> {
+  const xml = melodyToMusicXml(m, { fifths: key.fifths, ...(key.mode === undefined ? {} : { mode: key.mode }) });
+  const result = await runImportPipeline(new File([xml], 'melody.musicxml', { type: 'application/xml' }));
+  if (!result.ok) throw new Error('import failed');
+  const part = result.value.parts[0]!;
+  const referenceMedian = partReferenceMedian(part) ?? undefined;
+  const out: string[] = [];
+  for (const measure of part.measures) {
+    for (const cell of measure.beatCells) {
+      for (const event of cell.events) {
+        if (event.kind === 'rest') out.push('_');
+        if (event.kind !== 'note') continue;
+        const r = compactSolfaForPitch(event.pitch, measure.activeKey, { referenceMedian });
+        if (r.kind === 'syllable') out.push(r.syllable + registerMarks(r.register));
+      }
+    }
+  }
+  return out;
+}
+
 
 describe('pitch to sol-fa for a transcription', () => {
   // The app's octave rule (D-058, part-relative nearest-Do) decides which octave is unmarked: the tonic nearest the
@@ -67,11 +88,10 @@ describe('pitch to sol-fa for a transcription', () => {
     expect(chromatic.some((t) => t.unsupported)).toBe(false);
     // In F major (a flat key) the notes are spelled with flats, and G♭ (a lowered 2nd) has no approved syllable.
     const flat = melodyToSolfa(melodyOf([65, 66, 70, 71, 72]), { fifths: -1, mode: 'major' });
-    expect(flat.map((t) => t.pitchName)).toEqual(['F4', 'G♭4', 'B♭4', 'B4', 'C5']);
-    expect(flat.map((t) => t.text)).toEqual(['d', 'G♭', 'f', 'fi', 's']);
-    expect(flat[1]?.unsupported).toBe(true);
-    expect(flat[1]?.title).toBe('Not yet supported — under consideration');
-    expect(flat[2]?.unsupported).toBe(false);
+    // (Review fix: that note has an approved name as raised Do, so it is spelled F♯ and read as de, not G♭.)
+    expect(flat.map((t) => t.pitchName)).toEqual(['F4', 'F♯4', 'B♭4', 'B4', 'C5']);
+    expect(flat.map((t) => t.text)).toEqual(['d', 'de', 'f', 'fi', 's']);
+    expect(flat.some((t) => t.unsupported)).toBe(false);
   });
 
   it('marks octaves with \' per octave up and , per octave down after the syllable', () => {
@@ -155,26 +175,6 @@ describe('the key of a transcription', () => {
 });
 
 describe('the on-screen sol-fa equals the score engine after export and re-import', () => {
-  async function importedTexts(m: Melody, key: TranscriptionKey): Promise<string[]> {
-    const xml = melodyToMusicXml(m, { fifths: key.fifths, ...(key.mode === undefined ? {} : { mode: key.mode }) });
-    const result = await runImportPipeline(new File([xml], 'melody.musicxml', { type: 'application/xml' }));
-    if (!result.ok) throw new Error('import failed');
-    const part = result.value.parts[0]!;
-    const referenceMedian = partReferenceMedian(part) ?? undefined;
-    const out: string[] = [];
-    for (const measure of part.measures) {
-      for (const cell of measure.beatCells) {
-        for (const event of cell.events) {
-          if (event.kind === 'rest') out.push('_');
-          if (event.kind !== 'note') continue;
-          const r = compactSolfaForPitch(event.pitch, measure.activeKey, { referenceMedian });
-          if (r.kind === 'syllable') out.push(r.syllable + registerMarks(r.register));
-        }
-      }
-    }
-    return out;
-  }
-
   it.each<[string, (number | null)[], TranscriptionKey]>([
     ['C major', [60, 62, 64, 65, 67, 69, 71, 72], C_MAJOR],
     ['G major', [67, 69, 71, 72, 74, 76, 78, 79], { fifths: 1, mode: 'major' }],
@@ -193,5 +193,61 @@ describe('the on-screen sol-fa equals the score engine after export and re-impor
     const m = melodyOf([62, 66, 69]);
     expect(melodyToMusicXml(m, { fifths: suggestKey(m) })).not.toContain('<mode>');
     expect(melodyToMusicXml(m, { fifths: 0, mode: 'minor' })).toContain('<key><fifths>0</fifths><mode>minor</mode></key>');
+  });
+
+  // Review finding 1 and 4: the spelling follows the key, so the key's own degrees are never shown as letter names.
+  it.each<[string, number[], TranscriptionKey, string[], string[]]>([
+    ['D minor: harmonic leading tone C♯ is t', [62, 61, 62], { fifths: -1, mode: 'minor' }, ['d', 't,', 'd'], ['D4', 'C♯4', 'D4']],
+    ['G minor: harmonic leading tone F♯ is t', [67, 66, 67], { fifths: -2, mode: 'minor' }, ['d', 't,', 'd'], ['G4', 'F♯4', 'G4']],
+    ['G♭ major: 4th degree C♭ is f', [66, 71, 66], { fifths: -6, mode: 'major' }, ['d', 'f', 'd'], ['G♭4', 'C♭5', 'G♭4']],
+    ['F♯ major: 7th degree E♯ is t', [66, 65, 66], { fifths: 6, mode: 'major' }, ['d', 't,', 'd'], ['F♯4', 'E♯4', 'F♯4']],
+    ['D♯ minor: raised 7th (C double sharp) is t', [63, 62, 63], { fifths: 6, mode: 'minor' }, ['d', 't,', 'd'], ['D♯4', 'C𝄪4', 'D♯4']],
+    ['E♭ minor: raised 6th (C natural) is l', [63, 60, 63], { fifths: -6, mode: 'minor' }, ['d', 'l,', 'd'], ['E♭4', 'C4', 'E♭4']],
+  ])('%s', async (_name, midis, key, solfa, names) => {
+    const m = melodyOf(midis);
+    const tokens = melodyToSolfa(m, key);
+    expect(tokens.map((t) => t.text)).toEqual(solfa);
+    expect(tokens.map((t) => t.pitchName)).toEqual(names);
+    expect(tokens.some((t) => t.unsupported)).toBe(false);
+    expect((await importedTexts(m, key)).slice(0, solfa.length)).toEqual(solfa);
+  });
+
+  it('uses an approved syllable for every pitch class the vocabulary covers, in every key (the set does not depend on the key)', () => {
+    for (const mode of ['major', 'minor'] as const) {
+      const lettered = new Set<string>();
+      for (const c of keyChoices().filter((k) => k.key.mode === mode)) {
+        const tonic = (((c.key.fifths * 7) % 12) + 12) % 12;
+        const base = mode === 'minor' ? (tonic + 9) % 12 : tonic;
+        const midis = Array.from({ length: 12 }, (_, i) => 60 + i);
+        const tokens = melodyToSolfa(melodyOf(midis), c.key);
+        const offsets = tokens.flatMap((t, i) => (t.unsupported ? [(((60 + i - base) % 12) + 12) % 12] : []));
+        lettered.add(offsets.join(','));
+      }
+      expect(lettered.size).toBe(1);
+    }
+  });
+
+  it('keeps pitch exactly: every spelling sounds the recorded MIDI note', () => {
+    for (let fifths = -6; fifths <= 6; fifths++) {
+      for (const mode of ['major', 'minor', undefined] as const) {
+        for (let midi = 36; midi <= 96; midi++) {
+          const p = pitchOf(midi, fifths, mode);
+          const natural = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[p.step];
+          expect((p.octave + 1) * 12 + natural + p.alter).toBe(midi);
+        }
+      }
+    }
+  });
+
+  it('counts one sample per attack for the median when a note is tied across a barline', async () => {
+    // 60 starts at step 12 and lasts 8 steps, so it is written as two tied notes. Attacks 67, 60, 72: median 67.
+    const m: Melody = { bpm: 80, notes: [{ id: 1, midi: 67, steps: 12 }, { id: 2, midi: 60, steps: 8 }, { id: 3, midi: 72, steps: 4 }] };
+    const shown = texts(m, C_MAJOR);
+    // Median 67 is nearer C5, so C5 is the unmarked Do. Counting the tied piece twice would give 63.5 and move Do to C4.
+    expect(shown).toEqual(['s,', 'd,', 'd']);
+    const xml = melodyToMusicXml(m, { fifths: 0, mode: 'major' });
+    expect(xml).toContain('<tie type="start"/>');
+    // The tied continuation is another written note of the same pitch; it reads the same, and the later notes agree.
+    expect((await importedTexts(m, C_MAJOR)).slice(0, 4)).toEqual(['s,', 'd,', 'd,', 'd']);
   });
 });
