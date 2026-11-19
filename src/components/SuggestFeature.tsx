@@ -3,7 +3,7 @@ import type { MouseEvent, ReactElement } from 'react'
 
 export const SUGGEST_FEATURE_URL = 'https://tally.so/r/4a7O8r'
 export const SUGGEST_OFFLINE_TEXT =
-  "You're offline. Reconnect to the internet to suggest a feature. Nothing has been sent."
+  "You're offline. Reconnect to the internet to send a suggestion or feedback. Nothing has been sent."
 
 // A plain external link. Nothing is fetched until the user follows it (the form is on tally.so).
 function SuggestFeature(): ReactElement {
@@ -27,11 +27,10 @@ function SuggestFeature(): ReactElement {
   return (
     <section className="suggest no-print" aria-labelledby="suggest-heading">
       <h2 id="suggest-heading" className="suggest__title">
-        Suggest a Feature
+        Feature Requests &amp; Feedback
       </h2>
       <p className="suggest__text">
-        Have an idea that could make Solfa Studio better? Tell us what feature you&apos;d love to see. Your
-        feedback helps shape what we build next.
+        Have an idea, found a problem or want to share your experience? Help us make Solfa Studio better.
       </p>
       <a
         className="pb-button suggest__link"
@@ -44,7 +43,7 @@ function SuggestFeature(): ReactElement {
           <path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z" />
           <rect x="9" y="19.5" width="6" height="2" rx="1" />
         </svg>
-        <span>Suggest a Feature</span>
+        <span>Feature Requests &amp; Feedback</span>
         <span className="sr-only"> (opens a website in a new tab; needs internet)</span>
       </a>
       <p className="suggest__status" role="status" aria-live="polite">

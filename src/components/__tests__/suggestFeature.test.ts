@@ -54,9 +54,11 @@ describe('SuggestFeature', () => {
     expect(a.getAttribute('href')).toBe('https://tally.so/r/4a7O8r');
     expect(a.getAttribute('target')).toBe('_blank');
     expect(a.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(a.textContent).toContain('Suggest a Feature');
+    expect(a.textContent).toContain('Feature Requests & Feedback');
     expect(a.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(container.textContent).toContain('Your feedback helps shape what we build next.');
+    expect(container.textContent).toContain(
+      'Have an idea, found a problem or want to share your experience? Help us make Solfa Studio better.',
+    );
     expect(container.querySelector('.no-print')).not.toBeNull();
     expect(container.querySelector('iframe, form, input')).toBeNull();
   });
