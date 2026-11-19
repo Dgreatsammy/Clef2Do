@@ -4,7 +4,8 @@
     margin: 12mm;
   }
 
-  :root {
+  :root,
+  :root[data-theme] {
     --bg: #fff;
     --surface: #fff;
     --text: #000;
@@ -35,7 +36,8 @@
   .playback,
   .transport,
   .tools,
-  .no-print {
+  .no-print,
+  .theme-deco {
     display: none;
   }
 

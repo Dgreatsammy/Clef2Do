@@ -29,6 +29,7 @@ Some tests read real-world score collections that are not part of this repositor
 ## Features
 
 - Octave-aware sol-fa in both styles: marks after the syllable show the register (`d'` one octave up, `d,` one octave down, unmarked = the tonic pitch nearest the median sounding pitch of that voice (a tie picks the lower tonic), so each part has its own reference and the same music in another key reads identically), taken from the sounding pitch (D-058, amended and clarified 2026-11-19).
+- Selectable themes (Appearance section): the standard theme plus Christmas, Halloween, Easter and Holiday, each with light and dark colours that follow the device. You choose the theme; it is saved on this device and never changes by date. Decorations are small inline graphics, and print stays black on white.
 - Standard and compact sol-fa notation styles. Compact style uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
 - Playback with tempo, solo (select several parts to hear them together; none selected plays all) and "My part" (D-063).

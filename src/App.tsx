@@ -6,6 +6,8 @@ import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
 import TransposeControl from './components/ScoreView/TransposeControl.tsx'
 import NotationControl from './components/ScoreView/NotationControl.tsx'
+import ThemeControl from './components/ThemeControl.tsx'
+import ThemeDecoration from './components/ThemeDecoration.tsx'
 import PrintControls from './components/Print/PrintControls.tsx'
 import OfflineStatus from './components/OfflineStatus.tsx'
 import BackToTop from './components/BackToTop.tsx'
@@ -17,6 +19,7 @@ import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
 import { useNotationStyle } from './state/notationPreference.ts'
+import { useTheme } from './state/themePreference.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
 import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
@@ -39,6 +42,7 @@ function App(): ReactElement {
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
   const [notation, setNotation] = useNotationStyle()
+  const [theme, setTheme] = useTheme()
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
   // The import panel registers its file chooser opener here; the floating toolbar calls it (D-059).
@@ -167,9 +171,11 @@ function App(): ReactElement {
           Solfa Studio
         </h1>
         <p className="app__tagline">Sol-fa practice for choir singers, one part at a time.</p>
+        <ThemeDecoration theme={theme} />
       </header>
 
       <main className="app__main">
+        <ThemeControl value={theme} onChange={setTheme} />
         <ImportPanel
           status={state.status}
           source={state.source}
