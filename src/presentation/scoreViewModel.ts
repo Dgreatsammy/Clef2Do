@@ -1,5 +1,7 @@
 // Builds the plain, serialisable display structure for a Score (Req 3, Req 4).
 // Pure TypeScript: no React or DOM. Components render this and contain no musical logic (D-004).
+import { MAX_PLAY_ORDER, MAX_REPEAT_TIMES, playOrderOf } from '../audio/playOrder.ts';
+import type { PlayOrderIssueKind } from '../audio/playOrder.ts';
 import { continuesTie } from '../music/ties.ts';
 import type { Barline, Fermata, KeySignature, Measure, NavigationMark, NoteEvent, Part, PartTranspose, Score, ScoreEvent } from '../music/types.ts';
 import type { SolfaEvent, SolfaScore } from '../music/solfa/convert.ts';
@@ -334,6 +336,14 @@ function inferredPickups(score: Score): string[] {
   }
   return out;
 }
+
+const PLAY_ORDER_ISSUES: Record<PlayOrderIssueKind, (measure: string) => string> = {
+  endingNumber: (n) => `The alternate ending in measure ${n} has a number that cannot be read, so its measures play on every pass.`,
+  timesCapped: (n) => `The repeat in measure ${n} asks for more than ${MAX_REPEAT_TIMES} plays and is played ${MAX_REPEAT_TIMES} times.`,
+  tooLong: (n) => `Playback order reached its limit of ${MAX_PLAY_ORDER} measures at measure ${n} and stops there.`,
+  noSegno: (n) => `The D.S. in measure ${n} has no matching segno, so it is not followed.`,
+  noCoda: (n) => `The To Coda in measure ${n} has no matching coda after it, so it is not followed.`,
+};
 
 export function listMeasures(numbers: string[]): string {
   const shown = numbers.slice(0, 8).join(', ');
@@ -982,10 +992,17 @@ export function buildScoreView(
         : 'Some parts are written on two staves, such as a piano part. Each staff has its own line (such as 1a and 1b), as in the file, and no Soprano, Alto, Tenor or Bass label unless the file says so.',
     });
   }
+  const playOrder = playOrderOf(score);
+  const issueText = (kinds: PlayOrderIssueKind[]): string =>
+    playOrder.issues
+      .filter((i) => kinds.includes(i.kind))
+      .map((i) => ` ${PLAY_ORDER_ISSUES[i.kind](score.parts[0]?.measures[i.measureIndex]?.number ?? String(i.measureIndex + 1))}`)
+      .join('');
   if (score.repeatMeasures.length > 0) {
+    const problems = issueText(['endingNumber', 'timesCapped', 'tooLong']);
     notices.push({
       level: 'warning', kind: 'repeats',
-      text: `This score has repeat signs or alternate endings (${listMeasures(score.repeatMeasures)}). Playback follows the written order: repeated sections are not played again and every ending is played in turn.`,
+      text: `This score has repeat signs or alternate endings (${listMeasures(score.repeatMeasures)}). Playback follows them: repeated sections play again and each alternate ending plays on its own pass.${problems}`,
     });
   }
   const fermataNumbers = fermataPlaces(score);
@@ -1003,9 +1020,10 @@ export function buildScoreView(
   const navMarks = measures.flatMap((m) => (m.marks ?? []).map((k) => ({ kind: k.kind, measure: m.number })));
   if (navMarks.length > 0) {
     const names = navKinds.filter((k) => navMarks.some((x) => x.kind === k)).map((k) => NAV_NAMES[k]);
+    const problems = issueText(['noSegno', 'noCoda']);
     notices.push({
       level: 'warning', kind: 'navigation',
-      text: `This score has navigation markings (${names.join(', ')}: ${listMeasures([...new Set(navMarks.map((x) => x.measure))])}). They are shown in the compact notation but not followed: playback plays the measures once, in written order, from start to end.`,
+      text: `This score has navigation markings (${names.join(', ')}: ${listMeasures([...new Set(navMarks.map((x) => x.measure))])}). Playback follows the jumps they give, at the end of the measure that holds the D.C., D.S., Fine or To Coda.${problems}`,
     });
   }
   const pickups = inferredPickups(score);

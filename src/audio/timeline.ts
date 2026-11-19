@@ -4,6 +4,7 @@ import { midiNumber } from '../music/midi.ts';
 import { samePitch, toneContinuesTie, tonesOf } from '../music/ties.ts';
 import type { Measure, NoteEvent, Pitch, Score, ScoreEvent } from '../music/types.ts';
 import { soundingOffset } from '../music/types.ts';
+import { playOrderOf } from './playOrder.ts';
 import type { BeatStart, PartTimeline, Timeline, TimelineNote, TimelineOptions } from './types.ts';
 
 /** Beats shorter than this are treated as zero when trimming short implicit measures. */
@@ -40,32 +41,46 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
 
   // Measure lengths are the longest across parts, so every part shares one measure grid.
-  const measureStartBeats: number[] = [];
   const measureLengths: number[] = [];
-  let total = 0;
   for (let m = 0; m < measureCount; m++) {
     let length = 0;
     for (const part of score.parts) {
       const measure = part.measures[m];
       if (measure !== undefined) length = Math.max(length, measureLengthBeats(measure));
     }
-    measureStartBeats.push(total);
     measureLengths.push(length);
-    total += length;
+  }
+
+  // The measures sound in play order (D-062): the written order unless repeats or navigation say
+  // otherwise. Each slot is one pass over a measure; a repeated measure has several slots.
+  const { order, navigated } = playOrderOf(score);
+  const slotStarts: number[] = [];
+  const firstStart: Array<number | undefined> = [];
+  let total = 0;
+  for (const m of order) {
+    slotStarts.push(total);
+    if (firstStart[m] === undefined) firstStart[m] = total;
+    total += measureLengths[m] ?? 0;
+  }
+  // A measure that is never played (after a Fine, or skipped by an ending) points at the previous one.
+  const measureStartBeats: number[] = [];
+  for (let m = 0; m < measureCount; m++) {
+    const start = firstStart[m] ?? measureStartBeats[m - 1] ?? 0;
+    measureStartBeats.push(start);
   }
 
   const beatStarts: BeatStart[] = [];
-  for (let m = 0; m < measureCount; m++) {
-    const start = measureStartBeats[m] ?? 0;
+  order.forEach((m, slot) => {
+    const start = slotStarts[slot] ?? 0;
     const length = measureLengths[m] ?? 0;
     const source = score.parts.map((p) => p.measures[m]).find((x) => x !== undefined);
-    if (source === undefined) continue;
+    if (source === undefined) return;
     for (const cell of source.beatCells) {
       if (cell.beatIndex < length - EPSILON) {
         beatStarts.push({ measureIndex: m, beatIndex: cell.beatIndex, startBeat: start + cell.beatIndex });
       }
     }
-  }
+  });
 
   const parts: PartTimeline[] = score.parts.map((part, partIndex) => {
     // Written pitch + the part's own transposition (D-050) + the user's shift, added exactly once here.
@@ -76,8 +91,10 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
     // The event before the current one in this part, across barlines (for continuesTie).
     let previous: ScoreEvent | null = null;
 
-    part.measures.forEach((measure, measureIndex) => {
-      const measureStart = measureStartBeats[measureIndex] ?? 0;
+    for (const [slot, measureIndex] of order.entries()) {
+      const measure = part.measures[measureIndex];
+      if (measure === undefined) continue;
+      const measureStart = slotStarts[slot] ?? 0;
       let ticks = 0;
       for (const cell of measure.beatCells) {
         for (const event of cell.events) {
@@ -96,11 +113,17 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
           previous = event;
         }
       }
-    });
+    }
     return { partIndex, notes };
   });
 
-  return { parts, measureStartBeats, totalBeats: total, beatStarts };
+  const timeline: Timeline = { parts, measureStartBeats, totalBeats: total, beatStarts };
+  // Only a score that navigates carries the order; a plain one keeps the exact shape it always had.
+  if (navigated) {
+    timeline.playOrder = order;
+    timeline.slotStartBeats = slotStarts;
+  }
+  return timeline;
 }
 
 interface OpenTie {

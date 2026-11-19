@@ -97,6 +97,22 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (loop === null || count === 0) return { start: 0, end: timeline.totalBeats };
     const first = clamp(Math.floor(loop.startMeasure), 0, count - 1);
     const last = clamp(Math.floor(loop.endMeasure), first, count - 1);
+    const { playOrder, slotStartBeats } = timeline;
+    if (playOrder !== undefined && slotStartBeats !== undefined) {
+      // With repeats or navigation (D-062) a measure may sound several times. A loop is one pass
+      // through its range: from the first pass of its first measure to the end of the first pass of
+      // its last measure after that. A range that is never played loops the whole score.
+      const firstSlot = playOrder.indexOf(first);
+      let lastSlot = -1;
+      for (let i = Math.max(firstSlot, 0); firstSlot >= 0 && i < playOrder.length; i++) {
+        if (playOrder[i] === last) {
+          lastSlot = i;
+          break;
+        }
+      }
+      if (firstSlot < 0 || lastSlot < 0) return { start: 0, end: timeline.totalBeats };
+      return { start: slotStartBeats[firstSlot] ?? 0, end: slotStartBeats[lastSlot + 1] ?? timeline.totalBeats };
+    }
     return {
       start: timeline.measureStartBeats[first] ?? 0,
       end: timeline.measureStartBeats[last + 1] ?? timeline.totalBeats,

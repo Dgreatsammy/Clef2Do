@@ -272,7 +272,7 @@ describe('navigation markings', () => {
   it('the navigation notice appears only with markings and lists the measures', () => {
     const v = viewOfBodies([seg('s') + four(), four() + ds('s')]);
     expect(v.notices.find((n) => n.kind === 'navigation')?.text).toBe(
-      'This score has navigation markings (Segno, D.S.: measures 1, 2). They are shown in the compact notation but not followed: playback plays the measures once, in written order, from start to end.',
+      'This score has navigation markings (Segno, D.S.: measures 1, 2). Playback follows the jumps they give, at the end of the measure that holds the D.C., D.S., Fine or To Coda.',
     );
     expect(noticeKinds(viewOfBodies([four()]))).not.toContain('navigation');
   });
@@ -295,9 +295,21 @@ describe('markings never change notes, rests, durations or playback', () => {
     .replace(/<direction[\s\S]*?<\/direction>/g, '')
     .replace(/<notations>[\s\S]*?<\/notations>/g, '');
 
-  it('the timeline is identical with and without the markings', () => {
-    expect(buildTimeline(scoreFromXml(marked))).toEqual(buildTimeline(scoreFromXml(stripped)));
-    expect(buildTimeline(shifted(marked, 3))).toEqual(buildTimeline(shifted(stripped, 3)));
+  // Fermatas and bar styles (double, final) never change playback. Repeat signs and navigation do
+  // since D-062, so this check uses only the markings that stay visual.
+  const visual = scoreOf([
+    four(fermata('upright')) + barline('<bar-style>light-light</bar-style>'),
+    direction('<words>Slowly</words>') + restOf(fermata('inverted')),
+    four() + barline('<bar-style>light-heavy</bar-style>'),
+  ]);
+  const visualStripped = visual
+    .replace(/<barline[\s\S]*?<\/barline>/g, '')
+    .replace(/<direction[\s\S]*?<\/direction>/g, '')
+    .replace(/<notations>[\s\S]*?<\/notations>/g, '');
+
+  it('the timeline is identical with and without the visual-only markings', () => {
+    expect(buildTimeline(scoreFromXml(visual))).toEqual(buildTimeline(scoreFromXml(visualStripped)));
+    expect(buildTimeline(shifted(visual, 3))).toEqual(buildTimeline(shifted(visualStripped, 3)));
   });
 
   it('the compact text of every row is identical', () => {

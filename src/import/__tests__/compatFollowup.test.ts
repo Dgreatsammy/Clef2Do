@@ -121,14 +121,16 @@ describe('S4: repeats notice (D-043 item 3, D-036)', () => {
   const ending = (num: string, type: string): string => `<barline location="left"><ending number="${num}" type="${type}"/></barline>`;
   const quarterBar = n('1', 'C', 4, 16);
 
-  it('45b shape: a repeat and alternate endings give a notice naming the measures, and playback is unchanged', () => {
+  it('45b shape: a repeat and alternate endings give a notice naming the measures, and playback follows them (D-062)', () => {
     const xml = one('Soprano', quarterBar, ending('1', 'start') + quarterBar + repeatEnd, ending('2', 'start') + quarterBar, quarterBar);
     const s = build(xml);
     expect(s.repeatMeasures).toEqual(['2', '3']);
     const notice = view(s).notices.find((x) => x.kind === 'repeats');
-    expect(notice?.text).toBe('This score has repeat signs or alternate endings (measures 2, 3). Playback follows the written order: repeated sections are not played again and every ending is played in turn.');
+    expect(notice?.text).toBe('This score has repeat signs or alternate endings (measures 2, 3). Playback follows them: repeated sections play again and each alternate ending plays on its own pass.');
+    // Measures 1, 2, then back to 1 (no forward repeat: the section starts at the beginning), 3, 4.
     const timeline = buildTimeline(s);
-    expect(timeline.parts[0]?.notes.map((x) => x.startBeat)).toEqual([0, 4, 8, 12]);
+    expect(timeline.parts[0]?.notes.map((x) => x.startBeat)).toEqual([0, 4, 8, 12, 16]);
+    expect(timeline.playOrder).toEqual([0, 1, 0, 2, 3]);
   });
 
   it('measures are listed once, in score order, across parts', () => {

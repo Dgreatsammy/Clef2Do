@@ -375,7 +375,13 @@ function summarise(score: Score): Imported {
       }
     }
   }
-  out.timelineNotes = buildTimeline(score).parts.reduce((n, p) => n + p.notes.length, 0);
+  // Counted in written order: since D-062 repeats play again, so the unrolled timeline can hold more notes than the
+  // file has events. The play order itself is tested in audio/__tests__/playOrder*.test.ts.
+  const written: Score = {
+    ...score,
+    parts: score.parts.map((p) => ({ ...p, measures: p.measures.map((m) => ({ ...m, barlines: undefined, navigation: undefined })) })),
+  };
+  out.timelineNotes = buildTimeline(written).parts.reduce((n, p) => n + p.notes.length, 0);
   return out;
 }
 

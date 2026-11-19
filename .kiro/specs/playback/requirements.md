@@ -41,7 +41,15 @@ Playback lets a choir member hear the imported SATB score: all parts or selected
 4. IF Web Audio is unavailable or the engine fails to load, THEN the controls SHALL show a clear message and the score display SHALL keep working.
 5. A floating practice toolbar (D-059) SHALL offer Play, Pause, Stop and Import while a score is loaded. It SHALL use the same playback state, handlers and import panel as the inline controls, SHALL keep the position on Pause, and SHALL NOT cover the sounding cells, the import controls or the footer.
 
+### Requirement 7: Repeats and navigation (D-062)
+
+1. Playback SHALL follow forward and backward repeat barlines (with `times`), alternate endings, D.C., D.S., Fine and To Coda/Coda, in the order the file writes them; a score with none of these SHALL play in written order exactly as before.
+2. Double, heavy-heavy and final barlines SHALL be drawn but SHALL NOT repeat or jump; only `<repeat>`, `<ending>` and the navigation marks SHALL.
+3. Playback order SHALL be finite for any input: repeat counts and the order length are capped, each D.C. and D.S. is taken once, and a jump with no destination is ignored and named in the notice.
+4. The highlight, the playback position and the loop range SHALL stay consistent through jumps: the highlighted cell is always the cell sounding, and a loop is one pass over its measures.
+5. The repeats and navigation notices SHALL say that playback follows the markings and SHALL name any jump that cannot be followed. Fermatas are still not held (U-007).
+
 ### Requirement 6: Verification
 
-1. Timeline, mix and scheduler logic SHALL be covered by unit tests, including tied notes across bar lines, compound time, tempo changes, loop wrap-around and the samples.
+1. Timeline, mix and scheduler logic SHALL be covered by unit tests, including tied notes across bar lines, compound time, tempo changes, loop wrap-around, the samples, and the play order (every supported repeat and navigation instruction, malformed input, and the W3C 45* files).
 2. Playback SHALL be checked in a real browser: notes are scheduled at the expected audio-clock times for a sample, the highlight follows the beats, and Pause/Stop silence all notes.

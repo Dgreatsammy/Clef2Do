@@ -278,13 +278,26 @@ function registerChecks(source: ReturnType<typeof readSource>, view: ScoreView, 
   }
   const timeline = buildTimeline(score);
   const played = new Map<number, number[]>();
+  // With repeats and navigation (D-062) a measure may sound several times; the written content of
+  // each measure is read from its first pass, which is what this check compares with the source.
+  const order = timeline.playOrder;
+  const slotStarts = timeline.slotStartBeats ?? [];
+  const firstPass = (startBeat: number): boolean => {
+    if (order === undefined) return true;
+    let slot = 0;
+    while (slot + 1 < slotStarts.length && (slotStarts[slot + 1] ?? Infinity) <= startBeat + 1e-9) slot += 1;
+    return order.indexOf(order[slot] ?? -1) === slot;
+  };
   for (const part of timeline.parts) {
     for (const n of part.notes) {
+      if (!firstPass(n.startBeat)) continue;
       stats.timelineNotes += 1;
       played.set(n.measureIndex, [...(played.get(n.measureIndex) ?? []), Math.round(69 + 12 * Math.log2(n.frequency / 440))]);
     }
   }
   for (let m = 0; m < source.measures; m++) {
+    // A measure that navigation skips (after a Fine, or an ending that is not played) is not heard at all.
+    if (order !== undefined && !order.includes(m)) continue;
     expect([...(played.get(m) ?? [])].sort((a, b) => a - b), `measure index ${m}: playback pitches`).toEqual([...(sourceMidi.get(m) ?? [])].sort((a, b) => a - b));
   }
   return stats;
