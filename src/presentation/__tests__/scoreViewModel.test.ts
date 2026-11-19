@@ -80,8 +80,10 @@ describe('notices', () => {
     const m = measure('1', [cell(0, [note(p('C'))])], { fifths: 0, mode: 'unknown' });
     const v = view({ title: null, repeatMeasures: [], parts: [part('P1', 'Soprano', [m])] });
     expect(v.notices.map((n) => n.kind)).toEqual(['modeAssumed']);
-    expect(v.notices[0]?.text).toContain('major has been assumed');
-    expect(v.summary.key).toBe('C major · Do = C');
+    expect(v.notices[0]?.text).toContain('does not say whether the key is major or minor');
+    expect(v.notices[0]?.level).toBe('info');
+    // Requirement change (D-060): a missing mode is not shown as major.
+    expect(v.summary.key).toBe('No sharps or flats · mode not specified · Do = C');
   });
 
   it('adds a minor notice and shows letter names in minor measures', () => {

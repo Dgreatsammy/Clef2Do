@@ -297,20 +297,19 @@ describe('labels, lyrics notice and practice links (review items 5-7)', () => {
     expect(new Set(names).size).toBe(4);
   });
 
-  it('lyrics on one voice only: the other voice gets none (not copied) and a notice explains it', () => {
+  it('lyrics on one voice only: the other voice gets none (not copied) and no notice is shown (D-061)', () => {
     const lyr = '<lyric number="1"><syllabic>single</syllabic><text>Sing</text></lyric>';
     const s = build(part('Soprano Alto', ATTRS() + vn('1', 'E', 5, 16, lyr) + backup(16) + vn('2', 'C', 5)));
     const lyrics = s.parts.map((p) => p.measures[0]?.beatCells[0]?.events.map((e) => (e.kind === 'note' ? e.lyrics.map((l) => l.text) : [])));
     expect(lyrics).toEqual([[['Sing']], [[]]]);
-    const notice = view(s).notices.find((n) => n.kind === 'sharedStaffLyrics');
-    expect(notice?.text).toBe('On staff 1, this file attaches the lyrics to only one of the two voices, so the other voice is shown without words.');
+    expect(view(s).notices.some((n) => /lyric|words/i.test(n.text))).toBe(false);
   });
 
   it('no lyrics notice when both voices, or neither, have lyrics', () => {
     const lyr = '<lyric number="1"><syllabic>single</syllabic><text>Ah</text></lyric>';
     const both = build(part('Soprano Alto', ATTRS() + vn('1', 'E', 5, 16, lyr) + backup(16) + vn('2', 'C', 5, 16, lyr)));
     const neither = build(part('Soprano Alto', ATTRS() + twoVoices()));
-    for (const s of [both, neither]) expect(view(s).notices.some((n) => n.kind === 'sharedStaffLyrics')).toBe(false);
+    for (const s of [both, neither]) expect(view(s).notices.some((n) => /lyric|words/i.test(n.text))).toBe(false);
   });
 
   it('a practice link never guesses a voice for a part without one, and says the choice was left out', () => {

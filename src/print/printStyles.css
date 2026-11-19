@@ -126,6 +126,10 @@
     border-top: 1px solid #555;
   }
 
+  .row--same-staff {
+    border-top: 1px dashed #555;
+  }
+
   .row:first-child,
   .row[data-print-hide] + .row:not([data-print-hide]) {
     border-top: 0;

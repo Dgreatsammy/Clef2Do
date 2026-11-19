@@ -83,6 +83,11 @@ export interface ViewRow {
   /** Voice name or part name. */
   fullName: string;
   voice: 'S' | 'A' | 'T' | 'B' | null;
+  /**
+   * Set when this row is one of several voices written on ONE staff of the source (D-060). The row is a line for
+   * that voice, not a separate staff: `position` is 1 for the first voice, so only later rows continue the staff.
+   */
+  sharedStaff?: { name: string; voices: number; position: number };
   cells: ViewCell[];
 }
 
@@ -138,7 +143,9 @@ export interface ViewPart {
 }
 
 export interface ViewNotice {
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffLyrics' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'inferredPickup' | 'fermatas' | 'navigation';
+  /** 'warning' is shown by default; 'info' sits under "Read more" in the summary (D-061). */
+  level: 'warning' | 'info';
+  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'inferredPickup' | 'fermatas' | 'navigation';
   text: string;
 }
 
@@ -168,22 +175,36 @@ const MINOR_TONICS: Readonly<Record<number, string>> = {
 
 const VOICE_ABBREVIATION = { Soprano: 'S', Alto: 'A', Tenor: 'T', Bass: 'B' } as const;
 
-/** "G major", "E minor". Unknown mode is shown as major (assumed, see notices). */
+/**
+ * "G major", "E minor". When the file gives no mode (or a mode other than major or minor) only the key signature is
+ * named, such as "1 sharp": a signature alone does not say whether the key is major or minor (D-060).
+ */
 export function keyName(key: KeySignature): string {
+  if (key.mode === 'unknown') return signatureName(key.fifths);
   const minor = key.mode === 'minor';
   const tonic = (minor ? MINOR_TONICS : MAJOR_TONICS)[key.fifths];
-  if (tonic === undefined) {
-    const count = Math.abs(key.fifths);
-    const word = key.fifths > 0 ? 'sharp' : 'flat';
-    return `${count} ${word}${count === 1 ? '' : 's'} (unusual key)`;
-  }
+  if (tonic === undefined) return `${signatureName(key.fifths)} (unusual key)`;
   return `${tonic} ${minor ? 'minor' : 'major'}`;
 }
 
-/** "G major · Do = G"; minor keys have no "Do =" part (U-003). */
+function signatureName(fifths: number): string {
+  if (fifths === 0) return 'No sharps or flats';
+  const count = Math.abs(fifths);
+  return `${count} ${fifths > 0 ? 'sharp' : 'flat'}${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * "G major · Do = G"; minor keys have no "Do =" part (U-003). A key without a mode is "1 sharp · mode not specified ·
+ * Do = G": sol-fa needs a Do, so it is placed on the tonic of the major key with that signature (D-034), and the
+ * label says so without calling the key major (D-060). A named mode such as dorian is shown by name.
+ */
 export function keySummaryText(key: KeySignature): string {
   if (key.mode === 'minor') return keyName(key);
   const tonic = MAJOR_TONICS[key.fifths];
+  if (key.mode === 'unknown') {
+    const mode = key.modeName === undefined ? 'mode not specified' : `${key.modeName} mode`;
+    return tonic === undefined ? `${keyName(key)} · ${mode}` : `${keyName(key)} · ${mode} · Do = ${tonic}`;
+  }
   return tonic === undefined ? keyName(key) : `${keyName(key)} · Do = ${tonic}`;
 }
 
@@ -205,7 +226,7 @@ function summaryKeyText(key: KeySignature, from: TransposedFrom | undefined): st
 }
 
 function sameKey(a: KeySignature, b: KeySignature): boolean {
-  return a.fifths === b.fifths && a.mode === b.mode;
+  return a.fifths === b.fifths && a.mode === b.mode && a.modeName === b.modeName;
 }
 
 /**
@@ -253,10 +274,6 @@ function partLabel(part: Part, position: number): { label: string; fullName: str
   return { label: VOICE_ABBREVIATION[part.voice], fullName: part.voice, voice: VOICE_ABBREVIATION[part.voice] };
 }
 
-function hasLyrics(part: Part): boolean {
-  return part.measures.some((m) => m.beatCells.some((c) => c.events.some((e) => e.kind === 'note' && e.lyrics.length > 0)));
-}
-
 /** "staff 1, measure 3" or "staff 2, measures 4, 7" for each shared staff with a shared rest (D-043 item 4). */
 function sharedStaffRests(score: Score): string[] {
   const out: string[] = [];
@@ -268,29 +285,11 @@ function sharedStaffRests(score: Score): string[] {
   return out;
 }
 
-/**
- * Names of the shared staves where one voice has lyrics and the other has none (D-042): the 1-based
- * source position ("1"), or "1, staff 2" for a staff of a multi-staff part (D-049). Voices are
- * compared only with the other voices of their own staff.
- */
-function sharedStavesWithLyricsOnOneVoice(score: Score): { staves: string[]; twoVoicesOnly: boolean } {
-  const byStaff = new Map<string, { order: number; flags: boolean[] }>();
-  for (const part of score.parts) {
-    if (part.split === null) continue;
-    const key = part.split.staves > 1 ? `${part.split.sourceIndex + 1}, staff ${part.split.staff}` : String(part.split.sourceIndex + 1);
-    const entry = byStaff.get(key) ?? { order: part.split.sourceIndex * 8 + part.split.staff, flags: [] };
-    entry.flags.push(hasLyrics(part));
-    byStaff.set(key, entry);
-  }
-  const staves: string[] = [];
-  let twoVoicesOnly = true;
-  for (const [key, { flags }] of [...byStaff.entries()].sort((x, y) => x[1].order - y[1].order)) {
-    if (flags.length >= 2 && flags.some((f) => f) && flags.some((f) => !f)) {
-      staves.push(key);
-      if (flags.length !== 2) twoVoicesOnly = false;
-    }
-  }
-  return { staves, twoVoicesOnly };
+/** 1-based position of the part among the voices of its own source part and staff. */
+function voicesBefore(parts: Part[], index: number): number {
+  const split = parts[index]?.split;
+  if (split === null || split === undefined) return 1;
+  return parts.slice(0, index + 1).filter((q) => q.split?.sourceId === split.sourceId && q.split.staff === split.staff).length;
 }
 
 function hasUnresolved(part: Part): boolean {
@@ -847,6 +846,14 @@ export function buildScoreView(
   // One reference median per part (D-058, Option B): the compact style reads the same reference as solfaForScore.
   const referenceMedians = partReferenceMedians(score.parts);
 
+  // Voices written on one staff of the source (D-060): counted per source part and staff, so a row can say it is a voice.
+  const voicesOnStaff = new Map<string, number>();
+  for (const part of score.parts) {
+    if (part.split === null) continue;
+    const id = `${part.split.sourceId}|${part.split.staff}`;
+    voicesOnStaff.set(id, (voicesOnStaff.get(id) ?? 0) + 1);
+  }
+
   const measures: ViewMeasure[] = [];
   const modeAssumedAt: string[] = [];
   const minorAt: string[] = [];
@@ -890,7 +897,18 @@ export function buildScoreView(
       }
       if (measure.activeKey.mode === 'minor' && !minorAt.includes(measure.number)) minorAt.push(measure.number);
       const { label, fullName, voice } = partLabel(part, positions[p] ?? p + 1);
-      rows.push({ partId: part.id, label, fullName, voice, cells });
+      const row: ViewRow = { partId: part.id, label, fullName, voice, cells };
+      const voices = part.split === null ? 0 : (voicesOnStaff.get(`${part.split.sourceId}|${part.split.staff}`) ?? 0);
+      if (part.split !== null && voices > 1) {
+        const staff = part.split.sourceIndex + 1;
+        row.sharedStaff = {
+          name: part.split.staves > 1 ? `Part ${staff}, staff ${part.split.staff}` : `Staff ${staff}`,
+          voices,
+          position: voicesBefore(score.parts, p),
+        };
+        row.fullName = `${fullName} (voice ${row.sharedStaff.position} of ${voices} on ${row.sharedStaff.name.toLowerCase()})`;
+      }
+      rows.push(row);
     });
     const shownNumber = number ?? String(m + 1);
     const view: ViewMeasure = { number: shownNumber, ariaLabel: `Measure ${shownNumber}`, rows };
@@ -923,28 +941,28 @@ export function buildScoreView(
   const notices: ViewNotice[] = [];
   if (modeAssumedAt.length > 0) {
     notices.push({
-      kind: 'modeAssumed',
-      text: 'This score does not say whether its key is major or minor, so major has been assumed.',
+      level: 'info', kind: 'modeAssumed',
+      text: 'The file does not say whether the key is major or minor. Sol-fa puts Do on the major-key note for this key signature.',
     });
   }
   if (minorAt.length > 0) {
     notices.push({
-      kind: 'minor',
+      level: 'warning', kind: 'minor',
       text: `Sol-fa for minor keys is not available yet. Letter names are shown for ${listMeasures(minorAt)}.`,
     });
   }
-  for (const text of keyChanges) notices.push({ kind: 'keyChange', text });
+  for (const text of keyChanges) notices.push({ level: 'info', kind: 'keyChange', text });
   if (hasChromatic) {
     notices.push({
-      kind: 'chromatic',
+      level: 'info', kind: 'chromatic',
       text: 'Some notes are shown as letter names, such as F♯, because the sol-fa syllables for chromatic notes are not decided yet.',
     });
   }
   if (hasMicrotonal) {
-    notices.push({ kind: 'microtonal', text: 'Notes with microtones are shown as letter names.' });
+    notices.push({ level: 'info', kind: 'microtonal', text: 'Notes with microtones are shown as letter names.' });
   }
   if (hasMoreVerses) {
-    notices.push({ kind: 'verses', text: moreVersesText(conventions.verses.value) });
+    notices.push({ level: 'info', kind: 'verses', text: moreVersesText(conventions.verses.value) });
   }
   const splitParts = score.parts.filter((part) => part.split !== null);
   if (splitParts.length > 0) {
@@ -958,15 +976,15 @@ export function buildScoreView(
       ),
     );
     notices.push({
-      kind: 'sharedStaff',
+      level: 'info', kind: 'sharedStaff',
       text: severalVoices
-        ? 'Some staves hold more than one voice. Each voice is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which voice is which.'
-        : 'Some parts are written on two staves, such as a piano part. Each staff is shown as its own part (such as 1a and 1b) without a Soprano, Alto, Tenor or Bass label, because the file does not say which staff is which.',
+        ? 'Some staves hold more than one voice. Each voice has its own line under its staff (such as 1a and 1b), as in the file. Lines are not given a Soprano, Alto, Tenor or Bass label unless the file says so.'
+        : 'Some parts are written on two staves, such as a piano part. Each staff has its own line (such as 1a and 1b), as in the file, and no Soprano, Alto, Tenor or Bass label unless the file says so.',
     });
   }
   if (score.repeatMeasures.length > 0) {
     notices.push({
-      kind: 'repeats',
+      level: 'warning', kind: 'repeats',
       text: `This score has repeat signs or alternate endings (${listMeasures(score.repeatMeasures)}). Playback follows the written order: repeated sections are not played again and every ending is played in turn.`,
     });
   }
@@ -977,7 +995,7 @@ export function buildScoreView(
     const where = n > 0 ? ` (${listMeasures([...new Set(fermataNumbers)])})` : '';
     const left = fermataSkipped > 0 ? ` ${fermataSkipped} more on grace or cue notes ${fermataSkipped === 1 ? 'is' : 'are'} not shown.` : '';
     notices.push({
-      kind: 'fermatas',
+      level: 'warning', kind: 'fermatas',
       text: `This score has ${n} ${n === 1 ? 'fermata' : 'fermatas'}${where}. They are shown in the compact notation but playback does not hold them: every note plays at its written length.${left}`,
     });
   }
@@ -986,21 +1004,21 @@ export function buildScoreView(
   if (navMarks.length > 0) {
     const names = navKinds.filter((k) => navMarks.some((x) => x.kind === k)).map((k) => NAV_NAMES[k]);
     notices.push({
-      kind: 'navigation',
+      level: 'warning', kind: 'navigation',
       text: `This score has navigation markings (${names.join(', ')}: ${listMeasures([...new Set(navMarks.map((x) => x.measure))])}). They are shown in the compact notation but not followed: playback plays the measures once, in written order, from start to end.`,
     });
   }
   const pickups = inferredPickups(score);
   if (pickups.length > 0) {
     notices.push({
-      kind: 'inferredPickup',
+      level: 'info', kind: 'inferredPickup',
       text: `${pickups.join(' ')} Nothing was added or changed. If this is wrong, check the printed score.`,
     });
   }
   const omitted = score.omittedParts ?? [];
   if (omitted.length > 0) {
     notices.push({
-      kind: 'partsSelected',
+      level: 'warning', kind: 'partsSelected',
       text: `Only the Soprano, Alto, Tenor and Bass parts were imported. ${omitted.length === 1 ? 'This part was' : 'These parts were'} not read: ${omitted.join(', ')}. The file could not be imported whole, and nothing in those parts is shown or played.`,
     });
   }
@@ -1012,12 +1030,12 @@ export function buildScoreView(
     if (cue > 0) bits.push(`${cue} cue ${cue === 1 ? 'note is' : 'notes are'} shown and played as ${cue === 1 ? 'a rest' : 'rests'}`);
     const lost = score.skippedNotes?.lyrics ?? 0;
     if (lost > 0) bits.push(`${lost} lyric ${lost === 1 ? 'syllable' : 'syllables'} on ${lost === 1 ? 'it' : 'them'} ${lost === 1 ? 'is' : 'are'} not shown`);
-    notices.push({ kind: 'skippedNotes', text: `${bits.join('. ')}.` });
+    notices.push({ level: 'warning', kind: 'skippedNotes', text: `${bits.join('. ')}.` });
   }
   const sharedRests = sharedStaffRests(score);
   if (sharedRests.length > 0) {
     notices.push({
-      kind: 'sharedStaffRest',
+      level: 'info', kind: 'sharedStaffRest',
       text: `One written rest is shown and played for every voice of a shared staff in ${sharedRests.join('; ')}, because the file writes a single whole-measure rest there.`,
     });
   }
@@ -1025,28 +1043,17 @@ export function buildScoreView(
   const implied = voiceTimeList(score, labels, (e) => e.kind === 'rest' && e.implied === true);
   if (implied.length > 0) {
     notices.push({
-      kind: 'impliedVoiceRest',
+      level: 'info', kind: 'impliedVoiceRest',
       text: `Some voices write nothing where the other voices on their staff that write anything all rest (${implied.join('; ')}). Those beats are shown and played as rests.`,
     });
   }
   const unresolved = voiceTimeList(score, labels, (e) => e.kind === 'unresolved');
   if (unresolved.length > 0) {
     notices.push({
-      kind: 'unresolvedVoiceTime',
+      level: 'warning', kind: 'unresolvedVoiceTime',
       text: `Playback is incomplete. The file writes no notes for some voices in places where another voice sings or nothing is written (${unresolved.join('; ')}). The voice may rest there or sing with another voice; the file does not say which. Those beats are marked ? and nothing is played for them. Check the printed score.`,
     });
   }
-  const oneSided = sharedStavesWithLyricsOnOneVoice(score);
-  if (oneSided.staves.length > 0) {
-    const where = `On ${oneSided.staves.length === 1 ? 'staff' : 'staves'} ${oneSided.staves.join(', ')}`;
-    notices.push({
-      kind: 'sharedStaffLyrics',
-      text: oneSided.twoVoicesOnly
-        ? `${where}, this file attaches the lyrics to only one of the two voices, so the other voice is shown without words.`
-        : `${where}, this file attaches the lyrics to only some of the voices, so the others are shown without words.`,
-    });
-  }
-
   return {
     summary: {
       title: score.title !== null && score.title.trim() !== '' ? score.title : 'Untitled score',

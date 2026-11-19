@@ -37,7 +37,7 @@ Musical display conventions that are decided are applied: the seven diatonic syl
 
 1. WHEN a score is loaded, THE Score_View SHALL show the title (or "Untitled score"), the number of measures, the time signature of the first measure, and each part with its voice name (Soprano, Alto, Tenor, Bass) or its part name when the voice is unknown.
 2. THE Score_View SHALL show the key of the first measure as the tonic letter and mode, and for major keys the movable-do reference, for example "G major · Do = G".
-3. WHEN the key mode was assumed (D-034 `modeAssumed`), THE Score_View SHALL show a visible notice that the score does not state major or minor and that major has been assumed.
+3. WHEN the key mode was assumed (D-034 `modeAssumed`), THE Score_View SHALL show the key as its signature with "mode not specified" (never as major or minor) and SHALL keep a note, under "Read more", that the score does not state major or minor and that Do is placed on the major-key note for the signature (D-060, D-061).
 4. WHEN a measure's key is minor, THE Score_View SHALL show a visible notice that minor-key sol-fa is not available yet (U-003) and SHALL show letter names for the notes of those measures.
 5. WHEN the key changes during the score, THE Score_View SHALL list the measures where it changes, in plain language, without a sol-fa key-change symbol (U-012).
 

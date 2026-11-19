@@ -25,9 +25,14 @@ function ImportErrorBox({ error, sourceKind, hasScore, onOpenGuide }: ImportErro
               <li key={step}>{step}</li>
             ))}
           </ol>
-          {help.notes.map((note) => (
-            <p key={note}>{note}</p>
-          ))}
+          {help.notes.length > 0 ? (
+            <details className="import__error-more">
+              <summary>Read more</summary>
+              {help.notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </details>
+          ) : null}
           <p>
             <a href={AUDIVERIS_RELEASES_URL} target="_blank" rel="noopener noreferrer">
               Get Audiveris from its official download page
