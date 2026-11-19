@@ -883,6 +883,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-064 — Selectable seasonal themes (extends D-053's preference pattern; D-015 print unchanged)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-22 |
+| **Status** | Accepted by the owner's requirement of 2026-11-22, section 8 |
+| **Decision** | (1) **Themes.** Standard (default, unchanged), Christmas (evergreen, red, gold), Halloween (orange and purple; friendly pumpkins and leaves only, nothing scary), Easter (soft lilac and periwinkle, pastel flowers and eggs) and Holiday (warm red and gold, lights and stars). (2) **User choice only.** The theme changes only when the user picks it with the radio group in a new "Appearance" section above the import panel (visible before any score is loaded). It is never chosen from the date. (3) **Preference.** `src/state/themePreference.ts` follows `notationPreference.ts`: one key `solfa-studio.theme`, validated against the known ids, reads and writes never throw, an unknown or missing value gives the standard theme. It is not part of a practice link. `main.tsx` applies the saved theme to `<html data-theme>` before the first render so there is no flash; the standard theme has no attribute. (4) **Colours.** `src/themes.css` overrides only the surface, text, border, accent, barline and focus tokens, in `:root[data-theme='x']` for light and inside one `prefers-color-scheme: dark` block for dark. Light or dark still follows the device. The voice colours `--s --a --t --b` and the notation are not changed. (5) **Contrast.** `src/themes.test.ts` reads the real CSS and checks 23 token pairs for every theme in light and dark: text, muted text, headings, filled button text and the four voice colours at least 4.5:1, accent outlines and focus ring at least 3:1. (6) **Decoration.** One 28px strip at the end of the header, drawn as an inline SVG data URI in CSS (no asset request, no dependency), `aria-hidden`, `pointer-events: none`, no animation or transition (so nothing to reduce for `prefers-reduced-motion`). It sits in the header only, so it cannot cover the score, toolbar, transport or controls. The header rule takes a theme colour. (7) **Print.** `printStyles.css` resets the tokens for `:root[data-theme]` too and hides the strip; print stays black on white and the selector is not printed. |
+| **Rationale** | Seasonal themes are decoration and must not reduce the readability of the score or the playback controls. Leaving the notation tokens alone and testing contrast from the CSS itself keeps that true as colours are edited. |
+| **Impact** | `themePreference.ts`, `ThemeControl.tsx`, `ThemeDecoration.tsx`, `themes.css`, `main.tsx`, `App.tsx`, `printStyles.css`. Tests added: `themePreference.test.ts`, `themeControl.test.ts`, `themes.test.ts`. No existing test changed. |
+| **Source** | Owner requirement of 2026-11-22, section 8. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1083,9 +1096,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 54 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-063) |
+| Accepted | 55 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-064) |
 | Proposed (pending verification or review) | 7 (D-016, D-018, D-020, D-053, D-056, D-057, D-059) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **80** |
+| **Total entries** | **81** |

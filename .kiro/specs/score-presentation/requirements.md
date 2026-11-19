@@ -68,6 +68,7 @@ Musical display conventions that are decided are applied: the seven diatonic syl
 2. Interactive controls and beat cells SHALL be at least 44 × 44 CSS px.
 3. THE app SHALL use landmarks (header, main), a logical heading order, visible focus styles, and text alternatives for every non-text cue (held, rest, tied, chromatic).
 4. Light and dark colour schemes SHALL both be readable.
+5. (D-064) THE app SHALL offer the standard theme (default) and Christmas, Halloween, Easter and Holiday themes, chosen only by the user, saved in one validated localStorage key, each readable in light and dark (text 4.5:1, controls and focus 3:1), with non-animated, non-interactive, aria-hidden decoration that does not overlap the score or controls, and print unchanged (black on white).
 
 ### Requirement 7: Architecture constraints
 
