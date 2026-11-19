@@ -78,7 +78,7 @@ describe('MelodyRecorder: recording state and permission', () => {
     expect(button('Start Recording').disabled).toBe(false);
     expect(button('Stop Recording').disabled).toBe(true);
     expect(container.textContent).toContain('never uploaded');
-    expect(container.textContent).toContain('asks permission');
+    expect(container.textContent).toContain('will ask for microphone permission');
   });
 
   it('shows a clear recording state while recording and releases the microphone on unmount', async () => {
@@ -265,5 +265,117 @@ describe('MelodyRecorder: listening to the captured melody', () => {
     await record();
     await act(async () => button('Play melody').click());
     expect(container.querySelector('[role=alert]')?.textContent).toContain('Web Audio');
+  });
+});
+
+describe('MelodyRecorder: tonic sol-fa for the transcription (D-067)', () => {
+  const sol = (): string[] => [...container.querySelectorAll('.melody__sol')].map((e) => e.textContent ?? '');
+  const summary = (): string[] => [...container.querySelectorAll('.melody__token')].map((e) => e.textContent ?? '');
+  const names = (): string => container.querySelector('.melody__names')?.textContent ?? '';
+  const keyLabel = (): string => container.querySelector('[data-testid=key-label]')?.textContent ?? '';
+  const pitches = (): string[] => [1, 2, 3].map((n) => selectValue(`Pitch of note ${String(n)}`));
+  const lengths = (): string[] => [1, 2, 3].map((n) => selectValue(`Length of note ${String(n)}`));
+
+  it('shows the intro copy: purpose, steps, privacy, and harmony only as a planned extension', async () => {
+    const { deps } = makeDeps();
+    await render(deps);
+    const text = container.textContent ?? '';
+    expect(container.querySelector('h2')?.textContent).toBe('Turn your singing into tonic sol-fa');
+    expect(text).toContain('Sing, discover your notes, and harmonize.');
+    expect([...container.querySelectorAll('.melody__intro-list li strong')].map((e) => e.textContent)).toEqual([
+      'Sing or hum:', 'Discover the notes:', 'Get your tonic sol-fa:', 'Practise your melody:', 'Explore harmony:',
+    ]);
+    expect(text).toContain('Do, Re, Mi, Fa, Sol, La, Ti notation');
+    expect(text).toContain('SATB harmony generation is a planned extension.');
+    expect(text).toContain('It is never uploaded, and recording works offline.');
+    expect(text).toContain('Start by singing one note at a time, with a short pause between notes.');
+    expect(text).not.toMatch(/generates? (alto|harmony)/i);
+  });
+
+  it('shows the detected pitch names and the sol-fa together, with the key marked as not confirmed', async () => {
+    const { deps } = makeDeps();
+    await render(deps);
+    await record();
+    expect(sol()).toEqual(['d', 'm', 's']);
+    expect(summary()).toEqual(['d', 'm', 's']);
+    expect(names()).toBe('C4 E4 G4');
+    expect(keyLabel()).toBe('No sharps or flats · mode not specified · Do = C');
+    expect(container.querySelector('[role=note]')?.textContent).toContain('Choose your key to confirm it');
+    expect(selectValue('Key of the melody')).toBe('unconfirmed');
+  });
+
+  it('changing the key updates the sol-fa and nothing about the recorded notes', async () => {
+    const { deps } = makeDeps();
+    await render(deps);
+    await record();
+    const pitchesBefore = pitches();
+    const lengthsBefore = lengths();
+    const noteCount = container.querySelectorAll('.melody__note').length;
+
+    choose('Key of the melody', 'major:-3'); // E flat major: C E G are not d m s
+    expect(keyLabel()).toBe('E♭ major · Do = E♭');
+    expect(sol()).not.toEqual(['d', 'm', 's']);
+    expect(container.querySelector('[role=note]')).toBeNull();
+    expect(names()).toBe('C4 E4 G4');
+
+    choose('Key of the melody', 'minor:0');
+    expect(keyLabel()).toBe('A minor · Do = A');
+    expect(sol().map((x) => x.replace(/[',]+$/, ''))).toEqual(['moh', 's', 'toh']);
+
+    choose('Key of the melody', 'major:1'); // G major
+    expect(sol().map((x) => x.replace(/[',]+$/, ''))).toEqual(['f', 'l', 'd']);
+
+    expect(pitches()).toEqual(pitchesBefore);
+    expect(lengths()).toEqual(lengthsBefore);
+    expect(container.querySelectorAll('.melody__note')).toHaveLength(noteCount);
+
+    // Back to the shared C reading.
+    choose('Key of the melody', 'major:0');
+    expect(sol()).toEqual(['d', 'm', 's']);
+    expect(keyLabel()).toBe('C major · Do = C');
+  });
+
+  it('editing a note updates its sol-fa and pitch name at once, in the chosen key', async () => {
+    const { deps } = makeDeps();
+    await render(deps);
+    await record();
+    choose('Key of the melody', 'major:0');
+    choose('Pitch of note 2', '62'); // D4
+    expect(sol()).toEqual(['d', 'r', 's']);
+    expect(names()).toBe('C4 D4 G4');
+    act(() => button('Raise note 2 by a semitone').click()); // D#4
+    expect(sol()).toEqual(['d', 'ri', 's']);
+    choose('Pitch of note 3', '72');
+    expect(sol()).toEqual(['d', 'ri', "d'"]); // median 63: C4 is the nearest Do
+    choose('Pitch of note 1', 'rest');
+    expect(sol()[0]).toBe('_');
+    expect(names()).toBe('rest D♯4 C5');
+    // The sounding notes are now D#4 and C5 (median 67.5), so C5 is the nearest Do and is unmarked (D-058).
+    expect(sol()).toEqual(['_', 'ri,', 'd']);
+    // Length edits keep the pitches and the sol-fa.
+    choose('Length of note 3', '8');
+    expect(sol()).toEqual(['_', 'ri,', 'd']);
+  });
+
+  it('carries the confirmed key into the score file, and a guessed key without a mode', async () => {
+    const { deps } = makeDeps();
+    const onUse = vi.fn<(file: File) => void>();
+    await render(deps, onUse);
+    await record();
+    act(() => button('Open in score').click());
+    expect(await onUse.mock.calls[0]![0].text()).not.toContain('<mode>');
+    choose('Key of the melody', 'minor:0');
+    act(() => button('Open in score').click());
+    expect(await onUse.mock.calls[1]![0].text()).toContain('<key><fifths>0</fifths><mode>minor</mode></key>');
+  });
+
+  it('asks for the key again after a new recording and clears it on discard', async () => {
+    const { deps } = makeDeps();
+    await render(deps);
+    await record();
+    choose('Key of the melody', 'major:0');
+    act(() => button('Discard recording').click());
+    await record();
+    expect(selectValue('Key of the melody')).toBe('unconfirmed');
   });
 });

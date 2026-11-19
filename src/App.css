@@ -1382,6 +1382,59 @@ h3 {
   margin: 0;
 }
 
+.melody__tagline,
+.melody__intro-list,
+.melody__key p {
+  margin: 0;
+}
+
+.melody__intro-list {
+  padding-left: 1.25rem;
+}
+
+.melody__key {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.melody__key .tool__field {
+  flex-wrap: wrap;
+}
+
+.melody__key-label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.melody__solfa,
+.melody__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.melody__solfa {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.melody__names {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.melody__sol {
+  min-width: 2.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .melody__dot {
     animation: melody-pulse 1.2s ease-in-out infinite;

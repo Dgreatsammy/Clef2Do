@@ -1,8 +1,9 @@
 // Writes a Melody as MusicXML 4.0 (D-065). The result is read by the normal import pipeline, so a
 // transcription opens in the same score view as any imported file. One part, 4/4, divisions = 4
 // (a sixteenth is 1 division). Notes that cross a barline or have a length with no single note
-// symbol are split and tied. The key signature is written without a <mode>: the key is a guess from
-// the notes, so the score view says "mode not specified" instead of claiming major (D-065).
+// symbol are split and tied. The key signature is written without a <mode> unless the user has confirmed
+// the key (D-067): a key guessed from the notes does not establish major or minor, so the score view says
+// "mode not specified" instead of claiming major (D-065).
 import type { Melody } from './melody.ts';
 import { STEPS_PER_BEAT, STEPS_PER_MEASURE } from './melody.ts';
 
@@ -55,9 +56,18 @@ export function suggestKey(melody: Melody): number {
   return best;
 }
 
-function pitchXml(midi: number, fifths: number): string {
+/**
+ * The written spelling of a MIDI note in a key with `fifths` sharps (flats when negative): sharps in C major
+ * and the sharp keys, flats in the flat keys. The score and the on-screen sol-fa both read this spelling, so a note is
+ * named the same way in the list and after "Open in score".
+ */
+export function spellMidi(midi: number, fifths: number): { step: 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'; alter: number; octave: number } {
   const [step, alter] = (fifths >= 0 ? SHARP_NAMES : FLAT_NAMES)[((midi % 12) + 12) % 12]!;
-  const octave = Math.floor(midi / 12) - 1;
+  return { step: step as 'C', alter, octave: Math.floor(midi / 12) - 1 };
+}
+
+function pitchXml(midi: number, fifths: number): string {
+  const { step, alter, octave } = spellMidi(midi, fifths);
   return `<pitch><step>${step}</step>${alter === 0 ? '' : `<alter>${String(alter)}</alter>`}<octave>${String(octave)}</octave></pitch>`;
 }
 
@@ -85,6 +95,11 @@ export interface MusicXmlOptions {
   title?: string;
   /** Key signature: sharps (positive) or flats (negative). Default: suggestKey(melody). */
   fifths?: number;
+  /**
+   * The key's mode, written as <mode> only when the user has confirmed it. Left out (the default) the score says
+   * "mode not specified" (D-060), because a key guessed from the notes does not establish major or minor.
+   */
+  mode?: 'major' | 'minor';
 }
 
 export function melodyToMusicXml(melody: Melody, options: MusicXmlOptions = {}): string {
@@ -139,7 +154,7 @@ export function melodyToMusicXml(melody: Melody, options: MusicXmlOptions = {}):
     .map((items, index) => {
       const head =
         index === 0
-          ? `<attributes><divisions>${String(STEPS_PER_BEAT)}</divisions><key><fifths>${String(fifths)}</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${String(melody.bpm)}</per-minute></metronome></direction-type><sound tempo="${String(melody.bpm)}"/></direction>`
+          ? `<attributes><divisions>${String(STEPS_PER_BEAT)}</divisions><key><fifths>${String(fifths)}</fifths>${options.mode === undefined ? '' : `<mode>${options.mode}</mode>`}</key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${String(melody.bpm)}</per-minute></metronome></direction-type><sound tempo="${String(melody.bpm)}"/></direction>`
           : '';
       return `    <measure number="${String(index + 1)}">${head}${items.join('')}</measure>`;
     })
