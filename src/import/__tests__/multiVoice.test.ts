@@ -190,11 +190,11 @@ describe('hark-style closed score (voice 3 appears in measure 23)', () => {
     expect(items.filter((i) => i.letterReason === 'chromatic').map((i) => i.text)).toEqual(['C♯']);
   });
 
-  it('notices explain the shared staves, the incomplete playback and the one-sided lyrics', () => {
+  it('notices explain the shared staves and the incomplete playback, and say nothing about one-sided lyrics (D-061)', () => {
     const kinds = view.notices.map((n) => n.kind);
     expect(kinds).toContain('sharedStaff');
     expect(kinds).toContain('unresolvedVoiceTime');
-    expect(kinds).toContain('sharedStaffLyrics');
+    expect(view.notices.some((n) => /lyric/i.test(n.text))).toBe(false);
     expect(kinds).not.toContain('impliedVoiceRest');
     const unresolved = must(view.notices.find((n) => n.kind === 'unresolvedVoiceTime'), 'notice').text;
     expect(unresolved.startsWith('Playback is incomplete.')).toBe(true);

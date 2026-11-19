@@ -22,6 +22,8 @@ export interface KeySignature {
   /** Sharps (positive) or flats (negative); -7 to +7 */
   fifths: number;
   mode: 'major' | 'minor' | 'unknown';
+  /** The file's own <mode> text when it is neither major nor minor (such as "dorian"); kept for display only (D-060). */
+  modeName?: string;
 }
 
 export interface TimeSignature {

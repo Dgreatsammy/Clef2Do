@@ -248,6 +248,14 @@ h3 {
   font-weight: 700;
 }
 
+.import__error-more > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
 .import__error-steps {
   margin: 0;
   padding-left: 1.5rem;
@@ -282,6 +290,23 @@ h3 {
   flex-direction: column;
   gap: 0.5rem;
   margin-bottom: 1rem;
+}
+
+.summary__more {
+  margin-bottom: 1rem;
+}
+
+.summary__more > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.summary__more > .notices {
+  margin-top: 0.5rem;
 }
 
 .notice {
@@ -334,6 +359,11 @@ h3 {
 
 .row:first-child {
   border-top: 0;
+}
+
+.row--same-staff,
+.row--same-staff:first-child {
+  border-top: 1px dashed var(--border);
 }
 
 .row--s { --voice: var(--s); }

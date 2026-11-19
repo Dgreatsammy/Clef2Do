@@ -188,7 +188,7 @@ describe('ties, chords and lyrics', () => {
     expect(notes(s, 0).map((e) => e.lyrics.map((l) => l.text))).toEqual([['Al'], ['le']]);
     expect(notes(s, 1).every((e) => e.lyrics.length === 0)).toBe(true);
     const view = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
-    expect(view.notices.some((x) => x.kind === 'sharedStaffLyrics')).toBe(false);
+    expect(view.notices.some((x) => /lyric/i.test(x.text))).toBe(false);
   });
 });
 

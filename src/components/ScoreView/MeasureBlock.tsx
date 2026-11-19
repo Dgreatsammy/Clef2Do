@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
-import type { ViewMeasure } from '../../presentation/scoreViewModel.ts'
+import type { ViewMeasure, ViewRow } from '../../presentation/scoreViewModel.ts'
 import { compactColumnWidths } from '../../presentation/compactNotation.ts'
 import type { NotationStyle } from '../../presentation/compactNotation.ts'
 import BeatCell, { FermataGlyph } from './BeatCell.tsx'
@@ -134,7 +134,8 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
               data-part-id={row.partId}
               role="group"
               aria-label={row.fullName}
-              className={row.voice === null ? 'row' : `row row--${row.voice.toLowerCase()}`}
+              className={rowClass(row)}
+              data-staff-voice={row.sharedStaff === undefined ? undefined : `${row.sharedStaff.position}/${row.sharedStaff.voices}`}
             >
               <span className="row__label" aria-hidden="true" title={row.fullName}>
                 {row.label}
@@ -156,6 +157,14 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
     </li>
   )
 })
+
+/** A voice of a shared staff (D-060) continues the staff above it, so it is drawn as another line of the same staff. */
+function rowClass(row: ViewRow): string {
+  const classes = ['row']
+  if (row.voice !== null) classes.push(`row--${row.voice.toLowerCase()}`)
+  if (row.sharedStaff !== undefined && row.sharedStaff.position > 1) classes.push('row--same-staff')
+  return classes.join(' ')
+}
 
 /** A destination label. The arrow is drawn as SVG so it never depends on a font; the words follow it. */
 function Destination({ text }: { text: string }): ReactElement {

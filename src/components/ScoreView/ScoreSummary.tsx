@@ -1,13 +1,30 @@
 import type { ReactElement } from 'react'
-import type { ScoreView } from '../../presentation/scoreViewModel.ts'
+import type { ScoreView, ViewNotice } from '../../presentation/scoreViewModel.ts'
 
 interface ScoreSummaryProps {
   view: ScoreView
   titleId: string
 }
 
+function NoticeList({ notices }: { notices: ViewNotice[] }): ReactElement {
+  return (
+    <ul className="notices" role="list">
+      {notices.map((notice, index) => (
+        <li key={index}>
+          <div className={`notice notice--${notice.kind}`} role="note">
+            {notice.text}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function ScoreSummary({ view, titleId }: ScoreSummaryProps): ReactElement {
   const { summary, notices } = view
+  // Warnings affect what the user sees or hears and stay visible. The rest explains how the file was read (D-061).
+  const warnings = notices.filter((n) => n.level === 'warning')
+  const more = notices.filter((n) => n.level !== 'warning')
   return (
     <div className="summary">
       <h2 id={titleId}>{summary.title}</h2>
@@ -33,16 +50,12 @@ function ScoreSummary({ view, titleId }: ScoreSummaryProps): ReactElement {
           <dd>{summary.parts.map((p) => p.name).join(', ')}</dd>
         </div>
       </dl>
-      {notices.length > 0 ? (
-        <ul className="notices" role="list">
-          {notices.map((notice, index) => (
-            <li key={index}>
-              <div className={`notice notice--${notice.kind}`} role="note">
-                {notice.text}
-              </div>
-            </li>
-          ))}
-        </ul>
+      {warnings.length > 0 ? <NoticeList notices={warnings} /> : null}
+      {more.length > 0 ? (
+        <details className="summary__more">
+          <summary>Read more</summary>
+          <NoticeList notices={more} />
+        </details>
       ) : null}
     </div>
   )

@@ -56,6 +56,8 @@ function isPositiveInteger(value: unknown): value is number {
 function toKeySignature(key: RawKey): KeySignature {
   const m = typeof key.mode === 'string' ? key.mode.trim().toLowerCase() : '';
   const mode = m === 'major' || m === 'minor' ? m : 'unknown';
+  // A named mode other than major or minor is converted as unknown (D-034) but its name is kept for display (D-060).
+  if (mode === 'unknown' && m !== '' && m !== 'none' && m !== 'unknown') return { fifths: key.fifths, mode, modeName: m.slice(0, 24) };
   return { fifths: key.fifths, mode };
 }
 
@@ -136,7 +138,7 @@ function unmarkedPickupCompletedByLastMeasure(part: RawPart): boolean {
 }
 
 function sameKey(a: KeySignature, b: KeySignature): boolean {
-  return a.fifths === b.fifths && a.mode === b.mode;
+  return a.fifths === b.fifths && a.mode === b.mode && a.modeName === b.modeName;
 }
 
 function checkKey(key: RawKey, part: RawPart, measure: RawMeasure): void {
