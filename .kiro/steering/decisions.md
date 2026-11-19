@@ -793,6 +793,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Rationale** | Beta users need a low-effort feedback route that does not weigh on offline practice. |
 | **Impact** | New `SuggestFeature.tsx`, `__tests__/suggestFeature.test.ts`; edits to `App.tsx` (footer) and `App.css`. No importer, audio, sol-fa or view-model change. No new dependency. |
 | **Source** | Owner instruction "Suggest a Feature for Beta Users". |
+| **Amendment** | The heading and link text now read "Feature Requests & Feedback", the supporting text "Have an idea, found a problem or want to share your experience? Help us make Solfa Studio better.", and the accessible name "Feature Requests & Feedback (opens a website in a new tab; needs internet)". The offline message reads "You're offline. Reconnect to the internet to send a suggestion or feedback. Nothing has been sent." URL, new-tab behaviour and offline handling are unchanged. The exported identifiers keep their old names. The external Tally form itself was not edited from the repository (no access); its title and questions remain the owner's action. |
 
 ### D-058 — Octave-aware sol-fa: register marks `d'` / `d,` in both styles, from the sounding pitch (supersedes D-019, resolves U-004)
 

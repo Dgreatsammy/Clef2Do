@@ -38,7 +38,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Sing or hum a melody (button above the score): record one voice from the microphone, see the detected notes, correct pitch and length, listen to the recording and to the notes, then open the melody in the normal score view or download it as MusicXML (D-065, D-066). The recording never leaves the device and the feature works offline. Sensitivity and tempo can be changed and the notes found again.
 - Print layout.
 - Practice links.
-- "Suggest a Feature" link in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
+- "Feature Requests & Feedback" link (formerly "Suggest a Feature") in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
 
 ## Offline behaviour
 
