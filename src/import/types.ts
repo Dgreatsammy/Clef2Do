@@ -211,7 +211,7 @@ export interface RawScore {
   /**
    * Numbers of the measures that carry a repeat sign or an alternate ending (a <barline> with
    * <repeat> or <ending>), in score order without duplicates. Used only for a notice (D-043 item 3);
-   * repeats are never expanded (D-036).
+   * the play order is built elsewhere (D-062).
    */
   repeatMeasures: string[];
   /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them. Absent means none. */

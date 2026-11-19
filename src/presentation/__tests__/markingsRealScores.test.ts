@@ -298,9 +298,36 @@ describe('compact markings against real MusicXML (D-055)', () => {
           parts: loaded.score.parts.map((p) => ({ ...p, measures: p.measures.map((m) => ({ ...m, barlines: undefined, navigation: undefined })) })),
         };
         const timeline = buildTimeline(loaded.score);
-        expect(timeline).toEqual(buildTimeline(plain));
-        expect(timeline).toEqual(buildTimeline(bare));
-        expect(JSON.stringify(timeline)).toBe(JSON.stringify(buildTimeline(plain)));
+        // Since D-062 repeats and navigation are followed, so a file that has them plays a different order from
+        // the same file without them. A file without any still has exactly the timeline of the stripped file
+        // (fermatas and bar styles change nothing); a file with them is checked pass by pass against the written
+        // measures. The order itself is tested in audio/__tests__/playOrder*.test.ts.
+        const navigated = /<repeat\b|<ending\b|dalsegno=|dacapo=|tocoda=|<direction\b[\s\S]*?(?:<segno|<coda)/.test(loaded.xml);
+        if (!navigated) {
+          expect(timeline).toEqual(buildTimeline(plain));
+          expect(timeline).toEqual(buildTimeline(bare));
+          expect(JSON.stringify(timeline)).toBe(JSON.stringify(buildTimeline(plain)));
+        } else {
+          // Every pass of every measure sounds the notes the written measure has, at the same offsets.
+          const written = buildTimeline(bare);
+          expect(written.playOrder).toBeUndefined();
+          const order = timeline.playOrder ?? [];
+          const slots = timeline.slotStartBeats ?? [];
+          expect(order.length).toBeGreaterThan(0);
+          const key = (note: { frequency: number; startBeat: number }, origin: number): string =>
+            `${note.frequency.toFixed(3)}@${(note.startBeat - origin).toFixed(6)}`;
+          order.forEach((m, i) => {
+            const from = slots[i] ?? 0;
+            const to = slots[i + 1] ?? timeline.totalBeats;
+            const mStart = written.measureStartBeats[m] ?? 0;
+            const mEnd = written.measureStartBeats[m + 1] ?? written.totalBeats;
+            timeline.parts.forEach((part, partIndex) => {
+              const heard = new Set(part.notes.filter((x) => x.startBeat >= from - 1e-9 && x.startBeat < to - 1e-9).map((x) => key(x, from)));
+              const wrote = (written.parts[partIndex]?.notes ?? []).filter((x) => x.startBeat >= mStart - 1e-9 && x.startBeat < mEnd - 1e-9);
+              for (const note of wrote) expect(heard.has(key(note, mStart)), `slot ${i} (measure ${m}) part ${partIndex}`).toBe(true);
+            });
+          });
+        }
       });
     });
   }

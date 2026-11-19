@@ -56,7 +56,9 @@ describe('standard style draws none of the markings', () => {
     for (const style of ['standard', 'compact'] as const) {
       const out = html(v, style);
       expect(out).toContain('does not hold them');
-      expect(out).toContain('not followed');
+      // Repeats and navigation are followed since D-062; the notices say so instead of "not followed".
+      expect(out).toContain('Playback follows them');
+      expect(out).toContain('Playback follows the jumps they give');
     }
   });
 });

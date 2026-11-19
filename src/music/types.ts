@@ -230,7 +230,7 @@ export function soundingOffset(part: Part): number {
 export interface Score {
   title: string | null;
   parts: Part[];
-  /** Measures with repeat signs or alternate endings (D-043 item 3); playback never expands them (D-036). */
+  /** Measures with repeat signs or alternate endings (D-043 item 3); playback follows them through `src/audio/playOrder.ts` (D-062). */
   repeatMeasures: string[];
   /** Grace notes left out and cue notes shown as rests (D-046); both zero when none. */
   skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };

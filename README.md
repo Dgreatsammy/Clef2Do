@@ -43,7 +43,7 @@ A service worker caches the app shell, so the app can open and be used offline a
 
 ## Known limitations
 
-- Playback does not follow repeats, endings, D.S., D.C., coda or Fine, and does not hold fermatas (D-055, U-022).
+- Playback follows repeat signs (with counts), first and later endings, D.C., D.S., Fine and To Coda/Coda (D-062), and does not hold fermatas (U-022). Double and final barlines are drawn but never repeat.
 - In the standard style, chromatic and minor-key notes keep their letter names. Only the compact style has the chromatic syllables (D-054).
 - Compact style shows a pitch with no approved syllable (for example a lowered Re) by its letter name, with a notice.
 - Some MusicXML structures are rejected (see Importing scores).

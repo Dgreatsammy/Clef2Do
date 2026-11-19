@@ -28,8 +28,16 @@ export interface BeatStart {
 
 export interface Timeline {
   parts: PartTimeline[];
-  /** Start beat of each measure; one entry per measure index. */
+  /**
+   * Start beat of each measure; one entry per measure index. With repeats or navigation (D-062) a
+   * measure may sound several times; this is its first pass, and a measure never played points at
+   * the one before it.
+   */
   measureStartBeats: number[];
+  /** Measure index of each pass, in playing order. Present only when the score navigates (D-062). */
+  playOrder?: number[];
+  /** Start beat of each pass in `playOrder`, same length. Present only when the score navigates (D-062). */
+  slotStartBeats?: number[];
   totalBeats: number;
   /** Every beat cell, in time order. */
   beatStarts: BeatStart[];
