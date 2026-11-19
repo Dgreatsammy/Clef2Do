@@ -1,0 +1,170 @@
+// @vitest-environment happy-dom
+import { createElement, act, useEffect, useReducer } from 'react';
+import type { ReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadSampleScore } from '../../../import/pipeline.ts';
+import { solfaForScore } from '../../../music/solfa/convert.ts';
+import type { Score } from '../../../music/types.ts';
+import { partGains } from '../../../audio/mix.ts';
+import { DEFAULT_CONVENTIONS } from '../../../presentation/conventions.ts';
+import { buildScoreView } from '../../../presentation/scoreViewModel.ts';
+import type { ScoreView } from '../../../presentation/scoreViewModel.ts';
+import { initialPlaybackState, playbackReducer } from '../../../state/playbackState.ts';
+import type { PlaybackState } from '../../../state/playbackState.ts';
+import type { EngineModule, PartMixState, PlaybackEngine } from '../../../audio/types.ts';
+import PlaybackControls from '../PlaybackControls.tsx';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLElement;
+let root: Root;
+let score: Score;
+let view: ScoreView;
+let latest: PlaybackState = initialPlaybackState;
+const setMix = vi.fn<(states: PartMixState[], myPart: number | null) => void>();
+const setTempo = vi.fn();
+const play = vi.fn(() => Promise.resolve());
+const stop = vi.fn();
+
+const engine = {
+  load: vi.fn(),
+  play,
+  pause: vi.fn(),
+  stop,
+  setTempo,
+  setLoop: vi.fn(),
+  setMix,
+  onBeat: vi.fn(() => () => undefined),
+  onEnd: vi.fn(() => () => undefined),
+  dispose: vi.fn(),
+} as unknown as PlaybackEngine;
+const loadEngine = (): Promise<EngineModule> => Promise.resolve({ createEngine: () => engine });
+
+function Host(): ReactElement {
+  const [state, dispatch] = useReducer(playbackReducer, initialPlaybackState);
+  useEffect(() => {
+    latest = state;
+  });
+  return createElement(PlaybackControls, { score, sourceScore: score, view, state, dispatch, initialMyPart: null, loadEngine });
+}
+
+beforeEach(async () => {
+  const loaded = await loadSampleScore('alleluia');
+  if (!loaded.ok) throw new Error(loaded.error.message);
+  score = loaded.value;
+  view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS);
+  for (const fn of [setMix, setTempo, play, stop]) fn.mockClear();
+  class FakeContext {
+    state = 'running';
+    resume = (): Promise<void> => Promise.resolve();
+    close = (): Promise<void> => Promise.resolve();
+  }
+  (window as unknown as { AudioContext: unknown }).AudioContext = FakeContext;
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => root.render(createElement(Host)));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const mixer = (): HTMLElement => {
+  const m = container.querySelector<HTMLElement>('.mixer__parts');
+  if (m === null) throw new Error('no mixer');
+  return m;
+};
+const soloButtons = (): HTMLButtonElement[] => Array.from(mixer().querySelectorAll<HTMLButtonElement>('button'));
+const pressed = (): boolean[] => soloButtons().map((b) => b.getAttribute('aria-pressed') === 'true');
+const click = (i: number): Promise<void> => act(async () => soloButtons()[i]?.click());
+const lastGains = (): number[] => {
+  const call = setMix.mock.calls.at(-1);
+  if (call === undefined) throw new Error('setMix not called');
+  return partGains(call[0], call[1]);
+};
+const transportPlay = (): HTMLButtonElement => {
+  const b = container.querySelector<HTMLButtonElement>('.transport .pb-button--primary');
+  if (b === null) throw new Error('no play');
+  return b;
+};
+
+const start = (): Promise<void> => act(async () => transportPlay().click());
+
+describe('part mixer: Solo only (D-063)', () => {
+  it('has one Solo button per part and no Mute button', () => {
+    const count = score.parts.length;
+    expect(soloButtons()).toHaveLength(count);
+    expect(mixer().getAttribute('aria-label')).toBe('Solo');
+    for (const b of soloButtons()) expect(b.getAttribute('aria-label')).toMatch(/^Solo /);
+    expect(container.textContent).not.toMatch(/Mute/i);
+    expect(container.querySelector('[aria-label^="Mute"]')).toBeNull();
+  });
+
+  it('is a multi-select: pressing a second Solo keeps the first, pressing again clears only that one', async () => {
+    await click(0);
+    await click(2);
+    expect(pressed().slice(0, 3)).toEqual([true, false, true]);
+    await click(1);
+    expect(pressed().slice(0, 3)).toEqual([true, true, true]);
+    await click(2);
+    expect(pressed().slice(0, 3)).toEqual([true, true, false]);
+  });
+
+  it('plays all parts with no solo, only the soloed parts otherwise, and all again once cleared', async () => {
+    const n = score.parts.length;
+    await start();
+    await click(1);
+    expect(lastGains()).toEqual(Array.from({ length: n }, (_, i) => (i === 1 ? 1 : 0)));
+    await click(3);
+    expect(lastGains()).toEqual(Array.from({ length: n }, (_, i) => (i === 1 || i === 3 ? 1 : 0)));
+    await click(1);
+    expect(lastGains()).toEqual(Array.from({ length: n }, (_, i) => (i === 3 ? 1 : 0)));
+    await click(3);
+    expect(lastGains()).toEqual(Array.from({ length: n }, () => 1));
+  });
+
+  it('gives the engine the solos chosen before Play when it is created', async () => {
+    await click(0);
+    await click(2);
+    await start();
+    const n = score.parts.length;
+    expect(lastGains()).toEqual(Array.from({ length: n }, (_, i) => (i === 0 || i === 2 ? 1 : 0)));
+  });
+
+  it('applies solo changes while playing without stopping, restarting or changing tempo', async () => {
+    await start();
+    expect(latest.status).toBe('playing');
+    expect(play).toHaveBeenCalledTimes(1);
+    const tempoCalls = setTempo.mock.calls.length;
+    const before = setMix.mock.calls.length;
+    await click(0);
+    await click(1);
+    await click(0);
+    await click(1);
+    expect(setMix.mock.calls.length).toBeGreaterThan(before);
+    expect(latest.status).toBe('playing');
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(stop).not.toHaveBeenCalled();
+    expect(setTempo.mock.calls.length).toBe(tempoCalls);
+    expect(latest.tempo).toBe(80);
+    expect(lastGains().every((g) => g === 1)).toBe(true);
+  });
+
+  it('keeps My part working: its levels apply with no solo, and solo wins while any is on', async () => {
+    await start();
+    const radios = Array.from(container.querySelectorAll<HTMLInputElement>('.mixer__mine input[type="radio"]'));
+    await act(async () => radios[2]?.click()); // radios[0] is "All parts"; [2] is the second part
+    expect(latest.myPart).toBe(1);
+    expect(lastGains()[1]).toBe(1);
+    expect(lastGains()[0]).toBe(0.25);
+    await click(0);
+    expect(lastGains()[0]).toBe(1);
+    expect(lastGains()[1]).toBe(0);
+    await click(0);
+    expect(lastGains()[0]).toBe(0.25);
+    expect(lastGains()[1]).toBe(1);
+  });
+});

@@ -8,6 +8,7 @@ import TransposeControl from './components/ScoreView/TransposeControl.tsx'
 import NotationControl from './components/ScoreView/NotationControl.tsx'
 import PrintControls from './components/Print/PrintControls.tsx'
 import OfflineStatus from './components/OfflineStatus.tsx'
+import BackToTop from './components/BackToTop.tsx'
 import SuggestFeature from './components/SuggestFeature.tsx'
 import ShareControls from './components/ShareControls.tsx'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
@@ -222,6 +223,7 @@ function App(): ReactElement {
         <OfflineStatus />
         <p>Works in your browser. Designed for private, on-device score practice.</p>
       </footer>
+      <BackToTop />
     </div>
   )
 }

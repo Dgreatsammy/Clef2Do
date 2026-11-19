@@ -3,6 +3,7 @@ import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure, ViewRow } from '../../presentation/scoreViewModel.ts'
 import { compactColumnWidths } from '../../presentation/compactNotation.ts'
 import type { NotationStyle } from '../../presentation/compactNotation.ts'
+import { followScrollPaused } from './followScroll.ts'
 import BeatCell, { FermataGlyph } from './BeatCell.tsx'
 import { markAlText, barSides, endingTitle, markDestinationText, markTitle, orderedMarks } from '../../presentation/markings.ts'
 
@@ -53,6 +54,9 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
       if (span <= window.innerHeight * 0.5) cell = last
     }
     if (cell === null || cell === undefined || typeof cell.scrollIntoView !== 'function') return
+    const box = typeof cell.getBoundingClientRect === 'function' ? cell.getBoundingClientRect() : null
+    const inView = box !== null && box.top >= 0 && box.bottom <= window.innerHeight
+    if (followScrollPaused(inView)) return
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
   }, [activeBeat])

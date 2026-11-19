@@ -31,7 +31,6 @@ export type PlaybackAction =
   | { type: 'setLoopEnabled'; enabled: boolean }
   | { type: 'setLoopStart'; measure: number }
   | { type: 'setLoopEnd'; measure: number }
-  | { type: 'toggleMute'; part: number }
   | { type: 'toggleSolo'; part: number }
   | { type: 'setMyPart'; part: number | null }
   | { type: 'position'; position: BeatPosition | null };
@@ -62,7 +61,7 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
     case 'reset':
       return {
         ...initialPlaybackState,
-        parts: Array.from({ length: action.partCount }, () => ({ muted: false, soloed: false })),
+        parts: Array.from({ length: action.partCount }, () => ({ soloed: false })),
         measureCount: action.measureCount,
         loop: { enabled: false, startMeasure: 0, endMeasure: Math.max(0, action.measureCount - 1) },
         myPart:
@@ -94,8 +93,6 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       const endMeasure = clampMeasure(state, action.measure);
       return { ...state, loop: { ...state.loop, endMeasure, startMeasure: Math.min(endMeasure, state.loop.startMeasure) } };
     }
-    case 'toggleMute':
-      return updatePart(state, action.part, (p) => ({ ...p, muted: !p.muted }));
     case 'toggleSolo':
       return updatePart(state, action.part, (p) => ({ ...p, soloed: !p.soloed }));
     case 'setMyPart':

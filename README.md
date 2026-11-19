@@ -31,8 +31,9 @@ Some tests read real-world score collections that are not part of this repositor
 - Octave-aware sol-fa in both styles: marks after the syllable show the register (`d'` one octave up, `d,` one octave down, unmarked = the tonic pitch nearest the median sounding pitch of that voice (a tie picks the lower tonic), so each part has its own reference and the same music in another key reads identically), taken from the sounding pitch (D-058, amended and clarified 2026-11-19).
 - Standard and compact sol-fa notation styles. Compact style uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
-- Playback with tempo, mute, solo and "My part".
+- Playback with tempo, solo (select several parts to hear them together; none selected plays all) and "My part" (D-063).
 - A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
+- A Back to Top button at the bottom left appears after scrolling down (D-063).
 - Print layout.
 - Practice links.
 - "Suggest a Feature" link in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
