@@ -451,7 +451,7 @@ export const UNRESOLVED_LABEL = 'no note or visible rest written for this voice'
 /** Tooltip for unresolved time (D-044); also used by BeatCell for whole unresolved cells. */
 export const UNRESOLVED_TITLE = 'No note or visible rest is written here for this voice. It may rest or sing with another voice. Nothing is played.';
 
-interface CompactTone {
+export interface CompactTone {
   text: string;
   status: 'syllable' | 'microtonal' | 'not-yet-supported';
   /** Screen-reader words for the pitch. */
@@ -463,7 +463,7 @@ interface CompactTone {
  * How one pitch is shown in the compact style (D-054). A valid syllable, a letter name for a microtone
  * (as in the standard style), or the letter name plus the exact status text when no syllable is approved.
  */
-function compactTone(
+export function compactTone(
   pitch: Pitch,
   key: KeySignature,
   transpose: PartTranspose | undefined,

@@ -11,6 +11,9 @@ Decisions: D-065 (approach), D-066 (privacy and offline). Scope: one singer or h
 5. **Score.** The melody is written as MusicXML (one part, 4/4, tied across barlines) and opens through the normal import pipeline, or is downloaded.
 6. **Privacy and offline.** Audio is processed on the device, never uploaded, and the feature works offline after the first visit. No new runtime dependency.
 7. **Loading.** The code loads only when the section is opened.
+8. **Tonic sol-fa (D-067).** Each detected note shows its pitch name and its tonic sol-fa from the existing compact engine, with the app's register marks; rests show `_`. The key is suggested from the notes but not treated as confirmed: the label says "mode not specified" until the user chooses a major or minor key in the key selector. Changing the key or editing a note updates the sol-fa at once and never changes pitches, lengths or order. A confirmed key is written to MusicXML with `<mode>`.
+9. **Introduction.** The section opens with the "Turn your singing into tonic sol-fa" copy. It says this is a single-melody recorder and that SATB harmony is a planned extension.
+10. **Harmony hand-over.** `Transcription = { melody, key }` (`src/transcribe/solfa.ts`) is the input a later harmony step can take. No harmony or extra parts are generated.
 
 ## Verification
 

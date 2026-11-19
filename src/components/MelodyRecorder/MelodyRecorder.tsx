@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { createAudioContext } from '../../audio/context.ts'
 import {
-  DURATION_CHOICES, MAX_MIDI, MAX_BPM, MIN_BPM, MIN_MIDI, addNoteAfter, durationLabel, estimateTempo, midiName,
+  DURATION_CHOICES, MAX_MIDI, MAX_BPM, MIN_BPM, MIN_MIDI, addNoteAfter, durationLabel, estimateTempo,
   quantise, removeNote, setPitch, setSteps, shiftPitch, transposeAll,
 } from '../../transcribe/melody.ts'
 import type { Melody } from '../../transcribe/melody.ts'
@@ -11,7 +11,11 @@ import { RecorderError, decodeRecording, startRecorder } from '../../transcribe/
 import type { ActiveRecorder, DecodedAudio } from '../../transcribe/recorder.ts'
 import { DEFAULT_SENSITIVITY, analyse } from '../../transcribe/segment.ts'
 import type { NoteEvent } from '../../transcribe/segment.ts'
-import { melodyToMusicXml } from '../../transcribe/toMusicXml.ts'
+import { melodyToMusicXml, suggestKey } from '../../transcribe/toMusicXml.ts'
+import {
+  UNCONFIRMED_KEY, choiceOf, keyChoices, keyFromChoice, melodyToSolfa, pitchName, transcriptionKeyLabel,
+} from '../../transcribe/solfa.ts'
+import type { TranscriptionKey } from '../../transcribe/solfa.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 
 /** Longest recording; analysis time and memory grow with length. */
@@ -39,6 +43,7 @@ type Phase = 'idle' | 'requesting' | 'recording' | 'analysing' | 'ready'
 
 const PITCHES: number[] = []
 for (let midi = MIN_MIDI; midi <= MAX_MIDI; midi++) PITCHES.push(midi)
+const KEY_CHOICES = keyChoices()
 
 function messageOf(error: unknown): string {
   return error instanceof RecorderError || error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -52,6 +57,9 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
   const [sensitivity, setSensitivity] = useState(Math.round(DEFAULT_SENSITIVITY * 100))
   const [tempo, setTempo] = useState(80)
   const [melody, setMelody] = useState<Melody | null>(null)
+  // The key is only suggested from the notes until the user picks one (null): the notes do not say major or minor.
+  const [suggestedFifths, setSuggestedFifths] = useState(0)
+  const [confirmedKey, setConfirmedKey] = useState<TranscriptionKey | null>(null)
   const [silent, setSilent] = useState(false)
   const [previewing, setPreviewing] = useState(false)
 
@@ -101,7 +109,9 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
       const result = analyse(audio.samples, audio.sampleRate, { sensitivity: level / 100 })
       eventsRef.current = result.events
       setSilent(result.events.length === 0)
-      setMelody(quantise(result.events, bpm))
+      const found = quantise(result.events, bpm)
+      setSuggestedFifths(suggestKey(found))
+      setMelody(found)
     },
     [],
   )
@@ -131,7 +141,10 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
       eventsRef.current = result.events
       setTempo(guess)
       setSilent(result.events.length === 0)
-      setMelody(quantise(result.events, guess))
+      const found = quantise(result.events, guess)
+      setSuggestedFifths(suggestKey(found))
+      setConfirmedKey(null)
+      setMelody(found)
       setPhase('ready')
     } catch (failure: unknown) {
       if (!mountedRef.current) return
@@ -181,6 +194,7 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
     clearUrl()
     setAudioUrl(null)
     setMelody(null)
+    setConfirmedKey(null)
     setSilent(false)
     setError(null)
     setPhase('idle')
@@ -226,7 +240,15 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
     }
   }, [deps, melody, stopPreview])
 
-  const xml = useMemo(() => (melody === null ? null : melodyToMusicXml(melody, { title: 'Sung melody' })), [melody])
+  const key = useMemo<TranscriptionKey>(() => confirmedKey ?? { fifths: suggestedFifths }, [confirmedKey, suggestedFifths])
+  const tokens = useMemo(() => (melody === null ? [] : melodyToSolfa(melody, key)), [melody, key])
+  const xml = useMemo(
+    () =>
+      melody === null
+        ? null
+        : melodyToMusicXml(melody, { title: 'Sung melody', fifths: key.fifths, ...(key.mode === undefined ? {} : { mode: key.mode }) }),
+    [melody, key],
+  )
 
   const openInScore = (): void => {
     if (xml === null) return
@@ -260,11 +282,28 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
 
   return (
     <section className="melody no-print" aria-label="Sing or hum a melody">
-      <h2>Sing or hum a melody</h2>
+      <h2>Turn your singing into tonic sol-fa</h2>
+      <p className="melody__tagline"><strong>Sing, discover your notes, and harmonize.</strong></p>
       <p className="import__hint">
-        Sing or hum one note at a time, without accompaniment. The recording stays on this device: it is never uploaded,
-        and works offline. The browser asks permission when you press Start Recording.
+        Sing or hum a melody, one note at a time, without accompaniment. Solfa Studio listens to your voice, identifies the
+        musical notes, and helps you turn your melody into tonic sol-fa notation.
       </p>
+      <p className="melody__label">What you can do:</p>
+      <ul className="melody__intro-list">
+        <li><strong>Sing or hum:</strong> Record a melody directly through your microphone.</li>
+        <li><strong>Discover the notes:</strong> See the pitches Solfa Studio detects from your singing.</li>
+        <li><strong>Get your tonic sol-fa:</strong> Convert the detected melody into Do, Re, Mi, Fa, Sol, La, Ti notation.</li>
+        <li><strong>Practise your melody:</strong> Review, edit and play back your detected notes.</li>
+        <li>
+          <strong>Explore harmony:</strong> Use your melody as the foundation for supporting vocal parts such as alto, tenor
+          and bass. SATB harmony generation is a planned extension.
+        </li>
+      </ul>
+      <p className="import__hint">
+        Your recording stays on this device. It is never uploaded, and recording works offline. Your browser will ask for
+        microphone permission when you press Start Recording.
+      </p>
+      <p className="import__hint"><strong>Start by singing one note at a time, with a short pause between notes.</strong></p>
       <div className="melody__controls">
         <button type="button" className="pb-button pb-button--primary" onClick={() => void start()} disabled={busy}>
           Start Recording
@@ -326,6 +365,39 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
             </p>
           </div>
 
+          {melody.notes.length === 0 ? null : (
+            <div className="melody__key">
+              <label className="tool__field">
+                Key (where Do is)
+                <select
+                  aria-label="Key of the melody"
+                  value={choiceOf(key)}
+                  onChange={(event) => setConfirmedKey(keyFromChoice(event.currentTarget.value))}
+                >
+                  <option value={UNCONFIRMED_KEY}>Not confirmed (suggested from the notes)</option>
+                  {KEY_CHOICES.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </label>
+              <p className="melody__key-label" data-testid="key-label">{transcriptionKeyLabel(key)}</p>
+              {confirmedKey === null ? (
+                <p className="tool__hint" role="note">
+                  The key is a guess from the notes, and the notes alone cannot tell major from minor. Choose your key to
+                  confirm it; until then Do is placed on the tonic of the suggested key signature.
+                </p>
+              ) : null}
+              <p className="melody__solfa" role="group" aria-label="Tonic sol-fa of the melody">
+                {tokens.map((t) => (
+                  <span key={t.id} className={`melody__token${t.unsupported ? ' melody__token--letter' : ''}`}>{t.text}</span>
+                ))}
+              </p>
+              <p className="melody__names" role="group" aria-label="Detected notes in order">
+                {tokens.map((t) => (t.kind === 'rest' ? 'rest' : t.pitchName)).join(' ')}
+              </p>
+            </div>
+          )}
+
           {melody.notes.length === 0 ? (
             <p className="melody__empty">
               No notes were found. Try a higher sensitivity, sing louder or closer to the microphone, or record again.
@@ -334,9 +406,15 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
             <ol className="melody__notes" aria-label="Detected notes">
               {melody.notes.map((note, index) => {
                 const n = index + 1
+                const token = tokens[index]
                 return (
                   <li key={note.id} className="melody__note">
                     <span className="melody__index">{n}.</span>
+                    {token === undefined ? null : (
+                      <span className="melody__sol" aria-label={`Sol-fa of note ${String(n)}: ${token.label}`} title={token.title}>
+                        {token.text}
+                      </span>
+                    )}
                     <label className="melody__field">
                       <span className="melody__field-name">{note.midi === null ? 'Rest' : 'Pitch'}</span>
                       <select
@@ -349,7 +427,7 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
                       >
                         <option value="rest">Rest</option>
                         {PITCHES.map((midi) => (
-                          <option key={midi} value={midi}>{midiName(midi)}</option>
+                          <option key={midi} value={midi}>{pitchName(midi, key.fifths, key.mode)}</option>
                         ))}
                       </select>
                     </label>
@@ -434,8 +512,9 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
             <button type="button" className="pb-button" onClick={discard}>Discard recording</button>
           </div>
           <p className="tool__hint">
-            Tempo {melody.bpm} bpm, 4/4. Notes are rounded to the nearest sixteenth. Open in score shows the melody in sol-fa
-            with the normal playback controls.
+            Tempo {melody.bpm} bpm, 4/4. Notes are rounded to the nearest sixteenth. Changing the key changes only the sol-fa,
+            never the notes you sang. Open in score shows the melody in sol-fa with the normal playback controls. This is a
+            single melody: no other voice parts are added.
           </p>
         </div>
       ) : null}
