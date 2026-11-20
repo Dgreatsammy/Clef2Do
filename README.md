@@ -1,5 +1,7 @@
 # Solfa Studio
 
+**Live application:** https://solfa-studio.oluwaseunsdr.workers.dev/
+
 Solfa Studio is a browser-only app for choir practice. It reads a MusicXML score and shows it in movable-do sol-fa, bar by bar and beat by beat, with one row per SATB voice, playback of each part, transposition and printing. It is built with React, Vite and TypeScript. There is no backend, no account and no upload: score files are read and processed on the device.
 
 This is a beta. Read the known limitations below before relying on it.
@@ -66,10 +68,30 @@ A service worker caches the app shell, so the app can open and be used offline a
 
 `.kiro/steering/` holds the project's steering documents: product, technology, structure, sol-fa rules, the decision log (`decisions.md`) and the implementation manifesto. `.kiro/specs/` holds the specification documents for the import, presentation, playback, transposition and printing, and offline features, plus the real-score compatibility records.
 
+## How Kiro Powered Development
+
+Solfa Studio was developed using Kiro IDE and later Kiro Web Autonomous.
+
+My development environment presented some unusual constraints. I worked on a Windows 10 laptop with an Intel Celeron N3060 processor, 8 GB RAM and a traditional HDD. The hardware limitations meant I could not effectively run Kiro Crew on my device.
+
+There were also recurring power outages and periods when I ran out of mobile data. These interruptions made development particularly challenging when using Kiro IDE. If electricity went out during an implementation, I could be left stranded with unfinished work, waiting for power to return, restarting my computer and spending additional time getting the development environment running again.
+
+**Kiro Web Autonomous became a turning point.**
+
+Its cloud-based working environment allowed me to return to development without depending entirely on my laptop's local resources. After interruptions, I could reopen the workspace, recover the previous working context and continue from where the work had reached. In some cases, completed work from an earlier chat was available to continue from rather than having to restart the implementation.
+
+Kiro's autonomous agents also helped carry out implementation tasks, testing, code changes and Git operations, including commits, pushes and merges used in the deployment workflow.
+
+I used Kiro's steering files and specifications to maintain project direction, structure requirements and guide iterative development. The score-model import specification, for example, follows a requirements-first workflow.
+
+For me, Kiro Web was more than an alternative interface to the IDE. It made sustained software development possible under conditions where unreliable electricity, limited internet data and modest hardware could otherwise have repeatedly interrupted progress.
+
+Solfa Studio is a practical example of how accessible, cloud-based AI development tools can help an individual developer build and deploy a meaningful software product despite significant resource constraints.
+
 ## Deployment
 
 The site is static. `wrangler.jsonc` configures Cloudflare Workers Static Assets with `./dist` as the asset directory and no Worker script. Production is deployed from the `main` branch by Cloudflare's Git integration.
 
 ## Licence
 
-No licence has been chosen yet.
+Solfa Studio is released under the MIT licence. See [LICENSE](LICENSE).
