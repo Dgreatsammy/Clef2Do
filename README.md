@@ -22,7 +22,6 @@ Some tests read real-world score collections that are not part of this repositor
 ## Importing scores
 
 - Accepted files: `.mxl`, `.musicxml` and `.xml`, up to 20 MB. Empty files are refused.
-- PDF files are refused and never read. The app explains how to convert a PDF to MusicXML on your own computer with Audiveris.
 - Some MusicXML structures are rejected with a message that names the part and measure, for example voices that move between staves, more than four voices on a staff, unpitched notes and notes without a duration.
 - A "Find music to practise" guide in the import panel explains MusicXML and links to sources and starter scores. Only OpenScore Lieder on GitHub has been checked. Its starter songs are for voice and piano. No verified SATB or hymn starter set exists yet.
 
