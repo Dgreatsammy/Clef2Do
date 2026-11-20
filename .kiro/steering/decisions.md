@@ -936,6 +936,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-068 — Pipe Organ as a second, selectable playback instrument (relates to D-036 item 5 and U-014)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-24 |
+| **Status** | Proposed (owner request for a Pipe Organ sound; sound not yet judged by ear) |
+| **Decision** | (1) **Additive, no assets.** `src/audio/organ.ts` builds each note from four sine oscillators at 1x, 2x, 3x and 4x the note (organ 8', 4', 2 2/3' and 2'), with relative amplitudes 1, 0.5, 0.25 and 0.12, normalised to sum to 1. Partials above 0.45 x the sample rate are left out. (2) **Envelope.** Linear 50 ms attack, 200 ms release inside the note's length, peak 0.2, then the same stop gain as the default voice, so stopping fades over about 12 ms. All nodes are disconnected when the last oscillator ends. Four voices at peak through the 0.8 master gain reach at most 0.64. (3) **Default unchanged.** `playNote` in `src/audio/synthesiser.ts` is not edited and stays the default; its label is "Synth (triangle)". (4) **Selection.** An "Instrument" select in the Playback section offers "Synth (triangle)" and "Pipe Organ". The choice is stored under `solfa-studio.instrument` (`default` or `pipe-organ`) by `src/state/instrumentPreference.ts`, the same pattern as the theme (D-064). The engine takes it through `setInstrument`; new notes use the current instrument, notes already sounding finish in theirs, so changing it during playback does not stop or restart anything. (5) **Not a sampled organ.** This is a synthesised approximation, not a recording of a pipe organ. (6) **U-014 stays open** for the choice of a final, higher-quality voice; D-036 item 5 still describes the default voice. |
+| **Rationale** | Choirs rehearsing from the score expect a sustained, organ-like tone with clear pitch; stacked octave and twelfth partials give that without samples, new dependencies or a download. Keeping the original voice as the default and a separate module avoids changing what existing users hear. |
+| **Impact** | New `src/audio/organ.ts`, `src/state/instrumentPreference.ts`; `engine.ts` (`setInstrument`), `types.ts` (`InstrumentId`), `PlaybackControls.tsx` (selector). Three existing test mocks of `PlaybackEngine` gained `setInstrument: vi.fn()` because the controls now call it. Measured by an OfflineAudioContext render in Chromium (partials, envelope, peak); nobody has listened to it. The floating toolbar has no selector. |
+| **Source** | Owner request, Pipe Organ instrument. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1137,8 +1150,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 57 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066) |
-| Proposed (pending verification or review) | 8 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067) |
+| Proposed (pending verification or review) | 9 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **84** |
+| **Total entries** | **85** |

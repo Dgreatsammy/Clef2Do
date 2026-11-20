@@ -42,6 +42,7 @@ function fakeEngine(): typeof engine {
     setTempo: vi.fn(),
     setLoop: vi.fn(),
     setMix: vi.fn(),
+    setInstrument: vi.fn(),
     onBeat: vi.fn((listener: typeof onBeat) => {
       onBeat = listener;
       return () => undefined;

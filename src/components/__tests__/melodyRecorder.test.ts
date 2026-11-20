@@ -237,7 +237,7 @@ describe('MelodyRecorder: listening to the captured melody', () => {
     const play = vi.fn(() => Promise.resolve());
     const dispose = vi.fn();
     const engine = {
-      load, play, dispose, stop: vi.fn(), pause: vi.fn(), setTempo: vi.fn(), setLoop: vi.fn(), setMix: vi.fn(),
+      load, play, dispose, stop: vi.fn(), pause: vi.fn(), setTempo: vi.fn(), setLoop: vi.fn(), setMix: vi.fn(), setInstrument: vi.fn(),
       onBeat: () => () => undefined, onEnd: () => () => undefined,
     } as unknown as PlaybackEngine;
     return { engine, load, play, dispose, loaded: () => timeline };

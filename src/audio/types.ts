@@ -117,6 +117,9 @@ export interface Scheduler {
   isPlaying(): boolean;
 }
 
+/** Playback voice: the original triangle synthesiser or the additive Pipe Organ (D-068). */
+export type InstrumentId = 'default' | 'pipe-organ';
+
 export interface PlaybackEngine {
   /** Replaces the score. Stops anything that is playing. */
   load(timeline: Timeline, partCount: number): void;
@@ -127,6 +130,8 @@ export interface PlaybackEngine {
   setTempo(bpm: number): void;
   setLoop(range: LoopRange | null): void;
   setMix(states: PartMixState[], myPart: number | null): void;
+  /** Voice for notes scheduled from now on. Notes already sounding finish in their own voice. */
+  setInstrument(instrument: InstrumentId): void;
   /** Called when the beat cell changes, and with null on stop. Returns an unsubscribe function. */
   onBeat(listener: (position: BeatPosition | null) => void): () => void;
   /** Called when playback reaches the end of the score. Returns an unsubscribe function. */

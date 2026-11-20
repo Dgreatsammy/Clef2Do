@@ -36,6 +36,7 @@ const engine = {
   setTempo,
   setLoop: vi.fn(),
   setMix,
+  setInstrument: vi.fn(),
   onBeat: vi.fn(() => () => undefined),
   onEnd: vi.fn(() => () => undefined),
   dispose: vi.fn(),

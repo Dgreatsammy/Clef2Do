@@ -4,9 +4,10 @@
 // a master gain and one gain node per part, and runs the lookahead scheduler against the audio clock.
 import { partGains } from './mix.ts';
 import { createScheduler } from './scheduler.ts';
+import { playOrganNote } from './organ.ts';
 import { playNote } from './synthesiser.ts';
 import type { NoteHandle } from './synthesiser.ts';
-import type { BeatPosition, LoopRange, PartMixState, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
+import type { BeatPosition, InstrumentId, LoopRange, PartMixState, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
 const MASTER_GAIN = 0.8;
 /** Time constant of the gain ramp when the mix changes. */
@@ -32,6 +33,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   let tempo = 80;
   let loop: LoopRange | null = null;
   let mix: { states: PartMixState[]; myPart: number | null } = { states: [], myPart: null };
+  let instrument: InstrumentId = 'default';
   let handles: NoteHandle[] = [];
   let disposed = false;
   const beatListeners = new Set<(position: BeatPosition | null) => void>();
@@ -59,7 +61,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     if (ctx === null || node === undefined) return;
     const now = ctx.currentTime;
     handles = handles.filter((h) => h.endTime > now);
-    handles.push(playNote(ctx, node, note.frequency, note.startTime, note.duration));
+    const voice = instrument === 'pipe-organ' ? playOrganNote : playNote;
+    handles.push(voice(ctx, node, note.frequency, note.startTime, note.duration));
   }
 
   function buildScheduler(): void {
@@ -138,6 +141,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       mix = { states, myPart };
       applyMix(nodesFresh);
       nodesFresh = false;
+    },
+
+    setInstrument(next: InstrumentId): void {
+      instrument = next;
     },
 
     onBeat(listener: (position: BeatPosition | null) => void): () => void {

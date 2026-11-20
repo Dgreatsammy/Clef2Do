@@ -6,6 +6,7 @@ import { buildTimeline } from '../../audio/timeline.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
+import { INSTRUMENT_IDS, INSTRUMENT_LABELS, isInstrumentId, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
 import PartMixer from './PartMixer.tsx'
@@ -61,6 +62,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   const tempoId = `${ids}-tempo`
   const startId = `${ids}-start`
   const endId = `${ids}-end`
+  const instrumentId = `${ids}-instrument`
+  const [instrument, chooseInstrument] = useInstrument()
 
   const engineRef = useRef<PlaybackEngine | null>(null)
   /** Created synchronously in the first Play click (iOS user gesture) and handed to the engine. */
@@ -71,6 +74,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   /** Bumped when a new score loads, so a Play that was waiting for the engine can tell it is stale. */
   const generationRef = useRef(0)
   const latestRef = useRef(state)
+  const instrumentRef = useRef(instrument)
 
   const timeline = useMemo(() => buildTimeline(score), [score])
   const partCount = score.parts.length
@@ -79,6 +83,10 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   useEffect(() => {
     latestRef.current = state
   })
+  useEffect(() => {
+    instrumentRef.current = instrument
+    engineRef.current?.setInstrument(instrument)
+  }, [instrument])
 
   // Create and dispose with the component (StrictMode runs this twice; the engine is created later).
   useEffect(() => {
@@ -178,6 +186,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
         current.loop.enabled ? { startMeasure: current.loop.startMeasure, endMeasure: current.loop.endMeasure } : null,
       )
       created.setMix(current.parts, current.myPart)
+      created.setInstrument(instrumentRef.current)
       engineRef.current = created
       engine = created
     }
@@ -308,6 +317,24 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
               {measureOptions}
             </select>
           </div>
+        </div>
+
+        <div className="pb-select">
+          <label htmlFor={instrumentId}>Instrument</label>
+          <select
+            id={instrumentId}
+            value={instrument}
+            onChange={(event) => {
+              const value = event.currentTarget.value
+              if (isInstrumentId(value)) chooseInstrument(value)
+            }}
+          >
+            {INSTRUMENT_IDS.map((id) => (
+              <option key={id} value={id}>
+                {INSTRUMENT_LABELS[id]}
+              </option>
+            ))}
+          </select>
         </div>
 
         <PartMixer
