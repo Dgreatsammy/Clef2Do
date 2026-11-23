@@ -34,7 +34,7 @@ async function runStage<T>(fn: () => Promise<T> | T): Promise<PipelineResult<T>>
 }
 
 /** Stages 4-5: parse (lazily loaded) and build; `partIds` limits the parts read (D-047). */
-async function parseAndBuild(xml: string, partIds?: readonly string[]): Promise<PipelineResult<Score>> {
+async function parseAndBuild(xml: string, fallbackTitle: string, partIds?: readonly string[]): Promise<PipelineResult<Score>> {
   // The ONLY import of the parser in production code (static specifier so Vite splits a chunk).
   const parsed = await runStage(async () => {
     const { parseMusicXml } = await import('./parseMusicXml.ts').catch(() => {
@@ -43,7 +43,7 @@ async function parseAndBuild(xml: string, partIds?: readonly string[]): Promise<
         'Could not load the parser module. Check your connection and reload the page.',
       );
     });
-    return parseMusicXml(xml, partIds === undefined ? {} : { partIds });
+    return parseMusicXml(xml, partIds === undefined ? { fallbackTitle } : { partIds, fallbackTitle });
   });
   if (!parsed.ok) return parsed;
 
@@ -60,11 +60,11 @@ async function choirPartIds(xml: string): Promise<string[] | null> {
 }
 
 /** Stages 3-5: validate, parse, build. */
-async function runXmlStages(xml: string): Promise<PipelineResult<Score>> {
+async function runXmlStages(xml: string, fallbackTitle = ''): Promise<PipelineResult<Score>> {
   const validated = await runStage(() => validateXml(xml));
   if (!validated.ok) return validated;
 
-  const whole = await parseAndBuild(validated.value);
+  const whole = await parseAndBuild(validated.value, fallbackTitle);
   if (whole.ok || whole.error.code === 'PARSER_LOAD_FAILED') return whole;
 
   // D-047: a file with more than four parts that names one Soprano, Alto, Tenor and Bass part is
@@ -72,8 +72,13 @@ async function runXmlStages(xml: string): Promise<PipelineResult<Score>> {
   // first error is reported when that does not work.
   const ids = await choirPartIds(validated.value);
   if (ids === null) return whole;
-  const choir = await parseAndBuild(validated.value, ids);
+  const choir = await parseAndBuild(validated.value, fallbackTitle, ids);
   return choir.ok ? choir : whole;
+}
+
+/** A file name without its MusicXML extension, the title of last resort (D-074). */
+export function titleFromFileName(name: string): string {
+  return name.replace(/\.(musicxml|mxl|xml)$/i, '').trim();
 }
 
 export async function runImportPipeline(file: File): Promise<PipelineResult<Score>> {
@@ -85,7 +90,7 @@ export async function runImportPipeline(file: File): Promise<PipelineResult<Scor
   );
   if (!xml.ok) return xml;
 
-  return runXmlStages(xml.value);
+  return runXmlStages(xml.value, titleFromFileName(file.name));
 }
 
 /** Reads a bundled sample's MusicXML through the lazily loaded registry (D-013, D-027). */

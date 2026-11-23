@@ -1014,6 +1014,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-074 — Title recognition: movement and work titles, first-page credit, file name, no placeholders (Stage 3)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-24 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | (1) The title comes from, in order: `work-title` and `movement-title` (joined as `Work: Movement` when both exist and differ; the longer one alone when one contains the other, ignoring case), then the first-page `credit` with `credit-type` "title", then, when no credit has a `credit-type`, the credit in the largest `font-size` of at least 18 (MuseScore 2 and PianoXML exports), then the file name without its `.musicxml`, `.mxl` or `.xml` extension, then a placeholder, then "Untitled score". (2) Placeholder titles are never shown while any other source exists: "Title", "Untitled", "Untitled score", "Subtitle", "Composer", "Lyricist" and their Portuguese, Spanish, French, Italian and German forms (accent and case ignored), checked in every source. A file whose only title is a placeholder is shown under its file name; the placeholder appears only when no file name is supplied. (3) Whitespace and line breaks in a title are squashed to single spaces. (4) A credit is read only with a `credit-type` title or a large font, so a lone copyright line is not taken. (5) The file name is passed through `ParseOptions.fallbackTitle` by `runImportPipeline`; samples and `parseMusicXml` called without it keep returning `null` when the file has no title. (6) Not done: `movement-number`, `credit-type` "subtitle" and "composer", `identification/creator` and splitting one file into movements. They are not part of the title (see Impact). |
+| **Rationale** | Corpus survey (1,805 files): in 1,224 of the 1,462 lieder files `work-title` is the collection ("6 Lieder, Op.48") and `movement-title` is the song, so the old rule showed every song of a collection under one name. Symphony_9th shows the opposite case (work "Symphony No. 9", movement a tempo), so both are kept rather than choosing one. 10 files had no work or movement title but a typed title credit; 30 more had only untyped credits. MuseScore 3 writes "Title" as `work-title` in 11 files. A file name is a better title than "Title" or "Untitled score" because it is what the user chose and recognises. |
+| **Impact** | `parseMusicXml.ts` (`readTitle`, `creditTitle`, `isPlaceholderTitle`, `ParseOptions.fallbackTitle`), `pipeline.ts` (`titleFromFileName`, `fallbackTitle` threaded through `parseAndBuild` and `runXmlStages`), `title.test.ts` (new), `parseMusicXml.test.ts` (one assertion edited). The summary heading in `scoreViewModel.ts` is unchanged. Practice and share links, print and the recorder do not use the title. Open for the owner: whether subtitle or composer lines should be shown, and whether long joined titles should be shortened in the heading. |
+| **Source** | Stage 3 task (2026-11-24); corpus survey in `.compat4/title_survey.py` and `.compat4/title_cov.test.ts.txt`. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1215,8 +1228,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 13 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073) |
+| Proposed (pending verification or review) | 14 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **90** |
+| **Total entries** | **91** |

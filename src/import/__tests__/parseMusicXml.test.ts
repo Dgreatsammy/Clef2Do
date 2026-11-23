@@ -414,8 +414,9 @@ describe('parseMusicXml: lyrics', () => {
 describe('parseMusicXml: title', () => {
   const withHead = (head: string): string => singlePart(simpleMeasure(), head);
 
-  it('prefers work-title, trimmed', () => {
-    expect(parseMusicXml(withHead('<work><work-title>  Ode  </work-title></work><movement-title>Move</movement-title>')).title).toBe('Ode');
+  it('joins a work-title and a different movement-title (D-074), trimmed', () => {
+    expect(parseMusicXml(withHead('<work><work-title>  Ode  </work-title></work><movement-title>Move</movement-title>')).title).toBe('Ode: Move');
+    expect(parseMusicXml(withHead('<work><work-title>  Ode  </work-title></work>')).title).toBe('Ode');
   });
 
   it('falls back to movement-title, also when work-title is blank', () => {
