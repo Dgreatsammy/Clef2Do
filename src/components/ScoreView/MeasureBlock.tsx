@@ -143,6 +143,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
         role="group"
         aria-label={overflows ? `${measure.ariaLabel}, scrollable` : measure.ariaLabel}
         tabIndex={overflows ? 0 : undefined}
+        style={compact ? undefined : ({ '--beats': Math.max(1, ...measure.rows.map((row) => row.cells.length)) } as unknown as CSSProperties)}
       >
         <p className="measure__number" aria-hidden="true">
           {measure.number}
