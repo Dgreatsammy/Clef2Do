@@ -699,7 +699,7 @@ export function buildScore(raw: RawScore): Score;
       - raw type is a recognised `DurationType` -> use it as written together with the raw `dotCount`;
       - raw type is `null` -> call `inferDurationType(durationTicks, divisionsPerQuarter)` (the raw `dotCount` is ignored); a `null` result -> `ImportError('DURATION_UNKNOWN_TYPE', ...)` naming part id and measure number. This applies to notes **and rests**: rests are never defaulted to `'whole'`;
       - raw type is a non-null but unrecognised string -> `ImportError('DURATION_UNKNOWN_TYPE', ...)`.
-      Inference never changes `durationTicks`. Known limitation: a typeless whole-measure rest whose length is not a single supported duration (for example 5/4) is rejected.
+      Inference never changes `durationTicks`. Known limitation: a typeless rest without `measure="yes"` whose length is not a single supported duration (for example 5/4) is rejected. A `<rest measure="yes"/>` of exactly its measure's length is accepted (D-069).
    f. Build the beat grid with `buildBeatGrid(events, activeTime, divisionsPerQuarter, { isImplicit })`.
    g. **Measure-duration check (C4; Req 8.9).** Let `E = beats x divisionsPerQuarter x 4 / beatType` and `S` the sum of event `durationTicks`. Compare by integer cross-multiplication (`S x beatType` against `beats x divisionsPerQuarter x 4`), never floating point. Non-implicit measure: `S` must equal `E`. Implicit measure: `0 < S <= E` is accepted with no error and no warning; `S > E` or `S = 0` is an error. `buildBeatGrid` only reports; if it returns a `duration_mismatch` warning, or `S = 0` for an implicit measure, `buildScore` throws `ImportError('MEASURE_DURATION_MISMATCH', ...)` naming part id and measure number. A short final bar that is not marked implicit is rejected (documented limitation).
 6. **Collect.** Return `{ title: raw.title, parts }`. There is no score-wide divisions value.
@@ -1026,7 +1026,7 @@ Each file carries the tag comment `// Feature: score-model-import, Property N: <
 | D-031 (Vitest 5.1.0, happy-dom 21.0.4) | Decided and installed in Task 1.1 (2026-11-12); compatibility was re-verified from registry metadata before installing. Test files can now be written (Tasks 9.x, 10.x), subject to their other prerequisites |
 | PBT library (Req 18.7) | No property tests until the library is chosen and recorded |
 | D-003 (strict mode) | `"strict": true` was added to `tsconfig.app.json` by Task 1.1 (2026-11-12); `tsc -b` passes; D-003 is Accepted |
-| Typeless rests that are not a single supported duration | A whole-measure rest with no `<type>` whose length is not one supported duration (for example 5/4) is rejected with `DURATION_UNKNOWN_TYPE` |
+| Typeless rests that are not a single supported duration | A rest with no `<type>`, and no `measure="yes"`, whose length is not one supported duration (for example 5/4) is rejected with `DURATION_UNKNOWN_TYPE`. A `<rest measure="yes"/>` of exactly its measure's length is accepted (D-069) |
 | Short final bar not marked `implicit` | Rejected with `MEASURE_DURATION_MISMATCH` (documented limitation) |
 | ZIP64 archives | Unsupported and out of scope; rejected as `MXL_INVALID_ZIP` |
 | Shared S/A or T/B parts (former U-009) | Separated into two parts by `src/import/splitVoices.ts` when they can be rebuilt exactly, otherwise rejected (D-042); SATB roles for them open (U-020) |

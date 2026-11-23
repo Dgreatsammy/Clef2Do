@@ -77,8 +77,8 @@ interface PartState {
   firstVoice: string | null;
   /** The latest explicit pickup (a measure marked implicit), recorded for D-045. */
   pickup: { ticks: number; divisions: number; beats: number; beatType: number } | null;
-  /** True when the part's unmarked short first measure is read as a pickup (D-045, amended); see `unmarkedPickupCompletedByLastMeasure`. */
-  inferPickup: boolean;
+  /** Why the part's unmarked short first measure is read as a pickup (D-045, amended); see `unmarkedPickupBasis`. Null when it is not. */
+  inferPickup: 'completes' | 'full-final-bar' | null;
 }
 
 /**
@@ -95,46 +95,103 @@ function measureTicks(measure: RawMeasure): number | null {
   return total;
 }
 
+/** What `unmarkedPickupFacts` found out about a part whose conditions (a)-(e) hold. */
+interface UnmarkedFirstMeasure {
+  /** Length of the first measure, in ticks of `divisions`. */
+  first: number;
+  /** Length of the last measure, in ticks of `divisions`. */
+  last: number;
+  divisions: number;
+  time: TimeSignature;
+}
+
 /**
- * D-045 (amended): whether the first measure of a part, which the file does not mark as a pickup, is
- * read as one. Every condition must hold, else the measure is judged like any other:
- * 1. the part has a second measure, and no measure is marked `implicit` (no explicit pickup to compete with);
- * 2. the first measure states the time signature and the divisions, and both are valid;
- * 3. no later measure states a time signature (no new section, so the calculation stays reliable);
- * 4. every event of the first and last measure has a valid duration (see `measureTicks`);
- * 5. the first measure is shorter than one bar, and the last measure is not empty;
- * 6. the first and last measures use the same divisions, and first + last equals exactly one bar in
- *    integer arithmetic: (first + last) * beatType === beats * divisions * 4. Nothing is rounded.
- * It never adds a rest and never changes a duration. Every other measure is still checked as before.
+ * D-045 (amended) conditions (a)-(e) of one part, and the lengths they need:
+ * (a) the part has a second measure, and (b) no measure is marked `implicit` (no explicit pickup to compete with);
+ * (c) the first measure states the time signature (once, at its start) and the divisions, and both are valid;
+ * (d) no later measure states a time signature (no new section, so the calculation stays reliable);
+ * (e) the divisions are unchanged to the last measure, and every event of the first and last measure has a
+ *     valid duration (see `measureTicks`), both measures non-empty, the first one shorter than one bar.
+ * Returns null when any of them fails.
  */
-function unmarkedPickupCompletedByLastMeasure(part: RawPart): boolean {
+function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
   const measures = part.measures;
   const first = measures[0];
   const last = measures[measures.length - 1];
-  if (measures.length < 2 || first === undefined || last === undefined) return false;
-  if (measures.some((m) => m.implicit === true)) return false;
+  if (measures.length < 2 || first === undefined || last === undefined) return null;
+  if (measures.some((m) => m.implicit === true)) return null;
   const stated = first.times.filter((t) => t.eventIndex === 0);
-  if (stated.length !== 1 || first.times.length !== 1) return false;
-  if (measures.slice(1).some((m) => m.times.length > 0)) return false;
+  if (stated.length !== 1 || first.times.length !== 1) return null;
+  if (measures.slice(1).some((m) => m.times.length > 0)) return null;
   let time: TimeSignature;
   try {
     time = parseTimeSignature(stated[0]?.beats ?? null, stated[0]?.beatType ?? null);
   } catch {
-    return false;
+    return null;
   }
-  if (!isPositiveInteger(first.divisions)) return false;
+  if (!isPositiveInteger(first.divisions)) return null;
   let divisionsAtLast: number = first.divisions;
   for (const m of measures.slice(1)) {
     if (m.divisions === null) continue;
-    if (!isPositiveInteger(m.divisions)) return false;
+    if (!isPositiveInteger(m.divisions)) return null;
     divisionsAtLast = m.divisions;
   }
-  if (divisionsAtLast !== first.divisions) return false;
+  if (divisionsAtLast !== first.divisions) return null;
   const a = measureTicks(first);
   const b = measureTicks(last);
-  if (a === null || b === null || a === 0 || b === 0) return false;
-  const bar = time.beats * first.divisions * 4;
-  return a * time.beatType < bar && (a + b) * time.beatType === bar;
+  if (a === null || b === null || a === 0 || b === 0) return null;
+  if (a * time.beatType >= time.beats * first.divisions * 4) return null;
+  return { first: a, last: b, divisions: first.divisions, time };
+}
+
+/**
+ * D-045 (amended): why the first measure of a part, which the file does not mark as a pickup, is read as
+ * one, or null when it is not. Conditions (a)-(e) are in `unmarkedPickupFacts`; then one of:
+ * - 'completes' (amendment 2): (f) first + last equals exactly one bar in integer arithmetic:
+ *   (first + last) * beatType === beats * divisions * 4;
+ * - 'full-final-bar' (amendment 3): the last measure is exactly one bar, (last) * beatType === beats * divisions * 4.
+ *   This one is only used when every part agrees; see `unmarkedPickupPlan`.
+ * It never adds a rest and never changes a duration. Every other measure is still checked as before.
+ */
+function unmarkedPickupBasis(facts: UnmarkedFirstMeasure | null): 'completes' | 'full-final-bar' | null {
+  if (facts === null) return null;
+  const bar = facts.time.beats * facts.divisions * 4;
+  if ((facts.first + facts.last) * facts.time.beatType === bar) return 'completes';
+  if (facts.last * facts.time.beatType === bar) return 'full-final-bar';
+  return null;
+}
+
+/**
+ * D-045 amendment 3 (owner approval, Option 2): the decision for every part of the score. A part whose
+ * final measure completes its first measure keeps amendment 2 on its own. The 'full-final-bar' reading
+ * (an unmarked short first measure, a complete final bar) is a score-level decision, because a full
+ * final bar says nothing about the first measure by itself: it is made only when every relevant part
+ * agrees. The relevant parts are the parts buildScore is given, which is after voices of a shared staff
+ * are separated (every voice of a staff has the staff's length, D-044, so a staff counts once in effect),
+ * that have events in their first measure. Each of them must satisfy (a)-(e) and end with a complete bar,
+ * and all must have the same first-measure length as a fraction of a quarter note (ticks / divisions,
+ * compared exactly by cross-multiplication). One disagreeing part means no part is read this way.
+ */
+function unmarkedPickupPlan(parts: RawPart[]): ('completes' | 'full-final-bar' | null)[] {
+  const facts = parts.map((p) => unmarkedPickupFacts(p));
+  const plan = facts.map((f) => unmarkedPickupBasis(f));
+  const relevant = parts.map((p) => (p.measures[0]?.events.length ?? 0) > 0);
+  const agree = (): boolean => {
+    let ref: UnmarkedFirstMeasure | null = null;
+    for (let i = 0; i < parts.length; i++) {
+      if (!relevant[i]) continue;
+      const f = facts[i] ?? null;
+      if (f === null || unmarkedPickupBasis(f) !== 'full-final-bar') return false;
+      if (ref === null) ref = f;
+      else if (f.first * ref.divisions !== ref.first * f.divisions) return false;
+    }
+    return ref !== null;
+  };
+  const everyoneAgrees = agree();
+  return plan.map((basis, i) => {
+    if (basis !== 'full-final-bar') return basis;
+    return everyoneAgrees && relevant[i] ? basis : null;
+  });
 }
 
 function sameKey(a: KeySignature, b: KeySignature): boolean {
@@ -234,7 +291,11 @@ function toDomainEvent(
   part: RawPart,
   measure: RawMeasure,
 ): ScoreEvent {
-  const written = resolveWritten(event, divisions, part, measure);
+  // D-069: a whole-measure rest with no note type whose length is not one note value (a bar of 9/8, 5/4
+  // or 7/8). Its length is checked against its measure in buildMeasure; the type is only nominal.
+  const wholeMeasure =
+    event.kind === 'rest' && event.measureRest === true && event.durationType === null && inferDurationType(event.duration, divisions) === null;
+  const written = wholeMeasure ? { durationType: 'whole' as const, dotCount: 0 as const } : resolveWritten(event, divisions, part, measure);
   if (event.kind === 'unresolved') {
     // D-044: kept as its own kind so no later stage can mistake it for a rest.
     return { kind: 'unresolved', durationTicks: event.duration, ...written };
@@ -245,6 +306,7 @@ function toDomainEvent(
       durationTicks: event.duration,
       ...written,
       ...(event.implied === true ? { implied: true as const } : {}),
+      ...(wholeMeasure ? { wholeMeasure: true as const } : {}),
       ...(event.fermata !== undefined ? { fermata: { placements: [...event.fermata.placements] } } : {}),
     };
   }
@@ -382,7 +444,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     total > 0 &&
     (pickup.ticks + total) * timeSignature.beatType === timeSignature.beats * divisions * 4;
   // D-045 (amended): an unmarked short first measure that the part's last measure completes exactly.
-  const inferredPickup = index === 0 && !isImplicit && state.inferPickup && total * timeSignature.beatType < timeSignature.beats * divisions * 4;
+  const inferredPickup = index === 0 && !isImplicit && state.inferPickup !== null && total * timeSignature.beatType < timeSignature.beats * divisions * 4;
   const shortMeasure = isImplicit || completesPickup || inferredPickup;
   if (!isImplicit && index > 0 && found.startTime !== null) {
     // A new stated time signature starts a new section, so an earlier pickup cannot be completed after it.
@@ -390,8 +452,24 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   }
   // Only a measure that is really short is a pickup. An implicit measure of full length (MuseScore marks
   // a second ending this way) is not one and must not replace the pickup the final bar completes.
-  if ((isImplicit || inferredPickup) && total * timeSignature.beatType < timeSignature.beats * divisions * 4) {
+  // An unmarked pickup read because the final bar is complete ('full-final-bar') is not recorded: no later
+  // short measure may complete it, so a short middle measure stays rejected.
+  if ((isImplicit || (inferredPickup && state.inferPickup === 'completes')) && total * timeSignature.beatType < timeSignature.beats * divisions * 4) {
     state.pickup = { ticks: total, divisions, beats: timeSignature.beats, beatType: timeSignature.beatType };
+  }
+  // D-069: a whole-measure rest takes its length from its measure: one bar, or the written length of a
+  // short (pickup) measure. Anything else is rejected, never accepted silently.
+  for (const e of events) {
+    if (e.kind !== 'rest' || e.wholeMeasure !== true) continue;
+    const bar = timeSignature.beats * divisions * 4;
+    const fits = shortMeasure ? e.durationTicks === total : e.durationTicks * timeSignature.beatType === bar;
+    if (!fits) {
+      const needs = shortMeasure ? `the measure it is in (${total} ticks)` : `a full measure of ${timeSignature.beats}/${timeSignature.beatType} (${bar / timeSignature.beatType} ticks)`;
+      throw fail(
+        'MEASURE_DURATION_MISMATCH',
+        `The whole-measure rest in ${whereWithVoice(part, measure)} lasts ${e.durationTicks} ticks, but it must last ${needs}.`,
+      );
+    }
   }
   const { cells, warning } = buildBeatGrid(events, timeSignature, divisions, { isImplicit: shortMeasure });
   if (warning !== null) {
@@ -405,7 +483,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   return {
     number: measure.number,
     isImplicit: shortMeasure,
-    ...(inferredPickup ? { inferredPickup: true as const } : {}),
+    ...(inferredPickup && state.inferPickup !== null ? { inferredPickup: true as const, inferredPickupBasis: state.inferPickup } : {}),
     divisionsPerQuarter: divisions,
     activeKey: { ...state.activeKey },
     timeSignature,
@@ -433,6 +511,7 @@ export function buildScore(raw: RawScore): Score {
   const voices = identifyParts(
     raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation, isSplitVoice: p.voiceSplit != null })),
   );
+  const pickupPlan = unmarkedPickupPlan(raw.parts);
   const parts: Part[] = raw.parts.map((rawPart, index) => {
     if (!Array.isArray(rawPart.measures)) {
       throw fail('SCORE_BUILD_ERROR', `${partLabel(rawPart)} has no "measures" field.`);
@@ -444,7 +523,7 @@ export function buildScore(raw: RawScore): Score {
       pendingKey: null,
       firstVoice: null,
       pickup: null,
-      inferPickup: unmarkedPickupCompletedByLastMeasure(rawPart),
+      inferPickup: pickupPlan[index] ?? null,
     };
     const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
     const s = rawPart.voiceSplit;

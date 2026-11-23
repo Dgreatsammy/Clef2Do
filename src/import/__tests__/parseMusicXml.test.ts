@@ -64,7 +64,12 @@ describe('parseMusicXml: structure', () => {
 
   it('typeless rest keeps durationType null', () => {
     const e = firstMeasure(one('<note><rest measure="yes"/><duration>4</duration></note>')).events[0];
-    expect(e).toStrictEqual({ kind: 'rest', duration: 4, durationType: null, dotCount: 0, voice: '1' });
+    // D-069: the measure="yes" attribute is recorded.
+    expect(e).toStrictEqual({ kind: 'rest', duration: 4, durationType: null, dotCount: 0, voice: '1', measureRest: true });
+    const plain = firstMeasure(one('<note><rest/><duration>4</duration></note>')).events[0];
+    expect(plain).toStrictEqual({ kind: 'rest', duration: 4, durationType: null, dotCount: 0, voice: '1' });
+    const no = firstMeasure(one('<note><rest measure="no"/><duration>4</duration></note>')).events[0];
+    expect(no).toStrictEqual({ kind: 'rest', duration: 4, durationType: null, dotCount: 0, voice: '1' });
   });
 
   it('records both ties', () => {

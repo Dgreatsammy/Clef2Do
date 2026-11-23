@@ -85,9 +85,10 @@ describe('the inference is refused, and the existing rejection stays', () => {
     expect(code(pickup)).toBe(MISMATCH);
   });
 
-  it('the final measure does not complete it (too short or too long)', () => {
+  it('the final measure neither completes it nor is a full bar (too short or too long)', () => {
     expect(code(pickup + measureXml('2', q(4)) + measureXml('3', q(2)))).toBe(MISMATCH);
-    expect(code(pickup + measureXml('2', q(4)) + measureXml('3', q(4)))).toBe(MISMATCH);
+    // A final measure of 5 beats is overfull. (A final measure of exactly 4 beats is a full bar: D-045 amendment 3, see unmarkedPickupFullFinalBar.test.ts.)
+    expect(code(pickup + measureXml('2', q(4)) + measureXml('3', q(5)))).toBe(MISMATCH);
   });
 
   it('the sum is one sixteenth short: nothing is rounded', () => {
@@ -164,9 +165,15 @@ describe('an unmarked pickup on a shared staff', () => {
     expect(v.notices.some((n) => n.kind === 'unresolvedVoiceTime')).toBe(true);
   });
 
-  it('is refused when a voice of the staff makes the last measure a full bar', () => {
-    // Voice 1 writes 3 beats, voice 2 writes 4: the staff's last measure is 16 ticks, so 4 + 16 is not one bar.
-    const xmlText = shared(first, full, note('1', 12) + back(12) + note('2', 16, 'E'));
+  it('reads the staff length, not the shorter voice: a full last bar is accepted by amendment 3, not by amendment 2', () => {
+    // Voice 1 writes 3 beats, voice 2 writes 4: the staff's last measure is 16 ticks, so 4 + 16 is not one
+    // bar (amendment 2 refuses), but 16 is a complete bar and both voices agree on the 4-tick start (amendment 3).
+    const p = parts(shared(first, full, note('1', 12) + back(12) + note('2', 16, 'E')));
+    expect(p.map((x) => x.measures[0]?.inferredPickupBasis)).toEqual(['full-final-bar', 'full-final-bar']);
+  });
+
+  it('is refused when the staff length of the last measure is neither 12 nor 16 ticks', () => {
+    const xmlText = shared(first, full, note('1', 12) + back(12) + note('2', 14, 'E'));
     expect((caught(() => parts(xmlText)) as { code?: unknown }).code).toBe(MISMATCH);
   });
 
