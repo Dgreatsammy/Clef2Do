@@ -28,6 +28,16 @@ describe('title recognition (D-074)', () => {
     expect(titleOf(work('Ode to Joy') + movement('ode to joy'))).toBe('ode to joy');
   });
 
+  it('joins a short movement title unless it matches whole words of the work title', () => {
+    expect(titleOf(work('Mass in B') + movement('I'))).toBe('Mass in B: I');
+    expect(titleOf(work('Mass in B') + movement('A'))).toBe('Mass in B: A');
+    expect(titleOf(work('Sonata') + movement('Sona'))).toBe('Sonata: Sona');
+    expect(titleOf(work('Mass in B') + movement('Mass in B'))).toBe('Mass in B');
+    expect(titleOf(work('Mass in B minor') + movement('Mass in B'))).toBe('Mass in B minor');
+    expect(titleOf(work('Mass') + movement('Mass in B'))).toBe('Mass in B');
+    expect(titleOf(work('Mass in B') + movement('in B'))).toBe('Mass in B');
+  });
+
   it('reads the credit-type title when work and movement are empty', () => {
     expect(titleOf(work('') + credit('composer', 'J. Bach') + credit('title', 'Für   Elise'))).toBe('Für Elise');
   });
