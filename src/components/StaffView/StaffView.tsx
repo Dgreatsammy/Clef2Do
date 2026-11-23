@@ -25,6 +25,7 @@ import { BEAM_SPACING, BEAM_THICKNESS } from '../../staff/layoutPart.ts'
 import type { BarKind } from '../../staff/barlines.ts'
 import { positionY } from '../../staff/staffGeometry.ts'
 import type { StaffClef } from '../../staff/staffGeometry.ts'
+import { followScrollPaused } from '../ScoreView/followScroll.ts'
 import './StaffView.css'
 
 interface StaffViewProps {
@@ -35,6 +36,12 @@ interface StaffViewProps {
   partIndices?: number[]
   /** Fixed width in pixels. When omitted the width of the container is observed. */
   width?: number
+  /** The measure (index) the user picked in either view; marked with aria-current="location". */
+  focusedMeasure?: number | null
+  /** Called with the measure index when a measure is clicked or tapped. */
+  onMeasureSelect?: (measureIndex: number) => void
+  /** Scroll the playing measure into view (unless "Back to top" paused following). Default true. */
+  follow?: boolean
 }
 
 const DEFAULT_WIDTH = 720
@@ -295,7 +302,7 @@ function BarView({ kind, x, y1, y2, staveYs }: { kind: BarKind; x: number; y1: n
   )
 }
 
-function MeasureView({ measure, system, active, first }: { measure: MeasureLayout; system: SystemLayout; active: BeatPosition | null; first: boolean }): ReactElement {
+function MeasureView({ measure, system, active, first, focused, onSelect }: { measure: MeasureLayout; system: SystemLayout; active: BeatPosition | null; first: boolean; focused: boolean; onSelect: ((measureIndex: number) => void) | undefined }): ReactElement {
   const staveYs = system.staves.map((s) => s.y)
   const top = staveYs[0] as number
   const bottom = (staveYs[staveYs.length - 1] as number) + 4
@@ -310,6 +317,9 @@ function MeasureView({ measure, system, active, first }: { measure: MeasureLayou
       data-measure-index={measure.index}
       data-measure-number={measure.number}
       data-playing={active !== null && active.measureIndex === measure.index ? 'true' : undefined}
+      data-focused={focused ? 'true' : undefined}
+      aria-current={focused ? 'location' : undefined}
+      onClick={onSelect === undefined ? undefined : () => onSelect(measure.index)}
     >
       {measure.staves.map((ms: MeasureStaveLayout, k) => {
         const stave = system.staves[k]!
@@ -394,9 +404,11 @@ interface SystemViewProps {
   system: SystemLayout
   layout: StaffLayout
   active: BeatPosition | null
+  focused: number | null
+  onSelect: ((measureIndex: number) => void) | undefined
 }
 
-const SystemView = memo(function SystemView({ system, layout, active }: SystemViewProps): ReactElement {
+const SystemView = memo(function SystemView({ system, layout, active, focused, onSelect }: SystemViewProps): ReactElement {
   const staveYs = system.staves.map((s) => s.y)
   const top = staveYs[0] as number
   const bottom = (staveYs[staveYs.length - 1] as number) + 4
@@ -430,7 +442,7 @@ const SystemView = memo(function SystemView({ system, layout, active }: SystemVi
         : null}
       <BarView kind={system.startBar ?? 'single'} x={system.startBar === null ? system.x : system.x + 0.1} y1={top} y2={bottom} staveYs={staveYs} />
       {system.measures.map((m, i) => (
-        <MeasureView key={m.index} measure={m} system={system} active={active} first={i === 0} />
+        <MeasureView key={m.index} measure={m} system={system} active={active} first={i === 0} focused={focused === m.index} onSelect={onSelect} />
       ))}
       {system.staves.map((s, k) => (
         <g key={k} className="staff-ties" transform={`translate(0,${s.y})`}>
@@ -462,7 +474,7 @@ function useContainerWidth(fixed: number | undefined): [React.RefObject<HTMLDivE
   return [ref, fixed ?? observed]
 }
 
-function StaffView({ score, position = null, partIndices, width }: StaffViewProps): ReactElement {
+function StaffView({ score, position = null, partIndices, width, focusedMeasure = null, onMeasureSelect, follow = true }: StaffViewProps): ReactElement {
   const [ref, containerWidth] = useContainerWidth(width)
   const sp = spacePixels(containerWidth)
   const indicesKey = partIndices === undefined ? 'all' : partIndices.join(',')
@@ -471,6 +483,20 @@ function StaffView({ score, position = null, partIndices, width }: StaffViewProp
     // eslint-disable-next-line react-hooks/exhaustive-deps -- partIndices is compared by value through indicesKey
     [score, containerWidth, sp, indicesKey],
   )
+  const measureIndex = position === null ? null : position.measureIndex
+  // Follow playback like the sol-fa view does (D-063): one scrollIntoView, only when the playing measure is
+  // out of the viewport, and not while "Back to top" has paused following.
+  useEffect(() => {
+    if (!follow || measureIndex === null) return
+    const measure = ref.current?.querySelector(`.staff-measure[data-measure-index="${measureIndex}"]`)
+    if (measure === null || measure === undefined || typeof measure.scrollIntoView !== 'function') return
+    const box = measure.getBoundingClientRect()
+    const inView = box.top >= 0 && box.bottom <= window.innerHeight
+    if (followScrollPaused(inView)) return
+    if (inView) return
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    measure.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+  }, [measureIndex, follow, ref])
   return (
     <div className="staff-view" ref={ref}>
       <svg
@@ -486,7 +512,7 @@ function StaffView({ score, position = null, partIndices, width }: StaffViewProp
           const from = system.measures[0]?.index ?? 0
           const to = system.measures[system.measures.length - 1]?.index ?? 0
           const here = position !== null && position.measureIndex >= from && position.measureIndex <= to ? position : null
-          return <SystemView key={system.index} system={system} layout={layout} active={here} />
+          return <SystemView key={system.index} system={system} layout={layout} active={here} focused={focusedMeasure} onSelect={onMeasureSelect} />
         })}
       </svg>
     </div>

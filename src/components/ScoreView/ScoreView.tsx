@@ -1,5 +1,5 @@
-import { useId, useMemo } from 'react'
-import type { ReactElement } from 'react'
+import { useEffect, useId, useMemo, useRef } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
 import { MINOR_COMPACT_NOTICE, STANDARD_ONLY_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
@@ -13,10 +13,30 @@ interface ScoreViewProps {
   position?: BeatPosition | null
   /** Display style only. Switching it does not rebuild or re-import the score. */
   notation?: NotationStyle
+  /** Staff section shown between the summary and the sol-fa measures (view modes "both" and "staff", D-071). */
+  staff?: ReactNode
+  /** False hides the sol-fa measures (view mode "staff"). The summary and notices stay. */
+  showMeasures?: boolean
+  /** The measure the user picked, and which view the pick came from. The other view scrolls to it. */
+  focus?: { index: number; from: 'staff' | 'solfa' } | null
+  /** Passing this links the views: a click on a sol-fa measure reports its index. */
+  onMeasureSelect?: (measureIndex: number) => void
+  /** False when the staff view follows playback instead of the sol-fa view. */
+  follow?: boolean
 }
 
-function ScoreView({ view, position = null, notation = 'standard' }: ScoreViewProps): ReactElement {
+function ScoreView({ view, position = null, notation = 'standard', staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true }: ScoreViewProps): ReactElement {
   const titleId = useId()
+  const sectionRef = useRef<HTMLElement | null>(null)
+  // A pick made in one view brings the same measure of the other view into sight (nearest, no focus move).
+  useEffect(() => {
+    if (focus === null) return
+    const selector = focus.from === 'staff' ? `.measures > [data-measure-index="${focus.index}"]` : `.staff-measure[data-measure-index="${focus.index}"]`
+    const target = sectionRef.current?.querySelector(selector)
+    if (target === null || target === undefined || typeof target.scrollIntoView !== 'function') return
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+  }, [focus])
   // Counted once per view, not at every playback beat.
   const unsupported = useMemo(() => (notation === 'compact' ? countUnsupportedDurations(view) : 0), [view, notation])
   const unsupportedPitches = useMemo(() => (notation === 'compact' ? countUnsupportedPitches(view) : 0), [view, notation])
@@ -29,6 +49,7 @@ function ScoreView({ view, position = null, notation = 'standard' }: ScoreViewPr
   const hasMinor = notation === 'compact' && view.notices.some((n) => n.kind === 'minor')
   return (
     <section
+      ref={sectionRef}
       className={notation === 'compact' ? 'score score--compact' : 'score'}
       data-notation={notation}
       aria-labelledby={titleId}
@@ -49,17 +70,24 @@ function ScoreView({ view, position = null, notation = 'standard' }: ScoreViewPr
           {MINOR_COMPACT_NOTICE}
         </p>
       ) : null}
-      <h3 className="sr-only">Measures</h3>
-      <ol className="measures" role="list">
-        {view.measures.map((measure, index) => (
-          <MeasureBlock
-            key={`${index}-${measure.number}`}
-            measure={measure}
-            notation={notation}
-            activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
-          />
-        ))}
-      </ol>
+      {staff}
+      {showMeasures ? (
+        <>
+          <h3 className="sr-only">Measures</h3>
+          <ol className="measures" role="list">
+            {view.measures.map((measure, index) => (
+              <MeasureBlock
+                key={`${index}-${measure.number}`}
+                measure={measure}
+                notation={notation}
+                activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
+                {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
+                follow={follow}
+              />
+            ))}
+          </ol>
+        </>
+      ) : null}
     </section>
   )
 }

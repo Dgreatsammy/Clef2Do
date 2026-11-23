@@ -12,11 +12,18 @@ interface MeasureBlockProps {
   /** Beat index sounding in this measure during playback, or null. */
   activeBeat: number | null
   notation?: NotationStyle
+  /** Position of the measure in the score; carried as data-measure-index so the staff view can match it. */
+  index?: number
+  /** True when the user picked this measure (in either view). */
+  focused?: boolean
+  onSelect?: (measureIndex: number) => void
+  /** False when the staff view follows playback instead (view mode "both"); the sol-fa view then stays put. */
+  follow?: boolean
 }
 
 // memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
 // so a beat change re-renders at most two measures.
-const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation = 'standard' }: MeasureBlockProps): ReactElement {
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation = 'standard', index, focused = false, onSelect, follow = true }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
@@ -41,7 +48,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
   // single scrollIntoView call. It does not move focus. No smooth scrolling when the user prefers
   // reduced motion.
   useEffect(() => {
-    if (activeBeat === null) return
+    if (activeBeat === null || !follow) return
     // Every row of the measure has a sounding cell. Follow the lowest one when all of them fit in the
     // viewport, so the floating toolbar and transport bar (scroll-margin on .beat) never cover a
     // sounding cell of a lower part (D-059); a measure taller than the screen follows its first row.
@@ -59,7 +66,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
     if (followScrollPaused(inView)) return
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
-  }, [activeBeat])
+  }, [activeBeat, follow])
 
   // Compact style: one column width per beat, shared by every part, so beats stay aligned between rows.
   const columns = useMemo(() => {
@@ -86,6 +93,10 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
     <li
       className={className}
       ref={blockRef}
+      data-measure-index={index}
+      data-focused={focused ? 'true' : undefined}
+      aria-current={focused ? 'location' : undefined}
+      onClick={onSelect === undefined || index === undefined ? undefined : () => onSelect(index)}
       {...(marking === null ? {} : { 'data-bar-left': marking.left, 'data-bar-right': marking.right })}
     >
       {compact && measure.endingSpan !== undefined ? (

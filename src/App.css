@@ -1448,6 +1448,39 @@ h3 {
   }
 }
 
+/* ---------- Staff view (D-071) ---------- */
+
+.staff-section {
+  max-width: 100%;
+  min-width: 0;
+  margin: 0.75rem 0;
+  padding: 0.5rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+/* Picking a measure in either view marks it in both (aria-current="location"). */
+.staff-measure {
+  cursor: pointer;
+}
+
+.staff-measure[data-focused='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.measure[data-focused='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.measures > .measure[data-measure-index] {
+  cursor: pointer;
+}
+
 /* ---- Compact style markings (D-055): barlines, repeat signs, endings, fermatas, navigation ------------------------
    Annotations only. Everything here is inside .score--compact, so the standard style is untouched. A marked barline is
    drawn as a background in the border of the measure's own box (.measure__scroll), so it covers exactly the rows of the
