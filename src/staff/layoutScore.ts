@@ -318,6 +318,23 @@ export function spacePixels(width: number): number {
   return width < 520 ? 7.5 : 9;
 }
 
+/** Smallest staff size (pixels per staff space) the fit below shrinks to. */
+const MIN_SPACE_PIXELS = 5.5;
+
+/**
+ * Lays out for a container width in pixels. When one measure is wider than a line (a dense bar on a phone), the staff
+ * is drawn a little smaller, down to MIN_SPACE_PIXELS, so that the line fits without sideways scrolling; below that
+ * size the line may still be wider than the container and the view scrolls.
+ */
+export function layoutForPixels(score: Score, pixels: number, partIndices?: number[]): { layout: StaffLayout; sp: number } {
+  let sp = spacePixels(pixels);
+  for (;;) {
+    const layout = layoutScore(score, { width: pixels / sp, ...(partIndices === undefined ? {} : { partIndices }) });
+    if (layout.width <= pixels / sp + 1e-6 || sp <= MIN_SPACE_PIXELS) return { layout, sp };
+    sp = Math.max(MIN_SPACE_PIXELS, sp * 0.92);
+  }
+}
+
 const SYSTEM_GAP = 3.0;
 const MARGIN_RIGHT = 0.6;
 

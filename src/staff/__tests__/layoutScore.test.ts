@@ -6,7 +6,7 @@ import { measureXml, partXml, scorePartXml, scoreXml } from '../../import/__test
 import { buildScore } from '../../music/buildScore.ts';
 import type { Score } from '../../music/types.ts';
 import { boundaryKind, lineEndKind, lineStartKind } from '../barlines.ts';
-import { eventsAtBeat, groupStaves, layoutScore } from '../layoutScore.ts';
+import { eventsAtBeat, groupStaves, layoutForPixels, layoutScore, spacePixels } from '../layoutScore.ts';
 import type { PlacedNote } from '../layoutPart.ts';
 
 const ATTRS = '<attributes><divisions>2</divisions><key><fifths>0</fifths><mode>major</mode></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>';
@@ -113,5 +113,20 @@ describe('barline joining', () => {
     const ms = l.systems.flatMap((x) => x.measures);
     expect(l.systems[0]!.startBar).toBe('repeat-start');
     expect(ms[1]!.endBar).toBe('repeat-end');
+  });
+  it('draws the staff smaller when one dense bar is wider than a phone line (FEAT-005)', () => {
+    const run = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'].map((step, k) => note(step, 1, '16th', k % 2 === 0 ? 'alter' : '', 4)).join('');
+    const s = score([run + note('G', 8, 'half')], ATTRS.replace('<divisions>2</divisions>', '<divisions>4</divisions>'));
+    const pixels = 340;
+    const plain = layoutScore(s, { width: pixels / spacePixels(pixels) });
+    expect(plain.width).toBeGreaterThan(pixels / spacePixels(pixels));
+    const fitted = layoutForPixels(s, pixels);
+    expect(fitted.sp).toBeLessThan(spacePixels(pixels));
+    expect(fitted.sp).toBeGreaterThanOrEqual(5.5);
+    expect(fitted.layout.width).toBeLessThanOrEqual(pixels / fitted.sp + 1e-6);
+  });
+  it('keeps the usual staff size when every bar fits', () => {
+    const s = score([bar4]);
+    expect(layoutForPixels(s, 600).sp).toBe(spacePixels(600));
   });
 });

@@ -18,7 +18,7 @@ import {
   restShapes,
 } from '../../staff/glyphs.ts'
 import type { Shape } from '../../staff/glyphs.ts'
-import { layoutScore, spacePixels } from '../../staff/layoutScore.ts'
+import { layoutForPixels } from '../../staff/layoutScore.ts'
 import type { MeasureLayout, MeasureStaveLayout, StaffLayout, SystemLayout, TieArc } from '../../staff/layoutScore.ts'
 import type { PlacedBeam, PlacedNote, PlacedRest, PlacedUnresolved } from '../../staff/layoutPart.ts'
 import { BEAM_SPACING, BEAM_THICKNESS } from '../../staff/layoutPart.ts'
@@ -476,12 +476,11 @@ function useContainerWidth(fixed: number | undefined): [React.RefObject<HTMLDivE
 
 function StaffView({ score, position = null, partIndices, width, focusedMeasure = null, onMeasureSelect, follow = true }: StaffViewProps): ReactElement {
   const [ref, containerWidth] = useContainerWidth(width)
-  const sp = spacePixels(containerWidth)
   const indicesKey = partIndices === undefined ? 'all' : partIndices.join(',')
-  const layout = useMemo(
-    () => layoutScore(score, { width: containerWidth / sp, ...(partIndices === undefined ? {} : { partIndices }) }),
+  const { layout, sp } = useMemo(
+    () => layoutForPixels(score, containerWidth, partIndices),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- partIndices is compared by value through indicesKey
-    [score, containerWidth, sp, indicesKey],
+    [score, containerWidth, indicesKey],
   )
   const measureIndex = position === null ? null : position.measureIndex
   // Follow playback like the sol-fa view does (D-063): one scrollIntoView, only when the playing measure is

@@ -988,6 +988,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-072 — The staff shrinks, to a floor, when one bar is wider than a phone line (Stage 2)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | `layoutForPixels` (`src/staff/layoutScore.ts`) lays the score out at the usual staff size (9 px per staff space, 7.5 below 520 px). If one measure is still wider than a line, the staff size is reduced by 8% steps down to 5.5 px per space until the line fits. Below that floor the line stays wider than the container and the staff view scrolls sideways. `StaffView` uses it. |
+| **Rationale** | Real-browser checks at 360 and 390 px showed dense bars (Bach chorales with two voices per stave, a lied in 6/8) drawn wider than the screen, so the right-hand notes were cut off until the reader scrolled. |
+| **Impact** | `layoutScore.ts`, `StaffView.tsx`, two tests in `layoutScore.test.ts`. Known limit: a few very dense bars still scroll at 360 px. |
+| **Source** | Stage 2 plan, FEAT-005. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1189,8 +1202,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 11 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071) |
+| Proposed (pending verification or review) | 12 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **88** |
+| **Total entries** | **89** |
