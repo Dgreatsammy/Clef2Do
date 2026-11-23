@@ -481,11 +481,19 @@ h3 {
 }
 
 .note__lyric {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 400;
   color: var(--text-muted);
-  min-height: 1rem;
+  min-height: 0.9rem;
   white-space: nowrap;
+}
+
+/* D-076: the larger on-screen lyric (13 px) is screen only, so the printed lyric size is unchanged. */
+@media screen {
+  .note__lyric {
+    font-size: 0.8125rem;
+    min-height: 1rem;
+  }
 }
 
 @media (min-width: 40rem) {
