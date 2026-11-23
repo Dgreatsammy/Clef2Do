@@ -1,12 +1,14 @@
 // Stage 5: musical interpretation (task 6.6; Req 8, 11.4; D-030, D-033). Pure; no DOM.
 import { ImportError, InvalidTimeSignatureError } from '../import/errors.ts';
 import type { ImportErrorCode } from '../import/errors.ts';
-import type { RawEvent, RawKey, RawLyric, RawMeasure, RawPart, RawScore, RawTime } from '../import/types.ts';
+import type { RawClef, RawEvent, RawKey, RawLyric, RawMeasure, RawPart, RawScore, RawTime } from '../import/types.ts';
 import { buildBeatGrid } from './rhythm/beatGrid.ts';
 import { inferDurationType, interpretDuration } from './rhythm/duration.ts';
 import { defaultTimeSignature, parseTimeSignature } from './rhythm/timeSignature.ts';
 import { identifyParts } from './satb/identifyParts.ts';
 import type {
+  Clef,
+  ClefChange,
   DurationType,
   KeySignature,
   LyricSyllable,
@@ -61,6 +63,14 @@ function toKeySignature(key: RawKey): KeySignature {
   return { fifths: key.fifths, mode };
 }
 
+const DEFAULT_CLEF_LINE: Record<string, number> = { G: 2, F: 4, C: 3 };
+
+function toClef(raw: RawClef): Clef {
+  const sign = typeof raw.sign === 'string' ? raw.sign : '';
+  const line = Number.isInteger(raw.line) ? (raw.line as number) : (DEFAULT_CLEF_LINE[sign.toUpperCase()] ?? null);
+  return { sign, line, octaveChange: Number.isInteger(raw.octaveChange) ? raw.octaveChange : 0 };
+}
+
 function sortedLyrics(lyrics: RawLyric[]): LyricSyllable[] {
   // Array.prototype.sort is stable, so equal verses keep their source order (Req 8.7).
   return lyrics
@@ -72,6 +82,8 @@ function sortedLyrics(lyrics: RawLyric[]): LyricSyllable[] {
 interface PartState {
   activeDivisions: number | null;
   activeKey: KeySignature;
+  /** Clef in force (D-070); null until the file gives one */
+  activeClef: Clef | null;
   activeTime: TimeSignature;
   pendingKey: KeySignature | null;
   firstVoice: string | null;
@@ -401,6 +413,25 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     checkEvent(event, part, measure, state);
     events.push(toDomainEvent(event, divisions, part, measure));
   });
+  // Clefs (D-070): one at the measure's start is in force for all of it, one between events is a change,
+  // and one after the last event takes effect in the next measure. They never throw.
+  let startClef: Clef | null = null;
+  const clefChanges: ClefChange[] = [];
+  let laterClef: Clef | null = null;
+  const rawClefs = Array.isArray(measure.clefs) ? measure.clefs : [];
+  for (const raw of rawClefs) {
+    if (raw === null || typeof raw !== 'object' || typeof raw.sign !== 'string' || raw.sign === '') continue;
+    const clef = toClef(raw);
+    if (!Number.isInteger(raw.eventIndex) || raw.eventIndex < 0 || raw.eventIndex >= events.length) {
+      if (raw.eventIndex === 0 || events.length === 0) startClef = clef;
+      else laterClef = clef;
+    } else if (raw.eventIndex === 0) startClef = clef;
+    else clefChanges.push({ clef, eventIndex: raw.eventIndex });
+  }
+  if (startClef !== null) state.activeClef = startClef;
+  const clefAtStart = state.activeClef;
+  const lastClef = laterClef ?? clefChanges[clefChanges.length - 1]?.clef ?? null;
+  if (lastClef !== null) state.activeClef = lastClef;
   // Elements positioned after the last event (or with an out-of-range index).
   for (const key of measure.keys) {
     if (key.eventIndex >= measure.events.length || !Number.isInteger(key.eventIndex) || key.eventIndex < 0) {
@@ -486,6 +517,8 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     ...(inferredPickup && state.inferPickup !== null ? { inferredPickup: true as const, inferredPickupBasis: state.inferPickup } : {}),
     divisionsPerQuarter: divisions,
     activeKey: { ...state.activeKey },
+    ...(clefAtStart !== null ? { clef: { ...clefAtStart } } : {}),
+    ...(clefChanges.length > 0 ? { clefChanges: clefChanges.map((c) => ({ eventIndex: c.eventIndex, clef: { ...c.clef } })) } : {}),
     timeSignature,
     beatCells: cells,
     ...(measure.barlines !== undefined && measure.barlines.length > 0 ? { barlines: measure.barlines.map((b) => ({ ...b })) } : {}),
@@ -519,6 +552,7 @@ export function buildScore(raw: RawScore): Score {
     const state: PartState = {
       activeDivisions: null,
       activeKey: { fifths: 0, mode: 'major' },
+      activeClef: null,
       activeTime: defaultTimeSignature(),
       pendingKey: null,
       firstVoice: null,

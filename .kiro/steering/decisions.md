@@ -962,6 +962,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-070 — Clefs are read and carried to each measure (Stage 2, staff notation)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (Stage 2 staff-notation plan; awaits owner review with the rest of Stage 2). |
+| **Decision** | A `<clef>` in `<attributes>` is read as `RawClef` (sign verbatim, `line`, `clef-octave-change`, staff from the `number` attribute, 1 when absent, and `eventIndex` like keys and times). It is never an error: a clef with no `<sign>` or a bad `number` is ignored, a bad `<line>` is read as absent, and unknown signs are kept. `buildScore` sets `Measure.clef` (the clef in force at the measure start, inherited from earlier measures; G, F and C without a line take 2, 4 and 3) and `Measure.clefChanges` (clefs between notes, with `eventIndex` of at least 1). A clef after the last note takes effect in the next measure, as a key does. A part split from a shared or multi-staff source gets the clefs of the staff its voice is written on (`Part.split.staff`), so in a two-staff SATB file S and A read the treble clef and T and B the bass clef. When the file gives no clef, the field is absent and nothing is invented; the renderer chooses a default and says so. |
+| **Rationale** | Staff notation needs the clef of each part at each measure; reading it beside keys and times reuses the same position handling, and per-staff selection follows D-049. |
+| **Impact** | `import/types.ts` (`RawClef`, `RawMeasure.clefs`), `parseMusicXml.ts`, `splitVoices.ts` (`withVoice` filters by staff), `music/types.ts` (`Clef`, `ClefChange`, `Measure.clef`, `Measure.clefChanges`), `buildScore.ts`. `transposeScore` spreads measures, so clefs are kept and not changed by a key shift. Test: `import/__tests__/clefs.test.ts`. |
+| **Source** | Stage 2 plan, FEAT-002. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1163,8 +1176,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 9 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068) |
+| Proposed (pending verification or review) | 10 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **86** |
+| **Total entries** | **87** |
