@@ -232,8 +232,8 @@ export interface RawScore {
    * the play order is built elsewhere (D-062).
    */
   repeatMeasures: string[];
-  /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them. Absent means none. */
-  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };
+  /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them; `tuplets` counts notes and rests with a <time-modification> (only the staff view reports them, D-073). Absent means none. */
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts not read because a choir subset was selected (D-047). Absent means none. */
   omittedParts?: string[];
 }

@@ -266,7 +266,7 @@ export interface Score {
   /** Measures with repeat signs or alternate endings (D-043 item 3); playback follows them through `src/audio/playOrder.ts` (D-062). */
   repeatMeasures: string[];
   /** Grace notes left out and cue notes shown as rests (D-046); both zero when none. */
-  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts of the file that were not imported because the SATB parts were selected (D-047). */
   omittedParts?: string[];
 }

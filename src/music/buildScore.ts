@@ -585,6 +585,7 @@ export function buildScore(raw: RawScore): Score {
     cueNotes: raw.skippedNotes?.cueNotes ?? 0,
     lyrics: raw.skippedNotes?.lyrics ?? 0,
     ...(raw.skippedNotes?.fermatas ? { fermatas: raw.skippedNotes.fermatas } : {}),
+    ...(raw.skippedNotes?.tuplets ? { tuplets: raw.skippedNotes.tuplets } : {}),
   };
   const omittedParts = Array.isArray(raw.omittedParts) ? raw.omittedParts.filter((n): n is string => typeof n === 'string') : [];
   return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts };

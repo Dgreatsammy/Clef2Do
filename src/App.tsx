@@ -275,6 +275,7 @@ function App(): ReactElement {
                     <Suspense fallback={<p className="import__hint" role="status">Loading the staff view...</p>}>
                       <StaffView
                         score={playScore}
+                        clefScore={source}
                         position={playback.position}
                         focusedMeasure={focus === null ? null : focus.index}
                         onMeasureSelect={pickFromStaff}

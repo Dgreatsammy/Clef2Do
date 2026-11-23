@@ -104,9 +104,10 @@ function headPitches(event: ScoreEvent): Pitch[] {
 }
 
 /** Analyses every measure of one voice. Clefs carry from measure to measure. */
-export function analyzeVoice(voice: VoiceSpec): VoiceMeasure[] {
+export function analyzeVoice(voice: VoiceSpec, clefSource?: Part): VoiceMeasure[] {
   const { part } = voice;
-  let current: StaffClef = defaultClefFor(part);
+  // The default clef comes from the part as written (`clefSource`), so a transposed score keeps its clef.
+  let current: StaffClef = defaultClefFor(clefSource ?? part);
   const out: VoiceMeasure[] = [];
   part.measures.forEach((measure, measureIndex) => {
     if (measure.clef !== undefined) current = staffClef(measure.clef);
@@ -181,6 +182,34 @@ export function analyzeVoice(voice: VoiceSpec): VoiceMeasure[] {
     current = changes.length > 0 ? (changes[changes.length - 1] as { clef: StaffClef }).clef : startClef;
   });
   return out;
+}
+
+/**
+ * Accidentals apply to a whole staff for the rest of a bar, whichever voice wrote them. Voices of one staff are
+ * analysed one by one; this redoes the accidentals of each measure with one state, in onset order (ties by voice number).
+ */
+export function shareAccidentals(voices: VoiceMeasure[][]): void {
+  if (voices.length < 2) return;
+  const count = Math.max(0, ...voices.map((v) => v.length));
+  for (let m = 0; m < count; m++) {
+    const items: { info: EventInfo; voice: number }[] = [];
+    voices.forEach((vm, v) => {
+      for (const info of vm[m]?.events ?? []) if (info.event.kind === 'note') items.push({ info, voice: v });
+    });
+    const key = voices.map((vm) => vm[m]?.key).find((k) => k !== undefined);
+    if (key === undefined) continue;
+    items.sort((a, b) => a.info.onset - b.info.onset || a.voice - b.voice || a.info.index - b.info.index);
+    const state = new AccidentalState(key);
+    for (const { info } of items) {
+      const e = info.event;
+      if (e.kind !== 'note') continue;
+      info.accidentals = headPitches(e).map((p, h) => {
+        const kind = state.next(p);
+        const tiedIn = info.index === 0 && (h === 0 ? e.tieStop : (e.chordTones?.[h - 1]?.tieStop ?? false));
+        return tiedIn ? null : kind;
+      });
+    }
+  }
 }
 
 /** Notes of eighth value or shorter that follow each other inside one beat are beamed together. */
@@ -400,7 +429,8 @@ export function placeVoiceMeasure(vm: VoiceMeasure, ctx: PlaceContext): PlacedVo
       continue;
     }
     if (e.kind === 'rest') {
-      const shift = voice.count > 1 ? (voice.number % 2 === 1 ? -2 : 2) : 0;
+      // Voices 3 and 4 stand a further two spaces out so that their rests do not land on voices 1 and 2.
+      const shift = voice.count > 1 ? (voice.number % 2 === 1 ? -2 : 2) * (voice.number > 2 ? 2 : 1) : 0;
       const y = 2 + shift;
       const high = e.durationType === 'whole' || e.durationType === 'half' ? 0.5 : 2.2;
       placed.push({

@@ -80,3 +80,26 @@ describe('StaffView', () => {
     expect(container.querySelectorAll('.staff-system').length).toBeGreaterThan(wide);
   });
 });
+
+describe('StaffView keyboard and approximation notes (review follow-ups)', () => {
+  it('picks a measure with Enter or Space on the focused measure and makes it a tab stop', async () => {
+    const picked: number[] = [];
+    show({ score: await alleluia(), width: 900, onMeasureSelect: (i) => picked.push(i) });
+    const m = container.querySelector('.staff-measure[data-measure-index="2"]') as SVGGElement;
+    expect(m.getAttribute('tabindex')).toBe('0');
+    act(() => void m.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    act(() => void m.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })));
+    act(() => void m.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true })));
+    expect(picked).toEqual([2, 2]);
+  });
+  it('has no tab stops when nothing is selectable', async () => {
+    show({ score: await alleluia(), width: 900 });
+    expect(container.querySelector('.staff-measure')?.hasAttribute('tabindex')).toBe(false);
+    expect(container.querySelector('.staff-view__note')).toBeNull();
+  });
+  it('says so when the score has tuplets', async () => {
+    const score = { ...(await alleluia()), skippedNotes: { graceNotes: 0, cueNotes: 0, tuplets: 3 } };
+    show({ score, width: 900 });
+    expect(container.querySelector('.staff-view__note')?.textContent).toContain('3 notes and rests are in a tuplet');
+  });
+});

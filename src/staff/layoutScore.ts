@@ -1,7 +1,7 @@
 // Staff layout of a whole Score: staves, measure widths, system wrapping and vertical placement (FEAT-003).
 // Pure TypeScript, no React or DOM. Units are staff spaces (the distance between two staff lines).
 import type { Measure, Part, Pitch, Score, TimeSignature } from '../music/types.ts';
-import { UNIT, analyzeVoice, leftRoom, lyricWidth, placeVoiceMeasure, rightRoom } from './layoutPart.ts';
+import { UNIT, analyzeVoice, leftRoom, lyricWidth, placeVoiceMeasure, rightRoom, shareAccidentals } from './layoutPart.ts';
 import type { EventInfo, PlacedBeam, PlacedEvent, PlacedNote, VoiceMeasure, VoiceSpec } from './layoutPart.ts';
 import { HEAD_HALF_WIDTH } from './glyphs.ts';
 import { barRoom, boundaryKind, edgeKind, endingSpans, lineEndKind, lineStartKind, measureBars } from './barlines.ts';
@@ -311,6 +311,8 @@ export interface LayoutOptions {
   width: number;
   /** Indices into Score.parts to draw; all parts when omitted. */
   partIndices?: number[];
+  /** The score before transposition. Parts without a clef take their default clef from it, so a key shift does not change the clef. */
+  clefScore?: Score;
 }
 
 /** Staff size in pixels per staff space: smaller on narrow screens so more of a bar fits. */
@@ -326,10 +328,10 @@ const MIN_SPACE_PIXELS = 5.5;
  * is drawn a little smaller, down to MIN_SPACE_PIXELS, so that the line fits without sideways scrolling; below that
  * size the line may still be wider than the container and the view scrolls.
  */
-export function layoutForPixels(score: Score, pixels: number, partIndices?: number[]): { layout: StaffLayout; sp: number } {
+export function layoutForPixels(score: Score, pixels: number, partIndices?: number[], clefScore?: Score): { layout: StaffLayout; sp: number } {
   let sp = spacePixels(pixels);
   for (;;) {
-    const layout = layoutScore(score, { width: pixels / sp, ...(partIndices === undefined ? {} : { partIndices }) });
+    const layout = layoutScore(score, { width: pixels / sp, ...(partIndices === undefined ? {} : { partIndices }), ...(clefScore === undefined ? {} : { clefScore }) });
     if (layout.width <= pixels / sp + 1e-6 || sp <= MIN_SPACE_PIXELS) return { layout, sp };
     sp = Math.max(MIN_SPACE_PIXELS, sp * 0.92);
   }
@@ -357,7 +359,8 @@ export function layoutScore(score: Score, options: LayoutOptions): StaffLayout {
   const staves = groupStaves(score, options.partIndices);
   const group = groupKind(staves);
   const gutter = staves.length < 2 ? 0.4 : Math.max(0, ...staves.map((s) => s.label.length)) * 0.95 + (group === 'none' ? 0.6 : 2.6);
-  const voiceMeasures = staves.map((s) => s.voices.map((v) => analyzeVoice(v)));
+  const voiceMeasures = staves.map((s) => s.voices.map((v) => analyzeVoice(v, options.clefScore?.parts[v.partIndex])));
+  for (const s of voiceMeasures) shareAccidentals(s);
   const measureCount = Math.max(0, ...voiceMeasures.flatMap((s) => s.map((v) => v.length)));
   if (staves.length === 0 || measureCount === 0) return { staves, group, gutter, systems: [], width: options.width, height: 0 };
 

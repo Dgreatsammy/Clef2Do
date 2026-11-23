@@ -1466,9 +1466,19 @@ h3 {
   cursor: pointer;
 }
 
+.staff-measure:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: 1px;
+}
+
 .staff-measure[data-focused='true'] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.measure[tabindex]:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
 }
 
 .measure[data-focused='true'] {

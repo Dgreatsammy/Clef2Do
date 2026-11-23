@@ -17,6 +17,8 @@ interface SkippedNotes {
   lyrics: number;
   /** Fermatas on grace or cue notes, which are not shown on a token (D-055). */
   fermatas: number;
+  /** Notes and rests inside a tuplet (<time-modification>); the staff view draws no bracket or number for them (D-073). */
+  tuplets: number;
 }
 
 /** Options for {@link parseMusicXml}. */
@@ -320,6 +322,7 @@ function readNote(
   const typeText = childText(note, 'type');
   const durationType = typeText === '' ? null : typeText;
   const dotCount = countChildren(note, 'dot');
+  if (!isChord && child(note, 'time-modification') !== null) skipped.tuplets += 1;
 
   if (restEl !== null || isCue) {
     if (isCue) {
@@ -872,7 +875,7 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
   // Parts are read and validated one at a time in part-list order (D-033 item 8).
   const parts: RawPart[] = [];
   const repeatMeasures: string[] = [];
-  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0 };
+  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0, tuplets: 0 };
   const omittedParts: string[] = [];
   const selected = options.partIds;
   declared.forEach((d, index) => {
@@ -889,6 +892,12 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
     }
     ids.add(p.id);
   }
-  const { fermatas, ...counted } = skipped;
-  return { title: readTitle(root), parts, repeatMeasures, skippedNotes: fermatas > 0 ? { ...counted, fermatas } : counted, omittedParts };
+  const { fermatas, tuplets, ...counted } = skipped;
+  return {
+    title: readTitle(root),
+    parts,
+    repeatMeasures,
+    skippedNotes: fermatas > 0 || tuplets > 0 ? { ...counted, ...(fermatas > 0 ? { fermatas } : {}), ...(tuplets > 0 ? { tuplets } : {}) } : counted,
+    omittedParts,
+  };
 }

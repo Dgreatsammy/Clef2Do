@@ -97,6 +97,17 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
       data-focused={focused ? 'true' : undefined}
       aria-current={focused ? 'location' : undefined}
       onClick={onSelect === undefined || index === undefined ? undefined : () => onSelect(index)}
+      tabIndex={onSelect === undefined || index === undefined ? undefined : 0}
+      onKeyDown={
+        onSelect === undefined || index === undefined
+          ? undefined
+          : (e) => {
+              // Only when the measure itself has focus, so keys inside the scrolling row keep working.
+              if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+              e.preventDefault()
+              onSelect(index)
+            }
+      }
       {...(marking === null ? {} : { 'data-bar-left': marking.left, 'data-bar-right': marking.right })}
     >
       {compact && measure.endingSpan !== undefined ? (

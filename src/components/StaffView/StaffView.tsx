@@ -30,6 +30,8 @@ import './StaffView.css'
 
 interface StaffViewProps {
   score: Score
+  /** The score before transposition; clef-less parts take their default clef from it so a key shift cannot change it. */
+  clefScore?: Score | null
   /** The beat cell being played; the notes that start in it (or are held over it) are marked. Null when not playing. */
   position?: BeatPosition | null
   /** Indices into score.parts to draw; every part when omitted. */
@@ -45,6 +47,13 @@ interface StaffViewProps {
 }
 
 const DEFAULT_WIDTH = 720
+
+/** Enter or Space on the focused measure itself (not on something inside it) picks it, like a click. */
+function selectOnKey(e: React.KeyboardEvent, select: () => void): void {
+  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+  e.preventDefault()
+  select()
+}
 
 function Shapes({ shapes }: { shapes: Shape[] }): ReactElement {
   return (
@@ -320,6 +329,8 @@ function MeasureView({ measure, system, active, first, focused, onSelect }: { me
       data-focused={focused ? 'true' : undefined}
       aria-current={focused ? 'location' : undefined}
       onClick={onSelect === undefined ? undefined : () => onSelect(measure.index)}
+      tabIndex={onSelect === undefined ? undefined : 0}
+      onKeyDown={onSelect === undefined ? undefined : (e) => selectOnKey(e, () => onSelect(measure.index))}
     >
       {measure.staves.map((ms: MeasureStaveLayout, k) => {
         const stave = system.staves[k]!
@@ -474,13 +485,13 @@ function useContainerWidth(fixed: number | undefined): [React.RefObject<HTMLDivE
   return [ref, fixed ?? observed]
 }
 
-function StaffView({ score, position = null, partIndices, width, focusedMeasure = null, onMeasureSelect, follow = true }: StaffViewProps): ReactElement {
+function StaffView({ score, clefScore = null, position = null, partIndices, width, focusedMeasure = null, onMeasureSelect, follow = true }: StaffViewProps): ReactElement {
   const [ref, containerWidth] = useContainerWidth(width)
   const indicesKey = partIndices === undefined ? 'all' : partIndices.join(',')
   const { layout, sp } = useMemo(
-    () => layoutForPixels(score, containerWidth, partIndices),
+    () => layoutForPixels(score, containerWidth, partIndices, clefScore ?? undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- partIndices is compared by value through indicesKey
-    [score, containerWidth, indicesKey],
+    [score, clefScore, containerWidth, indicesKey],
   )
   const measureIndex = position === null ? null : position.measureIndex
   // Follow playback like the sol-fa view does (D-063): one scrollIntoView, only when the playing measure is
@@ -496,8 +507,18 @@ function StaffView({ score, position = null, partIndices, width, focusedMeasure 
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     measure.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
   }, [measureIndex, follow, ref])
+  const tuplets = score.skippedNotes?.tuplets ?? 0
+  const crowded = layout.staves.some((s) => s.voices.length > 2)
   return (
     <div className="staff-view" ref={ref}>
+      {tuplets > 0 || crowded ? (
+        <p className="staff-view__note" role="note">
+          {tuplets > 0
+            ? `${tuplets} ${tuplets === 1 ? 'note or rest is' : 'notes and rests are'} in a tuplet. The staff shows no tuplet bracket or number, so those rhythms look wrong; the sol-fa view and playback keep their true lengths. `
+            : ''}
+          {crowded ? 'A staff with three or four voices is drawn approximately: voices 3 and 4 may overlap voices 1 and 2.' : ''}
+        </p>
+      ) : null}
       <svg
         className="staff-svg"
         role="group"

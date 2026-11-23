@@ -1001,6 +1001,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-073 — Staff review fixes: shared accidentals, voices 3 and 4, default clef, keyboard picking, approximation notes (Stage 2)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | (1) **Accidentals** are tracked per staff and bar, not per voice: after each voice is analysed, `shareAccidentals` redoes them in onset order (ties by voice number), so a natural is printed in voice 2 after voice 1 sharpened the same note, and a sharp already printed by another voice is not repeated. (2) **Voices 3 and 4** on one staff keep voice 1 and 2 stem directions, but their rests stand two further spaces out (voice 3 above, voice 4 below). Their notes can still overlap those of voices 1 and 2, so a note above the staff says so when a staff has more than two voices; fully engraved four-voice staves are not attempted. (3) **Keyboard**: when a measure can be picked (the two linked view modes), each staff measure and each sol-fa measure is a tab stop and Enter or Space picks it, only when the measure itself has focus. Neither is a tab stop in the default sol-fa mode. This replaces the "no keyboard access" limit in D-071 item 6 and its Impact line. (4) **Default clef** of a part with no clef in the file is chosen from the part as imported, not from the transposed pitches: `StaffView` takes `clefScore` (the untransposed score, passed by `App`) and `analyzeVoice` uses its part. A shift of up to 6 semitones can no longer turn treble into bass. (5) **Approximation notices**: grace and cue notes are already reported by the `skippedNotes` notice (shown above both views, D-046). Tuplets are now counted while reading (`<time-modification>` on a note or rest, not on chord tones) into `Score.skippedNotes.tuplets` (absent when none; it does not change the existing grace and cue notice). The staff view alone, where the rhythm looks wrong, shows a note stating how many notes and rests are in a tuplet and that sol-fa and playback keep the true lengths. Flat beams get no notice: they are a drawing style, the rhythm they show is correct, and D-071 lists them. (6) **Accepted limits, tracked as follow-ups**: the staff shows every part whatever the mixer says (D-071 item 5), and a few very dense bars (B001, B097, the Requiem) still scroll sideways inside the staff at 360 px (D-072). |
+| **Rationale** | Review of Stage 2 found a misleading accidental on shared staves, overlapping rests, a pointer-only control, a clef that could change on transposition and a silent tuplet approximation. |
+| **Impact** | `layoutPart.ts` (`shareAccidentals`, `analyzeVoice` clef source, rest shift), `layoutScore.ts` (`clefScore` option, `layoutForPixels` fourth argument), `StaffView.tsx` (`clefScore`, key handling, note), `MeasureBlock.tsx`, `App.tsx`, `App.css`, `StaffView.css`, `parseMusicXml.ts`, `import/types.ts`, `music/types.ts`, `buildScore.ts`. Tests: `staff/__tests__/sharedStaffReview.test.ts`, and additions to `staffView.test.ts`, `notation.test.ts`, `graceCueAndChoirParts.test.ts`. No existing assertion was edited. |
+| **Source** | Stage 2 review (2026-11-23). |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1202,8 +1215,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 12 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072) |
+| Proposed (pending verification or review) | 13 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **89** |
+| **Total entries** | **90** |
