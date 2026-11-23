@@ -5,11 +5,7 @@ import { liveStatusText } from '../../state/importState.ts'
 import type { ImportState } from '../../state/importState.ts'
 import ImportErrorBox from './ImportErrorBox.tsx'
 import FindMusicGuide from './FindMusicGuide.tsx'
-
-// PDFs are listed so that pickers which enforce `accept` (common on phones) still let a user choose one
-// and see the conversion guidance (D-041). Their content is never read.
-const ACCEPT =
-  '.mxl,.musicxml,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,application/xml,text/xml,.pdf,application/pdf'
+import { ACCEPT } from './importAccept.ts'
 
 interface ImportPanelProps {
   status: ImportState['status']
