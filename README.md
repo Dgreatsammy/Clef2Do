@@ -62,6 +62,7 @@ A service worker caches the app shell, so the app can open and be used offline a
 - Use headphones if anything plays while you record, and a quiet room. Phone and laptop microphones differ; very quiet singing needs a higher sensitivity, which can add false notes.
 - Tested only with synthesised voices (sine, harmonic-rich and weak-fundamental tones, vibrato up to 50 cents, drift, noise at roughly 20 dB signal to noise, silence, clicks) and a headless Chromium fake microphone. It has not been measured with real singers or on phones. Expect more errors with breathy, very low or very high voices, strong glides and heavy vibrato.
 - The same pitch repeated with no gap is split when the voice gets clearly quieter between the notes (a dip of at least 6 dB lasting about 20 ms, as in "la la la"); a smooth legato on one pitch stays one long note, so leave a short pause or a consonant between repeated notes. Repeated notes closer than 0.2 s are not split. Notes shorter than 80 ms are dropped.
+- Deep tremolo, where the voice gets about 40% louder and quieter than its average at 4 to 7 times a second, is read as repeated notes and splits one held note into several; up to about 30% it stays one note.
 - Rhythm is rounded to sixteenths at one steady tempo guessed from your note lengths. Check the tempo, and expect to correct some lengths. Some lengths appear as ties across a barline. The time signature is always 4/4 and the key is guessed from the notes.
 - Singing an octave low is common: use "All notes up an octave".
 

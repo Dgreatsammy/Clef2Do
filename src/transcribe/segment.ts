@@ -45,7 +45,7 @@ const ABSOLUTE_MIN_RMS = 0.004;
 const ENVELOPE_WINDOW_SEC = 0.024;
 /** A dip splits a note when it is at most this fraction of the quieter of the two peaks around it (6 dB). */
 const DIP_RATIO = 0.5;
-/** Frames on each side of a dip searched for the louder peak, and the frames a split part needs at least (0.2 s, so vocal tremolo at 5 to 7 Hz never splits). */
+/** Frames on each side of a dip searched for the louder peak, and the frames a split part needs at least (0.2 s). Loudness tremolo of up to about +/-30% (quiet/loud ratio 0.54) at 4 to 7 Hz stays one note; deeper tremolo, about +/-40% and more, crosses the 6 dB threshold and splits into one note per swing (D-077). */
 const DIP_REACH_FRAMES = 25;
 const MIN_PART_FRAMES = 20;
 

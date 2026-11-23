@@ -245,9 +245,22 @@ describe('analyse: repeated notes without a pause (D-077)', () => {
     expect(Math.abs(events[1]!.startSec - 0.4)).toBeLessThan(0.06);
   });
 
-  it('keeps one note when the loudness only wavers like vocal tremolo (min/max 0.54 or higher)', () => {
-    for (const am of [0.1, 0.2, 0.3]) {
-      expect(analyse(concat([note(62, 2, { vibratoCents: 40 })]).map((v, i) => v * (1 + am * Math.sin((2 * Math.PI * 5.5 * i) / SR))), SR).events).toHaveLength(1);
+  /** A steady 2 s note whose loudness wavers by +/- `am` of itself at `hz` (vocal tremolo). */
+  const tremolo = (am: number, hz: number): Float32Array =>
+    concat([note(62, 2, { vibratoCents: 40 })]).map((v, i) => v * (1 + am * Math.sin((2 * Math.PI * hz * i) / SR)));
+
+  it('keeps one note under vocal tremolo of up to +/-30% at 4 to 7 Hz (min/max 0.54 or higher)', () => {
+    for (const hz of [4, 5.5, 7]) {
+      for (const am of [0.1, 0.2, 0.3]) {
+        expect(analyse(tremolo(am, hz), SR).events, `${am} at ${hz} Hz`).toHaveLength(1);
+      }
+    }
+  });
+
+  it('known limit: tremolo of +/-40% (min/max 0.43, below the 6 dB threshold) splits the note', () => {
+    // Recorded limitation (D-077), pinned here so it is not hidden: deeper tremolo reads as repeated notes.
+    for (const hz of [4, 5.5, 7]) {
+      expect(analyse(tremolo(0.4, hz), SR).events.length, `0.4 at ${hz} Hz`).toBeGreaterThan(1);
     }
   });
 
