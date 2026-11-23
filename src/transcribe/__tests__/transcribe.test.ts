@@ -213,3 +213,47 @@ describe('analyse: other sample rates', () => {
     }
   });
 });
+
+/** Repeated syllables on one pitch: a loudness dip of `depth` for `dipMs` at every boundary, no silence (D-077). */
+function syllables(midis: number[], depth: number, dipMs: number): Float32Array {
+  const each = 0.4;
+  const signal = concat(midis.map((m) => note(m, each)));
+  const half = (dipMs / 1000) * SR * 0.5;
+  for (let k = 1; k < midis.length; k++) {
+    for (let i = Math.floor(k * each * SR - half); i < k * each * SR + half; i++) signal[i]! *= depth;
+  }
+  return signal;
+}
+
+describe('analyse: repeated notes without a pause (D-077)', () => {
+  const sung = [60, 60, 60, 64, 64, 67, 67, 67, 67, 62, 62, 60];
+
+  it('finds every syllable when the loudness dips between same-pitch notes', () => {
+    for (const [depth, dipMs] of [[0.5, 20], [0.25, 40], [0, 80], [0, 20]] as const) {
+      expect(analyse(syllables(sung, depth, dipMs), SR).events.map((e) => e.midi)).toEqual(sung);
+    }
+  });
+
+  it('still finds them under noise', () => {
+    expect(analyse(addNoise(syllables(sung, 0.1, 40), 0.01, 3), SR).events.map((e) => e.midi)).toEqual(sung);
+  });
+
+  it('puts the split near the dip', () => {
+    const events = analyse(syllables([60, 60], 0.1, 40), SR).events;
+    expect(events).toHaveLength(2);
+    expect(Math.abs(events[0]!.endSec - 0.4)).toBeLessThan(0.06);
+    expect(Math.abs(events[1]!.startSec - 0.4)).toBeLessThan(0.06);
+  });
+
+  it('keeps one note when the loudness only wavers like vocal tremolo (min/max 0.54 or higher)', () => {
+    for (const am of [0.1, 0.2, 0.3]) {
+      expect(analyse(concat([note(62, 2, { vibratoCents: 40 })]).map((v, i) => v * (1 + am * Math.sin((2 * Math.PI * 5.5 * i) / SR))), SR).events).toHaveLength(1);
+    }
+  });
+
+  it('keeps a note that swells and fades as one note', () => {
+    const swell = note(62, 1.5);
+    for (let i = 0; i < swell.length; i++) swell[i]! *= 0.2 + 0.8 * Math.sin((Math.PI * i) / swell.length);
+    expect(analyse(swell, SR).events).toHaveLength(1);
+  });
+});
