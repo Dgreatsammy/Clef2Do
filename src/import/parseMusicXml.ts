@@ -877,6 +877,18 @@ function creditTitle(root: Element): string {
 }
 
 /** The score's title: movement and work titles, then the first-page title credit, then the fallback (D-074). */
+/** True when `needle` occurs in `hay` as whole words (case-insensitive, punctuation ignored). */
+function containsWords(hay: string, needle: string): boolean {
+  const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const h = words(hay);
+  const n = words(needle);
+  if (n.length === 0 || n.length > h.length) return false;
+  for (let i = 0; i + n.length <= h.length; i += 1) {
+    if (n.every((word, k) => h[i + k] === word)) return true;
+  }
+  return false;
+}
+
 function readTitle(root: Element, fallback: string): string | null {
   const work = child(root, 'work');
   const rawWork = work === null ? '' : squash(childText(work, 'work-title'));
@@ -887,8 +899,8 @@ function readTitle(root: Element, fallback: string): string | null {
     const lw = w.toLowerCase();
     const lm = m.toLowerCase();
     if (lw === lm) return m;
-    if (lw.includes(lm)) return w;
-    if (lm.includes(lw)) return m;
+    if (containsWords(lw, lm)) return w;
+    if (containsWords(lm, lw)) return m;
     return `${w}: ${m}`;
   }
   if (w !== '' || m !== '') return w !== '' ? w : m;
