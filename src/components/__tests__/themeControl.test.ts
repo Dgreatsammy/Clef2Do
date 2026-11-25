@@ -31,7 +31,7 @@ describe('ThemeControl (D-064)', () => {
     expect(container.querySelector('legend')?.textContent).toBe('Theme');
     expect(radios().map((r) => r.value)).toEqual([...THEME_IDS]);
     expect([...container.querySelectorAll('label')].map((l) => l.textContent)).toEqual([
-      'Solfa Studio',
+      'Clef2Do',
       'Christmas',
       'Halloween',
       'Easter',

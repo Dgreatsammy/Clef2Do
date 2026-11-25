@@ -26,7 +26,7 @@ export async function readFile(file: File): Promise<FileContent> {
     if (isPdf(ext, file)) {
       throw new ImportError(
         'FILE_PDF_NOT_SUPPORTED',
-        'Solfa Studio cannot read PDF sheet music. It reads MusicXML files, so the PDF needs to be converted first.',
+        'Clef2Do cannot read PDF sheet music. It reads MusicXML files, so the PDF needs to be converted first.',
       );
     }
     const shown = ext === '' ? 'no extension' : `".${ext.slice(0, 20)}"`;

@@ -191,7 +191,7 @@ function App(): ReactElement {
               <path d="M12.8 3c.8 4.2 6.2 4.4 6.2 10.2 0-2.6-2.4-4.4-6.2-5z" />
             </svg>
           </span>
-          Solfa Studio
+          Clef2Do
         </h1>
         <p className="app__tagline">Sol-fa practice for choir singers, one part at a time.</p>
         <ThemeDecoration theme={theme} />
@@ -294,6 +294,7 @@ function App(): ReactElement {
         <SuggestFeature />
         <OfflineStatus />
         <p>Works in your browser. Designed for private, on-device score practice.</p>
+        <p>Clef2Do, formerly Solfa Studio.</p>
       </footer>
       <BackToTop />
     </div>

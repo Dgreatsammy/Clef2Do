@@ -1,5 +1,7 @@
 # Solfa Studio — Product Steering Document
 
+> **Name:** the product is now Clef2Do, formerly Solfa Studio. Identifiers (package name, routes, `solfa-studio.*` storage keys, worker name, URL) are unchanged.
+
 **Hackathon:** Kiroween 2026  
 **Date created:** 2026-11-11  
 **Status:** Active development

@@ -285,13 +285,13 @@ function MelodyRecorder({ onUseMelody, deps = defaultDeps }: MelodyRecorderProps
       <h2>Turn your singing into tonic sol-fa</h2>
       <p className="melody__tagline"><strong>Sing, discover your notes, and harmonize.</strong></p>
       <p className="import__hint">
-        Sing or hum a melody, one note at a time, without accompaniment. Solfa Studio listens to your voice, identifies the
+        Sing or hum a melody, one note at a time, without accompaniment. Clef2Do listens to your voice, identifies the
         musical notes, and helps you turn your melody into tonic sol-fa notation.
       </p>
       <p className="melody__label">What you can do:</p>
       <ul className="melody__intro-list">
         <li><strong>Sing or hum:</strong> Record a melody directly through your microphone.</li>
-        <li><strong>Discover the notes:</strong> See the pitches Solfa Studio detects from your singing.</li>
+        <li><strong>Discover the notes:</strong> See the pitches Clef2Do detects from your singing.</li>
         <li><strong>Get your tonic sol-fa:</strong> Convert the detected melody into Do, Re, Mi, Fa, Sol, La, Ti notation.</li>
         <li><strong>Practise your melody:</strong> Review, edit and play back your detected notes.</li>
         <li>

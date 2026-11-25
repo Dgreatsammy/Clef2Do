@@ -187,7 +187,7 @@ describe('Find music to practise guide', () => {
   it('has a verification status for every source and never labels unverified ones verified', () => {
     for (const s of SCORE_SOURCES) {
       expect(s.status.length).toBeGreaterThan(10);
-      expect(s.status.startsWith('Checked by Solfa Studio:'), s.id).toBe(s.verified);
+      expect(s.status.startsWith('Checked by Clef2Do:'), s.id).toBe(s.verified);
       if (!s.verified) expect(s.status).toMatch(/^Not checked yet:/);
     }
     for (const id of ['openscore-home', 'musicxml-examples', 'musescore']) {
