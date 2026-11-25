@@ -1040,6 +1040,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-076 — Standard style: parts of a measure share one column grid; lyrics 13 px (Stage 5)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-24 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | In the standard style, the scroll box of a measure (`.measure__scroll`) is one CSS grid (`2rem` label column plus `--beats` columns of `minmax(auto, 1fr)`); each part row and its cell list are `subgrid`s of it, so every part uses the same column tracks. `MeasureBlock` sets `--beats` (cells of the widest row) on the scroll box in the standard style only. The scroll box gets edge shadows on the side that has more content. Standard lyrics are 13 px (were 12 px) with a 1 rem minimum height. Screen only (`@media screen`, `@supports subgrid`): the print layout, the compact style (D-053, D-055), alignment between parts, sol-fa text and playback highlighting are unchanged. From 40 rem a beat is at least 3.25 rem, as before. |
+| **Rationale** | Each row sized its own columns, so in a measure that scrolls sideways one row's long lyric widened only its own columns and the parts drifted apart. At 360 px: 3 of 48 Requiem Introitus measures, 16 of 65 Carol and 29 of 32 Lacrimosa measures were misaligned (up to 212 px); after: 0. Measures that scroll at 360 px: Requiem 3 to 0, Carol 16 to 1, Lacrimosa 29 to 20 (widest scroll 1.74 times the box, now 1.08). At 768 and 1280 px nothing scrolled before or after. |
+| **Impact** | `App.css`, `MeasureBlock.tsx` (one inline custom property), `sharedColumns.test.ts` (new). Standard DOM changes only by a `style` attribute on `.measure__scroll`. Browsers without subgrid keep the previous layout. |
+| **Source** | Stage 5 task (2026-11-24). |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1241,8 +1254,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074, D-075) |
+| Proposed (pending verification or review) | 16 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074, D-075, D-076) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **92** |
+| **Total entries** | **93** |

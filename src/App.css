@@ -488,6 +488,14 @@ h3 {
   white-space: nowrap;
 }
 
+/* D-076: the larger on-screen lyric (13 px) is screen only, so the printed lyric size is unchanged. */
+@media screen {
+  .note__lyric {
+    font-size: 0.8125rem;
+    min-height: 1rem;
+  }
+}
+
 @media (min-width: 40rem) {
   .app {
     padding: 1.5rem;
@@ -505,6 +513,48 @@ h3 {
 
   .row__cells {
     grid-template-columns: repeat(var(--beats, 1), minmax(3.25rem, 1fr));
+  }
+}
+
+/* ---------- Standard style: one column grid per measure (D-076) ----------
+   Each part row used to size its own columns, so in a measure that scrolls sideways the parts drifted apart
+   (a long lyric widened one row's columns only). The scroll box is now one grid whose rows and cells are
+   subgrids, so every part shares the same column tracks. The scroll box also shows an edge shadow where more
+   content lies off screen. Screen only: the printed layout keeps its own fitted columns. */
+@media screen {
+  @supports (grid-template-columns: subgrid) {
+    .score:not(.score--compact) .measure__scroll {
+      display: grid;
+      grid-template-columns: 2rem repeat(var(--beats, 1), minmax(auto, 1fr));
+      /* Edge shadows: they show only on a side that has more content (local backgrounds scroll with the content). */
+      background:
+        linear-gradient(to right, var(--surface) 30%, transparent) left center / 1.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--surface) 30%, transparent) right center / 1.5rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 28%, transparent), transparent) left center / 0.5rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 28%, transparent), transparent) right center / 0.5rem 100% no-repeat scroll;
+    }
+
+    .score:not(.score--compact) .row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+
+    .score:not(.score--compact) .row__label {
+      grid-column: 1;
+      max-width: none;
+    }
+
+    .score:not(.score--compact) .row__cells {
+      grid-column: 2 / -1;
+      grid-template-columns: subgrid;
+    }
+  }
+}
+
+@media screen and (min-width: 40rem) {
+  .score:not(.score--compact) .beat {
+    min-width: 3.25rem;
   }
 }
 
