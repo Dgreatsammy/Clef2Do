@@ -1027,6 +1027,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-075 — File chooser accept list: generic types added so phone pickers keep .mxl and .musicxml selectable (Stage 4)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-24 |
+| **Status** | Proposed (awaiting owner review on real devices). |
+| **Decision** | The `accept` list of the one import input (`ACCEPT` in `src/components/ScoreImport/importAccept.ts`) keeps every extension and MusicXML/PDF MIME type and adds `application/octet-stream`, `application/zip` and `application/x-zip-compressed`. `accept` stays a hint: `readFile.ts` still decides by extension after selection, so a wrong pick gets the existing clear message. The toolbar Import button (D-059) and "Go to import" still use the same input. |
+| **Rationale** | Mobile pickers (Android DocumentsUI, iOS Files) tend to filter by MIME type, and the system has no registered type for `.mxl` or `.musicxml`, so such files are reported as `application/octet-stream` (or `application/zip` for `.mxl`) and can be greyed out when only extensions and MusicXML types are listed. This is the documented-in-practice behaviour from browser and platform pickers, not verified on a device here. Options: (a) add generic types (chosen: keeps the desktop filter, small change, reversible); (b) drop `accept` (most reliable on phones, but desktop shows all files and the hint is lost); (c) add `*/*` (same as b). |
+| **Impact** | `importAccept.ts` (new), `ImportPanel.tsx`, `importAccept.test.ts` (new). On desktop, the picker's file-type filter now also admits generic binary and zip files; they are rejected after selection with a message. If real devices still grey out files, choose option (b). |
+| **Source** | Stage 4 task (2026-11-24). |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1228,8 +1241,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 14 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074) |
+| Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074, D-075) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **91** |
+| **Total entries** | **92** |
