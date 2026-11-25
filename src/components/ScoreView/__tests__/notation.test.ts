@@ -137,23 +137,26 @@ describe('switching styles', () => {
     expect(container.querySelector('legend')?.textContent).toBe('Sol-fa style');
     expect(container.querySelector('fieldset')?.classList.contains('no-print')).toBe(true);
     expect([...container.querySelectorAll('label')].map((l) => l.textContent)).toEqual(['Standard notation', 'Compact notation']);
-    expect(radios.map((r) => r.checked)).toEqual([true, false]);
+    // Compact is the default (no stored choice yet).
+    expect(radios.map((r) => r.checked)).toEqual([false, true]);
+    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
     expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBeNull();
 
-    act(() => radios[1]?.click());
-    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
-    expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBe('compact');
+    act(() => radios[0]?.click());
+    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('standard');
+    expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBe('standard');
     expect(localStorage.length).toBe(1);
 
     // A fresh mount (a new visit) starts in the stored style.
     act(() => root.unmount());
     root = createRoot(container);
     render(createElement(Wired, { view, position: null }));
-    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
-    expect([...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.checked)).toEqual([false, true]);
-
-    act(() => container.querySelectorAll<HTMLInputElement>('input[type="radio"]')[0]?.click());
     expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('standard');
+    expect([...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.checked)).toEqual([true, false]);
+
+    act(() => container.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1]?.click());
+    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
+    expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBe('compact');
     expect(JSON.stringify(view)).toBe(before);
   });
 
