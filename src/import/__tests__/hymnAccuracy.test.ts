@@ -84,16 +84,14 @@ describe('a part with notes and no key signature (synthetic, D-079)', () => {
   const list = scorePartXml('P0', 'Alto') + scorePartXml('P1', 'Soprano');
   const keyless = (): string => partXml('P0', measureXml('1', '<attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' + bar('A')) + measureXml('2', bar('A')));
 
-  it('warns that the part is read in C and that the header key is not applied to it', () => {
+  it('inherits the header key (D-083) and says so as information, not "read in C"', () => {
     const { view, score } = viewOf(scoreXml({ list, parts: keyless() + sung('P1', -2, 'major') }));
     expect(view.summary.key).toBe('B♭ major · Do = B♭');
     const notice = view.notices.find((n) => n.kind === 'partKeyMissing');
-    expect(notice?.level).toBe('warning');
+    expect(notice?.level).toBe('info');
     expect(notice?.text).toMatch(/states no key signature/);
-    expect(notice?.text).toMatch(/read in C/);
-    expect(notice?.text).toMatch(/not applied to/);
-    // The part is not given the other part's key: it stays in C.
-    expect(score.parts[0]?.measures[0]?.activeKey.fifths).toBe(0);
+    expect(notice?.text).not.toMatch(/read in C/);
+    expect(score.parts[0]?.measures[0]?.activeKey.fifths).toBe(-2);
     expect(score.parts[1]?.measures[0]?.activeKey.fifths).toBe(-2);
   });
 

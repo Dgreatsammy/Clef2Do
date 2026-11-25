@@ -1087,7 +1087,7 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Status** | Proposed (owner report on hymn uploads; awaits owner confirmation against the real files, which were not available). |
 | **Decision** | `buildScore` records, per measure, whether the part had stated a key signature by then (`Measure.keyStated`, `false` only until the first `<key>`; absent after). The summary key (`ScoreView.summary.key`) is taken from the first part whose first measure has a stated key, not from the first part in file order. When no part states a key, the summary reads "No key signature stated · mode not specified · Do = C": the C default is used for sol-fa as before (D-034) but is not presented as the file's key. A key with no `<mode>` is still shown without "major" or "minor" (D-060). Parts, measure content, sol-fa and playback are unchanged. No part is dropped or added: a part with no note or rest in a measure is already rejected (`MEASURE_DURATION_MISMATCH`), and a part that writes only rests is a real silent part and stays. |
 | **Rationale** | A first part that states no key (for example a part that only rests, or one a notation program wrote without attributes) took the built-in C-major default, and the summary then said "C major" for a score the other parts mark as B-flat or G major. Reading the key from the part that states one is the smallest change that respects the file. |
-| **Impact** | `src/music/buildScore.ts` (`PartState.keyStated`), `src/music/types.ts` (`Measure.keyStated`), `src/presentation/scoreViewModel.ts` (`summaryKeyText`, `keyMeasure`). Test: `src/import/__tests__/hymnAccuracy.test.ts` (synthetic scores). A part that has notes but states no key, while another part does, still converts and plays in C; a warning notice (`partKeyMissing`) names that part, says its sol-fa is read in C, and says the header key is not applied to it. Key-change notices and `firstKeyOf` (transpose "from" label) use the same keyed part. The time signature in the summary still comes from the first measure (no time-stated flag exists). Limits: the owner's real files were not available, so the cause of the reported phantom "Part 1" row is not confirmed. |
+| **Impact** | `src/music/buildScore.ts` (`PartState.keyStated`), `src/music/types.ts` (`Measure.keyStated`), `src/presentation/scoreViewModel.ts` (`summaryKeyText`, `keyMeasure`). Test: `src/import/__tests__/hymnAccuracy.test.ts` (synthetic scores). **[Amended by D-083: a part with no key anywhere now inherits the score key; the next sentence applies only to a part whose first key comes later.]** A part that has notes but states no key, while another part does, still converts and plays in C; a warning notice (`partKeyMissing`) names that part, says its sol-fa is read in C, and says the header key is not applied to it. Key-change notices and `firstKeyOf` (transpose "from" label) use the same keyed part. The time signature in the summary still comes from the first measure (no time-stated flag exists). Limits: the owner's real files were not available, so the cause of the reported phantom "Part 1" row is not confirmed. |
 | **Source** | Owner report, live MVP validation. |
 
 ---
@@ -1128,6 +1128,33 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Rationale** | A reader who saw the old score after an error could think it was the new file. |
 | **Impact** | `src/state/importState.ts`, `ImportErrorBox.tsx`, `ImportPanel.tsx`, `App.tsx`. Test: `src/components/ScoreImport/importFailureNotice.test.ts`. |
 | **Source** | Owner report, "private test hymn P". |
+
+
+---
+
+### D-083 — A part that states no key inherits the score-level key; major or minor comes only from the file or, as a labelled convention, from the key signature (amends D-079)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-27 |
+| **Status** | Accepted (the mode-from-signature rule is an owner instruction; the inheritance rule follows from it and from the owner's report that a keyless part must not become C major when the score establishes another key). |
+| **Decision** | (1) **Inheritance.** After all parts are built, a part with no `<key>` in any of its measures takes the key of the score-level source, the first part whose first measure states a key (the same part the summary, `firstKeyOf` and key-change notices use), measure by measure, so a key change of the source part reaches it too. Each such measure keeps `keyStated: false` (the part did not state it) and gets `keyInherited: true`. Sol-fa, the staff key signature and accidentals, transposition and the summary all read `Measure.activeKey`, so they now agree for every part. Playback uses the written pitches and is unchanged: a keyless part sounds exactly as when its key is written out. (2) **Not overridden.** A part that states its own key (even a different one) keeps it. A part whose first `<key>` comes after measure 1 is not inherited: its earlier measures stay on the C default and the warning notice "states no key signature for its first measures, so those are read in C" remains. When no part states a key nothing is inherited (D-079: "No key signature stated"). (3) **Notice.** For an inherited part `partKeyMissing` is now `info` and says the part states no key signature and uses the score key (named) for sol-fa, staff and playback. D-079's "read in C" text applies only to the mid-part case. (4) **Mode (owner rule).** The key signature alone gives the pitch set and the major-key Do. When `<mode>` is `major` or `minor` it is stated and wins: the summary reads "B♭ major · Do = B♭" or "G minor". When there is no `<mode>` (or an unsupported one) the mode stays `unknown`; nothing is invented. Sol-fa then uses the major convention for the key signature (Do on the major tonic), and the UI says so: the summary key reads "2 flats · mode not specified · Do = B♭" (a named but unsupported mode reads "<name> mode"), and the `modeAssumed` notice reads "The file does not say whether the key is major or minor. By convention the key signature is read as major, so sol-fa puts Do on the major-key note for it. This is a convention from the key signature, not a mode stated in the file." "major" and "minor" appear without a qualifier only when the file states them. Explicit musical headings (a title such as "in A minor") are text and are not parsed; they do not override and no mode is guessed from them. (5) **Octave reference** is unchanged (D-058): per part, the tonic nearest the median sounding pitch of that part, now computed with the inherited key. |
+| **Rationale** | A keyless part read in C showed wrong syllables, accidentals and a conflicting key signature next to parts in another key. Copying the score key for parts that state none removes that without touching explicit keys. The mode is never promoted from convention to fact. |
+| **Impact** | `inheritScoreKey` in `src/music/buildScore.ts`; `Measure.keyInherited` in `src/music/types.ts`; notice text in `src/presentation/scoreViewModel.ts`. Tests: `src/import/__tests__/keyInheritance.test.ts`, `hymnAccuracy.test.ts` (all synthetic; no real hymn file was available). Limits: a part with a mid-part first key is not given the score key for its earlier measures. |
+| **Source** | Owner instruction (mode from key signature) and report, real-score validation. |
+
+---
+
+### D-084 — A time signature no part states is shown as assumed, not as stated; a left-out part does not renumber the others
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-27 |
+| **Status** | Proposed (awaits the owner's real files). |
+| **Decision** | (1) `Measure.timeStated` is `false` until the part's first `<time>` (`buildScore`). The summary time comes from the first part that states one; `ScoreView.summary.timeStated` is false only when no part does, and then the header reads "4/4 assumed (the file states no time signature)". Measure content, the 4/4 default for the beat grid and D-081 pickup inference are unchanged. (2) `sourcePositions` gave an unnamed ordinary part its rank among the shown parts and a split staff its part-list position, so after a left-out part an unnamed part was called "Part 1" again (the left-out part is also reported as "Part 1") and could share a number with a split staff ("2a", "2b", "2"). An ordinary part now carries `sourceIndex`, its part-list position (`RawPart.sourceIndex`, `Part.sourceIndex`), and uses it. Nothing is added or removed: parts, staves, rows and playback come from the same parts as before. (3) Other structures that can show a "Part 1" are listed in the task findings and are unchanged: a score-part with no `<part-name>` (`partLabel`), the `PartMixer` fallback for a missing name, and the `omittedParts` text. |
+| **Rationale** | The owner reported an extra "Part 1" and a 4/4 header the file does not state; the real files were not available, so only demonstrable defects were changed. |
+| **Impact** | `src/music/buildScore.ts`, `src/import/parseMusicXml.ts`, `src/import/types.ts`, `src/music/types.ts`, `src/presentation/scoreViewModel.ts`, `ScoreSummary.tsx`. Tests: `keyInheritance.test.ts` (synthetic). The 240 versus 2160 error was not changed: `keyInheritance.test.ts` records three synthetic structures that produce it (a restated `<time>` in measure 2, a divisions change in measure 2, parts that disagree on measure 1). |
+| **Source** | Owner report, real-score validation. |
 
 ---
 
@@ -1333,9 +1360,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 68 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080) |
-| Proposed (pending verification or review) | 12 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082) |
+| Accepted | 69 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083) |
+| Proposed (pending verification or review) | 13 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **99** |
+| **Total entries** | **101** |

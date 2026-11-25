@@ -157,6 +157,8 @@ export interface ScoreView {
     measureCount: number;
     /** e.g. "4/4"; null when the score has no measures. */
     timeSignature: string | null;
+    /** False when no part of the file states a time signature, so `timeSignature` is the 4/4 default and not information from the file (D-083). */
+    timeStated: boolean;
     /** e.g. "G major · Do = G" or "E minor"; null when the score has no measures. */
     key: string | null;
     parts: ViewPart[];
@@ -242,7 +244,8 @@ function sourcePositions(parts: Part[]): number[] {
   let n = 0;
   return parts.map((part) => {
     if (part.split === null || part.split.order === 1) n += 1;
-    return part.split === null ? n : part.split.sourceIndex + 1;
+    if (part.split === null) return part.sourceIndex === undefined ? n : part.sourceIndex + 1;
+    return part.split.sourceIndex + 1;
   });
 }
 
@@ -863,6 +866,8 @@ export function buildScoreView(
   // from a part that only has the default.
   const keyedPart = score.parts.find((p) => p.measures[0] !== undefined && p.measures[0].keyStated !== false);
   const keyMeasure = keyedPart?.measures[0];
+  // D-083: the time signature comes from the first part that states one; only when none does is 4/4 the default.
+  const timeMeasure = score.parts.map((p) => p.measures[0]).find((m) => m !== undefined && m.timeStated !== false) ?? firstMeasure;
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
   const { tied, tieNext } = tiedNotes(score);
   // One reference median per part (D-058, Option B): the compact style reads the same reference as solfaForScore.
@@ -963,22 +968,31 @@ export function buildScoreView(
   }
 
   const notices: ViewNotice[] = [];
-  // D-079: a part with notes and no key signature is read in C even when another part states a key.
+  // D-083: a part with notes and no key signature of its own reads the key of the part that states one. It is
+  // informational: the key comes from the file's score-level key, not from the part, and is never shown as stated by it.
   if (keyedPart !== undefined) {
     score.parts.forEach((part, p) => {
       const unkeyed = part.measures.some((m) => m.keyStated === false && m.beatCells.some((c) => c.events.some((e) => e.kind === 'note')));
       if (!unkeyed) return;
       const name = partLabel(part, positions[p] ?? p + 1).fullName;
-      notices.push({
-        level: 'warning', kind: 'partKeyMissing',
-        text: `${name} states no key signature, so its sol-fa is read in C (Do = C). The key shown above comes from another part and is not applied to ${name}. Check this part before you rely on it.`,
-      });
+      const inherited = part.measures.some((m) => m.keyInherited === true);
+      notices.push(
+        inherited
+          ? {
+              level: 'info', kind: 'partKeyMissing',
+              text: `${name} states no key signature. It uses the key of the score (${keySummaryText(keyMeasure?.activeKey ?? part.measures[0]?.activeKey ?? { fifths: 0, mode: 'major' })}), taken from the part that states one, for its sol-fa, staff and playback.`,
+            }
+          : {
+              level: 'warning', kind: 'partKeyMissing',
+              text: `${name} states no key signature for its first measures, so those are read in C (Do = C). The key shown above comes from another part. Check this part before you rely on it.`,
+            },
+      );
     });
   }
   if (modeAssumedAt.length > 0) {
     notices.push({
       level: 'info', kind: 'modeAssumed',
-      text: 'The file does not say whether the key is major or minor. Sol-fa puts Do on the major-key note for this key signature.',
+      text: 'The file does not say whether the key is major or minor. By convention the key signature is read as major, so sol-fa puts Do on the major-key note for it. This is a convention from the key signature, not a mode stated in the file.',
     });
   }
   if (minorAt.length > 0) {
@@ -1102,7 +1116,8 @@ export function buildScoreView(
     summary: {
       title: score.title !== null && score.title.trim() !== '' ? score.title : 'Untitled score',
       measureCount,
-      timeSignature: firstMeasure ? `${firstMeasure.timeSignature.beats}/${firstMeasure.timeSignature.beatType}` : null,
+      timeStated: !score.parts.every((p) => p.measures[0]?.timeStated === false),
+      timeSignature: timeMeasure ? `${timeMeasure.timeSignature.beats}/${timeMeasure.timeSignature.beatType}` : null,
       key: firstMeasure ? summaryKeyText(keyMeasure ?? firstMeasure, transposedFrom) : null,
       parts: score.parts.map((part, p) => ({
         id: part.id,

@@ -966,7 +966,7 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
       omittedParts.push(d.ctx.name === '' ? `Part ${index + 1}` : d.ctx.name);
       return;
     }
-    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation, repeatMeasures, skipped));
+    parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation, repeatMeasures, skipped).map((p) => (p.voiceSplit === null ? { ...p, sourceIndex: index } : p)));
   });
   const ids = new Set<string>();
   for (const p of parts) {
