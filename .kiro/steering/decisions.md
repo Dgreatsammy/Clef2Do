@@ -1053,6 +1053,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-077 — Microphone: repeated notes on one pitch are split at a loudness dip (Stage 6)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-24 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | `pitchTrack` also returns a loudness envelope (RMS over 24 ms per frame). `segmentTrack` takes it as an optional fourth argument and, inside one pitch segment, starts a new note at a frame where the loudness is a local minimum at most half (6 dB) of the quieter of the peaks within 0.25 s on each side, when both parts are at least 0.2 s long (`findDips`). Each part takes its own median pitch. Nothing else changes: the 80 ms minimum, the 4-frame gap bridge, the 0.75 semitone hysteresis, the tempo guess, the 4/4 grid and main-thread analysis are as before. |
+| **Rationale** | Measured with synthesised voice (12 sung syllables, 5 runs of repeated pitch, no silence, 44.1 kHz): before, 5 of 12 notes were found for every dip of 50 % down to 0 % lasting 20 to 40 ms (equal runs merged; only a full 80 ms silence or a 120 ms dip at 10 % separated them); after, 12 of 12 with the right pitches in all 32 combinations of dip depth (0.5, 0.25, 0.1, 0), dip length (20, 40, 80, 120 ms) and noise (none, 0.01 RMS). False splits: a 2 s note with 5.5 Hz vibrato and amplitude modulation of +/-10 %, 20 % and 30 % (min/max 0.82, 0.67, 0.54) stayed one note at 4, 5.5 and 7 Hz; with a 3 dB threshold and an 80 ms minimum part it split into 8 to 13. A deeper modulation (+/-40 %, min/max 0.43) still splits (5 to 7 notes), a recorded limit of the rule, pinned by a test (the 0.2 s part length alone does not stop a tremolo this deep from splitting). A swell and fade stays one note. Real singers and microphones were not tested. |
+| **Impact** | `segment.ts`, `transcribe.test.ts` (5 tests added), README limits line. Quick repeats under 0.2 s (sixteenths above 75 bpm) are still not split. Other known limits are untouched. |
+| **Source** | Stage 6 task (2026-11-24). |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1254,8 +1267,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 16 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074, D-075, D-076) |
+| Proposed (pending verification or review) | 17 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073, D-074, D-075, D-076, D-077) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **93** |
+| **Total entries** | **94** |

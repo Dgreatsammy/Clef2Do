@@ -41,6 +41,13 @@ const MIN_NOTE_SEC = 0.08;
 /** Frames at the start of a note are ignored when taking its pitch (singers scoop into notes). */
 const ONSET_SKIP_FRAMES = 2;
 const ABSOLUTE_MIN_RMS = 0.004;
+/** Window of the loudness envelope used to find the dip between two sung syllables of one pitch (D-077). */
+const ENVELOPE_WINDOW_SEC = 0.024;
+/** A dip splits a note when it is at most this fraction of the quieter of the two peaks around it (6 dB). */
+const DIP_RATIO = 0.5;
+/** Frames on each side of a dip searched for the louder peak, and the frames a split part needs at least (0.2 s). Loudness tremolo of up to about +/-30% (quiet/loud ratio 0.54) at 4 to 7 Hz stays one note; deeper tremolo, about +/-40% and more, crosses the 6 dB threshold and splits into one note per swing (D-077). */
+const DIP_REACH_FRAMES = 25;
+const MIN_PART_FRAMES = 20;
 
 /** Averages groups of samples (a crude low-pass and decimation); the mic signal is far above 5 kHz of use. */
 export function downsample(samples: Float32Array, sampleRate: number): { data: Float32Array; rate: number } {
@@ -77,6 +84,8 @@ function settingsFor(sensitivity: number): Settings {
 /** Frame-wise pitch track: MIDI value per frame, or null where the frame is silent or unpitched. */
 export function pitchTrack(samples: Float32Array, sampleRate: number, sensitivity: number): {
   track: (number | null)[];
+  /** Loudness (RMS over a short window centred on each frame), for finding repeated notes. */
+  level: Float32Array;
   hop: number;
   window: number;
   rate: number;
@@ -93,6 +102,15 @@ export function pitchTrack(samples: Float32Array, sampleRate: number, sensitivit
     for (let i = 0; i < window; i++) sum += data[base + i]! * data[base + i]!;
     rms[f] = Math.sqrt(sum / window);
     if (rms[f]! > peak) peak = rms[f]!;
+  }
+  const level = new Float32Array(frames);
+  const short = Math.max(2, Math.round(ENVELOPE_WINDOW_SEC * rate));
+  for (let f = 0; f < frames; f++) {
+    const from = Math.max(0, f * hop + ((window - short) >> 1));
+    const to = Math.min(data.length, from + short);
+    let sum = 0;
+    for (let i = from; i < to; i++) sum += data[i]! * data[i]!;
+    level[f] = Math.sqrt(sum / Math.max(1, to - from));
   }
   const settings = settingsFor(sensitivity);
   const gate = Math.max(ABSOLUTE_MIN_RMS, peak * settings.relativeGate);
@@ -113,11 +131,44 @@ export function pitchTrack(samples: Float32Array, sampleRate: number, sensitivit
     }
     return near.length >= 2 ? median(near) : null;
   });
-  return { track, hop, window, rate };
+  return { track, level, hop, window, rate };
 }
 
-/** Splits a pitch track into notes. Vibrato within about 0.75 semitone of the note's pitch never splits it. */
-export function segmentTrack(track: readonly (number | null)[], frameTime: (frame: number) => number, hopSec: number): NoteEvent[] {
+/**
+ * Frame indices inside [first, last] where the loudness dips well below both neighbouring peaks: the
+ * boundary between two sung syllables on one pitch ("la la"), which pitch alone cannot see (D-077).
+ */
+export function findDips(level: ArrayLike<number>, first: number, last: number): number[] {
+  const dips: number[] = [];
+  let lastSplit = first;
+  for (let i = first + MIN_PART_FRAMES; i <= last - MIN_PART_FRAMES; i++) {
+    const here = level[i]!;
+    if (i - lastSplit < MIN_PART_FRAMES) continue;
+    let isMin = true;
+    for (let k = Math.max(first, i - 2); k <= Math.min(last, i + 2); k++) if (level[k]! < here) isMin = false;
+    if (!isMin) continue;
+    let left = 0;
+    for (let k = Math.max(lastSplit, i - DIP_REACH_FRAMES); k < i; k++) left = Math.max(left, level[k]!);
+    let right = 0;
+    for (let k = i + 1; k <= Math.min(last, i + DIP_REACH_FRAMES); k++) right = Math.max(right, level[k]!);
+    if (here <= DIP_RATIO * Math.min(left, right)) {
+      dips.push(i);
+      lastSplit = i;
+    }
+  }
+  return dips;
+}
+
+/**
+ * Splits a pitch track into notes. Vibrato within about 0.75 semitone of the note's pitch never splits it.
+ * With `level` (a loudness per frame), a clear loudness dip inside one pitch starts a new note of that pitch.
+ */
+export function segmentTrack(
+  track: readonly (number | null)[],
+  frameTime: (frame: number) => number,
+  hopSec: number,
+  level?: ArrayLike<number>,
+): NoteEvent[] {
   const events: NoteEvent[] = [];
   let frames: { index: number; midi: number }[] = [];
   let lastVoiced = -1;
@@ -125,13 +176,20 @@ export function segmentTrack(track: readonly (number | null)[], frameTime: (fram
 
   const close = (): void => {
     if (frames.length === 0) return;
-    const body = frames.length > ONSET_SKIP_FRAMES + 3 ? frames.slice(ONSET_SKIP_FRAMES) : frames;
-    const exact = median(body.map((f) => f.midi));
-    const first = frames[0]!.index;
-    const last = frames[frames.length - 1]!.index;
-    const startSec = frameTime(first);
-    const endSec = frameTime(last) + hopSec;
-    if (endSec - startSec >= MIN_NOTE_SEC) events.push({ startSec, endSec, midi: Math.round(exact), exactMidi: exact });
+    const whole = frames;
+    const firstAll = whole[0]!.index;
+    const lastAll = whole[whole.length - 1]!.index;
+    const cuts = level === undefined ? [] : findDips(level, firstAll, lastAll);
+    const bounds = [firstAll, ...cuts, lastAll + 1];
+    for (let part = 0; part + 1 < bounds.length; part++) {
+      const inPart = whole.filter((f) => f.index >= bounds[part]! && f.index < bounds[part + 1]!);
+      if (inPart.length === 0) continue;
+      const body = inPart.length > ONSET_SKIP_FRAMES + 3 ? inPart.slice(ONSET_SKIP_FRAMES) : inPart;
+      const exact = median(body.map((f) => f.midi));
+      const startSec = frameTime(part === 0 ? inPart[0]!.index : bounds[part]!);
+      const endSec = frameTime(inPart[inPart.length - 1]!.index) + hopSec;
+      if (endSec - startSec >= MIN_NOTE_SEC) events.push({ startSec, endSec, midi: Math.round(exact), exactMidi: exact });
+    }
     frames = [];
     pending = [];
   };
@@ -181,8 +239,8 @@ export function segmentTrack(track: readonly (number | null)[], frameTime: (fram
 /** Full analysis of a mono recording. */
 export function analyse(samples: Float32Array, sampleRate: number, options: AnalyseOptions = {}): Analysis {
   const sensitivity = options.sensitivity ?? DEFAULT_SENSITIVITY;
-  const { track, hop, window, rate } = pitchTrack(samples, sampleRate, sensitivity);
+  const { track, level, hop, window, rate } = pitchTrack(samples, sampleRate, sensitivity);
   const hopSec = hop / rate;
-  const events = segmentTrack(track, (frame) => (frame * hop + window / 2) / rate - hopSec / 2, hopSec);
+  const events = segmentTrack(track, (frame) => (frame * hop + window / 2) / rate - hopSec / 2, hopSec, level);
   return { events, durationSec: samples.length / sampleRate, silent: !track.some((v) => v !== null) };
 }
