@@ -175,6 +175,7 @@ export function previousScoreNotice(failed: ImportSource | null, shown: ImportSo
   if (shown === null) return null;
   const what = (source: ImportSource): string => `“${source.label.slice(0, 80)}”`;
   if (failed === null) return `The score still shown is ${what(shown)}.`;
+  if (failed.label === shown.label) return `${what(failed)} was not loaded. The earlier copy of ${what(shown)} is still shown below; the new upload failed.`;
   return `${what(failed)} was not loaded. The score still shown below is the previous one, ${what(shown)}, not ${what(failed)}.`;
 }
 

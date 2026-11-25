@@ -11,6 +11,7 @@ import { solfaForScore } from '../../music/solfa/convert.ts';
 import { buildTimeline } from '../../audio/timeline.ts';
 import { buildScoreView } from '../../presentation/scoreViewModel.ts';
 import { DEFAULT_CONVENTIONS } from '../../presentation/conventions.ts';
+import { firstKeyOf, availableShifts } from '../../music/transpose.ts';
 import { measureXml, noteXml, partXml, restXml, scorePartXml, scoreXml } from './musicXmlBuilders.ts';
 
 const attrs = (fifths: number | null, mode: string | null, extra = ''): string =>
@@ -79,6 +80,51 @@ describe('the key label comes from a part that states a key (synthetic)', () => 
   });
 });
 
+describe('a part with notes and no key signature (synthetic, D-079)', () => {
+  const list = scorePartXml('P0', 'Alto') + scorePartXml('P1', 'Soprano');
+  const keyless = (): string => partXml('P0', measureXml('1', '<attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' + bar('A')) + measureXml('2', bar('A')));
+
+  it('warns that the part is read in C and that the header key is not applied to it', () => {
+    const { view, score } = viewOf(scoreXml({ list, parts: keyless() + sung('P1', -2, 'major') }));
+    expect(view.summary.key).toBe('B♭ major · Do = B♭');
+    const notice = view.notices.find((n) => n.kind === 'partKeyMissing');
+    expect(notice?.level).toBe('warning');
+    expect(notice?.text).toMatch(/states no key signature/);
+    expect(notice?.text).toMatch(/read in C/);
+    expect(notice?.text).toMatch(/not applied to/);
+    // The part is not given the other part's key: it stays in C.
+    expect(score.parts[0]?.measures[0]?.activeKey.fifths).toBe(0);
+    expect(score.parts[1]?.measures[0]?.activeKey.fifths).toBe(-2);
+  });
+
+  it('gives no such notice when every part states the key, or when no part does', () => {
+    expect(viewOf(scoreXml({ list, parts: sung('P0', -2, 'major') + sung('P1', -2, 'major') })).view.notices.some((n) => n.kind === 'partKeyMissing')).toBe(false);
+    expect(viewOf(scoreXml({ list, parts: sung('P0', null, null) + sung('P1', null, null) })).view.notices.some((n) => n.kind === 'partKeyMissing')).toBe(false);
+  });
+
+  it('a rest-only keyless part gets no notice', () => {
+    const rests = partXml('P0', measureXml('1', '<attributes><divisions>4</divisions></attributes>' + restXml('', 16, 'whole')) + measureXml('2', restXml('', 16, 'whole')));
+    expect(viewOf(scoreXml({ list, parts: rests + sung('P1', -2, 'major') })).view.notices.some((n) => n.kind === 'partKeyMissing')).toBe(false);
+  });
+
+  it('firstKeyOf and the transpose offer use the part that states a key', () => {
+    const { score } = viewOf(scoreXml({ list, parts: keyless() + sung('P1', -2, 'major') }));
+    expect(firstKeyOf(score)?.fifths).toBe(-2);
+    expect(availableShifts(score).find((o) => o.shift === 0)?.key?.fifths).toBe(-2);
+    const none = viewOf(scoreXml({ list: scorePartXml('P1', 'S'), parts: sung('P1', null, null) })).score;
+    expect(firstKeyOf(none)?.fifths).toBe(0);
+  });
+
+  it('key-change notices follow the keyed part: no false change from the C default, no missed change', () => {
+    const lateKey = partXml('P0', measureXml('1', '<attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' + bar('A')) + measureXml('2', '<attributes><key><fifths>-2</fifths><mode>major</mode></key></attributes>' + bar('A')));
+    const falseChange = viewOf(scoreXml({ list, parts: lateKey + sung('P1', -2, 'major') })).view;
+    expect(falseChange.notices.some((n) => n.kind === 'keyChange')).toBe(false);
+    const changing = partXml('P1', measureXml('1', attrs(-2, 'major') + bar()) + measureXml('2', '<attributes><key><fifths>1</fifths><mode>major</mode></key></attributes>' + bar()));
+    const missed = viewOf(scoreXml({ list, parts: keyless() + changing })).view;
+    expect(missed.notices.filter((n) => n.kind === 'keyChange')).toHaveLength(1);
+  });
+});
+
 describe('unmarked pickup with the time signature stated once per staff (synthetic, D-045 amendment 4)', () => {
   const A = (time: string): string => `<attributes><divisions>480</divisions>${time}</attributes>`;
   const T98 = '<time><beats>9</beats><beat-type>8</beat-type></time>';
@@ -94,7 +140,7 @@ describe('unmarked pickup with the time signature stated once per staff (synthet
 
   it('two different statements are still rejected with the original message', () => {
     const other = '<time><beats>6</beats><beat-type>8</beat-type></time>';
-    expect(() => buildScore(parseMusicXml(mk(T98 + other)))).toThrow();
+    expect(() => buildScore(parseMusicXml(mk(T98 + other)))).toThrow('part P1 (Soprano), measure 1, voice 1 has 240 ticks but its time signature needs 1440.');
   });
 
   it('a short first measure without the fix conditions is still rejected: 240 ticks, needs 2160', () => {

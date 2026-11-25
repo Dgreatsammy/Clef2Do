@@ -17,13 +17,19 @@ function mod(value: number, by: number): number {
   return ((value % by) + by) % by;
 }
 
-/** Key signature of the first measure of the first part that has one; null for an empty score. */
+/**
+ * Key signature of the first measure of the first part that states one (D-079). When no part states a key
+ * it is the first measure's default (C); null for an empty score.
+ */
 export function firstKeyOf(score: Score): KeySignature | null {
+  let fallback: KeySignature | null = null;
   for (const part of score.parts) {
     const measure = part.measures[0];
-    if (measure !== undefined) return measure.activeKey;
+    if (measure === undefined) continue;
+    if (measure.keyStated !== false) return measure.activeKey;
+    fallback ??= measure.activeKey;
   }
-  return null;
+  return fallback;
 }
 
 function midiNumber(step: Pitch['step'], alter: number, octave: number): number {

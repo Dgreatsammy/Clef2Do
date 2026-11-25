@@ -80,7 +80,7 @@ describe('switching styles', () => {
   it('standard has no compact marks; compact shows letters with their durations from the same view', async () => {
     const view = await sampleView();
     const snapshot = JSON.stringify(view);
-    render(createElement(ScoreView, { view }));
+    render(createElement(ScoreView, { view, notation: 'standard' }));
     const standardHtml = container.innerHTML;
     expect(container.querySelector('.note__dur')).toBeNull();
     expect(container.querySelector('.compact-notice')).toBeNull();
@@ -118,7 +118,7 @@ describe('switching styles', () => {
   it('keeps lyrics under their note and the same lyric text in both styles', async () => {
     const view = await sampleView();
     const lyrics = (): string[] => [...container.querySelectorAll('.note__lyric')].map((n) => n.textContent ?? '');
-    render(createElement(ScoreView, { view }));
+    render(createElement(ScoreView, { view, notation: 'standard' }));
     const standard = lyrics();
     expect(standard.some((l) => l !== '')).toBe(true);
     render(createElement(ScoreView, { view, notation: 'compact' }));
@@ -209,7 +209,7 @@ describe('playback highlighting in both styles', () => {
     const view = await sampleView();
     const position = { measureIndex: 1, beatIndex: 1 };
     const where = (): number[] => cells().flatMap((c, i) => (c.getAttribute('aria-current') === 'true' ? [i] : []));
-    render(createElement(ScoreView, { view, position }));
+    render(createElement(ScoreView, { view, position, notation: 'standard' }));
     const standard = where();
     expect(standard.length).toBeGreaterThan(0);
     render(createElement(ScoreView, { view, position, notation: 'compact' }));
@@ -268,7 +268,7 @@ describe('compact tokens in the DOM', () => {
     ]);
     // The notice belongs to the compact display only; the shared view and the standard style do not have it.
     expect(view.notices.length).toBe(0);
-    render(createElement(ScoreView, { view }));
+    render(createElement(ScoreView, { view, notation: 'standard' }));
     expect(container.querySelector('.compact-notice')).toBeNull();
     expect(container.querySelector('.note--unsupported')).toBeNull();
   });

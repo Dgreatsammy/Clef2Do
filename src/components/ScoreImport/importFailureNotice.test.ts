@@ -24,6 +24,11 @@ describe('previousScoreNotice', () => {
     expect(text).toContain('“regent-square.musicxml”');
     expect(text).toContain('previous one');
   });
+  it('uses same-name wording when the failed file has the shown file\'s name', () => {
+    const text = previousScoreNotice({ kind: 'file', label: 'x.musicxml' }, { kind: 'file', label: 'x.musicxml' }) ?? '';
+    expect(text).toBe('“x.musicxml” was not loaded. The earlier copy of “x.musicxml” is still shown below; the new upload failed.');
+    expect(text).not.toContain('previous one');
+  });
   it('is null when no score is shown', () => {
     expect(previousScoreNotice(bad, null)).toBeNull();
   });
