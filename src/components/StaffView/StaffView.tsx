@@ -519,22 +519,28 @@ function StaffView({ score, clefScore = null, position = null, partIndices, widt
           {crowded ? 'A staff with three or four voices is drawn approximately: voices 3 and 4 may overlap voices 1 and 2.' : ''}
         </p>
       ) : null}
-      <svg
-        className="staff-svg"
-        role="group"
-        aria-label="Staff notation"
-        viewBox={`0 0 ${layout.width} ${Math.max(1, layout.height)}`}
-        width={Math.round(layout.width * sp)}
-        height={Math.round(Math.max(1, layout.height) * sp)}
-        data-systems={layout.systems.length}
-      >
-        {layout.systems.map((system) => {
+      {/* One svg per system, so a printed page break falls between systems and never through one (D-086). */}
+      <div className="staff-systems" role="group" aria-label="Staff notation" data-systems={layout.systems.length}>
+        {layout.systems.map((system, i) => {
           const from = system.measures[0]?.index ?? 0
           const to = system.measures[system.measures.length - 1]?.index ?? 0
           const here = position !== null && position.measureIndex >= from && position.measureIndex <= to ? position : null
-          return <SystemView key={system.index} system={system} layout={layout} active={here} focused={focusedMeasure} onSelect={onMeasureSelect} />
+          const next = layout.systems[i + 1]
+          const gap = next === undefined ? 0 : Math.max(0, next.y - system.y - system.height)
+          return (
+            <svg
+              key={system.index}
+              className="staff-svg"
+              viewBox={`0 ${system.y} ${layout.width} ${Math.max(1, system.height)}`}
+              width={Math.round(layout.width * sp)}
+              height={Math.round(Math.max(1, system.height) * sp)}
+              style={{ marginBottom: `${Math.round(gap * sp)}px` }}
+            >
+              <SystemView system={system} layout={layout} active={here} focused={focusedMeasure} onSelect={onMeasureSelect} />
+            </svg>
+          )
         })}
-      </svg>
+      </div>
     </div>
   )
 }

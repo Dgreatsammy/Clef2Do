@@ -79,14 +79,14 @@ describe('hark-style closed score (voice 3 appears in measure 23)', () => {
     }
   });
 
-  it('has 24 measures numbered 1..24 and five parts with no SATB role and labels 1a, 1b, 1c, 2a, 2b', () => {
+  it('has 24 measures numbered 1..24 and five parts with no SATB role; three voices keep 1a, 1b, 1c and the staff named "Tenor/Bass" shows T, B (D-085)', () => {
     expect(score.parts.map((p) => p.id)).toEqual(IDS);
     expect(score.parts.map((p) => p.voice)).toEqual([null, null, null, null, null]);
     expect(score.parts.map((p) => [p.split?.sourceId, p.split?.voice, p.split?.order])).toEqual([
       ['P1', '1', 1], ['P1', '2', 2], ['P1', '3', 3], ['P2', '1', 1], ['P2', '2', 2],
     ]);
     for (const p of score.parts) expect(p.measures.map((m) => m.number)).toEqual(Array.from({ length: 24 }, (_, i) => String(i + 1)));
-    expect(view.summary.parts.map((p) => p.abbreviation)).toEqual(['1a', '1b', '1c', '2a', '2b']);
+    expect(view.summary.parts.map((p) => p.abbreviation)).toEqual(['1a', '1b', '1c', 'T', 'B']);
     expect(view.summary.key).toContain('G major');
   });
 

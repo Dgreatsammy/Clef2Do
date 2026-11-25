@@ -91,7 +91,8 @@
     display: inline-block;
     vertical-align: top;
     max-width: 100%;
-    margin: 0 0.5rem 0.75rem 0;
+    margin: 0 0.5rem 0.5rem 0;
+    padding-top: 1.1rem;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -115,8 +116,8 @@
   /* A printed measure never scrolls or clips. */
   .measure__scroll {
     overflow: visible;
-    border-left: 2px solid #000;
-    border-right: 2px solid #000;
+    border: 2px solid #000;
+    border-width: 1px 2px;
   }
 
   /* The staff view (D-071): black on white, a system never splits across pages, no screen-only marks.
@@ -133,7 +134,18 @@
     display: none;
   }
 
-  .staff-system {
+  /* One svg per system (StaffView.tsx, D-086): a page break falls between systems, never through one. */
+  .staff-systems {
+    display: block;
+  }
+
+  /* The screen gap between systems is sized for scrolling; on paper a smaller one saves pages. */
+  .staff-svg {
+    margin-bottom: 0.4rem !important;
+  }
+
+  .staff-system,
+  .staff-svg {
     break-inside: avoid;
     page-break-inside: avoid;
   }
