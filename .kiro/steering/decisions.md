@@ -738,7 +738,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | Field | |
 |---|---|
 | **Date** | 2026-11-18 |
-| **Status** | Proposed. Implemented for review; the inferred points (a) to (h) need the project owner's confirmation. Revised 2026-11-18 after the owner's correction: the first reading (':' as beat separator, '.' as a leading mark, '-' as a held beat, measure boundary inferred at '-d') was wrong and is withdrawn. **Amended 2026-11-18: the owner explicitly approved `:-:` (3 crotchets, dotted minim) and `:-:-` (4 crotchets, semibreve).** These two patterns are owner-approved, not inferred. |
+| **Status** | Proposed. Item 6 (default Standard) is amended by D-080: compact is now the default. Implemented for review; the inferred points (a) to (h) need the project owner's confirmation. Revised 2026-11-18 after the owner's correction: the first reading (':' as beat separator, '.' as a leading mark, '-' as a held beat, measure boundary inferred at '-d') was wrong and is withdrawn. **Amended 2026-11-18: the owner explicitly approved `:-:` (3 crotchets, dotted minim) and `:-:-` (4 crotchets, semibreve).** These two patterns are owner-approved, not inferred. |
 | **Decision** | (1) **Two display styles of one score.** "Standard notation" is the existing display and is unchanged. "Compact notation" shows the same events in Tonic Sol-fa (Curwen) symbols. It is a render-time choice only: the score, the view model, transposition and playback are the same objects in both styles. The short letters are an additive field of the existing formatting path (`FormattedNote.short`, `ViewItem.compact`), and the length of each event is an additive field (`ViewItem.crotchets`, a reduced fraction); there is no second conversion. (2) **The owner's duration rules.** `d r m f s l t` are Do Re Mi Fa Sol La Ti (`s` is Sol, D-035). `:` is one crotchet. `.` is one quaver. `:.` is one crotchet plus one quaver. `:-` is two crotchets (one minim). `:-:` is three crotchets (one dotted minim) and `:-:-` is four crotchets (one semibreve), approved by the owner in the 2026-11-18 amendment. The six patterns are: `.` ½ crotchet, `:` 1, `:.` 1½, `:-` 2, `:-:` 3, `:-:-` 4. A duration symbol belongs to the note before it: `s:` is Sol for one crotchet, `s.` one quaver, `s:.` one and a half crotchets, `s:-` two crotchets, `s:-:` three, `s:-:-` four. Duration symbols are not beat separators, measure boundaries or note introductions. (3) **A token is a note plus its duration.** The compact line of a measure is the concatenation, in time order, of one token per event of that part in that measure. Nothing is written between tokens. Measure boundaries come only from the score: each measure is its own block, and punctuation never decides where a measure ends. Each token is drawn in the beat cell where its event starts, so playback highlighting and the alignment of parts keep using the beat cells. (4) **The supplied string** `s:.f.m.f.s.m.f:.m.r.m.f.r.m:.r.d.r.m.d.r:.d.t.d.r.t.d:.t.l.t.d.l.t:.l.s:s:l:d:d:t:d:-d:-` is eight measures of 4/4 and is reproduced exactly as `s:.f.m.f.s.m.` / `f:.m.r.m.f.r.` / `m:.r.d.r.m.d.` / `r:.d.t.d.r.t.` / `d:.t.l.t.d.l.` / `t:.l.s:s:` / `l:d:d:t:` / `d:-d:-`. This split is derived from the score structure and the arithmetic of the owner's rules: the string adds up to exactly 4 crotchets in each of those eight groups (32 crotchets in all), which is consistent with eight bars of 4/4. (5) **Inferred, not stated by the owner.** (a) The rest glyph `_`, followed by the same duration symbols (`_:`, `_.`, `_:-`, `_:-:`, `_:-:-`): classical Curwen leaves rests blank, but a visible mark keeps the duration attached to something and keeps the text unambiguous. (b) A duration the owner's six patterns do not define (5 crotchets and longer, 5/2, shorter than a quaver, a triplet) is written as the letter plus its exact length in crotchets in brackets, such as `s(5)`, `s(5/2)`, `s(1/4)`, `s(1/3)`. It is never rounded, guessed or dropped; it is shown in a different style with a tooltip and screen-reader text, and a notice above the measures counts them. (c) A held cell (a long note that began in an earlier beat) draws nothing, because the duration is already on the note's token. (d) Unresolved time (D-044) keeps `?` with no duration symbol. (e) The tones of a chord are joined by `/` and followed by one duration: `s/m:`. (f) A tie keeps the "tied" label; the tie-stop note is its own token with its own duration. (g) A crotchet is one quarter note whatever the time signature (durationTicks / divisionsPerQuarter), so in 6/8 a dotted-crotchet beat is `:.`. (h) The compact line has no separators and no bar-line glyph, because measures are already separate blocks. Chromatic and minor-key notes keep their letter names (U-002, U-003 stay open); the octave stays hidden (D-019); lyrics stay under their own note. **Parsing rule.** The grammar is a note letter (or the rest mark `_`) followed by exactly one duration group, matched longest first from the table `:-:-` (4), `:-:` (3), `:-` (2), `:.` (3/2), `:` (1), `.` (1/2), or a bracket fallback. The group is consumed whole, so `s:-:-d:` is s(4) then d(1), `s:-:d:` is s(3) then d(1) and `s:-d:` is s(2) then d(1). Whatever follows a group must start a new token. A leftover symbol is an error at its own index and nothing is skipped or guessed: `s:-:.` fails at the `.` (index 4), `s:-:-:` and `s:-:-:-` fail at the second `:` (index 5), and a leading `:-:` fails at index 0. Brackets for 3 or 4 crotchets are refused (`s(3)`: use `s:-:`). Rules live only in `src/presentation/compactNotation.ts`, which also has a parser (`parseCompactNotation`) for note-duration sequences; the parser is used by tests and is not used to draw the screen. (6) **Default and storage.** The default is Standard, so the experience does not change. The choice is kept in `localStorage` under `solfa-studio.notation-style` (`standard` or `compact`), written only when the user changes it. A missing, blocked or full store, or any other stored value, falls back to Standard without an error. Only this preference is stored: scores are still never stored, and the style is not part of a practice link. This is client data kept in the browser as D-001 allows. |
 | **Rationale** | The user supplied the compact string and asked for a selectable style that keeps one musical engine. The owner then clarified the duration rules; the first reading is withdrawn because it treated the duration symbols as separators and introductions instead of attributes of the preceding note. |
 | **Impact** | `src/presentation/compactNotation.ts` (symbols, tokens, widths, notice count, parser), `src/presentation/scoreViewModel.ts` (additive `ViewItem.crotchets`), `src/state/notationPreference.ts`, `src/components/ScoreView/NotationControl.tsx`, additive fields in `syllables.ts` and `formatNote.ts`, and `BeatCell.tsx` (compact tokens, no separator, dot or held dash), `MeasureBlock.tsx`, `ScoreView.tsx` (the compact-only notice), `App.tsx`, `App.css`, `printStyles.css`. Tests: `compactNotation.test.ts` (exact string, four patterns, the two extended patterns, longest-match parsing and error indices, sequences, unsupported durations, rests, comparison with every bundled sample and real files), `compactCss.test.ts`, `notation.test.ts`, `notationPreference.test.ts`. Open points: U-021. |
@@ -1079,6 +1079,58 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-079 — The summary key comes from a part that states a key; an unstated key is never shown as "C major"
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-26 |
+| **Status** | Proposed (owner report on hymn uploads; awaits owner confirmation against the real files, which were not available). |
+| **Decision** | `buildScore` records, per measure, whether the part had stated a key signature by then (`Measure.keyStated`, `false` only until the first `<key>`; absent after). The summary key (`ScoreView.summary.key`) is taken from the first part whose first measure has a stated key, not from the first part in file order. When no part states a key, the summary reads "No key signature stated · mode not specified · Do = C": the C default is used for sol-fa as before (D-034) but is not presented as the file's key. A key with no `<mode>` is still shown without "major" or "minor" (D-060). Parts, measure content, sol-fa and playback are unchanged. No part is dropped or added: a part with no note or rest in a measure is already rejected (`MEASURE_DURATION_MISMATCH`), and a part that writes only rests is a real silent part and stays. |
+| **Rationale** | A first part that states no key (for example a part that only rests, or one a notation program wrote without attributes) took the built-in C-major default, and the summary then said "C major" for a score the other parts mark as B-flat or G major. Reading the key from the part that states one is the smallest change that respects the file. |
+| **Impact** | `src/music/buildScore.ts` (`PartState.keyStated`), `src/music/types.ts` (`Measure.keyStated`), `src/presentation/scoreViewModel.ts` (`summaryKeyText`, `keyMeasure`). Test: `src/import/__tests__/hymnAccuracy.test.ts` (synthetic scores). Limits: a part that states no key still draws and converts in C while other parts state a key; the owner's real files were not available, so the cause of the reported phantom "Part 1" row is not confirmed. |
+| **Source** | Owner report, live MVP validation. |
+
+---
+
+### D-080 — Compact sol-fa is the default style (amends D-053 item 6)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-26 |
+| **Status** | Accepted (owner instruction: compact sol-fa is easier to count and less congested). |
+| **Decision** | `DEFAULT_NOTATION_STYLE` is `compact`. A stored choice under `solfa-studio.notation-style` (`standard` or `compact`) still wins; a missing, blocked or invalid value gives compact. Standard notation stays selectable in the "Sol-fa style" control. The key is not renamed. A user who had chosen nothing now sees compact. |
+| **Rationale** | The owner prefers compact for counting measures. The standard style is kept because it shows letter names, minor-key and chromatic detail that the compact style also shows but in a different form, and removing it was not requested. |
+| **Impact** | `src/presentation/compactNotation.ts`; tests `notationPreference.test.ts` and `ScoreView/__tests__/notation.test.ts` now expect the compact default (the persistence, invalid-value and blocked-storage assertions are unchanged in meaning). |
+| **Source** | Owner instruction, live MVP validation. |
+
+---
+
+### D-081 — D-045 amendment 4: a time signature repeated in the first measure does not refuse the unmarked pickup reading
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-26 |
+| **Status** | Proposed (the owner's "private test hymn P" file was not available, so this is a general fix for one plausible cause, not a confirmed one). |
+| **Decision** | Condition (c) of D-045 (as amended) required exactly one `<time>` in the first measure. Parts of two staves may state the same signature once per staff (with a staff `number`). The inference now accepts several `<time>` elements in the first measure when all are at the start of the measure and all give the same beats and beat type. Different signatures still refuse the reading. Condition (d) is unchanged: a later measure that states a time signature, even the same one, still refuses it. No duration is changed and no rest is added; other measures are checked as before. |
+| **Rationale** | A repeated identical statement in measure 1 carries no new information, so it cannot make the part ambiguous. A later restatement can start a new section (D-052) and stays refused. |
+| **Impact** | `unmarkedPickupFacts` in `src/music/buildScore.ts`. Tests: `hymnAccuracy.test.ts` (repeated identical statement accepted; different statements and a still-short final bar rejected with the original message). Limits: other possible causes of the reported error (a later restated time signature, parts that disagree on the first measure, an incomplete final bar) are unchanged. |
+| **Source** | Owner report, "private test hymn P". |
+
+---
+
+### D-082 — A failed import names the file that failed and the score still shown
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-26 |
+| **Status** | Proposed |
+| **Decision** | The reducer already keeps the previous score on screen after a failed import and records the failed source and the shown one (`source`, `loadedSource`). The error box now says "“<failed>” was not loaded. The score still shown below is the previous one, “<shown>”, not “<failed>”." (`previousScoreNotice` in `src/state/importState.ts`, shown by `ImportErrorBox`) instead of "The previous score is still shown." The previous score is kept. |
+| **Rationale** | A reader who saw the old score after an error could think it was the new file. |
+| **Impact** | `src/state/importState.ts`, `ImportErrorBox.tsx`, `ImportPanel.tsx`, `App.tsx`. Test: `src/components/ScoreImport/importFailureNotice.test.ts`. |
+| **Source** | Owner report, "private test hymn P". |
+
+---
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
@@ -1281,9 +1333,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 67 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078) |
-| Proposed (pending verification or review) | 9 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068) |
+| Accepted | 68 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080) |
+| Proposed (pending verification or review) | 12 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **95** |
+| **Total entries** | **99** |
