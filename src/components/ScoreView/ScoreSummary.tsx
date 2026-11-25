@@ -36,7 +36,7 @@ function ScoreSummary({ view, titleId }: ScoreSummaryProps): ReactElement {
         {summary.timeSignature !== null ? (
           <div>
             <dt>Time</dt>
-            <dd>{summary.timeSignature}</dd>
+            <dd>{summary.timeStated ? summary.timeSignature : `${summary.timeSignature} assumed (the file states no time signature)`}</dd>
           </div>
         ) : null}
         {summary.key !== null ? (

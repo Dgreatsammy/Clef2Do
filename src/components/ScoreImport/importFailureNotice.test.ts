@@ -15,7 +15,7 @@ import type { ScoreView } from '../../presentation/scoreViewModel.ts';
 const old: ImportSource = { kind: 'file', label: 'regent-square.musicxml' };
 const bad: ImportSource = { kind: 'file', label: 'sample-score.musicxml' };
 const score: Score = { title: 'Regent Square', repeatMeasures: [], parts: [] };
-const view: ScoreView = { summary: { title: 'Regent Square', measureCount: 0, timeSignature: null, key: null, parts: [] }, notices: [], measures: [] };
+const view: ScoreView = { summary: { title: 'Regent Square', measureCount: 0, timeSignature: null, timeStated: true, key: null, parts: [] }, notices: [], measures: [] };
 
 describe('previousScoreNotice', () => {
   it('names the failed file and the score still shown', () => {

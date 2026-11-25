@@ -218,6 +218,8 @@ export interface RawPart {
   abbreviation: string;
   /** null for an ordinary part; set when this part is one voice of a shared staff or of one staff of a multi-staff part (D-042, D-049) */
   voiceSplit: RawVoiceSplit | null;
+  /** 0-based position of the part's score-part in the part-list, set for an ordinary part even when other parts were left out (D-083). Absent for a split part (its `voiceSplit.sourceIndex` says it). */
+  sourceIndex?: number;
   /** Absent for a part that does not transpose (D-050) */
   transpose?: RawTranspose;
   measures: RawMeasure[];

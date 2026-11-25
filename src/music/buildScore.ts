@@ -87,6 +87,8 @@ interface PartState {
   /** Clef in force (D-070); null until the file gives one */
   activeClef: Clef | null;
   activeTime: TimeSignature;
+  /** True once this part has stated a time signature; until then `activeTime` is only the 4/4 default (D-083). */
+  timeStated: boolean;
   pendingKey: KeySignature | null;
   firstVoice: string | null;
   /** The latest explicit pickup (a measure marked implicit), recorded for D-045. */
@@ -461,7 +463,10 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     state.keyStated = true;
   }
   if (found.laterKey !== null) state.pendingKey = toKeySignature(found.laterKey);
-  if (found.startTime !== null) state.activeTime = found.startTime;
+  if (found.startTime !== null) {
+    state.activeTime = found.startTime;
+    state.timeStated = true;
+  }
 
   const timeSignature = { ...state.activeTime };
   const isImplicit = measure.implicit === true;
@@ -531,6 +536,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     divisionsPerQuarter: divisions,
     activeKey: { ...state.activeKey },
     ...(state.keyStated ? {} : { keyStated: false as const }),
+    ...(state.timeStated ? {} : { timeStated: false as const }),
     ...(clefAtStart !== null ? { clef: { ...clefAtStart } } : {}),
     ...(clefChanges.length > 0 ? { clefChanges: clefChanges.map((c) => ({ eventIndex: c.eventIndex, clef: { ...c.clef } })) } : {}),
     timeSignature,
@@ -538,6 +544,27 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     ...(measure.barlines !== undefined && measure.barlines.length > 0 ? { barlines: measure.barlines.map((b) => ({ ...b })) } : {}),
     ...(measure.directions !== undefined && measure.directions.length > 0 ? { navigation: measure.directions.map((d) => ({ ...d })) } : {}),
   };
+}
+
+/**
+ * D-083: a part that states no key signature anywhere inherits the score-level key (the key of the first
+ * part that states one), measure by measure, so sol-fa, the staff key signature, playback and transposition
+ * read one key. A part that states its own key, and a part whose own key appears later, are left alone.
+ * Inherited measures keep `keyStated: false` (the part did not state it) and gain `keyInherited: true`.
+ */
+function inheritScoreKey(parts: Part[]): void {
+  const source = parts.find((p) => p.measures[0] !== undefined && p.measures[0].keyStated !== false);
+  if (source === undefined) return;
+  for (const part of parts) {
+    if (part === source || part.measures.length === 0) continue;
+    if (!part.measures.every((m) => m.keyStated === false)) continue;
+    part.measures.forEach((m, i) => {
+      const from = source.measures[Math.min(i, source.measures.length - 1)];
+      if (from === undefined) return;
+      m.activeKey = { ...from.activeKey };
+      m.keyInherited = true;
+    });
+  }
 }
 
 export function buildScore(raw: RawScore): Score {
@@ -569,6 +596,7 @@ export function buildScore(raw: RawScore): Score {
       keyStated: false,
       activeClef: null,
       activeTime: defaultTimeSignature(),
+      timeStated: false,
       pendingKey: null,
       firstVoice: null,
       pickup: null,
@@ -589,9 +617,10 @@ export function buildScore(raw: RawScore): Score {
             restFromOtherVoice: Array.isArray(s.restFromOtherVoice) ? [...s.restFromOtherVoice] : [],
           };
     const t = rawPart.transpose;
-    const base = { id: rawPart.id, name: rawPart.name, voice: split === null ? (voices[index] ?? null) : null, split, measures };
+    const base = { id: rawPart.id, name: rawPart.name, voice: split === null ? (voices[index] ?? null) : null, split, ...(split === null && rawPart.sourceIndex !== undefined ? { sourceIndex: rawPart.sourceIndex } : {}), measures };
     return t === undefined ? base : { ...base, transpose: { diatonic: t.diatonic, chromatic: t.chromatic, octaveChange: t.octaveChange } };
   });
+  inheritScoreKey(parts);
   const repeatMeasures = Array.isArray(raw.repeatMeasures)
     ? raw.repeatMeasures.filter((n): n is string => typeof n === 'string')
     : [];

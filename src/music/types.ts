@@ -199,6 +199,13 @@ export interface Measure {
    * C-major default and not information from the file (D-079). Absent (never true) once a key is stated.
    */
   keyStated?: false;
+  /**
+   * True when `activeKey` was copied from the score-level key because this part states none (D-083).
+   * Present only together with `keyStated: false`.
+   */
+  keyInherited?: true;
+  /** False when this part has not stated a time signature by this measure, so `timeSignature` is only the 4/4 default (D-083). Absent once stated. */
+  timeStated?: false;
   /** Clef in force at the start of the measure, on the staff this part is written on (D-070). Absent when the file gives none yet. */
   clef?: Clef;
   /** Clefs that change partway through the measure (D-070). Absent when none. */
@@ -244,6 +251,8 @@ export interface Part {
   voice: SatbVoice | null;
   /** null for an ordinary part; set when this part is one of the voices of a shared staff (D-042, D-044) */
   split: VoiceSplit | null;
+  /** 0-based position in the file's part-list of an ordinary part, so its label stays right when other parts were left out (D-083). Absent for a split part and for scores built by hand. */
+  sourceIndex?: number;
   /**
    * The part's transposition (D-050). Pitches stay as written; the sounding pitch is the written
    * pitch plus `chromatic + 12 * octaveChange` semitones (see soundingOffset). Absent when none.

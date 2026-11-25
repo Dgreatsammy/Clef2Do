@@ -16,7 +16,7 @@ import type { ImportSource, ImportState } from '../importState.ts';
 
 const score: Score = { title: 'A', repeatMeasures: [], parts: [] };
 const view: ScoreView = {
-  summary: { title: 'A', measureCount: 0, timeSignature: null, key: null, parts: [] },
+  summary: { title: 'A', measureCount: 0, timeSignature: null, timeStated: true, key: null, parts: [] },
   notices: [],
   measures: [],
 };
