@@ -28,6 +28,8 @@ export interface ParseOptions {
    * their notation cannot fail the import; their names are returned in `RawScore.omittedParts`.
    */
   partIds?: readonly string[];
+  /** Used as the title when the file names none, e.g. its file name without the extension (D-074). */
+  fallbackTitle?: string;
 }
 
 /** id, name and abbreviation of every part the file declares, without reading any music (D-047). */
@@ -821,12 +823,93 @@ function readPart(
   return out.map((p) => ({ ...p, transpose: { ...transpose } }));
 }
 
-function readTitle(root: Element): string | null {
+/** Placeholder titles that notation programs write when the user never set one (D-074). */
+const PLACEHOLDER_TITLES = new Set([
+  'title', 'untitled', 'untitled score', 'untitled composition', 'subtitle', 'composer', 'lyricist', 'titel', 'titre',
+  'titulo', 'titolo', 'untitled document', 'movement title', 'work title', 'partitura sem titulo', 'sans titre',
+  'sin titulo', 'ohne titel', 'senza titolo', 'score sans titre', 'partitura sin titulo', 'partitura senza titolo',
+]);
+
+function squash(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function isPlaceholderTitle(text: string): boolean {
+  const key = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[\s.:!_-]+$/g, '')
+    .replace(/\s+/g, ' ');
+  return PLACEHOLDER_TITLES.has(key);
+}
+
+/** Text of a credit: its credit-words joined with spaces and whitespace squashed. */
+function creditText(credit: Element): string {
+  return squash(childrenNamed(credit, 'credit-words').map((w) => textOf(w)).join(' '));
+}
+
+/**
+ * The title a score prints on its first page, from its credits (D-074). A credit marked credit-type
+ * "title" wins. Without any credit-type, the first credit in the largest font (at least 18) is the title.
+ */
+function creditTitle(root: Element): string {
+  const credits = childrenNamed(root, 'credit');
+  for (const c of credits) {
+    if (childrenNamed(c, 'credit-type').some((t) => squash(textOf(t)).toLowerCase() === 'title')) {
+      const text = creditText(c);
+      if (text !== '' && !isPlaceholderTitle(text)) return text;
+    }
+  }
+  let best = '';
+  let bestSize = 17.999;
+  for (const c of credits) {
+    if (childrenNamed(c, 'credit-type').length > 0) continue;
+    const words = child(c, 'credit-words');
+    const size = parseNumber(words?.getAttribute('font-size') ?? '');
+    const text = creditText(c);
+    if (size !== null && size > bestSize && text !== '' && !isPlaceholderTitle(text)) {
+      best = text;
+      bestSize = size;
+    }
+  }
+  return best;
+}
+
+/** The score's title: movement and work titles, then the first-page title credit, then the fallback (D-074). */
+/** True when `needle` occurs in `hay` as whole words (case-insensitive, punctuation ignored). */
+function containsWords(hay: string, needle: string): boolean {
+  const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const h = words(hay);
+  const n = words(needle);
+  if (n.length === 0 || n.length > h.length) return false;
+  for (let i = 0; i + n.length <= h.length; i += 1) {
+    if (n.every((word, k) => h[i + k] === word)) return true;
+  }
+  return false;
+}
+
+function readTitle(root: Element, fallback: string): string | null {
   const work = child(root, 'work');
-  const fromWork = work === null ? '' : childText(work, 'work-title');
-  if (fromWork !== '') return fromWork;
-  const movement = childText(root, 'movement-title');
-  return movement === '' ? null : movement;
+  const rawWork = work === null ? '' : squash(childText(work, 'work-title'));
+  const rawMovement = squash(childText(root, 'movement-title'));
+  const w = isPlaceholderTitle(rawWork) ? '' : rawWork;
+  const m = isPlaceholderTitle(rawMovement) ? '' : rawMovement;
+  if (w !== '' && m !== '') {
+    const lw = w.toLowerCase();
+    const lm = m.toLowerCase();
+    if (lw === lm) return m;
+    if (containsWords(lw, lm)) return w;
+    if (containsWords(lm, lw)) return m;
+    return `${w}: ${m}`;
+  }
+  if (w !== '' || m !== '') return w !== '' ? w : m;
+  const credit = creditTitle(root);
+  if (credit !== '') return credit;
+  const name = squash(fallback);
+  if (name !== '') return name;
+  // Only a placeholder is left: it is still better than nothing.
+  return [rawMovement, rawWork].find((t) => t !== '') ?? null;
 }
 
 export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore {
@@ -894,7 +977,7 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
   }
   const { fermatas, tuplets, ...counted } = skipped;
   return {
-    title: readTitle(root),
+    title: readTitle(root, options.fallbackTitle ?? ''),
     parts,
     repeatMeasures,
     skippedNotes: fermatas > 0 || tuplets > 0 ? { ...counted, ...(fermatas > 0 ? { fermatas } : {}), ...(tuplets > 0 ? { tuplets } : {}) } : counted,
