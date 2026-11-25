@@ -48,7 +48,7 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
           <h3 id="guide-what">What is MusicXML?</h3>
           <p>
             MusicXML is a file format that stores music as structured notation: the notes, rhythms, measures and
-            separate parts. Solfa Studio reads these to show your part and play it back.
+            separate parts. Clef2Do reads these to show your part and play it back.
           </p>
           <p>
             A PDF is a picture of the page, made for viewing or printing. It is not the same as MusicXML, so Solfa
@@ -59,7 +59,7 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
 
         <section aria-labelledby="guide-where">
           <h3 id="guide-where">Where to get scores</h3>
-          <p className="guide__note">Websites need internet. Practising in Solfa Studio does not.</p>
+          <p className="guide__note">Websites need internet. Practising in Clef2Do does not.</p>
           <ul className="guide__list" role="list">
             {SCORE_SOURCES.map((source) => (
               <li key={source.id} className="guide__item" data-verified={source.verified ? 'yes' : 'no'}>
@@ -85,7 +85,7 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
           <h3 id="guide-starters">Starter scores</h3>
           <p>
             Short songs for one voice with piano, all CC0 (free to use). Each one has been downloaded and opened in
-            Solfa Studio. They show different time signatures. No checked CC0 hymn or SATB set is listed yet. For
+            Clef2Do. They show different time signatures. No checked CC0 hymn or SATB set is listed yet. For
             SATB, try the built-in samples Alleluia and Evening Song under “Try a sample”.
           </p>
           <ul className="guide__list" role="list">
@@ -117,7 +117,7 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
             ))}
           </ol>
           <p>
-            Solfa Studio accepts files ending in <strong>{extensions}</strong>. PDF, MIDI and LilyPond files are not
+            Clef2Do accepts files ending in <strong>{extensions}</strong>. PDF, MIDI and LilyPond files are not
             MusicXML and cannot be imported. The “{IMPORT_LABEL}” control is at the top of this section.
           </p>
           <p>Your file stays on this device. The built-in samples work without internet.</p>

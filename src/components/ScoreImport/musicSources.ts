@@ -1,4 +1,4 @@
-// Data for the "Find music to practise" guide (D-056). Every entry says what Solfa Studio actually checked.
+// Data for the "Find music to practise" guide (D-056). Every entry says what Clef2Do actually checked.
 // Nothing here is bundled or fetched by the app: these are links the user opens in a browser.
 
 /** The file extensions the importer accepts (src/import/readFile.ts). A test keeps this in step with it. */
@@ -15,9 +15,9 @@ export interface ScoreSource {
   what: string;
   download: string;
   licence: string;
-  /** True only when Solfa Studio opened real files from this source and imported them. */
+  /** True only when Clef2Do opened real files from this source and imported them. */
   verified: boolean;
-  /** Starts with "Checked by Solfa Studio:" if and only if verified. */
+  /** Starts with "Checked by Clef2Do:" if and only if verified. */
   status: string;
 }
 
@@ -37,7 +37,7 @@ export const SCORE_SOURCES: readonly ScoreSource[] = [
     licence: 'CC0: free to use, copy and share, with no conditions.',
     verified: true,
     status:
-      'Checked by Solfa Studio: MusicXML (.mxl) downloads, CC0. About 4 in 10 of these files open in Solfa Studio today (627 of 1,462 tested). Songs with a busy piano part may be refused.',
+      'Checked by Clef2Do: MusicXML (.mxl) downloads, CC0. About 4 in 10 of these files open in Clef2Do today (627 of 1,462 tested). Songs with a busy piano part may be refused.',
   },
   {
     id: 'openscore-home',
@@ -68,10 +68,10 @@ export const SCORE_SOURCES: readonly ScoreSource[] = [
     linkText: 'MuseScore website (musescore.org)',
     what: 'Free notation software. You can write a score, or open one you already have, then export it.',
     download:
-      'Use its export option and choose MusicXML (.musicxml) or compressed MusicXML (.mxl). Files exported by MuseScore versions 2, 3 and 4 have opened in Solfa Studio.',
+      'Use its export option and choose MusicXML (.musicxml) or compressed MusicXML (.mxl). Files exported by MuseScore versions 2, 3 and 4 have opened in Clef2Do.',
     licence: 'Your own scores are yours. Check the licence of any score made by someone else.',
     verified: false,
-    status: 'Not checked yet: we could not open this site when this guide was written. The export advice comes from files made by MuseScore that Solfa Studio opened.',
+    status: 'Not checked yet: we could not open this site when this guide was written. The export advice comes from files made by MuseScore that Clef2Do opened.',
   },
 ];
 
@@ -157,7 +157,7 @@ export const IMPORT_STEPS: readonly string[] = [
   'Open one of the recommended score collections.',
   'Select a score.',
   'Download its MusicXML, XML or MXL file.',
-  'Return to Solfa Studio.',
+  'Return to Clef2Do.',
   `Select “${IMPORT_LABEL}” in Import a score.`,
   'Choose the downloaded file.',
   'Begin practising.',

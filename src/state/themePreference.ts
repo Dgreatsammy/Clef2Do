@@ -9,7 +9,7 @@ export type ThemeId = (typeof THEME_IDS)[number];
 export const DEFAULT_THEME: ThemeId = 'default';
 
 export const THEME_LABELS: Record<ThemeId, string> = {
-  default: 'Solfa Studio',
+  default: 'Clef2Do',
   christmas: 'Christmas',
   halloween: 'Halloween',
   easter: 'Easter',

@@ -159,7 +159,7 @@ export const PDF_CONVERSION_STEPS: readonly string[] = [
 export const PDF_CONVERSION_NOTES: readonly string[] = [
   'Music recognition is not perfect. Mistakes can remain after conversion, so check the score before you rely on it.',
   'If a staff holds two or more parts, as many hymn books do, each part is shown as its own row (1a, 1b and so on), without Soprano, Alto, Tenor or Bass names. Beats a part does not write are shown as rests only where the whole staff rests; elsewhere they are marked ? and not played.',
-  'Your PDF stays on this device. Solfa Studio does not upload it or read its contents.',
+  'Your PDF stays on this device. Clef2Do does not upload it or read its contents.',
 ];
 
 /** Extra numbered steps and notes for an error, or null when the single next step is enough. */

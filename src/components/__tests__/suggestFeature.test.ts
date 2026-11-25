@@ -57,7 +57,7 @@ describe('SuggestFeature', () => {
     expect(a.textContent).toContain('Feature Requests & Feedback');
     expect(a.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(container.textContent).toContain(
-      'Have an idea, found a problem or want to share your experience? Help us make Solfa Studio better.',
+      'Have an idea, found a problem or want to share your experience? Help us make Clef2Do better.',
     );
     expect(container.querySelector('.no-print')).not.toBeNull();
     expect(container.querySelector('iframe, form, input')).toBeNull();

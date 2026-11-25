@@ -30,7 +30,7 @@ function SuggestFeature(): ReactElement {
         Feature Requests &amp; Feedback
       </h2>
       <p className="suggest__text">
-        Have an idea, found a problem or want to share your experience? Help us make Solfa Studio better.
+        Have an idea, found a problem or want to share your experience? Help us make Clef2Do better.
       </p>
       <a
         className="pb-button suggest__link"

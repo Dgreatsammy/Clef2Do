@@ -81,7 +81,7 @@ describe('readFile', () => {
 
 describe('readFile: PDF files (D-041)', () => {
   const PDF_MESSAGE =
-    'Solfa Studio cannot read PDF sheet music. It reads MusicXML files, so the PDF needs to be converted first.';
+    'Clef2Do cannot read PDF sheet music. It reads MusicXML files, so the PDF needs to be converted first.';
 
   it('a .pdf gets FILE_PDF_NOT_SUPPORTED with the PDF message, in any letter case', async () => {
     for (const name of ['hymn.pdf', 'HYMN.PDF', 'Hymn.Pdf', 'my.score.pdf']) {

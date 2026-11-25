@@ -2,6 +2,8 @@
 
 Both bundled samples are original works with original lyrics. Neither is based on an existing hymn tune or text.
 
+The app is now called Clef2Do, formerly Solfa Studio. The composer and encoder lines below keep the original project name as historical provenance.
+
 ## Alleluia (sample)
 
 - File: `alleluia.musicxml` (catalogue name `alleluia`)
