@@ -82,6 +82,8 @@ function sortedLyrics(lyrics: RawLyric[]): LyricSyllable[] {
 interface PartState {
   activeDivisions: number | null;
   activeKey: KeySignature;
+  /** True once this part has stated a key signature; until then `activeKey` is only the C-major default, not the file's key (D-079). */
+  keyStated: boolean;
   /** Clef in force (D-070); null until the file gives one */
   activeClef: Clef | null;
   activeTime: TimeSignature;
@@ -132,12 +134,20 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
   const last = measures[measures.length - 1];
   if (measures.length < 2 || first === undefined || last === undefined) return null;
   if (measures.some((m) => m.implicit === true)) return null;
+  // Amendment 4: every statement of the time signature in the first measure counts, not only a single one
+  // (a two-staff part may state it once per staff with a staff `number`), as long as they are all the
+  // same signature at the start of the measure. A later measure that states a time signature, even the
+  // same one, still refuses the reading (D-045 (d)).
   const stated = first.times.filter((t) => t.eventIndex === 0);
-  if (stated.length !== 1 || first.times.length !== 1) return null;
+  const firstStated = stated[0];
+  if (firstStated === undefined || stated.length !== first.times.length) return null;
+  const sameAsFirst = (t: { beats: number | null; beatType: number | null }): boolean =>
+    t.beats === firstStated.beats && t.beatType === firstStated.beatType;
+  if (!stated.every(sameAsFirst)) return null;
   if (measures.slice(1).some((m) => m.times.length > 0)) return null;
   let time: TimeSignature;
   try {
-    time = parseTimeSignature(stated[0]?.beats ?? null, stated[0]?.beatType ?? null);
+    time = parseTimeSignature(firstStated.beats, firstStated.beatType);
   } catch {
     return null;
   }
@@ -446,7 +456,10 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     }
   }
 
-  if (found.startKey !== null) state.activeKey = toKeySignature(found.startKey);
+  if (found.startKey !== null) {
+    state.activeKey = toKeySignature(found.startKey);
+    state.keyStated = true;
+  }
   if (found.laterKey !== null) state.pendingKey = toKeySignature(found.laterKey);
   if (found.startTime !== null) state.activeTime = found.startTime;
 
@@ -517,6 +530,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     ...(inferredPickup && state.inferPickup !== null ? { inferredPickup: true as const, inferredPickupBasis: state.inferPickup } : {}),
     divisionsPerQuarter: divisions,
     activeKey: { ...state.activeKey },
+    ...(state.keyStated ? {} : { keyStated: false as const }),
     ...(clefAtStart !== null ? { clef: { ...clefAtStart } } : {}),
     ...(clefChanges.length > 0 ? { clefChanges: clefChanges.map((c) => ({ eventIndex: c.eventIndex, clef: { ...c.clef } })) } : {}),
     timeSignature,
@@ -552,6 +566,7 @@ export function buildScore(raw: RawScore): Score {
     const state: PartState = {
       activeDivisions: null,
       activeKey: { fifths: 0, mode: 'major' },
+      keyStated: false,
       activeClef: null,
       activeTime: defaultTimeSignature(),
       pendingKey: null,

@@ -194,6 +194,11 @@ export interface Measure {
   /** Divisions per quarter note in force for THIS part at this measure; never shared between parts */
   divisionsPerQuarter: number;
   activeKey: KeySignature;
+  /**
+   * False when this part has not stated a key signature by this measure, so `activeKey` is only the
+   * C-major default and not information from the file (D-079). Absent (never true) once a key is stated.
+   */
+  keyStated?: false;
   /** Clef in force at the start of the measure, on the staff this part is written on (D-070). Absent when the file gives none yet. */
   clef?: Clef;
   /** Clefs that change partway through the measure (D-070). Absent when none. */

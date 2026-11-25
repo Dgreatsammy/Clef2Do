@@ -222,8 +222,11 @@ export function shiftLabel(shift: number, key: KeySignature): string {
   return `${sign}${Math.abs(shift)}: ${keyName(key)}`;
 }
 
-function summaryKeyText(key: KeySignature, from: TransposedFrom | undefined): string {
-  const text = keySummaryText(key);
+/** Shown when no part states a key signature: the C-major default is not information from the file (D-079). */
+const KEY_NOT_STATED = 'No key signature stated · mode not specified · Do = C';
+
+function summaryKeyText(measure: Measure, from: TransposedFrom | undefined): string {
+  const text = measure.keyStated === false ? KEY_NOT_STATED : keySummaryText(measure.activeKey);
   return from === undefined || from.semitones === 0 ? text : `${text} (from ${keyName(from.original)})`;
 }
 
@@ -856,6 +859,9 @@ export function buildScoreView(
   const positions = sourcePositions(score.parts);
   const firstPart = score.parts[0];
   const firstMeasure = firstPart?.measures[0];
+  // D-079: the summary key comes from the first part that states a key signature in its first measure, not
+  // from a part that only has the default.
+  const keyMeasure = score.parts.map((p) => p.measures[0]).find((m) => m !== undefined && m.keyStated !== false);
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
   const { tied, tieNext } = tiedNotes(score);
   // One reference median per part (D-058, Option B): the compact style reads the same reference as solfaForScore.
@@ -1082,7 +1088,7 @@ export function buildScoreView(
       title: score.title !== null && score.title.trim() !== '' ? score.title : 'Untitled score',
       measureCount,
       timeSignature: firstMeasure ? `${firstMeasure.timeSignature.beats}/${firstMeasure.timeSignature.beatType}` : null,
-      key: firstMeasure ? summaryKeyText(firstMeasure.activeKey, transposedFrom) : null,
+      key: firstMeasure ? summaryKeyText(keyMeasure ?? firstMeasure, transposedFrom) : null,
       parts: score.parts.map((part, p) => ({
         id: part.id,
         name: partLabel(part, positions[p] ?? p + 1).fullName,
