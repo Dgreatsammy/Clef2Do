@@ -2,6 +2,7 @@
 // Pure TypeScript, no React or DOM. Units are staff spaces (the distance between two staff lines).
 import type { Measure, Part, Pitch, Score, TimeSignature } from '../music/types.ts';
 import { UNIT, analyzeVoice, leftRoom, lyricWidth, placeVoiceMeasure, rightRoom, shareAccidentals } from './layoutPart.ts';
+import { sourceVoiceLabel } from '../music/satb/sourceVoiceLabel.ts';
 import type { EventInfo, PlacedBeam, PlacedEvent, PlacedNote, VoiceMeasure, VoiceSpec } from './layoutPart.ts';
 import { HEAD_HALF_WIDTH } from './glyphs.ts';
 import { barRoom, boundaryKind, edgeKind, endingSpans, lineEndKind, lineStartKind, measureBars } from './barlines.ts';
@@ -21,7 +22,9 @@ export interface StaveSpec {
 
 const VOICE_LETTER = { Soprano: 'S', Alto: 'A', Tenor: 'T', Bass: 'B' } as const;
 
-function partLabel(part: Part): string {
+function partLabel(part: Part, parts: readonly Part[]): string {
+  const fromSource = sourceVoiceLabel(part, parts);
+  if (fromSource !== null) return fromSource;
   if (part.voice !== null) return VOICE_LETTER[part.voice];
   const name = part.name.trim();
   return name === '' ? '' : name.length <= 4 ? name : `${name.slice(0, 3)}.`;
@@ -48,7 +51,7 @@ export function groupStaves(score: Score, partIndices?: number[]): StaveSpec[] {
   }
   for (const stave of staves) {
     for (const v of stave.voices) v.count = stave.voices.length;
-    stave.label = stave.voices.map((v) => partLabel(v.part)).filter((l) => l !== '').join('/');
+    stave.label = stave.voices.map((v) => partLabel(v.part, score.parts)).filter((l) => l !== '').join('/');
   }
   return staves;
 }

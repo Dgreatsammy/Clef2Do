@@ -11,6 +11,7 @@
 
 .staff-svg {
   display: block;
+  overflow: visible;
   max-width: none;
   font-family: system-ui, sans-serif;
 }

@@ -442,12 +442,12 @@ describe('compact tokens equal the independent reading of the real MusicXML', ()
     expect(totals.files).toBeGreaterThan(0);
   });
 
-  it.skipIf(!fs.existsSync(`${CORPUS}/bach/B001.musicxml`))('SATB real chorales: four separate rows per measure, none merged', async () => {
+  it.skipIf(!fs.existsSync(`${CORPUS}/bach/B001.musicxml`))('SATB real chorales: four separate rows per measure, none merged, labelled from the source names "Soprano/Alto" and "Tenor/Bass" (D-085)', async () => {
     for (const name of ['B001', 'B097', 'B203']) {
       const { view } = await load(`${CORPUS}/bach/${name}.musicxml`);
       for (const measure of view.measures) {
         expect(measure.rows.length, name).toBe(4);
-        expect(measure.rows.map((r) => r.label), name).toEqual(['1a', '1b', '2a', '2b']);
+        expect(measure.rows.map((r) => r.label), name).toEqual(['S', 'A', 'T', 'B']);
         const beats = measure.rows.map((r) => r.cells.map((cell) => cell.beatIndex).join(','));
         expect(new Set(beats).size, `${name} beat grid`).toBe(1);
       }

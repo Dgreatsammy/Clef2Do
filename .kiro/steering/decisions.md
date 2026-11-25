@@ -1158,6 +1158,32 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-085 — A shared staff named "Soprano/Alto" labels its voices from the source name
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-26 |
+| **Status** | Proposed |
+| **Decision** | A voice split from a shared staff (D-042) is labelled from the source part name when that name lists one name per voice, separated by `/`, `&`, a comma or "and": the order-th name is used. A name that is Soprano, Alto, Tenor or Bass (D-009 table) gives S, A, T, B; any other name of at most 10 characters (for example "Solo", "Descant") is used as written. Otherwise the position label ("1a", "1b") stays, and so does a part with two staves (D-049). The staff view labels such a staff "S/A" instead of "Sop./Sop.". Only the label changes: `Part.voice` stays null for a split voice, so colours, playback and D-042 are unchanged. |
+| **Rationale** | "1a, 1b, 2a, 2b" says nothing to a singer, while the file already says "Soprano/Alto". The order of the names is assumed to follow the voice order (upper voice first), which is the usual MusicXML convention but is not stated by the format. |
+| **Impact** | `src/music/satb/sourceVoiceLabel.ts` (new), `partLabel` in `src/presentation/scoreViewModel.ts`, `partLabel` in `src/staff/layoutScore.ts`. Tests: `sourceVoiceLabel.test.ts`; the Bach chorale test in `compactRealScores.test.ts` now expects S, A, T, B. Limit: two staves with the same "Soprano/Alto" name would repeat the labels; the full names still carry the staff number. |
+| **Source** | Owner print observations (P1). |
+
+---
+
+### D-086 — Printing keeps every staff system and measure whole, and closes the measure box
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-26 |
+| **Status** | Proposed |
+| **Decision** | The staff view draws one `<svg>` per system (inside a `div.staff-systems` group labelled "Staff notation") instead of one tall svg. A page break can then fall only between systems, because an svg is not split across pages (the single tall svg was cut through systems). On screen the look is unchanged: each svg keeps the gap that followed its system as a bottom margin. In print the gap is 0.4rem. A printed measure box has a 1px top and bottom border as well as its 2px sides, so it is closed; marked barlines keep their own sides. The gap between measures is 0.5rem (was 0.75rem) and the measure number line is 1.1rem (was 1.25rem). Margins stay 12mm and no type size changes. |
+| **Rationale** | Whole systems are the readability requirement; the small spacing changes save paper without touching note sizes. |
+| **Impact** | `StaffView.tsx`, `StaffView.css`, `src/print/printStyles.css`. Tests: `src/print/__tests__/pageBreakCss.test.ts`, `staffView.test.ts`. |
+| **Source** | Owner print observations (P1). |
+
+---
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
@@ -1361,8 +1387,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 69 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083) |
-| Proposed (pending verification or review) | 13 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084) |
+| Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **101** |
+| **Total entries** | **103** |

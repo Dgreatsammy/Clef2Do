@@ -6,6 +6,7 @@ import { continuesTie } from '../music/ties.ts';
 import type { Barline, Fermata, KeySignature, Measure, NavigationMark, NoteEvent, Part, PartTranspose, Score, ScoreEvent } from '../music/types.ts';
 import type { SolfaEvent, SolfaScore } from '../music/solfa/convert.ts';
 import { extractLyrics } from '../music/lyrics.ts';
+import { sourceVoiceLabel } from '../music/satb/sourceVoiceLabel.ts';
 import type { SolfaConventions } from './conventions.ts';
 import { compactSolfaForPitch } from '../music/solfa/convert.ts';
 import { DIATONIC_SHORT_SYLLABLES, DIATONIC_SYLLABLES, COMPACT_SYLLABLE_MEANING } from '../music/solfa/syllables.ts';
@@ -258,7 +259,7 @@ function capital(text: string): string {
   return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
 }
 
-function partLabel(part: Part, position: number): { label: string; fullName: string; voice: ViewRow['voice'] } {
+function partLabel(part: Part, position: number, parts: readonly Part[]): { label: string; fullName: string; voice: ViewRow['voice'] } {
   // A voice split from a shared staff (D-042) has no SATB role. Its label is the staff's position
   // in the score plus a or b ("1a", "1b"), short enough for the row label and unique in the score.
   // The full name includes the staff number so two staves with the same part name stay distinct.
@@ -269,7 +270,7 @@ function partLabel(part: Part, position: number): { label: string; fullName: str
     // A multi-staff part (D-049) names its own staff as well: "Piano (part 1, staff 2), voice 5".
     const where = part.split.staves > 1 ? `part ${staff}, staff ${part.split.staff}` : `staff ${staff}`;
     return {
-      label: `${staff}${voiceLetter(part.split.order)}`,
+      label: sourceVoiceLabel(part, parts) ?? `${staff}${voiceLetter(part.split.order)}`,
       fullName: name === '' ? `${capital(where)}, ${voice}` : `${name} (${where}), ${voice}`,
       voice: null,
     };
@@ -923,7 +924,7 @@ export function buildScoreView(
         modeAssumedAt.push(measure.number);
       }
       if (measure.activeKey.mode === 'minor' && !minorAt.includes(measure.number)) minorAt.push(measure.number);
-      const { label, fullName, voice } = partLabel(part, positions[p] ?? p + 1);
+      const { label, fullName, voice } = partLabel(part, positions[p] ?? p + 1, score.parts);
       const row: ViewRow = { partId: part.id, label, fullName, voice, cells };
       const voices = part.split === null ? 0 : (voicesOnStaff.get(`${part.split.sourceId}|${part.split.staff}`) ?? 0);
       if (part.split !== null && voices > 1) {
@@ -974,7 +975,7 @@ export function buildScoreView(
     score.parts.forEach((part, p) => {
       const unkeyed = part.measures.some((m) => m.keyStated === false && m.beatCells.some((c) => c.events.some((e) => e.kind === 'note')));
       if (!unkeyed) return;
-      const name = partLabel(part, positions[p] ?? p + 1).fullName;
+      const name = partLabel(part, positions[p] ?? p + 1, score.parts).fullName;
       const inherited = part.measures.some((m) => m.keyInherited === true);
       notices.push(
         inherited
@@ -1097,7 +1098,7 @@ export function buildScoreView(
       text: `One written rest is shown and played for every voice of a shared staff in ${sharedRests.join('; ')}, because the file writes a single whole-measure rest there.`,
     });
   }
-  const labels = score.parts.map((part, p) => partLabel(part, positions[p] ?? p + 1).label);
+  const labels = score.parts.map((part, p) => partLabel(part, positions[p] ?? p + 1, score.parts).label);
   const implied = voiceTimeList(score, labels, (e) => e.kind === 'rest' && e.implied === true);
   if (implied.length > 0) {
     notices.push({
@@ -1121,8 +1122,8 @@ export function buildScoreView(
       key: firstMeasure ? summaryKeyText(keyMeasure ?? firstMeasure, transposedFrom) : null,
       parts: score.parts.map((part, p) => ({
         id: part.id,
-        name: partLabel(part, positions[p] ?? p + 1).fullName,
-        abbreviation: partLabel(part, positions[p] ?? p + 1).label,
+        name: partLabel(part, positions[p] ?? p + 1, score.parts).fullName,
+        abbreviation: partLabel(part, positions[p] ?? p + 1, score.parts).label,
         playbackIncomplete: hasUnresolved(part),
       })),
     },

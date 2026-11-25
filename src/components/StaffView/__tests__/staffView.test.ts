@@ -32,7 +32,7 @@ const show = (props: Parameters<typeof StaffView>[0]): void => act(() => root.re
 describe('StaffView', () => {
   it('draws clefs, key and time signatures, notes, rests and barlines for Alleluia', async () => {
     show({ score: await alleluia(), width: 900 });
-    expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('Staff notation');
+    expect(container.querySelector('.staff-systems')?.getAttribute('aria-label')).toBe('Staff notation');
     expect(container.querySelectorAll('.staff-clef').length).toBeGreaterThanOrEqual(4);
     expect(container.querySelector('.staff-key-signature')?.getAttribute('data-count')).toBe('1');
     expect(container.querySelector('.staff-time-signature')?.getAttribute('data-beats')).toBe('4');
