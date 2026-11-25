@@ -94,6 +94,12 @@ export interface RestEvent {
    * and listed in a notice. Absent (never false) on rests written in the file.
    */
   implied?: true;
+  /**
+   * True for a whole-measure rest (`<rest measure="yes"/>`, no note type) whose length is not one note
+   * value, such as a bar of 9/8 (D-069). Its length was checked against its measure; durationType and
+   * dotCount are then only a nominal 'whole' and carry no length. Absent (never false) otherwise.
+   */
+  wholeMeasure?: true;
   /** Fermata (D-055). Absent when none. */
   fermata?: Fermata;
 }
@@ -162,6 +168,12 @@ export interface Measure {
    * then also true. Absent (never false) otherwise.
    */
   inferredPickup?: true;
+  /**
+   * Why `inferredPickup` was set: 'completes' (the final measure completes it to one bar) or
+   * 'full-final-bar' (every part starts with the same short measure and the final measure is a complete
+   * bar; D-045 amendment 3). Present exactly when `inferredPickup` is.
+   */
+  inferredPickupBasis?: 'completes' | 'full-final-bar';
   /** Divisions per quarter note in force for THIS part at this measure; never shared between parts */
   divisionsPerQuarter: number;
   activeKey: KeySignature;

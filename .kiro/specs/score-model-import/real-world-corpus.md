@@ -147,7 +147,7 @@ parts (`dump13.json`). The source files were not modified.
 - The last measure of every file ends with a `light-heavy` barline, so it is the end of the piece, not a fragment.
 - The fill only appears because an extra voice (voice 2 or 6) exists in some measures of the staff but not in the first or last one. Where the sibling voice sings a note the span is unresolved ("?", not played); where every written voice of the staff writes a visible rest, or a hidden rest, it is an implied rest. Both follow D-044, and neither is counted as music.
 - The extra voices in the first measure never sound anything the file does not write, and no note is moved: written notes keep their ticks.
-- Two shared-staff tests (`unmarkedPickup.test.ts`) pin this: a staff whose sibling voice makes the last measure a full bar, or does not complete the first measure, is refused.
+- Two shared-staff tests (`unmarkedPickup.test.ts`) pin this: a staff whose sibling voice makes the last measure a full bar, or does not complete the first measure, is refused. *(Amendment 3, 2026-11-23: a staff whose last measure is a complete bar is no longer refused when every part agrees on the first measure; see section 7. The other refusal stands.)*
 
 **Classification**
 
@@ -199,3 +199,25 @@ Die Wiese and Schmetterling (an inferred pickup, the second with voice-fill part
 notice, and start playback (23 and 16 oscillator starts in 1.5 s). The files of section 4 that were accepted before still load, with no pickup notice.
 Bella Ciao and Das Liedchen von der Ruhe are refused with the bar-length message. No page errors, no network request left the origin.
 Audio output itself was not heard.
+
+## 7. Unmarked pickup before a complete final bar and whole-measure rests (D-045 amendment 3, D-069), measured 2026-11-23
+
+Same 1,538 files (7 Bach chorales, 69 MuseTrainer, 1,462 OpenScore Lieder), unmodified, imported through
+`runImportPipeline` before (origin/main `597bea1`) and after the change.
+
+| | Before | After |
+|---|---|---|
+| Files imported | 669 | 708 |
+| Files read with an inferred pickup | 21 (amendment 2) | 38 (21 amendment 2, 17 amendment 3) |
+| Files with a whole-measure rest read by D-069 | 0 | 22 |
+| Files that imported before and fail now | | 0 |
+| Files that imported before and changed (notes, rests, durations, pitches) | | 0 |
+
+- 17 files whose measure 1 was short and unmarked, with a complete final bar, now import (they failed with
+  `MEASURE_DURATION_MISMATCH`). 12 files that fail at measure 1 still do (the final bar is neither complete nor
+  completing, or a condition of amendment 2 does not hold, or the parts disagree).
+- 28 files failed on a typeless rest. 21 now import; 5 still fail with `MEASURE_DURATION_MISMATCH` (one of them
+  with the new whole-measure rest message: a `measure="yes"` rest of 33 ticks in a 48-tick bar) and 2 with
+  `DURATION_UNKNOWN_TYPE` on a note type (64th, breve) that is not supported. One further file, which failed on a
+  voice structure error in the whole-score read, now imports through the choir-part retry (D-047).
+- The check compared a hash of every event's kind, length and pitch, so "unchanged" means identical events.

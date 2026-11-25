@@ -328,6 +328,7 @@ function readNote(
       skipped.lyrics += readLyrics(note, at).length;
     }
     const rest: RawRest = { kind: 'rest', duration, durationType, dotCount, voice };
+    if (!isCue && restEl?.getAttribute('measure') === 'yes') rest.measureRest = true;
     // A cue note is turned into a rest; its fermata is not this part's, so it is counted, not shown.
     const restFermata = isCue ? undefined : readFermata(note);
     if (restFermata !== undefined) rest.fermata = restFermata;

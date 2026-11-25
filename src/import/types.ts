@@ -68,6 +68,8 @@ export interface RawRest {
    * on rests written in the file.
    */
   implied?: true;
+  /** True when the rest is written `<rest measure="yes"/>` (a whole-measure rest, D-069). Absent (never false) otherwise. */
+  measureRest?: true;
   /** Fermata on the rest (D-055). Annotation only. */
   fermata?: RawFermata;
 }

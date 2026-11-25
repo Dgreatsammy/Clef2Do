@@ -202,7 +202,7 @@ Which notes count as tied is settled for playback (D-036 item 3): a tie-stop not
 ✅ **CONFIRMED** (MusicXML mapping, `decisions.md` D-021)
 
 - A measure marked `implicit="yes"` is accepted when it is shorter than the nominal measure duration, but it may not exceed it. Other measures must match the nominal duration exactly.
-- Exceptions, all in `decisions.md` D-045 (as amended by D-052): the short bar that completes a pickup exactly, at the end of the part or of a section (a repeat, an ending or a new time signature); and a short first measure that the file does not mark, which is read as a pickup only when the final measure completes it to exactly one bar and every other condition of D-045, amendment 2, holds. The importer then shows a notice. Nothing is added and no duration changes.
+- Exceptions, all in `decisions.md` D-045 (as amended by D-052): the short bar that completes a pickup exactly, at the end of the part or of a section (a repeat, an ending or a new time signature); and a short first measure that the file does not mark, which is read as a pickup only when every other condition of D-045, amendment 2, holds and either the final measure completes it to exactly one bar (amendment 2) or the final measure is a complete bar and every part starts with the same short measure (amendment 3). The importer then shows a notice. Nothing is added and no duration changes.
 - ⚠️ **UNDECIDED**: how a pickup measure is DISPLAYED (for example, where its beats sit in the bar) is not decided here.
 
 ### Rests

@@ -327,11 +327,16 @@ function inferredPickups(score: Score): string[] {
     const first = part.measures[0];
     const last = part.measures[part.measures.length - 1];
     if (first?.inferredPickup !== true || last === undefined) continue;
-    const key = `${first.number}\u0000${last.number}`;
+    const fullBar = first.inferredPickupBasis === 'full-final-bar';
+    const key = `${fullBar ? `full\u0000${first.number}` : `completes\u0000${first.number}\u0000${last.number}`}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const head = `Measure ${first.number.slice(0, 20)} is shorter than a full measure and the file does not mark it as a pickup.`;
+    // D-045 amendment 3: every part starts with the same short measure and the final measure is a complete bar.
     out.push(
-      `Measure ${first.number.slice(0, 20)} is shorter than a full measure and the file does not mark it as a pickup. It was read as a pickup because the final measure (${last.number.slice(0, 20)}) completes it to exactly one measure.`,
+      fullBar
+        ? `${head} It was read as a pickup because every part starts with the same short measure and the final measure is a complete measure.`
+        : `${head} It was read as a pickup because the final measure (${last.number.slice(0, 20)}) completes it to exactly one measure.`,
     );
   }
   return out;
