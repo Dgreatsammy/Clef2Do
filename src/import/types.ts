@@ -102,6 +102,20 @@ export interface RawKey {
   eventIndex: number;
 }
 
+/** A <clef> read from <attributes> (D-070). Never changes durations or events. */
+export interface RawClef {
+  /** <sign> text verbatim ("G", "F", "C", "percussion", "TAB", "none", or any other value) */
+  sign: string;
+  /** <line> as a whole number, null when absent or not a whole number */
+  line: number | null;
+  /** <clef-octave-change> as a whole number, 0 when absent or not a whole number */
+  octaveChange: number;
+  /** 1-based staff of the part the clef belongs to (the number attribute, 1 when absent) */
+  staff: number;
+  /** Number of this part's notes and rests that start before this <clef>'s cursor position in its measure */
+  eventIndex: number;
+}
+
 export interface RawTime {
   /** null when <beats> is absent or not numeric */
   beats: number | null;
@@ -154,6 +168,8 @@ export interface RawMeasure {
   divisions: number | null;
   keys: RawKey[];
   times: RawTime[];
+  /** Clefs of the measure in file order (D-070). Absent when none. After voices are separated, only those of the voice's staff. */
+  clefs?: RawClef[];
   events: RawEvent[];
   /** Barlines of the measure in file order (D-055). Absent when none. */
   barlines?: RawBarline[];
@@ -216,8 +232,8 @@ export interface RawScore {
    * the play order is built elsewhere (D-062).
    */
   repeatMeasures: string[];
-  /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them. Absent means none. */
-  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };
+  /** Grace notes left out and cue notes turned into rests (D-046), and the lyrics lost with them; `tuplets` counts notes and rests with a <time-modification> (only the staff view reports them, D-073). Absent means none. */
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts not read because a choir subset was selected (D-047). Absent means none. */
   omittedParts?: string[];
 }

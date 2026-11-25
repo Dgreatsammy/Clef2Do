@@ -304,3 +304,18 @@ describe('the same beat is active in both styles', () => {
     expect(JSON.stringify(view)).toBe(before);
   });
 });
+
+describe('measure selection from the keyboard (review follow-up)', () => {
+  it('Enter and Space on a focused measure select it, and it is a tab stop only when selectable', async () => {
+    const view = await sampleView();
+    const picked: number[] = [];
+    act(() => root.render(createElement(ScoreView, { view, onMeasureSelect: (i: number) => picked.push(i) })));
+    const li = container.querySelector('.measures > .measure[data-measure-index="1"]') as HTMLElement;
+    expect(li.getAttribute('tabindex')).toBe('0');
+    act(() => void li.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    act(() => void li.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })));
+    expect(picked).toEqual([1, 1]);
+    act(() => root.render(createElement(ScoreView, { view })));
+    expect(container.querySelector('.measures > .measure')?.hasAttribute('tabindex')).toBe(false);
+  });
+});

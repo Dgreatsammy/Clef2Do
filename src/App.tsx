@@ -6,6 +6,7 @@ import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
 import TransposeControl from './components/ScoreView/TransposeControl.tsx'
 import NotationControl from './components/ScoreView/NotationControl.tsx'
+import ViewModeControl from './components/ScoreView/ViewModeControl.tsx'
 import ThemeControl from './components/ThemeControl.tsx'
 import ThemeDecoration from './components/ThemeDecoration.tsx'
 import PrintControls from './components/Print/PrintControls.tsx'
@@ -19,6 +20,7 @@ import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
 import { useNotationStyle } from './state/notationPreference.ts'
+import { useViewMode } from './state/viewModePreference.ts'
 import { useTheme } from './state/themePreference.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
@@ -35,6 +37,9 @@ import './print/printStyles.css'
 // The transcriber (and its audio analysis code) loads only when the section is opened.
 const MelodyRecorder = lazy(() => import('./components/MelodyRecorder/MelodyRecorder.tsx'))
 
+// The staff renderer loads only when a view mode that shows it is chosen (D-071).
+const StaffView = lazy(() => import('./components/StaffView/StaffView.tsx'))
+
 // The audio engine is loaded only when Play is first pressed (D-013).
 function loadEngine(): Promise<EngineModule> {
   return import('./audio/engine.ts')
@@ -45,6 +50,9 @@ function App(): ReactElement {
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
   const [notation, setNotation] = useNotationStyle()
+  const [viewMode, setViewMode] = useViewMode()
+  // The measure picked in either view (belongs to one imported score); the other view scrolls to it.
+  const [pick, setPick] = useState<{ score: Score; index: number; from: 'staff' | 'solfa' } | null>(null)
   const [theme, setTheme] = useTheme()
   const [recorderOpen, setRecorderOpen] = useState(false)
   const lastRequestId = useRef(0)
@@ -158,6 +166,17 @@ function App(): ReactElement {
     transposeDispatch({ type: 'set', score: source, shift: practice.shift })
   }, [source, practice])
 
+  const focus = pick !== null && pick.score === source ? { index: pick.index, from: pick.from } : null
+  const pickFromStaff = useCallback((index: number): void => {
+    setPick((current) => (source === null ? current : { score: source, index, from: 'staff' }))
+  }, [source])
+  const pickFromSolfa = useCallback((index: number): void => {
+    setPick((current) => (source === null ? current : { score: source, index, from: 'solfa' }))
+  }, [source])
+  const showStaff = viewMode !== 'solfa' && playScore !== null
+  // With both views on screen only the sol-fa view follows playback, so two scrolls never compete.
+  const staffFollows = viewMode === 'staff'
+
   const chosenPart = source === null || playback.myPart === null ? null : (source.parts[playback.myPart] ?? null)
   const linkPart = practiceLinkPart(chosenPart)
 
@@ -228,6 +247,7 @@ function App(): ReactElement {
                 shift={shift}
                 onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
               />
+              <ViewModeControl value={viewMode} onChange={setViewMode} />
               <NotationControl value={notation} onChange={setNotation} />
               <PrintControls parts={playView.summary.parts} />
             </section>
@@ -241,7 +261,31 @@ function App(): ReactElement {
                 />
               </section>
             ) : null}
-            <ScoreView view={playView} position={playback.position} notation={notation} />
+            <ScoreView
+              view={playView}
+              position={playback.position}
+              notation={notation}
+              showMeasures={viewMode !== 'staff'}
+              follow={viewMode !== 'both'}
+              {...(viewMode === 'solfa' ? {} : { focus, onMeasureSelect: pickFromSolfa })}
+              staff={
+                showStaff ? (
+                  // data-part-id: printing a single part leaves this section out (triggerPrint hides what does not match).
+                  <section className="staff-section" aria-label="Staff notation" data-part-id="staff-notation">
+                    <Suspense fallback={<p className="import__hint" role="status">Loading the staff view...</p>}>
+                      <StaffView
+                        score={playScore}
+                        clefScore={source}
+                        position={playback.position}
+                        focusedMeasure={focus === null ? null : focus.index}
+                        onMeasureSelect={pickFromStaff}
+                        follow={staffFollows}
+                      />
+                    </Suspense>
+                  </section>
+                ) : null
+              }
+            />
           </>
         ) : null}
       </main>

@@ -684,7 +684,7 @@ function sameBar(a: ViewBar, b: ViewBar): boolean {
 }
 
 /** The bars of one measure across all parts: the first part that writes an edge decides it; middle bars are joined. */
-function measureBars(measures: Measure[]): ViewMeasure['bars'] | undefined {
+export function measureBars(measures: Measure[]): ViewMeasure['bars'] | undefined {
   const bars: NonNullable<ViewMeasure['bars']> = {};
   for (const measure of measures) {
     for (const b of measure.barlines ?? []) {
@@ -710,7 +710,7 @@ function endingLabel(e: { number: string; text: string }): string {
  * discontinue. An ending with no stop runs to the repeat sign that closes it, the next ending, or the last measure;
  * no stop is invented in the data (the label and rule simply continue).
  */
-function endingSpans(bars: (ViewMeasure['bars'] | undefined)[]): (ViewMeasure['endingSpan'] | undefined)[] {
+export function endingSpans(bars: (ViewMeasure['bars'] | undefined)[]): (ViewMeasure['endingSpan'] | undefined)[] {
   const out: (ViewMeasure['endingSpan'] | undefined)[] = bars.map(() => undefined);
   let open: { label: string; from: number } | null = null;
   const close = (to: number): void => {

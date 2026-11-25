@@ -1,0 +1,39 @@
+.staff-view {
+  width: 100%;
+  overflow-x: auto;
+  color: inherit;
+}
+
+.staff-view__note {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.staff-svg {
+  display: block;
+  max-width: none;
+  font-family: system-ui, sans-serif;
+}
+
+.staff-note--active {
+  color: var(--accent, #c2410c);
+}
+
+.staff-note--active .staff-stem,
+.staff-note--active .staff-ledger {
+  stroke: currentColor;
+}
+
+.staff-measure[data-playing='true'] .staff-lyric {
+  font-weight: 600;
+}
+
+@media print {
+  .staff-view {
+    overflow: visible;
+  }
+
+  .staff-note--active {
+    color: inherit;
+  }
+}

@@ -37,6 +37,7 @@ Some tests read real-world score collections that are not part of this repositor
 - A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
 - A Back to Top button at the bottom left appears after scrolling down (D-063).
 - Sing or hum a melody (button above the score): record one voice from the microphone, see the detected notes, correct pitch and length, listen to the recording and to the notes, then open the melody in the normal score view or download it as MusicXML (D-065, D-066). The recording never leaves the device and the feature works offline. Sensitivity and tempo can be changed and the notes found again.
+- Staff notation view (View control: Sol-fa, Staff and sol-fa, Staff). Drawn from the same transposed score, loaded only when chosen, works offline and prints (D-071).
 - Print layout.
 - Practice links.
 - "Feature Requests & Feedback" link (formerly "Suggest a Feature") in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.

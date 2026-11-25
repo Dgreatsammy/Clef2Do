@@ -157,6 +157,23 @@ export interface NavigationMark {
   eventIndex: number;
 }
 
+/** A clef (D-070). Absent from a measure when the file gives none. */
+export interface Clef {
+  /** <sign> verbatim: "G", "F", "C", "percussion", "TAB", "none" or another value, which is kept but not drawn */
+  sign: string;
+  /** Staff line the clef sits on; for G, F and C a missing line takes the usual one (2, 4, 3). Null for other signs without one */
+  line: number | null;
+  /** Octave shift of the written pitch, for example -1 for a tenor treble clef; 0 when none */
+  octaveChange: number;
+}
+
+/** A clef that takes effect partway through a measure (D-070). */
+export interface ClefChange {
+  clef: Clef;
+  /** Number of this part's notes and rests that start before the clef; at least 1 */
+  eventIndex: number;
+}
+
 export interface Measure {
   /** Measure number as declared in MusicXML, verbatim (D-033) */
   number: string;
@@ -177,6 +194,10 @@ export interface Measure {
   /** Divisions per quarter note in force for THIS part at this measure; never shared between parts */
   divisionsPerQuarter: number;
   activeKey: KeySignature;
+  /** Clef in force at the start of the measure, on the staff this part is written on (D-070). Absent when the file gives none yet. */
+  clef?: Clef;
+  /** Clefs that change partway through the measure (D-070). Absent when none. */
+  clefChanges?: ClefChange[];
   timeSignature: TimeSignature;
   beatCells: BeatCell[];
   /** Barlines as written (D-055). Absent when the measure has none. */
@@ -245,7 +266,7 @@ export interface Score {
   /** Measures with repeat signs or alternate endings (D-043 item 3); playback follows them through `src/audio/playOrder.ts` (D-062). */
   repeatMeasures: string[];
   /** Grace notes left out and cue notes shown as rests (D-046); both zero when none. */
-  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number };
+  skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts of the file that were not imported because the SATB parts were selected (D-047). */
   omittedParts?: string[];
 }

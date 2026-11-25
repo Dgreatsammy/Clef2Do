@@ -119,6 +119,40 @@
     border-right: 2px solid #000;
   }
 
+  /* The staff view (D-071): black on white, a system never splits across pages, no screen-only marks.
+     Single-part printing leaves the staff out (its section does not match the chosen part). */
+  .staff-section {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .staff-section[data-print-hide] {
+    display: none;
+  }
+
+  .staff-system {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .staff-measure {
+    cursor: auto;
+    outline: 0;
+  }
+
+  .measure[data-focused='true'] {
+    outline: 0;
+  }
+
+  .staff-section .staff-svg {
+    max-width: 100%;
+    height: auto;
+    color: #000;
+  }
+
   /* Parts not chosen for printing (marked by triggerPrint.ts only while the dialog is open). */
   .row[data-print-hide] {
     display: none;

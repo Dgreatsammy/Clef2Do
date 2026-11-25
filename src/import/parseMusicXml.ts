@@ -5,7 +5,7 @@ import { ImportError } from './errors.ts';
 import type { ImportErrorCode } from './errors.ts';
 import { MAX_STAVES, MAX_VOICES_PER_STAFF, splitVoices } from './splitVoices.ts';
 import type { TimedMeasure } from './splitVoices.ts';
-import type { RawBarline, RawEvent, RawFermata, RawKey, RawLyric, RawNavigation, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime, RawTranspose } from './types.ts';
+import type { RawBarline, RawClef, RawEvent, RawFermata, RawKey, RawLyric, RawNavigation, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime, RawTranspose } from './types.ts';
 
 const MAX_MESSAGE = 200;
 
@@ -17,6 +17,8 @@ interface SkippedNotes {
   lyrics: number;
   /** Fermatas on grace or cue notes, which are not shown on a token (D-055). */
   fermatas: number;
+  /** Notes and rests inside a tuplet (<time-modification>); the staff view draws no bracket or number for them (D-073). */
+  tuplets: number;
 }
 
 /** Options for {@link parseMusicXml}. */
@@ -320,6 +322,7 @@ function readNote(
   const typeText = childText(note, 'type');
   const durationType = typeText === '' ? null : typeText;
   const dotCount = countChildren(note, 'dot');
+  if (!isChord && child(note, 'time-modification') !== null) skipped.tuplets += 1;
 
   if (restEl !== null || isCue) {
     if (isCue) {
@@ -369,6 +372,8 @@ interface MeasureAcc {
   /** Cursor tick of each entry in `keys` and `times` (D-033 item 1, D-042) */
   keyTicks: number[];
   timeTicks: number[];
+  clefs: RawClef[];
+  clefTicks: number[];
 }
 
 // ---- barlines and navigation directions (D-055) ------------------------------------------------
@@ -445,6 +450,18 @@ function readKey(key: Element, at: string, number: string, eventIndex: number): 
   }
   const mode = childText(key, 'mode');
   return { fifths, mode: mode === '' ? 'unknown' : mode, measureNumber: number, eventIndex };
+}
+
+/** Reads a <clef> (D-070). Never throws: a clef that cannot be represented returns null and is ignored. */
+function readClef(clef: Element, eventIndex: number): RawClef | null {
+  const sign = childText(clef, 'sign').trim();
+  if (sign === '') return null;
+  const numberAttr = clef.getAttribute('number');
+  const staff = numberAttr === null || numberAttr.trim() === '' ? 1 : parseInteger(numberAttr);
+  if (staff === null || staff < 1) return null;
+  const line = parseInteger(childText(clef, 'line'));
+  const octaveChange = parseInteger(childText(clef, 'clef-octave-change')) ?? 0;
+  return { sign: sign.slice(0, 24), line, octaveChange, staff, eventIndex };
 }
 
 function readTime(time: Element, number: string, eventIndex: number): RawTime {
@@ -573,6 +590,12 @@ function readAttributes(
     } else if (c.localName === 'key') {
       acc.keys.push(readKey(c, at, number, acc.events.length));
       acc.keyTicks.push(cursor);
+    } else if (c.localName === 'clef') {
+      const clef = readClef(c, acc.events.length);
+      if (clef !== null) {
+        acc.clefs.push(clef);
+        acc.clefTicks.push(cursor);
+      }
     } else if (c.localName === 'time') {
       if (cursor > 0) {
         throw fail('UNSUPPORTED_NOTATION', `A time signature appears after the first note in ${at}. Mid-measure meter changes are not supported.`);
@@ -701,7 +724,7 @@ function readPart(
     position += 1;
     const numAttr = m.getAttribute('number');
     const number = numAttr === null || numAttr === '' ? `#${position}` : numAttr;
-    const acc: MeasureAcc = { divisions: null, keys: [], times: [], events: [], keyTicks: [], timeTicks: [] };
+    const acc: MeasureAcc = { divisions: null, keys: [], times: [], events: [], keyTicks: [], timeTicks: [], clefs: [], clefTicks: [] };
     const timed: TimedMeasure['events'] = [];
     let firstMove: 'backup' | 'forward' | null = null;
     // Cursor in ticks from the start of the measure. A note advances it by its duration; a
@@ -771,6 +794,7 @@ function readPart(
         divisions: acc.divisions,
         keys: acc.keys,
         times: acc.times,
+        ...(acc.clefs.length > 0 ? { clefs: acc.clefs } : {}),
         events: [],
         ...(barlines.length > 0 ? { barlines } : {}),
         ...(directions.length > 0 ? { directions } : {}),
@@ -780,6 +804,7 @@ function readPart(
       events: timed,
       keyTicks: acc.keyTicks,
       timeTicks: acc.timeTicks,
+      clefTicks: acc.clefTicks,
       firstMove,
       divisionsInForce: acc.divisions ?? inForce,
       extent,
@@ -850,7 +875,7 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
   // Parts are read and validated one at a time in part-list order (D-033 item 8).
   const parts: RawPart[] = [];
   const repeatMeasures: string[] = [];
-  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0 };
+  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0, tuplets: 0 };
   const omittedParts: string[] = [];
   const selected = options.partIds;
   declared.forEach((d, index) => {
@@ -867,6 +892,12 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
     }
     ids.add(p.id);
   }
-  const { fermatas, ...counted } = skipped;
-  return { title: readTitle(root), parts, repeatMeasures, skippedNotes: fermatas > 0 ? { ...counted, fermatas } : counted, omittedParts };
+  const { fermatas, tuplets, ...counted } = skipped;
+  return {
+    title: readTitle(root),
+    parts,
+    repeatMeasures,
+    skippedNotes: fermatas > 0 || tuplets > 0 ? { ...counted, ...(fermatas > 0 ? { fermatas } : {}), ...(tuplets > 0 ? { tuplets } : {}) } : counted,
+    omittedParts,
+  };
 }

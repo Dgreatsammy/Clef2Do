@@ -96,3 +96,15 @@ describe('D-047: choir part selection', () => {
   });
 });
 
+
+describe('tuplets are counted for the staff view (D-073)', () => {
+  it('counts notes with a time-modification and leaves the sol-fa notices alone', () => {
+    const tm = '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>';
+    const t = (extra: string): string =>
+      `<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type>${extra}</note>`;
+    const raw = parseMusicXml(one(t(tm) + t(tm) + t(tm) + t('')));
+    expect(raw.skippedNotes?.tuplets).toBe(3);
+    expect(view(buildScore(raw)).notices.some((x) => x.kind === 'skippedNotes')).toBe(false);
+    expect(parseMusicXml(one(q(4))).skippedNotes?.tuplets).toBeUndefined();
+  });
+});

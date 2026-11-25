@@ -962,6 +962,58 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-070 — Clefs are read and carried to each measure (Stage 2, staff notation)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (Stage 2 staff-notation plan; awaits owner review with the rest of Stage 2). |
+| **Decision** | A `<clef>` in `<attributes>` is read as `RawClef` (sign verbatim, `line`, `clef-octave-change`, staff from the `number` attribute, 1 when absent, and `eventIndex` like keys and times). It is never an error: a clef with no `<sign>` or a bad `number` is ignored, a bad `<line>` is read as absent, and unknown signs are kept. `buildScore` sets `Measure.clef` (the clef in force at the measure start, inherited from earlier measures; G, F and C without a line take 2, 4 and 3) and `Measure.clefChanges` (clefs between notes, with `eventIndex` of at least 1). A clef after the last note takes effect in the next measure, as a key does. A part split from a shared or multi-staff source gets the clefs of the staff its voice is written on (`Part.split.staff`), so in a two-staff SATB file S and A read the treble clef and T and B the bass clef. When the file gives no clef, the field is absent and nothing is invented; the renderer chooses a default and says so. |
+| **Rationale** | Staff notation needs the clef of each part at each measure; reading it beside keys and times reuses the same position handling, and per-staff selection follows D-049. |
+| **Impact** | `import/types.ts` (`RawClef`, `RawMeasure.clefs`), `parseMusicXml.ts`, `splitVoices.ts` (`withVoice` filters by staff), `music/types.ts` (`Clef`, `ClefChange`, `Measure.clef`, `Measure.clefChanges`), `buildScore.ts`. `transposeScore` spreads measures, so clefs are kept and not changed by a key shift. Test: `import/__tests__/clefs.test.ts`. |
+| **Source** | Stage 2 plan, FEAT-002. |
+
+---
+
+### D-071 — Staff notation drawn by a custom SVG renderer, lazy loaded, shown beside or instead of sol-fa (Stage 2)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | (1) **Renderer.** A custom SVG renderer in `src/staff/` (layout) and `src/components/StaffView/` (React), with no new dependency. Library options were measured by npm `unpackedSize`: vexflow 30.5 MB (MIT), opensheetmusicdisplay 2.6 MB (BSD-3, and a second MusicXML parse path beside ours), abcjs 6.0 MB (MIT), verovio 27.9 MB (LGPL-3.0). The custom renderer draws from our own `Score`, so it shows the transposed score and the playback position with no second parser. Built size: the lazy chunk `StaffView-*.js` is 33.63 kB raw, 12.07 kB gzip, plus `StaffView-*.css` 0.40 kB raw, 0.24 kB gzip. The main bundle went from 343.05 kB to 345.93 kB raw (110.14 kB gzip) because of the view-mode control and linking code; the renderer itself is not in it. (2) **Drawing choices.** Voices split from one source staff share a stave (voice 1 stems up, voice 2 down); other parts get one stave each; a bracket joins several staves and a brace marks one multi-staff part. The time signature is drawn as numerals (the model keeps no C or cut symbol). Beams are flat. When the file has no clef the renderer picks one from the part voice or median pitch; a TAB or unknown clef falls back to treble; percussion is drawn with treble positions. Lyrics show verse 1 only. Microtones are drawn as the nearest sharp or flat with `data-microtone`. There are no tuplet brackets (the model has no tuplet data). A voice span that is unresolved or silent is drawn as a dashed placeholder. (3) **View mode.** A "View" radio group in the tools section offers Sol-fa (default, unchanged), Staff and sol-fa, and Staff. It is stored under `solfa-studio.view-mode` by `src/state/viewModePreference.ts` (same pattern as D-053). The default markup of the sol-fa view is unchanged (no new attributes appear until a staff mode is chosen). (4) **Lazy loading.** `StaffView` is a `React.lazy` import mounted only in the two staff modes, behind a `Suspense` fallback with `role="status"`. The build's service worker lists the chunk and its CSS in its precache `FILES`, so the staff view works offline. (5) **Same score.** The staff receives `playScore`, the already transposed score, so a key change updates the key signature, pitches and sol-fa together. Playback position is passed to both views and marks the playing notes (`aria-current="true"`) and measure (`data-playing`). Both views show all parts: the sol-fa view has never filtered parts, and "My part", mute and solo only change what is heard, so the staff does not filter either. (6) **Both mode layout.** Interleaving a stave under each sol-fa measure would need the two layouts to agree on measure widths, so the staff section is placed above the sol-fa measures instead. A click or tap on a measure in either view sets a shared "picked measure" for the current score; both views mark it with `aria-current="location"` and a visible outline, and the other view scrolls to it. Measure numbers come from the same model in both views and match. Picking is pointer only; the staff measures are not keyboard stops. (7) **Follow scroll.** In "Staff" mode the staff follows playback; in "Staff and sol-fa" only the sol-fa view follows (as before), so two scrolls never compete and the staff highlight can be out of view. Both follow only when the playing item is out of the viewport and both honour `followScrollPaused` ("Back to top", D-063). (8) **Print.** The staff section prints in black on white, systems do not split across pages, and screen-only outlines are removed. Printing one part leaves the staff out (its section has a `data-part-id` that never matches), while "All parts" prints it. (9) **Mobile.** The staff width follows its container (ResizeObserver) and wraps into more systems, so it does not widen the page at 360 px; the view control keeps 44 px touch targets like the sol-fa style control. |
+| **Rationale** | A choir singer who reads staff notation can follow the same transposed score with a familiar view, without a 2.6 to 30 MB library, a second parser or an LGPL dependency. Loading it only on demand keeps the first load almost unchanged. |
+| **Impact** | New `src/staff/*`, `src/components/StaffView/*`, `src/state/viewModePreference.ts`, `src/components/ScoreView/ViewModeControl.tsx`. Changed `App.tsx` (lazy import, mode, picked measure), `ScoreView.tsx` and `MeasureBlock.tsx` (optional props only), `StaffView.tsx` (focus, select and follow props), `App.css`, `printStyles.css`. Tests: `staffView.test.ts`, `viewModePreference.test.ts`, `src/__tests__/appViewMode.test.ts`. No existing assertion was edited. Limits: no tuplet brackets, no cut-time symbol, flat beams, one lyric verse, no single-part staff printing, no keyboard access to measure picking. |
+| **Source** | Stage 2 plan, FEAT-003 and FEAT-004. |
+
+---
+
+### D-072 — The staff shrinks, to a floor, when one bar is wider than a phone line (Stage 2)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | `layoutForPixels` (`src/staff/layoutScore.ts`) lays the score out at the usual staff size (9 px per staff space, 7.5 below 520 px). If one measure is still wider than a line, the staff size is reduced by 8% steps down to 5.5 px per space until the line fits. Below that floor the line stays wider than the container and the staff view scrolls sideways. `StaffView` uses it. |
+| **Rationale** | Real-browser checks at 360 and 390 px showed dense bars (Bach chorales with two voices per stave, a lied in 6/8) drawn wider than the screen, so the right-hand notes were cut off until the reader scrolled. |
+| **Impact** | `layoutScore.ts`, `StaffView.tsx`, two tests in `layoutScore.test.ts`. Known limit: a few very dense bars still scroll at 360 px. |
+| **Source** | Stage 2 plan, FEAT-005. |
+
+---
+
+### D-073 — Staff review fixes: shared accidentals, voices 3 and 4, default clef, keyboard picking, approximation notes (Stage 2)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-23 |
+| **Status** | Proposed (awaiting owner review). |
+| **Decision** | (1) **Accidentals** are tracked per staff and bar, not per voice: after each voice is analysed, `shareAccidentals` redoes them in onset order (ties by voice number), so a natural is printed in voice 2 after voice 1 sharpened the same note, and a sharp already printed by another voice is not repeated. (2) **Voices 3 and 4** on one staff keep voice 1 and 2 stem directions, but their rests stand two further spaces out (voice 3 above, voice 4 below). Their notes can still overlap those of voices 1 and 2, so a note above the staff says so when a staff has more than two voices; fully engraved four-voice staves are not attempted. (3) **Keyboard**: when a measure can be picked (the two linked view modes), each staff measure and each sol-fa measure is a tab stop and Enter or Space picks it, only when the measure itself has focus. Neither is a tab stop in the default sol-fa mode. This replaces the "no keyboard access" limit in D-071 item 6 and its Impact line. (4) **Default clef** of a part with no clef in the file is chosen from the part as imported, not from the transposed pitches: `StaffView` takes `clefScore` (the untransposed score, passed by `App`) and `analyzeVoice` uses its part. A shift of up to 6 semitones can no longer turn treble into bass. (5) **Approximation notices**: grace and cue notes are already reported by the `skippedNotes` notice (shown above both views, D-046). Tuplets are now counted while reading (`<time-modification>` on a note or rest, not on chord tones) into `Score.skippedNotes.tuplets` (absent when none; it does not change the existing grace and cue notice). The staff view alone, where the rhythm looks wrong, shows a note stating how many notes and rests are in a tuplet and that sol-fa and playback keep the true lengths. Flat beams get no notice: they are a drawing style, the rhythm they show is correct, and D-071 lists them. (6) **Accepted limits, tracked as follow-ups**: the staff shows every part whatever the mixer says (D-071 item 5), and a few very dense bars (B001, B097, the Requiem) still scroll sideways inside the staff at 360 px (D-072). |
+| **Rationale** | Review of Stage 2 found a misleading accidental on shared staves, overlapping rests, a pointer-only control, a clef that could change on transposition and a silent tuplet approximation. |
+| **Impact** | `layoutPart.ts` (`shareAccidentals`, `analyzeVoice` clef source, rest shift), `layoutScore.ts` (`clefScore` option, `layoutForPixels` fourth argument), `StaffView.tsx` (`clefScore`, key handling, note), `MeasureBlock.tsx`, `App.tsx`, `App.css`, `StaffView.css`, `parseMusicXml.ts`, `import/types.ts`, `music/types.ts`, `buildScore.ts`. Tests: `staff/__tests__/sharedStaffReview.test.ts`, and additions to `staffView.test.ts`, `notation.test.ts`, `graceCueAndChoirParts.test.ts`. No existing assertion was edited. |
+| **Source** | Stage 2 review (2026-11-23). |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1163,8 +1215,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 58 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069) |
-| Proposed (pending verification or review) | 9 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068) |
+| Proposed (pending verification or review) | 13 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-070, D-071, D-072, D-073) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **86** |
+| **Total entries** | **90** |

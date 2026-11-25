@@ -67,6 +67,8 @@ export interface TimedMeasure {
   keyTicks: number[];
   /** Cursor tick of each entry of `measure.times` */
   timeTicks: number[];
+  /** Cursor tick of each entry of `measure.clefs` (D-070); absent means none */
+  clefTicks?: number[];
   /** The first <backup> or <forward> in the measure, or null */
   firstMove: 'backup' | 'forward' | null;
   /** Divisions per quarter in force for this measure (declared here or earlier), or null when none yet */
@@ -304,9 +306,16 @@ function positioned<T extends { eventIndex: number }>(items: T[], ticks: number[
   });
 }
 
-function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[]): RawMeasure {
+function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[], staff: number): RawMeasure {
+  // A voice keeps the clefs of the staff it is written on (D-070).
+  const clefs = (m.measure.clefs ?? []).flatMap((clef, i) =>
+    clef.staff === staff ? [{ ...clef, eventIndex: starts.filter((s) => s < (m.clefTicks?.[i] ?? 0)).length }] : [],
+  );
+  const { clefs: _all, ...rest } = m.measure;
+  void _all;
   return {
-    ...m.measure,
+    ...rest,
+    ...(clefs.length > 0 ? { clefs } : {}),
     keys: positioned(m.measure.keys, m.keyTicks, starts),
     times: positioned(m.measure.times, m.timeTicks, starts),
     events,
@@ -405,7 +414,7 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
     }
     const out = measures.map((m) => {
       const r = rebuildVoice(m.events, capitalised(source.at(m.measure.number)));
-      return withVoice(m, r.events, r.starts);
+      return withVoice(m, r.events, r.starts, found[0]?.staff ?? 1);
     });
     return [{ id: source.id, name: source.name, abbreviation: source.abbreviation, voiceSplit: null, measures: out }];
   }
@@ -434,7 +443,7 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
     if (target === 0) {
       // A measure no voice writes and the cursor never moves through stays empty in every voice;
       // buildScore applies its usual rules.
-      for (const list of perVoice) list.push(withVoice(m, [], []));
+      for (const list of perVoice) list.push(withVoice(m, [], [], ordered[perVoice.indexOf(list)]?.staff ?? 1));
       continue;
     }
     const byStream = ordered.map((stream) => m.events.filter(isOf(stream)));
@@ -455,7 +464,7 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
       const others = m.events.filter((t) => t.staff === stream.staff && t.event.voice !== stream.voice);
       const label = multiStaff ? `Voice ${shortVoice(stream.voice)} (staff ${stream.staff}) in ${at}` : `Voice ${shortVoice(stream.voice)} in ${at}`;
       const r = rebuildSharedVoice(timed, others, stream.voice, target, m.divisionsInForce, label);
-      perVoice[i]?.push(withVoice(m, r.events, r.starts));
+      perVoice[i]?.push(withVoice(m, r.events, r.starts, stream.staff));
     });
   }
 
