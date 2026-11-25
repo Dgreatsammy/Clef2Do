@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure, ViewRow } from '../../presentation/scoreViewModel.ts'
 import { compactColumnWidths } from '../../presentation/compactNotation.ts'
+import { DEFAULT_NOTATION_STYLE } from '../../presentation/compactNotation.ts'
 import type { NotationStyle } from '../../presentation/compactNotation.ts'
 import { followScrollPaused } from './followScroll.ts'
 import BeatCell, { FermataGlyph } from './BeatCell.tsx'
@@ -23,7 +24,7 @@ interface MeasureBlockProps {
 
 // memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
 // so a beat change re-renders at most two measures.
-const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation = 'standard', index, focused = false, onSelect, follow = true }: MeasureBlockProps): ReactElement {
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation = DEFAULT_NOTATION_STYLE, index, focused = false, onSelect, follow = true }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)

@@ -80,7 +80,7 @@ describe('switching styles', () => {
   it('standard has no compact marks; compact shows letters with their durations from the same view', async () => {
     const view = await sampleView();
     const snapshot = JSON.stringify(view);
-    render(createElement(ScoreView, { view }));
+    render(createElement(ScoreView, { view, notation: 'standard' }));
     const standardHtml = container.innerHTML;
     expect(container.querySelector('.note__dur')).toBeNull();
     expect(container.querySelector('.compact-notice')).toBeNull();
@@ -118,7 +118,7 @@ describe('switching styles', () => {
   it('keeps lyrics under their note and the same lyric text in both styles', async () => {
     const view = await sampleView();
     const lyrics = (): string[] => [...container.querySelectorAll('.note__lyric')].map((n) => n.textContent ?? '');
-    render(createElement(ScoreView, { view }));
+    render(createElement(ScoreView, { view, notation: 'standard' }));
     const standard = lyrics();
     expect(standard.some((l) => l !== '')).toBe(true);
     render(createElement(ScoreView, { view, notation: 'compact' }));
@@ -137,23 +137,26 @@ describe('switching styles', () => {
     expect(container.querySelector('legend')?.textContent).toBe('Sol-fa style');
     expect(container.querySelector('fieldset')?.classList.contains('no-print')).toBe(true);
     expect([...container.querySelectorAll('label')].map((l) => l.textContent)).toEqual(['Standard notation', 'Compact notation']);
-    expect(radios.map((r) => r.checked)).toEqual([true, false]);
+    // Compact is the default (no stored choice yet).
+    expect(radios.map((r) => r.checked)).toEqual([false, true]);
+    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
     expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBeNull();
 
-    act(() => radios[1]?.click());
-    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
-    expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBe('compact');
+    act(() => radios[0]?.click());
+    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('standard');
+    expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBe('standard');
     expect(localStorage.length).toBe(1);
 
     // A fresh mount (a new visit) starts in the stored style.
     act(() => root.unmount());
     root = createRoot(container);
     render(createElement(Wired, { view, position: null }));
-    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
-    expect([...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.checked)).toEqual([false, true]);
-
-    act(() => container.querySelectorAll<HTMLInputElement>('input[type="radio"]')[0]?.click());
     expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('standard');
+    expect([...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.checked)).toEqual([true, false]);
+
+    act(() => container.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1]?.click());
+    expect(container.querySelector('section')?.getAttribute('data-notation')).toBe('compact');
+    expect(localStorage.getItem(NOTATION_STORAGE_KEY)).toBe('compact');
     expect(JSON.stringify(view)).toBe(before);
   });
 
@@ -206,7 +209,7 @@ describe('playback highlighting in both styles', () => {
     const view = await sampleView();
     const position = { measureIndex: 1, beatIndex: 1 };
     const where = (): number[] => cells().flatMap((c, i) => (c.getAttribute('aria-current') === 'true' ? [i] : []));
-    render(createElement(ScoreView, { view, position }));
+    render(createElement(ScoreView, { view, position, notation: 'standard' }));
     const standard = where();
     expect(standard.length).toBeGreaterThan(0);
     render(createElement(ScoreView, { view, position, notation: 'compact' }));
@@ -265,7 +268,7 @@ describe('compact tokens in the DOM', () => {
     ]);
     // The notice belongs to the compact display only; the shared view and the standard style do not have it.
     expect(view.notices.length).toBe(0);
-    render(createElement(ScoreView, { view }));
+    render(createElement(ScoreView, { view, notation: 'standard' }));
     expect(container.querySelector('.compact-notice')).toBeNull();
     expect(container.querySelector('.note--unsupported')).toBeNull();
   });

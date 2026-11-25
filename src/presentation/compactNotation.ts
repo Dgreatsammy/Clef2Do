@@ -20,7 +20,7 @@ import type { ViewCell, ViewItem, ScoreView } from './scoreViewModel.ts';
 
 export type NotationStyle = 'standard' | 'compact';
 export const NOTATION_STYLES: readonly NotationStyle[] = ['standard', 'compact'];
-export const DEFAULT_NOTATION_STYLE: NotationStyle = 'standard';
+export const DEFAULT_NOTATION_STYLE: NotationStyle = 'compact';
 
 export function isNotationStyle(value: unknown): value is NotationStyle {
   return value === 'standard' || value === 'compact';

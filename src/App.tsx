@@ -204,6 +204,7 @@ function App(): ReactElement {
           source={state.source}
           error={state.error}
           hasScore={state.view !== null}
+          shownSource={state.loadedSource}
           onImportFile={importFile}
           onImportSample={importSample}
           onRegisterOpenImport={registerOpenImport}

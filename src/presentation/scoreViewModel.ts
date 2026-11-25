@@ -147,7 +147,7 @@ export interface ViewPart {
 export interface ViewNotice {
   /** 'warning' is shown by default; 'info' sits under "Read more" in the summary (D-061). */
   level: 'warning' | 'info';
-  kind: 'modeAssumed' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'inferredPickup' | 'fermatas' | 'navigation';
+  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'inferredPickup' | 'fermatas' | 'navigation';
   text: string;
 }
 
@@ -222,8 +222,11 @@ export function shiftLabel(shift: number, key: KeySignature): string {
   return `${sign}${Math.abs(shift)}: ${keyName(key)}`;
 }
 
-function summaryKeyText(key: KeySignature, from: TransposedFrom | undefined): string {
-  const text = keySummaryText(key);
+/** Shown when no part states a key signature: the C-major default is not information from the file (D-079). */
+const KEY_NOT_STATED = 'No key signature stated · mode not specified · Do = C';
+
+function summaryKeyText(measure: Measure, from: TransposedFrom | undefined): string {
+  const text = measure.keyStated === false ? KEY_NOT_STATED : keySummaryText(measure.activeKey);
   return from === undefined || from.semitones === 0 ? text : `${text} (from ${keyName(from.original)})`;
 }
 
@@ -856,6 +859,10 @@ export function buildScoreView(
   const positions = sourcePositions(score.parts);
   const firstPart = score.parts[0];
   const firstMeasure = firstPart?.measures[0];
+  // D-079: the summary key comes from the first part that states a key signature in its first measure, not
+  // from a part that only has the default.
+  const keyedPart = score.parts.find((p) => p.measures[0] !== undefined && p.measures[0].keyStated !== false);
+  const keyMeasure = keyedPart?.measures[0];
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
   const { tied, tieNext } = tiedNotes(score);
   // One reference median per part (D-058, Option B): the compact style reads the same reference as solfaForScore.
@@ -943,17 +950,31 @@ export function buildScoreView(
     if (marks !== undefined && marks.length > 0) m.marks = marks;
   });
 
-  // Key changes are read from the first part; the parts of a score share one key signature.
-  if (firstPart !== undefined) {
-    for (let m = 1; m < firstPart.measures.length; m++) {
-      const previous = firstPart.measures[m - 1];
-      const current = firstPart.measures[m];
-      if (previous === undefined || current === undefined || sameKey(previous.activeKey, current.activeKey)) continue;
+  // Key changes are read from the part the summary key comes from (the first that states a key; else the first
+  // part). A measure before a part has stated any key holds only the C default, so it never counts as a change.
+  const changePart = keyedPart ?? firstPart;
+  if (changePart !== undefined) {
+    for (let m = 1; m < changePart.measures.length; m++) {
+      const previous = changePart.measures[m - 1];
+      const current = changePart.measures[m];
+      if (previous === undefined || current === undefined || previous.keyStated === false || sameKey(previous.activeKey, current.activeKey)) continue;
       keyChanges.push(keyChangeNotice(conventions.keyChange.value, current.activeKey, current.number));
     }
   }
 
   const notices: ViewNotice[] = [];
+  // D-079: a part with notes and no key signature is read in C even when another part states a key.
+  if (keyedPart !== undefined) {
+    score.parts.forEach((part, p) => {
+      const unkeyed = part.measures.some((m) => m.keyStated === false && m.beatCells.some((c) => c.events.some((e) => e.kind === 'note')));
+      if (!unkeyed) return;
+      const name = partLabel(part, positions[p] ?? p + 1).fullName;
+      notices.push({
+        level: 'warning', kind: 'partKeyMissing',
+        text: `${name} states no key signature, so its sol-fa is read in C (Do = C). The key shown above comes from another part and is not applied to ${name}. Check this part before you rely on it.`,
+      });
+    });
+  }
   if (modeAssumedAt.length > 0) {
     notices.push({
       level: 'info', kind: 'modeAssumed',
@@ -1082,7 +1103,7 @@ export function buildScoreView(
       title: score.title !== null && score.title.trim() !== '' ? score.title : 'Untitled score',
       measureCount,
       timeSignature: firstMeasure ? `${firstMeasure.timeSignature.beats}/${firstMeasure.timeSignature.beatType}` : null,
-      key: firstMeasure ? summaryKeyText(firstMeasure.activeKey, transposedFrom) : null,
+      key: firstMeasure ? summaryKeyText(keyMeasure ?? firstMeasure, transposedFrom) : null,
       parts: score.parts.map((part, p) => ({
         id: part.id,
         name: partLabel(part, positions[p] ?? p + 1).fullName,

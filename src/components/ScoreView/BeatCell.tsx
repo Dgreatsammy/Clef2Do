@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { UNRESOLVED_LABEL, UNRESOLVED_TITLE } from '../../presentation/scoreViewModel.ts'
 import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 import { UNRESOLVED_MARK, compactBeatTokens, durationSpoken } from '../../presentation/compactNotation.ts'
+import { DEFAULT_NOTATION_STYLE } from '../../presentation/compactNotation.ts'
 import type { NotationStyle } from '../../presentation/compactNotation.ts'
 import { splitRegisterMarks } from '../../music/solfa/register.ts'
 
@@ -15,7 +16,7 @@ interface BeatCellProps {
 }
 
 // memo: with stable `cell` objects and a boolean `active`, only the two cells that change at a beat re-render.
-const BeatCell = memo(function BeatCell({ cell, active, notation = 'standard' }: BeatCellProps): ReactElement {
+const BeatCell = memo(function BeatCell({ cell, active, notation = DEFAULT_NOTATION_STYLE }: BeatCellProps): ReactElement {
   if (notation === 'compact') return <CompactBeat cell={cell} active={active} />
   const className = active ? `beat beat--${cell.kind} beat--active` : `beat beat--${cell.kind}`
   const current = active ? 'true' : undefined

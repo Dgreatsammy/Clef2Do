@@ -167,6 +167,18 @@ export function conversionHelpFor(code: ImportErrorCode): { steps: readonly stri
   return code === 'FILE_PDF_NOT_SUPPORTED' ? { steps: PDF_CONVERSION_STEPS, notes: PDF_CONVERSION_NOTES } : null;
 }
 
+/**
+ * What the error box says about the score still on screen after a failed import. It names both files so
+ * the old score is never taken for the file that failed. Null when no score is shown.
+ */
+export function previousScoreNotice(failed: ImportSource | null, shown: ImportSource | null): string | null {
+  if (shown === null) return null;
+  const what = (source: ImportSource): string => `“${source.label.slice(0, 80)}”`;
+  if (failed === null) return `The score still shown is ${what(shown)}.`;
+  if (failed.label === shown.label) return `${what(failed)} was not loaded. The earlier copy of ${what(shown)} is still shown below; the new upload failed.`;
+  return `${what(failed)} was not loaded. The score still shown below is the previous one, ${what(shown)}, not ${what(failed)}.`;
+}
+
 export function errorTitle(kind: ImportSource['kind']): string {
   switch (kind) {
     case 'file':

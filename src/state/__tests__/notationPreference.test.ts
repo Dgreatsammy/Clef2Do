@@ -33,8 +33,8 @@ const throwing = (): Storage =>
   }) as unknown as Storage;
 
 describe('notation style preference', () => {
-  it('defaults to standard with empty storage', () => {
-    expect(readNotationStyle(memoryStore())).toBe('standard');
+  it('defaults to compact with empty storage', () => {
+    expect(readNotationStyle(memoryStore())).toBe('compact');
   });
 
   it('stores compact under one key and a fresh read returns it', () => {
@@ -44,20 +44,20 @@ describe('notation style preference', () => {
     expect(NOTATION_STORAGE_KEY).toBe('solfa-studio.notation-style');
     expect(readNotationStyle(store)).toBe('compact');
     writeNotationStyle('standard', store);
-    expect(readNotationStyle(store)).toBe('standard');
+    expect(readNotationStyle(store)).toBe('standard'); // a stored standard choice is kept
     expect(Object.keys(store.data)).toEqual([NOTATION_STORAGE_KEY]);
   });
 
   it('ignores invalid stored values', () => {
     for (const bad of ['', 'Compact', 'tiny', 'null', '{"a":1}']) {
-      expect(readNotationStyle(memoryStore({ [NOTATION_STORAGE_KEY]: bad }))).toBe('standard');
+      expect(readNotationStyle(memoryStore({ [NOTATION_STORAGE_KEY]: bad }))).toBe('compact');
     }
   });
 
   it('never throws when storage is missing, blocked or full', () => {
-    expect(readNotationStyle(null)).toBe('standard');
+    expect(readNotationStyle(null)).toBe('compact');
     expect(writeNotationStyle('compact', null)).toBe(false);
-    expect(readNotationStyle(throwing())).toBe('standard');
+    expect(readNotationStyle(throwing())).toBe('compact');
     expect(writeNotationStyle('compact', throwing())).toBe(false);
   });
 

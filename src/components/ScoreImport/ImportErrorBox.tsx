@@ -1,15 +1,18 @@
 import type { ReactElement } from 'react'
-import { AUDIVERIS_RELEASES_URL, conversionHelpFor, errorTitle } from '../../state/importState.ts'
+import { AUDIVERIS_RELEASES_URL, conversionHelpFor, errorTitle, previousScoreNotice } from '../../state/importState.ts'
 import type { ImportFailure, ImportSource } from '../../state/importState.ts'
 
 interface ImportErrorBoxProps {
   error: ImportFailure
   sourceKind: ImportSource['kind']
   hasScore: boolean
+  /** The file or sample that failed, and the one whose score is still on screen; both are named so they cannot be mixed up. */
+  failed?: ImportSource | null
+  shown?: ImportSource | null
   onOpenGuide?: () => void
 }
 
-function ImportErrorBox({ error, sourceKind, hasScore, onOpenGuide }: ImportErrorBoxProps): ReactElement {
+function ImportErrorBox({ error, sourceKind, hasScore, failed = null, shown = null, onOpenGuide }: ImportErrorBoxProps): ReactElement {
   const help = conversionHelpFor(error.code)
   return (
     <div className="import__error" role="alert">
@@ -50,7 +53,7 @@ function ImportErrorBox({ error, sourceKind, hasScore, onOpenGuide }: ImportErro
           </button>
         </p>
       ) : null}
-      {hasScore ? <p>The previous score is still shown.</p> : null}
+      {hasScore ? <p data-testid="previous-score-notice">{previousScoreNotice(failed, shown) ?? 'The previous score is still shown.'}</p> : null}
     </div>
   )
 }

@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
 import { MINOR_COMPACT_NOTICE, STANDARD_ONLY_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
+import { DEFAULT_NOTATION_STYLE } from '../../presentation/compactNotation.ts'
 import type { NotationStyle } from '../../presentation/compactNotation.ts'
 import MeasureBlock from './MeasureBlock.tsx'
 import ScoreSummary from './ScoreSummary.tsx'
@@ -25,7 +26,7 @@ interface ScoreViewProps {
   follow?: boolean
 }
 
-function ScoreView({ view, position = null, notation = 'standard', staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true }: ScoreViewProps): ReactElement {
+function ScoreView({ view, position = null, notation = DEFAULT_NOTATION_STYLE, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true }: ScoreViewProps): ReactElement {
   const titleId = useId()
   const sectionRef = useRef<HTMLElement | null>(null)
   // A pick made in one view brings the same measure of the other view into sight (nearest, no focus move).
