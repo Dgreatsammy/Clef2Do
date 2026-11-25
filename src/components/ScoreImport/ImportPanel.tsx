@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, MouseEvent, ReactElement } from 'react'
 import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts'
 import { liveStatusText } from '../../state/importState.ts'
-import type { ImportState } from '../../state/importState.ts'
+import type { ImportSource, ImportState } from '../../state/importState.ts'
 import ImportErrorBox from './ImportErrorBox.tsx'
 import FindMusicGuide from './FindMusicGuide.tsx'
 import { ACCEPT } from './importAccept.ts'
@@ -12,6 +12,8 @@ interface ImportPanelProps {
   source: ImportState['source']
   error: ImportState['error']
   hasScore: boolean
+  /** The source of the score now on screen (not the one that failed). */
+  shownSource?: ImportSource | null
   onImportFile: (file: File) => void
   onImportSample: (name: string, displayName: string) => void
   /** Hands the owner a function that opens this panel's file chooser (the floating toolbar, D-059). */
@@ -19,7 +21,7 @@ interface ImportPanelProps {
 }
 
 function ImportPanel(props: ImportPanelProps): ReactElement {
-  const { status, source, error, hasScore, onImportFile, onImportSample, onRegisterOpenImport } = props
+  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportSample, onRegisterOpenImport } = props
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [dropNote, setDropNote] = useState('')
@@ -191,6 +193,8 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           error={error}
           sourceKind={source?.kind ?? 'file'}
           hasScore={hasScore}
+          failed={source}
+          shown={shownSource}
           onOpenGuide={openGuide}
         />
       ) : null}
