@@ -1,8 +1,8 @@
-# Solfa Studio
+# Clef2Do
 
 **Live application:** https://solfa-studio.oluwaseunsdr.workers.dev/
 
-Solfa Studio is a browser-only app for choir practice. It reads a MusicXML score and shows it in movable-do sol-fa, bar by bar and beat by beat, with one row per SATB voice, playback of each part, transposition and printing. It is built with React, Vite and TypeScript. There is no backend, no account and no upload: score files are read and processed on the device.
+Clef2Do, formerly Solfa Studio. Clef2Do is a browser-only app for choir practice. It reads a MusicXML score and shows it in movable-do sol-fa, bar by bar and beat by beat, with one row per SATB voice, playback of each part, transposition and printing. It is built with React, Vite and TypeScript. There is no backend, no account and no upload: score files are read and processed on the device.
 
 This is a beta. Read the known limitations below before relying on it.
 
@@ -53,6 +53,12 @@ A service worker caches the app shell, so the app can open and be used offline a
 - Compact style shows a pitch with no approved syllable (for example a lowered Re) by its letter name, with a notice.
 - Some MusicXML structures are rejected (see Importing scores).
 - Barlines inside a measure are named but not drawn at their place in the compact style.
+- The staff ignores the mixer selection and shows every part. Wide scores scroll sideways on phones.
+- In "both" mode only the sol-fa follows playback; the staff does not.
+- The staff has no tuplet brackets, grace notes, C or cut-time symbols or slanted beams. More than 2 voices on one staff can overlap.
+- The mobile file picker has not been tested on a real device. The Lacrimosa sample scrolls sideways in 20 of 32 measures at 360 px.
+- The organ sound has not been heard by a person. Fermatas are not played.
+- The melody recorder ignores the instrument choice.
 - Fourscoreandmore.org, musicxml.com and musescore.org were not reachable when the guide was written, so they are listed as not checked (D-056, U-023).
 
 ## Microphone transcription: known limitations
@@ -96,4 +102,4 @@ The site is static. `wrangler.jsonc` configures Cloudflare Workers Static Assets
 
 ## Licence
 
-Solfa Studio is released under the MIT licence. See [LICENSE](LICENSE).
+Clef2Do is released under the MIT licence. See [LICENSE](LICENSE).
