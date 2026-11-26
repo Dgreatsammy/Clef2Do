@@ -18,14 +18,6 @@
 import { COMPACT_SYLLABLES } from '../music/solfa/syllables.ts';
 import type { ViewCell, ViewItem, ScoreView } from './scoreViewModel.ts';
 
-export type NotationStyle = 'standard' | 'compact';
-export const NOTATION_STYLES: readonly NotationStyle[] = ['standard', 'compact'];
-export const DEFAULT_NOTATION_STYLE: NotationStyle = 'compact';
-
-export function isNotationStyle(value: unknown): value is NotationStyle {
-  return value === 'standard' || value === 'compact';
-}
-
 export const QUAVER_MARK = '.';
 export const CROTCHET_MARK = ':';
 export const DOTTED_CROTCHET_MARK = ':.';
@@ -161,7 +153,7 @@ export function countUnsupportedDurations(view: ScoreView): number {
 }
 
 export function unsupportedNotice(count: number): string {
-  return `${count} ${count === 1 ? 'note or rest has a duration' : 'notes or rests have a duration'} the compact notation does not define (shown as (5) = 5 crotchets). Switch to Standard notation to see them as beats.`;
+  return `${count} ${count === 1 ? 'note or rest has a duration' : 'notes or rests have a duration'} the compact notation does not define (shown as (5) = 5 crotchets).`;
 }
 
 /** How many notes in the whole view have a chromatic alteration with no approved syllable (D-054). */
@@ -181,11 +173,11 @@ export function unsupportedPitchNotice(count: number): string {
   return `${count} ${count === 1 ? 'note uses a chromatic alteration that has' : 'notes use a chromatic alteration that has'} no approved sol-fa syllable yet: ${NOT_YET_SUPPORTED_TEXT}. They are shown by pitch name; the pitch, the score data and playback are unchanged.`;
 }
 
-/** Compact-only note for a score with minor measures; the shared (standard) minor notice is not shown in compact. */
+/** Note for a score with minor measures; it replaces the shared letter-name minor notice (D-089). */
 export const MINOR_COMPACT_NOTICE = 'Minor keys are read Do-based on the minor tonic (natural minor: d r moh f s loh toh d).';
 
-/** Shared notices that describe the STANDARD style's letter names and are not true for the compact style. */
-export const STANDARD_ONLY_NOTICE_KINDS: readonly string[] = ['minor', 'chromatic'];
+/** Shared notices that describe letter names for minor and chromatic notes. They are not true of the sol-fa, which has its own conversion (D-054). */
+export const LETTER_NAME_NOTICE_KINDS: readonly string[] = ['minor', 'chromatic'];
 
 /** Approximate width of a beat in `ch`, so beats with several tokens or long lyrics get room (never clipped). */
 function beatWidthCh(cell: ViewCell): number {

@@ -21,8 +21,8 @@ const items = (view: ScoreView, p = 0): ViewItem[] => view.measures.flatMap((m) 
 const text = (view: ScoreView, p = 0): string[] => view.measures.map((m) => compactRowText(m.rows[p]?.cells ?? []));
 const flags = (view: ScoreView, p = 0): string[] => items(view, p).filter((i) => i.kind === 'note').map((i) => `${i.tied ? '<' : ''}${i.compact}${i.tieNext ? '>' : ''}`);
 
-function mount(score: Score, notation: 'compact' | 'standard' = 'compact'): HTMLElement {
-  const mounted = mountScoreView(viewOf(score), notation);
+function mount(score: Score): HTMLElement {
+  const mounted = mountScoreView(viewOf(score));
   unmount = mounted.unmount;
   return mounted.container;
 }
@@ -87,7 +87,7 @@ describe('tie model', () => {
 });
 
 function mountView(view: ScoreView): HTMLElement {
-  const mounted = mountScoreView(view, 'compact');
+  const mounted = mountScoreView(view);
   unmount = mounted.unmount;
   return mounted.container;
 }
@@ -150,32 +150,12 @@ describe('tie DOM', () => {
     expect(b?.querySelector('.note__tie--stop')).not.toBeNull();
     expect(a?.querySelector('.note__text')?.textContent).toBe('d/m:');
   });
-
-  it('standard style: no arcs, only the existing label, and switching back gives identical markup', () => {
-    const score = fixtureScore([[['C4:2^s', 'C4:2^b', 'C4:2^e', 'D4:2'], ['E4:4^s', 'E4:4^e']]]);
-    const view = viewOf(score);
-    const mounted = mountScoreView(view, 'standard');
-    unmount = mounted.unmount;
-    // useId differs between mounts; everything else must be identical.
-    const normal = (html: string): string => html.replace(/_r_\w+_/g, 'ID');
-    const standardHtml = normal(mounted.container.innerHTML);
-    expect(standardHtml).not.toMatch(/note__tie(?!d)/);
-    expect(standardHtml).not.toContain('tied to the next note');
-    expect(mounted.container.querySelectorAll('.note__tied').length).toBe(3);
-    mounted.unmount();
-    const compact = mountScoreView(view, 'compact');
-    expect(normal(compact.container.innerHTML)).not.toBe(standardHtml);
-    compact.unmount();
-    const again = mountScoreView(view, 'standard');
-    unmount = again.unmount;
-    expect(normal(again.container.innerHTML)).toBe(standardHtml);
-  });
 });
 
 describe('arcs agree with the playback timeline', () => {
   function agrees(score: Score, label: string): void {
     const view = viewOf(score);
-    const mounted = mountScoreView(view, 'compact');
+    const mounted = mountScoreView(view);
     try {
       const timeline = buildTimeline(score);
       let held = 0;

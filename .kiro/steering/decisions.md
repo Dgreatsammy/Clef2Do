@@ -578,7 +578,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | Field | |
 |---|---|
 | **Date** | 2026-11-11 |
-| **Status** | Proposed. **Superseded for the compact style by D-054 (approved vocabulary: de ri fi se le / moh loh toh).** Unchanged for the standard style. |
+| **Status** | Proposed. **Superseded for the compact style by D-054 (approved vocabulary: de ri fi se le / moh loh toh).** The standard style no longer exists (D-089). |
 | **Decision** | Raised (sharpened) chromatic syllables are: Do♯→Di, Re♯→Ri, Fa♯→Fi, Sol♯→Si, La♯→Li. Mi♯ and Ti♯ are treated as Fa and Do respectively. |
 | **Rationale** | These are the most widely documented raised chromatic syllables in English movable-do literature. |
 | **Impact** | `src/music/solfa/chromatic.ts` implements this table. **Do not ship chromatic display until the lowered syllable set (U-002) is also confirmed.** |
@@ -733,12 +733,12 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Impact** | `src/import/parseMusicXml.ts` (`endsSection`), `src/import/types.ts` (`RawMeasure.sectionEnd`), `src/music/buildScore.ts`, `src/state/importState.ts` (next step for `MEASURE_DURATION_MISMATCH`). Tests: `src/import/__tests__/pickupSections.test.ts`, `importState.test.ts`. Bundled samples are unaffected. Amends D-045 as recorded in that entry. |
 | **Source** | Real-score investigation of 2026-11-18; see `.kiro/specs/score-model-import/real-world-corpus.md`. |
 
-### D-053 — Selectable compact sol-fa style (Tonic Sol-fa symbols), standard by default
+### D-053 — Selectable compact sol-fa style (Tonic Sol-fa symbols), standard by default (selection removed by D-089)
 
 | Field | |
 |---|---|
 | **Date** | 2026-11-18 |
-| **Status** | Proposed. Item 6 (default Standard) is amended by D-080: compact is now the default. Implemented for review; the inferred points (a) to (h) need the project owner's confirmation. Revised 2026-11-18 after the owner's correction: the first reading (':' as beat separator, '.' as a leading mark, '-' as a held beat, measure boundary inferred at '-d') was wrong and is withdrawn. **Amended 2026-11-18: the owner explicitly approved `:-:` (3 crotchets, dotted minim) and `:-:-` (4 crotchets, semibreve).** These two patterns are owner-approved, not inferred. |
+| **Status** | Proposed. Item 6 (default Standard) is amended by D-080: compact is now the default. **Amended by D-089 (2026-11-28): the Standard layout and the style choice are removed, so items 1 and 6 (two selectable styles) no longer apply; compact is the only sol-fa layout.** Implemented for review; the inferred points (a) to (h) need the project owner's confirmation. Revised 2026-11-18 after the owner's correction: the first reading (':' as beat separator, '.' as a leading mark, '-' as a held beat, measure boundary inferred at '-d') was wrong and is withdrawn. **Amended 2026-11-18: the owner explicitly approved `:-:` (3 crotchets, dotted minim) and `:-:-` (4 crotchets, semibreve).** These two patterns are owner-approved, not inferred. |
 | **Decision** | (1) **Two display styles of one score.** "Standard notation" is the existing display and is unchanged. "Compact notation" shows the same events in Tonic Sol-fa (Curwen) symbols. It is a render-time choice only: the score, the view model, transposition and playback are the same objects in both styles. The short letters are an additive field of the existing formatting path (`FormattedNote.short`, `ViewItem.compact`), and the length of each event is an additive field (`ViewItem.crotchets`, a reduced fraction); there is no second conversion. (2) **The owner's duration rules.** `d r m f s l t` are Do Re Mi Fa Sol La Ti (`s` is Sol, D-035). `:` is one crotchet. `.` is one quaver. `:.` is one crotchet plus one quaver. `:-` is two crotchets (one minim). `:-:` is three crotchets (one dotted minim) and `:-:-` is four crotchets (one semibreve), approved by the owner in the 2026-11-18 amendment. The six patterns are: `.` ½ crotchet, `:` 1, `:.` 1½, `:-` 2, `:-:` 3, `:-:-` 4. A duration symbol belongs to the note before it: `s:` is Sol for one crotchet, `s.` one quaver, `s:.` one and a half crotchets, `s:-` two crotchets, `s:-:` three, `s:-:-` four. Duration symbols are not beat separators, measure boundaries or note introductions. (3) **A token is a note plus its duration.** The compact line of a measure is the concatenation, in time order, of one token per event of that part in that measure. Nothing is written between tokens. Measure boundaries come only from the score: each measure is its own block, and punctuation never decides where a measure ends. Each token is drawn in the beat cell where its event starts, so playback highlighting and the alignment of parts keep using the beat cells. (4) **The supplied string** `s:.f.m.f.s.m.f:.m.r.m.f.r.m:.r.d.r.m.d.r:.d.t.d.r.t.d:.t.l.t.d.l.t:.l.s:s:l:d:d:t:d:-d:-` is eight measures of 4/4 and is reproduced exactly as `s:.f.m.f.s.m.` / `f:.m.r.m.f.r.` / `m:.r.d.r.m.d.` / `r:.d.t.d.r.t.` / `d:.t.l.t.d.l.` / `t:.l.s:s:` / `l:d:d:t:` / `d:-d:-`. This split is derived from the score structure and the arithmetic of the owner's rules: the string adds up to exactly 4 crotchets in each of those eight groups (32 crotchets in all), which is consistent with eight bars of 4/4. (5) **Inferred, not stated by the owner.** (a) The rest glyph `_`, followed by the same duration symbols (`_:`, `_.`, `_:-`, `_:-:`, `_:-:-`): classical Curwen leaves rests blank, but a visible mark keeps the duration attached to something and keeps the text unambiguous. (b) A duration the owner's six patterns do not define (5 crotchets and longer, 5/2, shorter than a quaver, a triplet) is written as the letter plus its exact length in crotchets in brackets, such as `s(5)`, `s(5/2)`, `s(1/4)`, `s(1/3)`. It is never rounded, guessed or dropped; it is shown in a different style with a tooltip and screen-reader text, and a notice above the measures counts them. (c) A held cell (a long note that began in an earlier beat) draws nothing, because the duration is already on the note's token. (d) Unresolved time (D-044) keeps `?` with no duration symbol. (e) The tones of a chord are joined by `/` and followed by one duration: `s/m:`. (f) A tie keeps the "tied" label; the tie-stop note is its own token with its own duration. (g) A crotchet is one quarter note whatever the time signature (durationTicks / divisionsPerQuarter), so in 6/8 a dotted-crotchet beat is `:.`. (h) The compact line has no separators and no bar-line glyph, because measures are already separate blocks. Chromatic and minor-key notes keep their letter names (U-002, U-003 stay open); the octave stays hidden (D-019); lyrics stay under their own note. **Parsing rule.** The grammar is a note letter (or the rest mark `_`) followed by exactly one duration group, matched longest first from the table `:-:-` (4), `:-:` (3), `:-` (2), `:.` (3/2), `:` (1), `.` (1/2), or a bracket fallback. The group is consumed whole, so `s:-:-d:` is s(4) then d(1), `s:-:d:` is s(3) then d(1) and `s:-d:` is s(2) then d(1). Whatever follows a group must start a new token. A leftover symbol is an error at its own index and nothing is skipped or guessed: `s:-:.` fails at the `.` (index 4), `s:-:-:` and `s:-:-:-` fail at the second `:` (index 5), and a leading `:-:` fails at index 0. Brackets for 3 or 4 crotchets are refused (`s(3)`: use `s:-:`). Rules live only in `src/presentation/compactNotation.ts`, which also has a parser (`parseCompactNotation`) for note-duration sequences; the parser is used by tests and is not used to draw the screen. (6) **Default and storage.** The default is Standard, so the experience does not change. The choice is kept in `localStorage` under `solfa-studio.notation-style` (`standard` or `compact`), written only when the user changes it. A missing, blocked or full store, or any other stored value, falls back to Standard without an error. Only this preference is stored: scores are still never stored, and the style is not part of a practice link. This is client data kept in the browser as D-001 allows. |
 | **Rationale** | The user supplied the compact string and asked for a selectable style that keeps one musical engine. The owner then clarified the duration rules; the first reading is withdrawn because it treated the duration symbols as separators and introductions instead of attributes of the preceding note. |
 | **Impact** | `src/presentation/compactNotation.ts` (symbols, tokens, widths, notice count, parser), `src/presentation/scoreViewModel.ts` (additive `ViewItem.crotchets`), `src/state/notationPreference.ts`, `src/components/ScoreView/NotationControl.tsx`, additive fields in `syllables.ts` and `formatNote.ts`, and `BeatCell.tsx` (compact tokens, no separator, dot or held dash), `MeasureBlock.tsx`, `ScoreView.tsx` (the compact-only notice), `App.tsx`, `App.css`, `printStyles.css`. Tests: `compactNotation.test.ts` (exact string, four patterns, the two extended patterns, longest-match parsing and error indices, sequences, unsupported durations, rests, comparison with every bundled sample and real files), `compactCss.test.ts`, `notation.test.ts`, `notationPreference.test.ts`. Open points: U-021. |
@@ -795,7 +795,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Source** | Owner instruction "Suggest a Feature for Beta Users". |
 | **Amendment** | The heading and link text now read "Feature Requests & Feedback", the supporting text "Have an idea, found a problem or want to share your experience? Help us make Solfa Studio better.", and the accessible name "Feature Requests & Feedback (opens a website in a new tab; needs internet)". The offline message reads "You're offline. Reconnect to the internet to send a suggestion or feedback. Nothing has been sent." URL, new-tab behaviour and offline handling are unchanged. The exported identifiers keep their old names. The external Tally form itself was not edited from the repository (no access); its title and questions remain the owner's action. |
 
-### D-058 — Octave-aware sol-fa: register marks `d'` / `d,` in both styles, from the sounding pitch (supersedes D-019, resolves U-004)
+### D-058 — Octave-aware sol-fa: register marks `d'` / `d,` (both styles at the time; one layout since D-089), from the sounding pitch (supersedes D-019, resolves U-004)
 
 | Field | |
 |---|---|
@@ -1040,12 +1040,12 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
-### D-076 — Standard style: parts of a measure share one column grid; lyrics 13 px (Stage 5)
+### D-076 — Standard style: parts of a measure share one column grid; lyrics 13 px (Stage 5) (grid part superseded by D-089)
 
 | Field | |
 |---|---|
 | **Date** | 2026-11-24 |
-| **Status** | Accepted (owner instruction, MVP release step). Limitations recorded below stay in force. Earlier status: Proposed (awaiting owner review). |
+| **Status** | Accepted (owner instruction, MVP release step). Limitations recorded below stay in force. Earlier status: Proposed (awaiting owner review). **Superseded in part by D-089 (2026-11-28): the Standard style and its shared subgrid column rules are removed; the 13 px screen lyric stays.** |
 | **Decision** | In the standard style, the scroll box of a measure (`.measure__scroll`) is one CSS grid (`2rem` label column plus `--beats` columns of `minmax(auto, 1fr)`); each part row and its cell list are `subgrid`s of it, so every part uses the same column tracks. `MeasureBlock` sets `--beats` (cells of the widest row) on the scroll box in the standard style only. The scroll box gets edge shadows on the side that has more content. Standard lyrics are 13 px (were 12 px) with a 1 rem minimum height. Screen only (`@media screen`, `@supports subgrid`): the print layout, the compact style (D-053, D-055), alignment between parts, sol-fa text and playback highlighting are unchanged. From 40 rem a beat is at least 3.25 rem, as before. |
 | **Rationale** | Each row sized its own columns, so in a measure that scrolls sideways one row's long lyric widened only its own columns and the parts drifted apart. At 360 px: 3 of 48 Requiem Introitus measures, 16 of 65 Carol and 29 of 32 Lacrimosa measures were misaligned (up to 212 px); after: 0. Measures that scroll at 360 px: Requiem 3 to 0, Carol 16 to 1, Lacrimosa 29 to 20 (widest scroll 1.74 times the box, now 1.08). At 768 and 1280 px nothing scrolled before or after. |
 | **Impact** | `App.css`, `MeasureBlock.tsx` (one inline custom property), `sharedColumns.test.ts` (new). Standard DOM changes only by a `style` attribute on `.measure__scroll`. Browsers without subgrid keep the previous layout. |
@@ -1092,12 +1092,12 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
-### D-080 — Compact sol-fa is the default style (amends D-053 item 6)
+### D-080 — Compact sol-fa is the default style (amends D-053 item 6; selection removed by D-089)
 
 | Field | |
 |---|---|
 | **Date** | 2026-11-26 |
-| **Status** | Accepted (owner instruction: compact sol-fa is easier to count and less congested). |
+| **Status** | Accepted (owner instruction: compact sol-fa is easier to count and less congested). **Amended by D-089 (2026-11-28): Standard is no longer selectable and the stored key is ignored; compact is the only layout.** |
 | **Decision** | `DEFAULT_NOTATION_STYLE` is `compact`. A stored choice under `solfa-studio.notation-style` (`standard` or `compact`) still wins; a missing, blocked or invalid value gives compact. Standard notation stays selectable in the "Sol-fa style" control. The key is not renamed. A user who had chosen nothing now sees compact. |
 | **Rationale** | The owner prefers compact for counting measures. The standard style is kept because it shows letter names, minor-key and chromatic detail that the compact style also shows but in a different form, and removing it was not requested. |
 | **Impact** | `src/presentation/compactNotation.ts`; tests `notationPreference.test.ts` and `ScoreView/__tests__/notation.test.ts` now expect the compact default (the persistence, invalid-value and blocked-storage assertions are unchanged in meaning). |
@@ -1212,13 +1212,26 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-089 — Standard sol-fa layout removed; compact is the only sol-fa layout (amends D-053, D-076, D-080)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-28 |
+| **Status** | Accepted (owner instruction: remove Standard sol-fa; keep Compact as the sole sol-fa layout). |
+| **Decision** | (1) The "Sol-fa style" control, its two radio buttons and `NotationControl.tsx` are removed. The `notation` prop of `ScoreView`, `MeasureBlock` and `BeatCell`, the `NotationStyle` type, `NOTATION_STYLES`, `DEFAULT_NOTATION_STYLE`, `isNotationStyle` and `src/state/notationPreference.ts` (`useNotationStyle`, read and write helpers) are removed. The sol-fa view always renders the compact layout (`score score--compact`). The `data-notation` attribute is gone. (2) The browser key `solfa-studio.notation-style` is no longer read or written. A value stored by an earlier visit (`standard` or `compact`) is ignored and left in place; it is harmless, and the app shows compact. The key name is not reused for anything else. (3) Standard-only CSS is removed: the shared subgrid column rules of D-076 (`.score:not(.score--compact)`), `.note__tied` and `.note__separator`. The compact layout keeps its own column template. The 13 px screen lyric of D-076 stays. The print rules, including the closed top and bottom measure borders of D-086, are unchanged. (4) The notice for a duration the compact rules do not define no longer tells the reader to switch to Standard notation. `STANDARD_ONLY_NOTICE_KINDS` is renamed `LETTER_NAME_NOTICE_KINDS` and is still filtered out of the sol-fa summary. (5) Not changed: sol-fa syllable derivation, register marks (D-058), measure alignment, the staff renderer and the combined Staff + sol-fa view (D-071), playback, transcription and the importer. The view model keeps its letter-name fields (`ViewItem.text`, `ariaLabel` and the like) because the compact derivation, the staff view and the transcription list still read them. |
+| **Rationale** | Compact is the default since D-080 and the owner prefers it. A second layout doubled the markup, CSS and tests for a choice the owner no longer wants, and the Standard layout could not show the markings of D-055. |
+| **Impact** | Removed: `src/components/ScoreView/NotationControl.tsx`, `src/state/notationPreference.ts`, `src/state/__tests__/notationPreference.test.ts`. Edited: `compactNotation.ts`, `ScoreView.tsx`, `MeasureBlock.tsx`, `BeatCell.tsx`, `App.tsx`, `App.css`, `printStyles.css`, README and steering documents, and the tests that used the Standard layout (`notation.test.ts`, `sharedColumns.test.ts`, `screenCss.test.ts`, `markings.test.ts`, `compactNotices.test.ts`, `compactTies.test.ts`, `octaveRegister.test.ts`, `compactFixtures.ts`). |
+| **Source** | Owner instruction, 2026-11-28. |
+
+---
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
 |---|---|
-| **Status** | Unresolved for the standard style. **Note (2026-11-18): for the compact style the owner approved the vocabulary in D-054 (de ri fi se le / moh loh toh).** The standard style still shows letter names and this question stays open for it. |
+| **Status** | Unresolved for the standard style. **Note (2026-11-18): for the compact style the owner approved the vocabulary in D-054 (de ri fi se le / moh loh toh).** The standard style still shows letter names and this question stays open for it. **Note (2026-11-28): the standard style was removed by D-089; the question no longer has a display to apply to.** |
 | **Question** | Which lowered chromatic syllables does the target choir community use? (Me vs Ma, Te vs Ta, Se vs Sa, Le vs Lo.) |
 | **Options** | Multiple competing traditions; see `solfa-rules.md` §3 for the full table. |
 | **Blocked feature** | `src/music/solfa/chromatic.ts` — do not ship chromatic display until resolved. |
@@ -1230,7 +1243,7 @@ These items must not be implemented until each is resolved. When a decision is m
 
 | Field | |
 |---|---|
-| **Status** | Unresolved for the standard style. **Note (2026-11-18): for the compact style the owner approved Do-based minor on the minor tonic (natural minor `d r moh f s loh toh d`) in D-054.** The standard style still shows letter names for minor keys and this question stays open for it. |
+| **Status** | Unresolved for the standard style. **Note (2026-11-18): for the compact style the owner approved Do-based minor on the minor tonic (natural minor `d r moh f s loh toh d`) in D-054.** The standard style still shows letter names for minor keys and this question stays open for it. **Note (2026-11-28): the standard style was removed by D-089; the question no longer has a display to apply to.** |
 | **Question** | In minor keys, does Do remain on the relative major tonic (La-based/relative-do), or does Do shift to the minor tonic (Do-based/tonic-do)? |
 | **Options** | Option A: La-based (A minor → La = A, Do = C). Option B: Do-based (A minor → Do = A, Me = C). Both are used in English-speaking traditions. |
 | **Blocked feature** | `src/music/solfa/minorKey.ts` — do not implement until resolved. |
@@ -1415,9 +1428,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 71 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087, D-088) |
+| Accepted | 72 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-089) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **105** |
+| **Total entries** | **106** |

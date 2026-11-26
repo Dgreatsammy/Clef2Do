@@ -2,9 +2,7 @@ import { useEffect, useId, useMemo, useRef } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
-import { MINOR_COMPACT_NOTICE, STANDARD_ONLY_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
-import { DEFAULT_NOTATION_STYLE } from '../../presentation/compactNotation.ts'
-import type { NotationStyle } from '../../presentation/compactNotation.ts'
+import { MINOR_COMPACT_NOTICE, LETTER_NAME_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
 import MeasureBlock from './MeasureBlock.tsx'
 import ScoreSummary from './ScoreSummary.tsx'
 
@@ -12,8 +10,6 @@ interface ScoreViewProps {
   view: ScoreViewModel
   /** The beat cell being played; highlighted in every part. Null when not playing. */
   position?: BeatPosition | null
-  /** Display style only. Switching it does not rebuild or re-import the score. */
-  notation?: NotationStyle
   /** Staff section shown between the summary and the sol-fa measures (view modes "both" and "staff", D-071). */
   staff?: ReactNode
   /** False hides the sol-fa measures (view mode "staff"). The summary and notices stay. */
@@ -26,7 +22,7 @@ interface ScoreViewProps {
   follow?: boolean
 }
 
-function ScoreView({ view, position = null, notation = DEFAULT_NOTATION_STYLE, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true }: ScoreViewProps): ReactElement {
+function ScoreView({ view, position = null, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true }: ScoreViewProps): ReactElement {
   const titleId = useId()
   const sectionRef = useRef<HTMLElement | null>(null)
   // A pick made in one view brings the same measure of the other view into sight (nearest, no focus move).
@@ -39,20 +35,19 @@ function ScoreView({ view, position = null, notation = DEFAULT_NOTATION_STYLE, s
     target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
   }, [focus])
   // Counted once per view, not at every playback beat.
-  const unsupported = useMemo(() => (notation === 'compact' ? countUnsupportedDurations(view) : 0), [view, notation])
-  const unsupportedPitches = useMemo(() => (notation === 'compact' ? countUnsupportedPitches(view) : 0), [view, notation])
-  // The shared notices describe the standard style. The compact style has its own conversion (D-054), so the
-  // notices about letter names for minor and chromatic notes are left out there; the list itself is not changed.
+  const unsupported = useMemo(() => countUnsupportedDurations(view), [view])
+  const unsupportedPitches = useMemo(() => countUnsupportedPitches(view), [view])
+  // The sol-fa has its own conversion (D-054), so the shared notices about letter names for minor and chromatic
+  // notes are left out; the list itself is not changed.
   const summaryView = useMemo(
-    () => (notation === 'compact' ? { ...view, notices: view.notices.filter((n) => !STANDARD_ONLY_NOTICE_KINDS.includes(n.kind)) } : view),
-    [view, notation],
+    () => ({ ...view, notices: view.notices.filter((n) => !LETTER_NAME_NOTICE_KINDS.includes(n.kind)) }),
+    [view],
   )
-  const hasMinor = notation === 'compact' && view.notices.some((n) => n.kind === 'minor')
+  const hasMinor = view.notices.some((n) => n.kind === 'minor')
   return (
     <section
       ref={sectionRef}
-      className={notation === 'compact' ? 'score score--compact' : 'score'}
-      data-notation={notation}
+      className="score score--compact"
       aria-labelledby={titleId}
     >
       <ScoreSummary view={summaryView} titleId={titleId} />
@@ -80,7 +75,6 @@ function ScoreView({ view, position = null, notation = DEFAULT_NOTATION_STYLE, s
               <MeasureBlock
                 key={`${index}-${measure.number}`}
                 measure={measure}
-                notation={notation}
                 activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
                 {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
                 follow={follow}

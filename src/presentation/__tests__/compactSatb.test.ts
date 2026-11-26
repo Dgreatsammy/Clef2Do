@@ -38,7 +38,7 @@ describe('bundled samples: four separate voice rows', () => {
     it(`${entry.name}: in the DOM every row of a measure has the same column template`, async () => {
       const loaded = await loadSampleScore(entry.name);
       if (!loaded.ok) throw new Error(loaded.error.message);
-      const mounted = mountScoreView(viewOf(loaded.value), 'compact');
+      const mounted = mountScoreView(viewOf(loaded.value));
       unmount = mounted.unmount;
       for (const block of mounted.container.querySelectorAll('ol.measures > li.measure')) {
         const lists = [...block.querySelectorAll('ul.row__cells')];
@@ -86,7 +86,7 @@ describe('durations are independent per voice', () => {
   });
 
   it('in the DOM the soprano long note is one token and the other voices keep their own', () => {
-    const mounted = mountScoreView(view, 'compact');
+    const mounted = mountScoreView(view);
     unmount = mounted.unmount;
     const lists = [...mounted.container.querySelectorAll('ul.row__cells')];
     expect(lists.map((l) => [...l.querySelectorAll('.note__text')].map((n) => n.textContent).join(''))).toEqual(['s,:-:s,:', 'm:m:f:m:', 'd:_:d:-', 'd:-s:d:']);

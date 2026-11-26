@@ -2,8 +2,6 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure, ViewRow } from '../../presentation/scoreViewModel.ts'
 import { compactColumnWidths } from '../../presentation/compactNotation.ts'
-import { DEFAULT_NOTATION_STYLE } from '../../presentation/compactNotation.ts'
-import type { NotationStyle } from '../../presentation/compactNotation.ts'
 import { followScrollPaused } from './followScroll.ts'
 import BeatCell, { FermataGlyph } from './BeatCell.tsx'
 import { markAlText, barSides, endingTitle, markDestinationText, markTitle, orderedMarks } from '../../presentation/markings.ts'
@@ -12,7 +10,6 @@ interface MeasureBlockProps {
   measure: ViewMeasure
   /** Beat index sounding in this measure during playback, or null. */
   activeBeat: number | null
-  notation?: NotationStyle
   /** Position of the measure in the score; carried as data-measure-index so the staff view can match it. */
   index?: number
   /** True when the user picked this measure (in either view). */
@@ -24,7 +21,7 @@ interface MeasureBlockProps {
 
 // memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
 // so a beat change re-renders at most two measures.
-const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation = DEFAULT_NOTATION_STYLE, index, focused = false, onSelect, follow = true }: MeasureBlockProps): ReactElement {
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, focused = false, onSelect, follow = true }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
@@ -43,7 +40,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
     const observer = new ResizeObserver(check)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [measure, notation])
+  }, [measure])
 
   // Follow playback: bring the sounding cell into view only if it is outside the viewport, with a
   // single scrollIntoView call. It does not move focus. No smooth scrolling when the user prefers
@@ -69,9 +66,8 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
     cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
   }, [activeBeat, follow])
 
-  // Compact style: one column width per beat, shared by every part, so beats stay aligned between rows.
+  // One column width per beat, shared by every part, so beats stay aligned between rows.
   const columns = useMemo(() => {
-    if (notation !== 'compact') return null
     const tracks = compactColumnWidths(measure.rows.map((row) => row.cells)).map(
       (ch) => ({ min: `max(var(--col-floor, 2rem), calc(var(--col-scale, 1) * (${ch}ch + 0.75rem)))`, ch }),
     )
@@ -80,16 +76,13 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
       // Same flex-basis for every part, so a wide measure gives all parts the same width.
       rowMin: `calc(${tracks.map((t) => t.min).join(' + ')})`,
     }
-  }, [measure, notation])
+  }, [measure])
 
-  // Compact style only (D-055): classes and attributes that draw the barlines and reserve the fermata strips.
-  const compact = notation === 'compact'
-  const marking = compact && measure.bars !== undefined ? barSides(measure) : null
-  const className = compact
-    ? `measure${measure.fermataAbove === true ? ' measure--fermata-above' : ''}${measure.fermataBelow === true ? ' measure--fermata-below' : ''}`
-    : 'measure'
-  const marks = compact ? orderedMarks(measure) : []
-  const hasLabels = compact && (marks.length > 0 || (marking?.chips.length ?? 0) > 0)
+  // D-055: classes and attributes that draw the barlines and reserve the fermata strips.
+  const marking = measure.bars !== undefined ? barSides(measure) : null
+  const className = `measure${measure.fermataAbove === true ? ' measure--fermata-above' : ''}${measure.fermataBelow === true ? ' measure--fermata-below' : ''}`
+  const marks = orderedMarks(measure)
+  const hasLabels = marks.length > 0 || (marking?.chips.length ?? 0) > 0
   return (
     <li
       className={className}
@@ -111,7 +104,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
       }
       {...(marking === null ? {} : { 'data-bar-left': marking.left, 'data-bar-right': marking.right })}
     >
-      {compact && measure.endingSpan !== undefined ? (
+      {measure.endingSpan !== undefined ? (
         <p className={`measure__volta measure__volta--${measure.endingSpan.position}`} title={endingTitle(measure.endingSpan.label)}>
           {measure.endingSpan.position === 'start' || measure.endingSpan.position === 'only' ? (
             <span className="measure__volta-label">{measure.endingSpan.label}</span>
@@ -144,18 +137,13 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
         role="group"
         aria-label={overflows ? `${measure.ariaLabel}, scrollable` : measure.ariaLabel}
         tabIndex={overflows ? 0 : undefined}
-        style={compact ? undefined : ({ '--beats': Math.max(1, ...measure.rows.map((row) => row.cells.length)) } as unknown as CSSProperties)}
       >
         <p className="measure__number" aria-hidden="true">
           {measure.number}
         </p>
         {measure.rows.map((row) => {
           // React passes custom properties through unchanged; a number gets no "px".
-          const style = (
-            columns === null
-              ? { '--beats': row.cells.length }
-              : { '--beats': row.cells.length, '--row-min': columns.rowMin, gridTemplateColumns: columns.template }
-          ) as unknown as CSSProperties
+          const style = { '--beats': row.cells.length, '--row-min': columns.rowMin, gridTemplateColumns: columns.template } as unknown as CSSProperties
           return (
             <div
               key={row.partId}
@@ -174,7 +162,6 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, notation 
                     key={cell.beatIndex}
                     cell={cell}
                     active={cell.beatIndex === activeBeat}
-                    notation={notation}
                   />
                 ))}
               </ul>

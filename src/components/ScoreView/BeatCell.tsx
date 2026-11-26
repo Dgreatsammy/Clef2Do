@@ -3,93 +3,17 @@ import type { ReactElement } from 'react'
 import { UNRESOLVED_LABEL, UNRESOLVED_TITLE } from '../../presentation/scoreViewModel.ts'
 import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 import { UNRESOLVED_MARK, compactBeatTokens, durationSpoken } from '../../presentation/compactNotation.ts'
-import { DEFAULT_NOTATION_STYLE } from '../../presentation/compactNotation.ts'
-import type { NotationStyle } from '../../presentation/compactNotation.ts'
 import { splitRegisterMarks } from '../../music/solfa/register.ts'
 
 interface BeatCellProps {
   cell: ViewCell
   /** True while playback is sounding this beat. */
   active: boolean
-  /** Display style only; the cell is the same object in both styles. */
-  notation?: NotationStyle
 }
 
 // memo: with stable `cell` objects and a boolean `active`, only the two cells that change at a beat re-render.
-const BeatCell = memo(function BeatCell({ cell, active, notation = DEFAULT_NOTATION_STYLE }: BeatCellProps): ReactElement {
-  if (notation === 'compact') return <CompactBeat cell={cell} active={active} />
-  const className = active ? `beat beat--${cell.kind} beat--active` : `beat beat--${cell.kind}`
-  const current = active ? 'true' : undefined
-
-  if (cell.kind === 'held') {
-    return (
-      <li className={className} aria-current={current}>
-        <span className="sr-only">held</span>
-      </li>
-    )
-  }
-  if (cell.kind === 'rest') {
-    return (
-      <li className={className} aria-current={current}>
-        <span className="sr-only">rest</span>
-      </li>
-    )
-  }
-  if (cell.kind === 'unresolved') {
-    // D-044: time the file does not establish for this voice. Visibly marked, never shown as a rest.
-    return (
-      <li className={className} aria-current={current} title={UNRESOLVED_TITLE}>
-        <span className="beat__unresolved" aria-hidden="true">?</span>
-        <span className="sr-only">{UNRESOLVED_LABEL}</span>
-      </li>
-    )
-  }
-  if (cell.kind === 'empty') {
-    return (
-      <li className={className} aria-current={current}>
-        <span className="sr-only">no note</span>
-      </li>
-    )
-  }
-
-  return (
-    <li className={className} aria-current={current}>
-      {cell.items.map((item, index) => (
-        <Fragment key={index}>
-          {index > 0 && cell.separator !== '' ? (
-            <span className="note__separator" aria-hidden="true">
-              {cell.separator}
-            </span>
-          ) : null}
-          {item.kind === 'rest' ? (
-            <span className="note note--rest">
-              <span className="sr-only">rest</span>
-            </span>
-          ) : item.kind === 'unresolved' ? (
-            <span className="note note--unresolved" title={item.title}>
-              <span className="beat__unresolved" aria-hidden="true">?</span>
-              <span className="sr-only">{item.ariaLabel}</span>
-            </span>
-          ) : (
-            <span className={item.letter ? 'note note--letter' : 'note'} title={item.title}>
-              <span className="note__text" aria-hidden="true">
-                <MarkedText text={item.text} />
-              </span>
-              <span className="sr-only">{item.ariaLabel}</span>
-              {item.tied ? (
-                <span className="note__tied" aria-hidden="true">
-                  tied
-                </span>
-              ) : null}
-              <span className="note__lyric" aria-hidden="true">
-                {item.lyric}
-              </span>
-            </span>
-          )}
-        </Fragment>
-      ))}
-    </li>
-  )
+const BeatCell = memo(function BeatCell({ cell, active }: BeatCellProps): ReactElement {
+  return <CompactBeat cell={cell} active={active} />
 })
 
 /**
@@ -128,7 +52,7 @@ function fermataSides(item: { fermata?: 'above' | 'below'; fermataAlso?: 'above'
   return [item.fermata, item.fermataAlso].filter((f): f is 'above' | 'below' => f !== undefined)
 }
 
-// Compact style (D-053): the same cell, kinds, labels and lyrics, drawn with Curwen symbols. A token
+// The sol-fa beat (D-053, D-089): a cell drawn with Curwen symbols. A token
 // (note letter plus the duration symbols of that note) is drawn in the cell where its event starts.
 // The symbols come from compactNotation.ts. Each note keeps its lyric directly under it.
 function CompactBeat({ cell, active }: { cell: ViewCell; active: boolean }): ReactElement {

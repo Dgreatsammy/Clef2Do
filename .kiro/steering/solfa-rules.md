@@ -85,7 +85,7 @@ When a note is chromatically altered (raised or lowered by a semitone from the d
 
 ### Compact style chromatic vocabulary (D-054)
 
-✅ **APPROVED BY THE OWNER, 2026-11-18. Compact style only.** The standard style still shows letter names for chromatic and minor-key notes, and the tables above stay as they are for it.
+✅ **APPROVED BY THE OWNER, 2026-11-18.** This vocabulary applies to the sol-fa display, which has one layout since the Standard layout was removed (D-089). The tables above stay as the base mapping.
 
 | Syllable | Meaning | (degree, alteration) |
 |---|---|---|

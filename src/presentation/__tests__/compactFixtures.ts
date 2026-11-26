@@ -7,7 +7,6 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import ScoreViewComponent from '../../components/ScoreView/ScoreView.tsx';
-import type { NotationStyle } from '../compactNotation.ts';
 import { parseMusicXml } from '../../import/parseMusicXml.ts';
 import { measureXml, partXml, scorePartXml, scoreXml } from '../../import/__tests__/musicXmlBuilders.ts';
 import { buildScore } from '../../music/buildScore.ts';
@@ -70,12 +69,12 @@ export function fixtureView(parts: string[][][], options: FixtureOptions = {}): 
 }
 
 /** Renders a ScoreView with the real ScoreView component (happy-dom). Call `unmount` when done. */
-export function mountScoreView(view: ScoreView, notation: NotationStyle, position: { measureIndex: number; beatIndex: number } | null = null): { container: HTMLElement; unmount: () => void } {
+export function mountScoreView(view: ScoreView, position: { measureIndex: number; beatIndex: number } | null = null): { container: HTMLElement; unmount: () => void } {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  act(() => root.render(createElement(ScoreViewComponent, { view, notation, position })));
+  act(() => root.render(createElement(ScoreViewComponent, { view, position })));
   return {
     container,
     unmount: () => {
