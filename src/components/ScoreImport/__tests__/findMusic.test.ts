@@ -130,11 +130,11 @@ describe('Find music to practise guide', () => {
     expect(SCORE_SOURCES.map((s) => s.id)).not.toContain('openscore-lieder');
   });
 
-  it('has a library search and an About the library and its licences section', () => {
+  it('has a library search and an About the Music Practice Library and its licences section', () => {
     render(false);
     expect(guide().querySelector('input[type="search"]')).not.toBeNull();
     const headings = Array.from(guide().querySelectorAll('h3')).map((h) => h.textContent);
-    expect(headings).toContain('About the library and its licences');
+    expect(headings).toContain('About the Music Practice Library and its licences');
     expect(headings).not.toContain('Starter scores');
     expect(guide().textContent).toContain('No congregational SATB hymn set with clear rights is included yet');
   });

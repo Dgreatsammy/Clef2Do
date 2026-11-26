@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MusicLibrary, { PAGE_SIZE } from '../MusicLibrary.tsx';
+import ImportPanel from '../ImportPanel.tsx';
 import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -123,7 +124,7 @@ describe('MusicLibrary', () => {
     await mount(respond(catalogueJson(goodSha)));
     const input = search();
     const label = container.querySelector(`label[for="${input.id}"]`);
-    expect(label?.textContent).toBe('Search the music library');
+    expect(label?.textContent).toBe('Search the Music Practice Library');
     expect(input.getAttribute('aria-describedby')).toBeTruthy();
     expect(container.querySelector(`#${CSS.escape(input.getAttribute('aria-describedby') ?? '')}`)?.textContent).toContain('composer');
     expect(container.querySelector('[role="status"].library__count')).not.toBeNull();
@@ -259,3 +260,70 @@ describe('MusicLibrary', () => {
     expect(titles()).toHaveLength(2);
   });
 });
+
+describe('after a library score loads (guide stays open, results fold)', () => {
+  const foldedLine = (): string => container.querySelector('.library__loaded')?.textContent ?? '';
+  const resultsList = (): HTMLElement => container.querySelector('ul.library__results') as HTMLElement;
+
+  async function loadFirst(): Promise<void> {
+    await act(async () => {
+      loadButton().click();
+    });
+    await settle();
+  }
+
+  it('folds the results into "Loaded: <title> · Show results" and keeps the search box', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    await loadFirst();
+    expect(foldedLine()).toContain('Loaded: Christbaum');
+    expect(foldedLine()).toContain('Show results');
+    expect(resultsList().hidden).toBe(true);
+    expect(search()).not.toBeNull();
+  });
+
+  it('Show results unfolds the list, and typing a new search unfolds it too', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    await loadFirst();
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button.library__show')?.click();
+    });
+    expect(resultsList().hidden).toBe(false);
+    expect(foldedLine()).toBe('');
+    await loadFirst();
+    expect(resultsList().hidden).toBe(true);
+    await type('winter');
+    expect(resultsList().hidden).toBe(false);
+  });
+
+  it('keeps the guide open once the score is on screen, and folds the long help sections', async () => {
+    vi.stubGlobal('fetch', vi.fn(respond(catalogueJson(goodSha))));
+    const panel = (hasScore: boolean) =>
+      createElement(ImportPanel, {
+        status: 'idle',
+        source: null,
+        error: null,
+        hasScore,
+        onImportFile: (f: File) => imported.push(f),
+        onImportSample: () => {},
+      } as never);
+    await act(async () => {
+      root.render(panel(false));
+    });
+    await settle();
+    await loadFirst();
+    await act(async () => {
+      root.render(panel(true));
+    });
+    await settle();
+    const guide = container.querySelector('details.guide') as HTMLDetailsElement;
+    expect(guide.open).toBe(true);
+    expect(foldedLine()).toContain('Loaded: Christbaum');
+    expect(container.querySelector<HTMLElement>('section[aria-labelledby="guide-what"]')?.hidden).toBe(true);
+    expect(container.querySelector('h3#guide-library')?.textContent).toBe('Music Practice Library');
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button.guide__help-toggle')?.click();
+    });
+    expect(container.querySelector<HTMLElement>('section[aria-labelledby="guide-what"]')?.hidden).toBe(false);
+  });
+});
+

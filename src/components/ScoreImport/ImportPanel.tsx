@@ -31,8 +31,9 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null)
   const guideRef = useRef<HTMLDetailsElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
-  // Open for a first-time visitor with no score; closed once a score is loaded. After the user opens
-  // or closes it themselves, it is never changed automatically again in this visit.
+  // Open for a first-time visitor with no score; closed once a score is loaded from a file or sample.
+  // A score loaded from the library keeps it open (D-088), so the user can keep searching. After the
+  // user opens or closes it themselves, it is never changed automatically again in this visit.
   const [guideOpen, setGuideOpen] = useState(!hasScore)
   const guideTouched = useRef(false)
   useEffect(() => {
@@ -207,7 +208,10 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           guideTouched.current = true
         }}
         onGoToImport={goToImport}
-        onImportFile={onImportFile}
+        onImportFile={(file) => {
+          guideTouched.current = true
+          onImportFile(file)
+        }}
       />
     </section>
   )

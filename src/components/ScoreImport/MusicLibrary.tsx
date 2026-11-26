@@ -9,6 +9,8 @@ const INTERNET_NOTE = '(opens a website; needs internet)'
 
 interface MusicLibraryProps {
   onImportFile: (file: File) => void
+  /** True while the results are folded into the "Loaded: ..." line, so the guide can stay short. */
+  onCompactChange?: (compact: boolean) => void
 }
 
 type Loaded =
@@ -59,7 +61,7 @@ function ScoreDetails({ entry }: { entry: LibraryEntry }): ReactElement {
   )
 }
 
-function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
+function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
@@ -69,6 +71,10 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [action, setAction] = useState('')
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
+  // After a library score loads, the results fold into one line so the score and the playback
+  // controls stay close to the top. The search box stays; typing or "Show results" unfolds them.
+  const [loadedTitle, setLoadedTitle] = useState<string | null>(null)
+  const [folded, setFolded] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -85,6 +91,11 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
     }
   }, [attempt])
 
+  useEffect(() => {
+    onCompactChange?.(folded)
+    return () => onCompactChange?.(false)
+  }, [folded, onCompactChange])
+
   const entries = loaded.state === 'ready' ? loaded.entries : null
   const results = useMemo(() => (entries === null ? [] : searchCatalogue(entries, query)), [entries, query])
 
@@ -96,6 +107,8 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
       (file) => {
         setBusyId(null)
         setAction(`Loaded ${entry.title}.`)
+        setLoadedTitle(entry.title)
+        setFolded(true)
         onImportFile(file)
       },
       (error: unknown) => {
@@ -109,7 +122,7 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
   return (
     <div className="library">
       <label htmlFor={inputId} className="library__label">
-        Search the music library
+        Search the Music Practice Library
       </label>
       <input
         id={inputId}
@@ -121,9 +134,10 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
         onChange={(event) => {
           setQuery(event.target.value)
           setShown(PAGE_SIZE)
+          setFolded(false)
         }}
       />
-      <p id={helpId} className="guide__hint">
+      <p id={helpId} className={folded ? 'guide__hint sr-only' : 'guide__hint'}>
         Search by title, alternative title, composer, words, tune name or category. Searching happens on this device.
       </p>
       {loaded.state === 'failed' ? (
@@ -137,16 +151,24 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
           </button>
         </div>
       ) : null}
-      <p role="status" className="library__count">
+      <p role="status" className={folded ? 'library__count sr-only' : 'library__count'}>
         {loaded.state === 'loading' ? 'Loading the library…' : loaded.state === 'ready' ? countText(results.length) : ''}
       </p>
-      <p role="status" className="library__action">
+      <p role="status" className={folded ? 'library__action sr-only' : 'library__action'}>
         {action}
       </p>
-      {loaded.state === 'ready' && results.length === 0 ? (
+      {folded && loadedTitle !== null ? (
+        <p className="library__loaded">
+          Loaded: {loadedTitle} ·{' '}
+          <button type="button" className="import__button library__show" onClick={() => setFolded(false)}>
+            Show results
+          </button>
+        </p>
+      ) : null}
+      {loaded.state === 'ready' && results.length === 0 && !folded ? (
         <p className="library__empty">No scores match “{query.trim()}”. Try a shorter word, or a composer or category.</p>
       ) : null}
-      <ul className="library__results" role="list">
+      <ul className="library__results" role="list" hidden={folded}>
         {results.slice(0, shown).map((entry) => (
           <li key={entry.id} className="library__card">
             <h4 className="library__title">{entry.title}</h4>
@@ -173,7 +195,7 @@ function MusicLibrary({ onImportFile }: MusicLibraryProps): ReactElement {
           </li>
         ))}
       </ul>
-      {results.length > shown ? (
+      {results.length > shown && !folded ? (
         <button type="button" className="import__button" onClick={() => setShown((n) => n + PAGE_SIZE)}>
           Show more ({results.length - shown} left)
         </button>

@@ -1139,6 +1139,26 @@ h3 {
   list-style: none;
 }
 
+.library__results[hidden],
+.guide__body section[hidden] {
+  display: none;
+}
+
+.library__loaded {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.library__show,
+.guide__help-toggle {
+  min-height: 44px;
+  max-width: 100%;
+}
+
 .library__card {
   min-width: 0;
   padding: 0.5rem 0.75rem;

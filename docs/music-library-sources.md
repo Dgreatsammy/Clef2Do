@@ -1,6 +1,6 @@
-# Music library sources and licences
+# Music Practice Library sources and licences
 
-This page records where every score in the Clef2Do music library (`public/library/`) came from, which sources were looked at and left out, and why. It is the evidence behind `public/library/catalogue.json`.
+This page records where every score in the Clef2Do Music Practice Library (`public/library/`) came from, which sources were looked at and left out, and why. It is the evidence behind `public/library/catalogue.json`.
 
 ## What the library is
 
