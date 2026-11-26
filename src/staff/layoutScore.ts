@@ -51,7 +51,8 @@ export function groupStaves(score: Score, partIndices?: number[]): StaveSpec[] {
   }
   for (const stave of staves) {
     for (const v of stave.voices) v.count = stave.voices.length;
-    stave.label = stave.voices.map((v) => partLabel(v.part, score.parts)).filter((l) => l !== '').join('/');
+    // A label shared by several voices (the same part name for each) is drawn once, not "Mus./Mus./Mus." (D-085).
+    stave.label = [...new Set(stave.voices.map((v) => partLabel(v.part, score.parts)).filter((l) => l !== ''))].join('/');
   }
   return staves;
 }

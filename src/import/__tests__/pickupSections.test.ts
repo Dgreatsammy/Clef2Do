@@ -94,9 +94,14 @@ describe('a short bar that closes a repeat or an ending completes the pickup (Fu
     expect(code(measureXml('1', ATTRS + q(4)) + measureXml('2', q(3) + backward) + measureXml('3', q(4)))).toBe('MEASURE_DURATION_MISMATCH');
   });
 
-  it('does not complete a pickup of an earlier section after a new time signature', () => {
+  it('does not complete a pickup of an earlier section after a different time signature', () => {
+    const time = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
+    expect(code(pickup + measureXml('1', q(4)) + measureXml('2', time + q(3)) + measureXml('3', q(2) + backward))).toBe('MEASURE_DURATION_MISMATCH');
+  });
+
+  it('still completes the pickup after the same time signature restated (D-045 amendment 5)', () => {
     const time = '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
-    expect(code(pickup + measureXml('1', q(4)) + measureXml('2', time + q(4)) + measureXml('3', q(3) + backward))).toBe('MEASURE_DURATION_MISMATCH');
+    expect(build(pickup + measureXml('1', q(4)) + measureXml('2', time + q(4)) + measureXml('3', q(3) + backward)).parts[0]?.measures[3]?.isImplicit).toBe(true);
   });
 });
 

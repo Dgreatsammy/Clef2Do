@@ -213,9 +213,14 @@ describe('amendment 3: malformed files are still rejected with the existing mess
     expect(message(xml)).toContain('part P1 (Soprano), measure 1, voice 1 has 240 ticks but its time signature needs 2160.');
   });
 
-  it('a later time-signature restatement', () => {
-    const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', attrs(9, 8, 480).replace('<divisions>480</divisions>', '') + full98) + measureXml('3', full98));
+  it('a later time-signature restatement with a different signature', () => {
+    const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', attrs(4, 4, 480).replace('<divisions>480</divisions>', '') + full98) + measureXml('3', full98));
     expect(code(xml)).toBe(MISMATCH);
+  });
+
+  it('the same time signature restated in a later measure is accepted (D-045 amendment 5)', () => {
+    const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', attrs(9, 8, 480).replace('<divisions>480</divisions>', '') + full98) + measureXml('3', full98));
+    expect(flags(xml)).toEqual([true, false, false]);
   });
 
   it('another measure marked implicit', () => {

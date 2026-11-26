@@ -124,6 +124,8 @@ export interface RawTime {
   measureNumber: string;
   /** Number of this part's notes and rests that start before this <time>'s cursor position in its measure (D-033, D-042) */
   eventIndex: number;
+  /** True when the <time> is <senza-misura/> (no fixed metre), which is not supported. Absent otherwise. */
+  senzaMisura?: true;
 }
 
 /** A <barline> of a measure, recorded verbatim (D-055). Never changes durations or events. */
@@ -238,4 +240,6 @@ export interface RawScore {
   skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts not read because a choir subset was selected (D-047). Absent means none. */
   omittedParts?: string[];
+  /** Names of hidden parts without any note that were left out (D-087). Absent means none. */
+  hiddenEmptyParts?: string[];
 }
