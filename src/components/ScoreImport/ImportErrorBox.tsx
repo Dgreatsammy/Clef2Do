@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { AUDIVERIS_RELEASES_URL, conversionHelpFor, errorTitle, previousScoreNotice } from '../../state/importState.ts'
+import { AUDIVERIS_RELEASES_URL, conversionHelpFor, errorTitle, failedSourceNotice, previousScoreNotice } from '../../state/importState.ts'
 import type { ImportFailure, ImportSource } from '../../state/importState.ts'
 
 interface ImportErrorBoxProps {
@@ -53,7 +53,11 @@ function ImportErrorBox({ error, sourceKind, hasScore, failed = null, shown = nu
           </button>
         </p>
       ) : null}
-      {hasScore ? <p data-testid="previous-score-notice">{previousScoreNotice(failed, shown) ?? 'The previous score is still shown.'}</p> : null}
+      {hasScore ? (
+        <p data-testid="previous-score-notice">{previousScoreNotice(failed, shown) ?? 'The previous score is still shown.'}</p>
+      ) : failedSourceNotice(failed) !== null ? (
+        <p data-testid="failed-file-notice">{failedSourceNotice(failed)}</p>
+      ) : null}
     </div>
   )
 }

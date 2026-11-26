@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import ImportErrorBox from './ImportErrorBox.tsx';
-import { guidanceFor, importReducer, initialImportState, previousScoreNotice } from '../../state/importState.ts';
+import { failedSourceNotice, guidanceFor, importReducer, initialImportState, previousScoreNotice } from '../../state/importState.ts';
 import type { ImportSource } from '../../state/importState.ts';
 import type { Score } from '../../music/types.ts';
 import type { ScoreView } from '../../presentation/scoreViewModel.ts';
@@ -31,6 +31,23 @@ describe('previousScoreNotice', () => {
   });
   it('is null when no score is shown', () => {
     expect(previousScoreNotice(bad, null)).toBeNull();
+  });
+});
+
+describe('failed upload with no earlier score', () => {
+  it('names the failed file', () => {
+    expect(failedSourceNotice(bad)).toBe('“sample-score.musicxml” was not loaded.');
+    expect(failedSourceNotice(null)).toBeNull();
+  });
+  it('shows the failed file name in the error box when no score is on screen', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(createElement(ImportErrorBox, { error: { code: 'MEASURE_DURATION_MISMATCH', message: 'part P1, measure 1 has 240 ticks but its time signature needs 2160.', guidance: guidanceFor('MEASURE_DURATION_MISMATCH') }, sourceKind: 'file', hasScore: false, failed: bad, shown: null })));
+    expect(host.querySelector('[data-testid=failed-file-notice]')?.textContent).toBe('“sample-score.musicxml” was not loaded.');
+    expect(host.querySelector('[data-testid=previous-score-notice]')).toBeNull();
+    act(() => root.unmount());
+    host.remove();
   });
 });
 

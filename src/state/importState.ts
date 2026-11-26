@@ -179,6 +179,12 @@ export function previousScoreNotice(failed: ImportSource | null, shown: ImportSo
   return `${what(failed)} was not loaded. The score still shown below is the previous one, ${what(shown)}, not ${what(failed)}.`;
 }
 
+/** Names the file that failed when there is no earlier score on screen, so every failed upload says which file it was. */
+export function failedSourceNotice(failed: ImportSource | null): string | null {
+  if (failed === null) return null;
+  return `“${failed.label.slice(0, 80)}” was not loaded.`;
+}
+
 export function errorTitle(kind: ImportSource['kind']): string {
   switch (kind) {
     case 'file':
