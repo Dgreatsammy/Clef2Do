@@ -188,9 +188,10 @@ export interface Measure {
   /**
    * Why `inferredPickup` was set: 'completes' (the final measure completes it to one bar) or
    * 'full-final-bar' (every part starts with the same short measure and the final measure is a complete
-   * bar; D-045 amendment 3). Present exactly when `inferredPickup` is.
+   * bar; D-045 amendment 3) or 'completes-meter-change' (the final measure completes it to one bar of a
+   * different final time signature; amendment 6). Present exactly when `inferredPickup` is.
    */
-  inferredPickupBasis?: 'completes' | 'full-final-bar';
+  inferredPickupBasis?: 'completes' | 'full-final-bar' | 'completes-meter-change';
   /** Divisions per quarter note in force for THIS part at this measure; never shared between parts */
   divisionsPerQuarter: number;
   activeKey: KeySignature;
@@ -283,4 +284,6 @@ export interface Score {
   skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts of the file that were not imported because the SATB parts were selected (D-047). */
   omittedParts?: string[];
+  /** Names of hidden parts without any note that were not imported (D-087). */
+  hiddenEmptyParts?: string[];
 }

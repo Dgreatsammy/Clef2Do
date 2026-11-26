@@ -38,7 +38,7 @@ function partLabel(part: RawPart): string {
   if (split == null) return staffLabel(part);
   // A multi-staff part names the staff too (D-049), so a voice id reused on two staves stays clear.
   const staff = split.staves > 1 ? `, staff ${split.staff}` : '';
-  return `${staffLabel(part)}${staff}, voice ${String(split.voice).slice(0, 10)}`;
+  return `${staffLabel(part)}${staff}, voice ${String(split.voice).slice(0, 40)}`;
 }
 
 function where(part: RawPart, measure: RawMeasure): string {
@@ -48,7 +48,7 @@ function where(part: RawPart, measure: RawMeasure): string {
 /** "part P1 (Name), measure 3, voice 1": the voice of the measure's first note or rest, when it has one. */
 function whereWithVoice(part: RawPart, measure: RawMeasure): string {
   const voice = measure.events[0]?.voice;
-  return voice === undefined ? where(part, measure) : `${where(part, measure)}, voice ${String(voice).slice(0, 10)}`;
+  return voice === undefined ? where(part, measure) : `${where(part, measure)}, voice ${String(voice).slice(0, 40)}`;
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -94,7 +94,9 @@ interface PartState {
   /** The latest explicit pickup (a measure marked implicit), recorded for D-045. */
   pickup: { ticks: number; divisions: number; beats: number; beatType: number } | null;
   /** Why the part's unmarked short first measure is read as a pickup (D-045, amended); see `unmarkedPickupBasis`. Null when it is not. */
-  inferPickup: 'completes' | 'full-final-bar' | null;
+  inferPickup: 'completes' | 'full-final-bar' | 'completes-meter-change' | null;
+  /** D-045 amendment 6: the unmarked first measure that the final bar completes across a meter change. Never `pickup`, so sections are untouched. */
+  meterPickup: { ticks: number; divisions: number } | null;
 }
 
 /**
@@ -119,13 +121,20 @@ interface UnmarkedFirstMeasure {
   last: number;
   divisions: number;
   time: TimeSignature;
+  /** The time signature in force at the last measure (equal to `time` when the part never changes meter). */
+  finalTime: TimeSignature;
+  /** Each real change of time signature after the first measure: the measure's position in the part and the new meter. */
+  changes: { index: number; beats: number; beatType: number }[];
 }
 
 /**
  * D-045 (amended) conditions (a)-(e) of one part, and the lengths they need:
  * (a) the part has a second measure, and (b) no measure is marked `implicit` (no explicit pickup to compete with);
  * (c) the first measure states the time signature (once, at its start) and the divisions, and both are valid;
- * (d) no later measure states a time signature (no new section, so the calculation stays reliable);
+ * (d) no later measure states a time signature after its first event or an invalid one, and no later measure
+ *     states two different ones; the same signature restated at the start of a later measure is accepted.
+ *     A different signature stated at the start of a later measure is a meter change (amendment 6): it is
+ *     recorded, and the part qualifies only if it ends in a meter other than its first (see `unmarkedPickupBasis`);
  * (e) the divisions are unchanged to the last measure, and every event of the first and last measure has a
  *     valid duration (see `measureTicks`), both measures non-empty, the first one shorter than one bar.
  * Returns null when any of them fails.
@@ -138,21 +147,42 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
   if (measures.some((m) => m.implicit === true)) return null;
   // Amendment 4: every statement of the time signature in the first measure counts, not only a single one
   // (a two-staff part may state it once per staff with a staff `number`), as long as they are all the
-  // same signature at the start of the measure. A later measure that states a time signature, even the
-  // same one, still refuses the reading (D-045 (d)).
+  // same signature at the start of the measure. A later measure that states a different time signature, or
+  // states one anywhere but at its start, still refuses the reading (D-045 (d), amendment 5); the same
+  // signature restated at the start of a later measure does not.
   const stated = first.times.filter((t) => t.eventIndex === 0);
   const firstStated = stated[0];
   if (firstStated === undefined || stated.length !== first.times.length) return null;
   const sameAsFirst = (t: { beats: number | null; beatType: number | null }): boolean =>
     t.beats === firstStated.beats && t.beatType === firstStated.beatType;
   if (!stated.every(sameAsFirst)) return null;
-  if (measures.slice(1).some((m) => m.times.length > 0)) return null;
   let time: TimeSignature;
   try {
     time = parseTimeSignature(firstStated.beats, firstStated.beatType);
   } catch {
     return null;
   }
+  let finalTime = time;
+  const changes: UnmarkedFirstMeasure['changes'] = [];
+  for (let i = 1; i < measures.length; i++) {
+    const m = measures[i];
+    if (m === undefined || m.times.length === 0) continue;
+    if (m.times.some((t) => t.eventIndex !== 0 || t.senzaMisura === true)) return null;
+    const firstOfMeasure = m.times[0];
+    if (firstOfMeasure === undefined) continue;
+    if (m.times.some((t) => t.beats !== firstOfMeasure.beats || t.beatType !== firstOfMeasure.beatType)) return null;
+    let stated: TimeSignature;
+    try {
+      stated = parseTimeSignature(firstOfMeasure.beats, firstOfMeasure.beatType);
+    } catch {
+      return null;
+    }
+    if (stated.beats === finalTime.beats && stated.beatType === finalTime.beatType) continue;
+    changes.push({ index: i, beats: stated.beats, beatType: stated.beatType });
+    finalTime = stated;
+  }
+  // Returning to the first meter is not supported: the reading stays limited to one change of meter in effect at the end.
+  if (changes.length > 0 && finalTime.beats === time.beats && finalTime.beatType === time.beatType) return null;
   if (!isPositiveInteger(first.divisions)) return null;
   let divisionsAtLast: number = first.divisions;
   for (const m of measures.slice(1)) {
@@ -165,7 +195,7 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
   const b = measureTicks(last);
   if (a === null || b === null || a === 0 || b === 0) return null;
   if (a * time.beatType >= time.beats * first.divisions * 4) return null;
-  return { first: a, last: b, divisions: first.divisions, time };
+  return { first: a, last: b, divisions: first.divisions, time, finalTime, changes };
 }
 
 /**
@@ -173,12 +203,20 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
  * one, or null when it is not. Conditions (a)-(e) are in `unmarkedPickupFacts`; then one of:
  * - 'completes' (amendment 2): (f) first + last equals exactly one bar in integer arithmetic:
  *   (first + last) * beatType === beats * divisions * 4;
+ * - 'completes-meter-change' (amendment 6): the part changes meter at the start of a later measure and
+ *   (first + last) * finalBeatType === finalBeats * divisions * 4, one bar of the final meter. Only used when
+ *   every part agrees; see `unmarkedPickupPlan`.
  * - 'full-final-bar' (amendment 3): the last measure is exactly one bar, (last) * beatType === beats * divisions * 4.
  *   This one is only used when every part agrees; see `unmarkedPickupPlan`.
  * It never adds a rest and never changes a duration. Every other measure is still checked as before.
  */
-function unmarkedPickupBasis(facts: UnmarkedFirstMeasure | null): 'completes' | 'full-final-bar' | null {
+function unmarkedPickupBasis(facts: UnmarkedFirstMeasure | null): 'completes' | 'full-final-bar' | 'completes-meter-change' | null {
   if (facts === null) return null;
+  if (facts.changes.length > 0) {
+    // Amendment 6: the final bar completes the pickup across a meter change, in the meter in force at the final bar.
+    // 'full-final-bar' is never read across a meter change.
+    return (facts.first + facts.last) * facts.finalTime.beatType === facts.finalTime.beats * facts.divisions * 4 ? 'completes-meter-change' : null;
+  }
   const bar = facts.time.beats * facts.divisions * 4;
   if ((facts.first + facts.last) * facts.time.beatType === bar) return 'completes';
   if (facts.last * facts.time.beatType === bar) return 'full-final-bar';
@@ -196,7 +234,7 @@ function unmarkedPickupBasis(facts: UnmarkedFirstMeasure | null): 'completes' | 
  * and all must have the same first-measure length as a fraction of a quarter note (ticks / divisions,
  * compared exactly by cross-multiplication). One disagreeing part means no part is read this way.
  */
-function unmarkedPickupPlan(parts: RawPart[]): ('completes' | 'full-final-bar' | null)[] {
+function unmarkedPickupPlan(parts: RawPart[]): ('completes' | 'full-final-bar' | 'completes-meter-change' | null)[] {
   const facts = parts.map((p) => unmarkedPickupFacts(p));
   const plan = facts.map((f) => unmarkedPickupBasis(f));
   const relevant = parts.map((p) => (p.measures[0]?.events.length ?? 0) > 0);
@@ -212,7 +250,30 @@ function unmarkedPickupPlan(parts: RawPart[]): ('completes' | 'full-final-bar' |
     return ref !== null;
   };
   const everyoneAgrees = agree();
+  // Amendment 6: a meter-change reading needs every relevant part to read it the same way: the same first
+  // measure (as a fraction of a quarter), the same changes at the same measure positions, the same final meter.
+  const sameMeterChange = (a: UnmarkedFirstMeasure, b: UnmarkedFirstMeasure): boolean =>
+    a.first * b.divisions === b.first * a.divisions &&
+    a.finalTime.beats === b.finalTime.beats &&
+    a.finalTime.beatType === b.finalTime.beatType &&
+    a.time.beats === b.time.beats &&
+    a.time.beatType === b.time.beatType &&
+    a.changes.length === b.changes.length &&
+    a.changes.every((c, k) => c.index === b.changes[k]?.index && c.beats === b.changes[k]?.beats && c.beatType === b.changes[k]?.beatType);
+  const meterAgrees = (): boolean => {
+    let ref: UnmarkedFirstMeasure | null = null;
+    for (let i = 0; i < parts.length; i++) {
+      if (!relevant[i]) continue;
+      const f = facts[i] ?? null;
+      if (f === null || plan[i] !== 'completes-meter-change') return false;
+      if (ref === null) ref = f;
+      else if (!sameMeterChange(ref, f)) return false;
+    }
+    return ref !== null;
+  };
+  const meterEveryoneAgrees = meterAgrees();
   return plan.map((basis, i) => {
+    if (basis === 'completes-meter-change') return meterEveryoneAgrees && relevant[i] ? basis : null;
     if (basis !== 'full-final-bar') return basis;
     return everyoneAgrees && relevant[i] ? basis : null;
   });
@@ -243,6 +304,10 @@ function checkTime(time: RawTime, part: RawPart, measure: RawMeasure): void {
 /** Validates a <time> where it is visited; the error names the part and measure (D-033 item 7). */
 function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure): TimeSignature {
   checkTime(time, part, measure);
+  if (time.senzaMisura === true) {
+    // No fixed metre is not supported (kept as before); the message names that, not a bad <beats> value.
+    throw new InvalidTimeSignatureError(`${where(part, measure)} has no fixed time signature (<senza-misura/>). Music without a fixed metre is not supported.`.slice(0, MAX_MESSAGE));
+  }
   try {
     return parseTimeSignature(time.beats, time.beatType);
   } catch (e) {
@@ -494,15 +559,36 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     (pickup.ticks + total) * timeSignature.beatType === timeSignature.beats * divisions * 4;
   // D-045 (amended): an unmarked short first measure that the part's last measure completes exactly.
   const inferredPickup = index === 0 && !isImplicit && state.inferPickup !== null && total * timeSignature.beatType < timeSignature.beats * divisions * 4;
-  const shortMeasure = isImplicit || completesPickup || inferredPickup;
-  if (!isImplicit && index > 0 && found.startTime !== null) {
+  // Amendment 6: the final measure of a part whose unmarked first measure it completes across a meter change.
+  const meterPickup = state.meterPickup;
+  const completesMeterPickup =
+    !isImplicit &&
+    meterPickup !== null &&
+    index > 0 &&
+    index === part.measures.length - 1 &&
+    meterPickup.divisions === divisions &&
+    total > 0 &&
+    (meterPickup.ticks + total) * timeSignature.beatType === timeSignature.beats * divisions * 4;
+  const shortMeasure = isImplicit || completesPickup || completesMeterPickup || inferredPickup;
+  if (
+    !isImplicit &&
+    index > 0 &&
+    found.startTime !== null &&
+    state.pickup !== null &&
+    (state.pickup.beats !== timeSignature.beats || state.pickup.beatType !== timeSignature.beatType)
+  ) {
     // A new stated time signature starts a new section, so an earlier pickup cannot be completed after it.
+    // The same signature restated (D-045 amendment 5) does not: the bar the pickup completes is unchanged.
     state.pickup = null;
   }
   // Only a measure that is really short is a pickup. An implicit measure of full length (MuseScore marks
   // a second ending this way) is not one and must not replace the pickup the final bar completes.
   // An unmarked pickup read because the final bar is complete ('full-final-bar') is not recorded: no later
   // short measure may complete it, so a short middle measure stays rejected.
+  if (inferredPickup && state.inferPickup === 'completes-meter-change') {
+    // Not state.pickup: the section logic for explicit pickups stays as it is.
+    state.meterPickup = { ticks: total, divisions };
+  }
   if ((isImplicit || (inferredPickup && state.inferPickup === 'completes')) && total * timeSignature.beatType < timeSignature.beats * divisions * 4) {
     state.pickup = { ticks: total, divisions, beats: timeSignature.beats, beatType: timeSignature.beatType };
   }
@@ -601,6 +687,7 @@ export function buildScore(raw: RawScore): Score {
       firstVoice: null,
       pickup: null,
       inferPickup: pickupPlan[index] ?? null,
+      meterPickup: null,
     };
     const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
     const s = rawPart.voiceSplit;
@@ -632,5 +719,6 @@ export function buildScore(raw: RawScore): Score {
     ...(raw.skippedNotes?.tuplets ? { tuplets: raw.skippedNotes.tuplets } : {}),
   };
   const omittedParts = Array.isArray(raw.omittedParts) ? raw.omittedParts.filter((n): n is string => typeof n === 'string') : [];
-  return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts };
+  const hiddenEmptyParts = Array.isArray(raw.hiddenEmptyParts) ? raw.hiddenEmptyParts.filter((n): n is string => typeof n === 'string') : [];
+  return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts, ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}) };
 }
