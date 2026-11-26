@@ -326,4 +326,3 @@ describe('after a library score loads (guide stays open, results fold)', () => {
     expect(container.querySelector<HTMLElement>('section[aria-labelledby="guide-what"]')?.hidden).toBe(false);
   });
 });
-
