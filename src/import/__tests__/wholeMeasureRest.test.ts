@@ -67,7 +67,7 @@ describe('<rest measure="yes"/> with no type, bar that is not one note value', (
         expect(t.parts[0]?.notes.length).toBe(typed.parts[0]?.notes.length);
       });
 
-      it('shows in the standard and the compact views without errors', () => {
+      it('shows in the sol-fa view without errors', () => {
         const v = viewOf(xml);
         const row = v.measures[0]?.rows[0];
         expect(row?.cells[0]?.kind).toBe('rest');

@@ -1,5 +1,5 @@
 // The stored view mode: sol-fa only (the default), staff and sol-fa, or staff only (D-071).
-// Scores are never stored. Reading and writing never throw (same pattern as notationPreference.ts).
+// Scores are never stored. Reading and writing never throw (same pattern as themePreference.ts).
 import { useCallback, useState } from 'react';
 
 export type ViewMode = 'solfa' | 'both' | 'staff';

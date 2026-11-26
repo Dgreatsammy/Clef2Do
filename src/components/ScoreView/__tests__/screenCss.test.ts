@@ -1,5 +1,5 @@
-// Contract tests on App.css for D-076: the larger lyric and the shared column grid are screen only, and the
-// subgrid rules are guarded by @supports, so print and browsers without subgrid keep the earlier layout.
+// Contract tests on App.css for D-076: the larger lyric is screen only, so the printed lyric size is unchanged.
+// The shared subgrid column rules of the removed Standard layout are gone (D-089).
 import { describe, expect, it } from 'vitest';
 
 // The repo has no Node type definitions, so node:fs is loaded dynamically (as compactCss.test.ts does).
@@ -40,7 +40,7 @@ function without(css: string, bodies: string[]): string {
   return bodies.reduce((rest, body) => rest.replace(body, ''), css);
 }
 
-describe('standard style CSS scoping (D-076)', () => {
+describe('screen CSS scoping (D-076, D-089)', () => {
   const screen = atRuleBodies(appCss, '@media screen');
   const outsideScreen = without(appCss, screen);
 
@@ -51,22 +51,12 @@ describe('standard style CSS scoping (D-076)', () => {
     expect(/\n\.note__lyric\s*\{[^}]*min-height:\s*0\.9rem/.test(outsideScreen)).toBe(true);
   });
 
-  it('the shared column grid is inside @media screen and nowhere else', () => {
-    expect(screen.some((b) => b.includes('.measure__scroll') && b.includes('display: grid'))).toBe(true);
-    expect(outsideScreen).not.toMatch(/\.score:not\(\.score--compact\) \.measure__scroll/);
-    expect(outsideScreen).not.toMatch(/subgrid/);
+  it('no subgrid rules remain (they belonged to the removed Standard layout)', () => {
+    expect(appCss).not.toMatch(/subgrid/);
+    expect(appCss).not.toMatch(/\.score:not\(\.score--compact\)/);
   });
 
-  it('the subgrid rules sit inside @supports (grid-template-columns: subgrid) within @media screen', () => {
-    const supports = screen.flatMap((b) => atRuleBodies(b, '@supports (grid-template-columns: subgrid)'));
-    expect(supports.length).toBeGreaterThan(0);
-    const inSupports = supports.join('\n');
-    expect(inSupports.match(/grid-template-columns:\s*subgrid/g)?.length).toBe(2);
-    const rest = without(screen.join('\n'), supports).replaceAll('@supports (grid-template-columns: subgrid) {', '');
-    expect(rest).not.toMatch(/subgrid/);
-  });
-
-  it('print styles do not set a lyric size for the standard style', () => {
+  it('print styles set a lyric size only under .score--compact', () => {
     // The only plain .note__lyric rule in print sets a colour; no print rule gives it a size except the compact one.
     const plain = [...printCss.matchAll(/(?:^|[},])\s*([^{}]*\.note__lyric)\s*\{([^}]*)\}/g)];
     for (const [, selector, body] of plain) {

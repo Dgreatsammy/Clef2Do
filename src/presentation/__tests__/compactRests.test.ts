@@ -86,7 +86,7 @@ describe('rest positions', () => {
 describe('rests in the DOM', () => {
   it('a long rest draws one token in the cell where it starts; held cells draw nothing', () => {
     const view = fixtureView([[['C4:2', '_:6']]]);
-    const mounted = mountScoreView(view, 'compact');
+    const mounted = mountScoreView(view);
     unmount = mounted.unmount;
     const cells = [...mounted.container.querySelectorAll('li.beat')];
     expect(cells.length).toBe(4);
@@ -105,7 +105,7 @@ describe('rests in the DOM', () => {
 
   it('a rest is not an unresolved marker or an empty cell in the DOM', () => {
     const view = fixtureView([[['_:8']]]);
-    const mounted = mountScoreView(view, 'compact');
+    const mounted = mountScoreView(view);
     unmount = mounted.unmount;
     expect(mounted.container.querySelector('.beat__unresolved')).toBeNull();
     expect(mounted.container.querySelector('.note--rest')).not.toBeNull();

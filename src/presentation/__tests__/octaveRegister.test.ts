@@ -154,24 +154,22 @@ describe('constructed SATB fixture (C major): every voice carries its own regist
     expect(widthsOf('C2')[0] ?? 0).toBeGreaterThan(widthsOf('C4')[0] ?? 0);
   });
 
-  it('in the DOM both styles draw the marks as characters in a suffix span, and the labels say the octave', () => {
-    for (const style of ['standard', 'compact'] as const) {
-      const mounted = mountScoreView(view, style);
-      unmount = mounted.unmount;
-      const marks = [...mounted.container.querySelectorAll('.note__reg')].map((e) => e.textContent);
-      // 8 + 4 + ... : count of marked tones in the fixture, from the hand strings above.
-      const expected = SATB_COMPACT.flat().join('').match(/[',]+/g) ?? [];
-      // The DOM lists measure by measure, the hand strings voice by voice: compare as sorted lists.
-      expect([...marks].sort()).toEqual([...expected].sort());
-      const labels = [...mounted.container.querySelectorAll('.sr-only')].map((e) => e.textContent ?? '');
-      // No voice sits above its Do now (soprano Do = C5), so there is no upper octave; lower and double-lower ones are spoken.
-      expect(labels.some((t) => t.startsWith('Sol, lower octave'))).toBe(true);
-      expect(labels.some((t) => t.startsWith('Do, lower octave'))).toBe(true);
-      expect(labels.some((t) => t.startsWith('Sol, two octaves down'))).toBe(true);
-      expect(labels.some((t) => t.includes('upper octave'))).toBe(false);
-      mounted.unmount();
-      unmount = null;
-    }
+  it('in the DOM the marks are drawn as characters in a suffix span, and the labels say the octave', () => {
+    const mounted = mountScoreView(view);
+    unmount = mounted.unmount;
+    const marks = [...mounted.container.querySelectorAll('.note__reg')].map((e) => e.textContent);
+    // 8 + 4 + ... : count of marked tones in the fixture, from the hand strings above.
+    const expected = SATB_COMPACT.flat().join('').match(/[',]+/g) ?? [];
+    // The DOM lists measure by measure, the hand strings voice by voice: compare as sorted lists.
+    expect([...marks].sort()).toEqual([...expected].sort());
+    const labels = [...mounted.container.querySelectorAll('.sr-only')].map((e) => e.textContent ?? '');
+    // No voice sits above its Do now (soprano Do = C5), so there is no upper octave; lower and double-lower ones are spoken.
+    expect(labels.some((t) => t.startsWith('Sol, lower octave'))).toBe(true);
+    expect(labels.some((t) => t.startsWith('Do, lower octave'))).toBe(true);
+    expect(labels.some((t) => t.startsWith('Sol, two octaves down'))).toBe(true);
+    expect(labels.some((t) => t.includes('upper octave'))).toBe(false);
+    mounted.unmount();
+    unmount = null;
   });
 
   it('display and playback agree for every tone of every voice', () => {

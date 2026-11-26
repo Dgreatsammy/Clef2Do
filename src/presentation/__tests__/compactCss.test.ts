@@ -113,7 +113,7 @@ describe('compact style: tie arcs and unsupported pitches (D-054)', () => {
     expect(rule(compactPart, '.score--compact .note__tie--stop')).toMatch(/border-right:\s*2px solid currentColor[\s\S]*border-bottom-right-radius/);
   });
 
-  it('arcs exist only under .score--compact, so the standard style cannot draw them', () => {
+  it('arcs exist only under .score--compact', () => {
     for (const css of [appCss, printCss]) {
       const lines = css.split('\n').filter((line) => /\.note__tie(?!d)/.test(line) && line.includes('{'));
       expect(lines.length).toBeGreaterThan(0);
@@ -151,7 +151,7 @@ describe('compact markings (D-055): CSS contract', () => {
   const selectorsOf = (css: string): string[] =>
     [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map((m) => (m[1] ?? '').trim()).filter((s) => !s.startsWith('@') && s !== '');
 
-  it('every marking rule is under .score--compact, so the standard style cannot draw any of it', () => {
+  it('every marking rule is under .score--compact', () => {
     expect(appMarks.length).toBeGreaterThan(0);
     for (const selector of selectorsOf(appMarks)) {
       for (const part of selector.split(',')) expect(part.trim().startsWith('.score--compact'), part).toBe(true);

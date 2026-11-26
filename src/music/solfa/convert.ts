@@ -75,7 +75,7 @@ export function solfaForPitch(pitch: Pitch, key: KeySignature, options: SolfaOpt
 /**
  * Result for the COMPACT style (D-054). Same engine (majorDegree), different reference for minor:
  * a minor key is read Do-based on its minor tonic, so natural minor is d r moh f s loh toh d. Major and
- * unknown mode are read as major, as solfaForPitch does. The standard style never calls this.
+ * unknown mode are read as major, as solfaForPitch does.
  */
 export type CompactSolfaResult =
   | { kind: 'syllable'; syllable: string; degree: number; alteration: number; modeAssumed: boolean; register: number }

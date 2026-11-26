@@ -5,7 +5,6 @@ import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx
 import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
 import TransposeControl from './components/ScoreView/TransposeControl.tsx'
-import NotationControl from './components/ScoreView/NotationControl.tsx'
 import ViewModeControl from './components/ScoreView/ViewModeControl.tsx'
 import ThemeControl from './components/ThemeControl.tsx'
 import ThemeDecoration from './components/ThemeDecoration.tsx'
@@ -19,7 +18,6 @@ import { parsePracticeLink, practiceLinkPart } from './share/practiceLink.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
-import { useNotationStyle } from './state/notationPreference.ts'
 import { useViewMode } from './state/viewModePreference.ts'
 import { useTheme } from './state/themePreference.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
@@ -49,7 +47,6 @@ function App(): ReactElement {
   const [state, dispatch] = useReducer(importReducer, initialImportState)
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
   const [transposeState, transposeDispatch] = useReducer(transposeReducer, initialTransposeState)
-  const [notation, setNotation] = useNotationStyle()
   const [viewMode, setViewMode] = useViewMode()
   // The measure picked in either view (belongs to one imported score); the other view scrolls to it.
   const [pick, setPick] = useState<{ score: Score; index: number; from: 'staff' | 'solfa' } | null>(null)
@@ -249,7 +246,6 @@ function App(): ReactElement {
                 onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
               />
               <ViewModeControl value={viewMode} onChange={setViewMode} />
-              <NotationControl value={notation} onChange={setNotation} />
               <PrintControls parts={playView.summary.parts} />
             </section>
             {loadedSource !== null ? (
@@ -265,7 +261,6 @@ function App(): ReactElement {
             <ScoreView
               view={playView}
               position={playback.position}
-              notation={notation}
               showMeasures={viewMode !== 'staff'}
               follow={viewMode !== 'both'}
               {...(viewMode === 'solfa' ? {} : { focus, onMeasureSelect: pickFromSolfa })}

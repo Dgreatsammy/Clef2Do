@@ -252,7 +252,7 @@ describe('durations the rules do not define', () => {
 
   it('counts across every part, and the wording is a plain notice', () => {
     expect(unsupportedNotice(2)).toBe(
-      '2 notes or rests have a duration the compact notation does not define (shown as (5) = 5 crotchets). Switch to Standard notation to see them as beats.',
+      '2 notes or rests have a duration the compact notation does not define (shown as (5) = 5 crotchets).',
     );
     expect(durationSpoken({ num: 5, den: 1 })).toBe(
       'duration of 5 crotchets; the compact notation rules define only 1/2, 1, 1 1/2, 2, 3 and 4 crotchets',
