@@ -51,7 +51,7 @@ function render(hasScore: boolean, errorCode?: string): void {
     root.render(
       createElement(ImportPanel, {
         status: error === null ? 'idle' : 'error',
-        source: { kind: 'file', name: 'a.pdf' },
+        source: { kind: 'file', label: 'a.pdf' },
         error,
         hasScore,
         onImportFile: () => {},
