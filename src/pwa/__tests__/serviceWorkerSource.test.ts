@@ -4,6 +4,8 @@ import { serviceWorkerSource } from '../../../build/serviceWorkerSource.ts';
 const FILES = ['index.html', 'assets/index-abc.js', 'assets/parser-def.js', 'manifest.webmanifest', 'icon.svg'];
 const SCOPE = 'https://example.test/solfa/';
 const PREFIX = 'solfa-studio-';
+const LIBRARY_CACHE = 'solfa-library-v1';
+const SCORE = SCOPE + 'library/abendbild-12e2b96f.mxl';
 
 interface FakeResponse {
   from: string;
@@ -11,6 +13,7 @@ interface FakeResponse {
   status?: number;
   redirected?: boolean;
   rewrapped?: boolean;
+  clone?: () => FakeResponse;
 }
 type Listener = (event: FakeEvent) => void;
 interface FakeEvent {
@@ -23,6 +26,8 @@ interface FakeEvent {
 interface WorkerOptions {
   redirect?: string;
   failing?: string;
+  /** Network responses (non-install) for this URL are 404s. */
+  missing?: string;
 }
 
 class FakeResponseClass {
@@ -79,7 +84,10 @@ function createWorker(version: string, stores: Map<string, Map<string, FakeRespo
       }
       return { from: 'cache:' + request.url, ok: true, redirected: false };
     }
-    return { from: 'network:' + request.url };
+    const ok = request.url !== options.missing;
+    const response: FakeResponse = { from: 'network:' + request.url, ok, status: ok ? 200 : 404 };
+    response.clone = () => ({ ...response });
+    return response;
   };
   const requestFake = function (url: string, init: { cache: string }) {
     return { url, cache: init.cache };
@@ -229,5 +237,60 @@ describe('generated worker behaviour', () => {
     expect(worker.state.skipWaiting).toBe(0);
     await worker.dispatch('message', { data: { type: 'SKIP_WAITING' } });
     expect(worker.state.skipWaiting).toBe(1);
+  });
+  describe('library scores', () => {
+    it('are not precached on install', async () => {
+      const { stores } = await installed();
+      expect([...(stores.get(PREFIX + 'v1') ?? new Map()).keys()].some((k) => k.includes('/library/'))).toBe(false);
+    });
+
+    it('are stored on the first fetch, in their own cache', async () => {
+      const { stores, worker } = await installed();
+      const answer = await worker.request(SCORE);
+      expect((await answer)?.from).toBe('network:' + SCORE);
+      expect(stores.get(LIBRARY_CACHE)?.has(SCORE)).toBe(true);
+      expect(stores.get(PREFIX + 'v1')?.has(SCORE)).toBe(false);
+    });
+
+    it('are served from the cache offline on the second fetch', async () => {
+      const { worker } = await installed();
+      await worker.request(SCORE);
+      worker.state.online = false;
+      const answer = await worker.request(SCORE);
+      expect((await answer)?.from).toBe('network:' + SCORE);
+    });
+
+    it('fail when offline and never fetched', async () => {
+      const { worker } = await installed();
+      worker.state.online = false;
+      await expect(worker.request(SCORE)).rejects.toThrow('offline');
+    });
+
+    it('are not stored when the response is not ok', async () => {
+      const stores = new Map<string, Map<string, FakeResponse>>();
+      const worker = createWorker('v1', stores, { missing: SCORE });
+      await worker.dispatch('install', {});
+      const answer = await worker.request(SCORE);
+      expect((await answer)?.ok).toBe(false);
+      expect(stores.get(LIBRARY_CACHE)?.has(SCORE) ?? false).toBe(false);
+    });
+
+    it('keep their cache when the app updates', async () => {
+      const stores = new Map<string, Map<string, FakeResponse>>();
+      stores.set(PREFIX + 'old', new Map());
+      stores.set(LIBRARY_CACHE, new Map([[SCORE, { from: 'kept' }]]));
+      const worker = createWorker('new', stores);
+      await worker.dispatch('install', {});
+      await worker.dispatch('activate', {});
+      expect([...stores.keys()].sort()).toEqual([LIBRARY_CACHE, PREFIX + 'new']);
+    });
+
+    it('only apply to .mxl files inside library/', async () => {
+      const { stores, worker } = await installed();
+      expect(await worker.request(SCOPE + 'library/catalogue.json')).toBeNull();
+      expect(await worker.request(SCOPE + 'elsewhere/a.mxl')).toBeNull();
+      expect(await worker.request('https://elsewhere.test/solfa/library/a.mxl')).toBeNull();
+      expect(stores.has(LIBRARY_CACHE)).toBe(false);
+    });
   });
 });

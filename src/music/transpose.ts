@@ -19,7 +19,8 @@ function mod(value: number, by: number): number {
 
 /**
  * Key signature of the first measure of the first part that states one (D-079). When no part states a key
- * it is the first measure's default (C); null for an empty score.
+ * it is the first measure's default: C with the mode 'unknown', because the file states neither (the
+ * 'major' stored on such a measure is only a placeholder and must not reach a label). Null for an empty score.
  */
 export function firstKeyOf(score: Score): KeySignature | null {
   let fallback: KeySignature | null = null;
@@ -27,7 +28,7 @@ export function firstKeyOf(score: Score): KeySignature | null {
     const measure = part.measures[0];
     if (measure === undefined) continue;
     if (measure.keyStated !== false) return measure.activeKey;
-    fallback ??= measure.activeKey;
+    fallback ??= { ...measure.activeKey, mode: 'unknown' };
   }
   return fallback;
 }

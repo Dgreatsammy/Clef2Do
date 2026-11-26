@@ -17,6 +17,11 @@ function listFiles(dir: string): string[] {
   return found;
 }
 
+/** Library score files are fetched when chosen and cached by the worker then, so they are not precached. */
+export function precacheFiles(files: readonly string[]): string[] {
+  return files.filter((name) => !/^library\/.+\.mxl$/.test(name));
+}
+
 export function serviceWorkerPlugin(): Plugin {
   let outDir = '';
   return {
@@ -41,7 +46,7 @@ export function serviceWorkerPlugin(): Plugin {
         hash.update('\0');
       }
       const version = hash.digest('hex').slice(0, 16);
-      writeFileSync(join(outDir, WORKER_FILE), serviceWorkerSource({ version, files }));
+      writeFileSync(join(outDir, WORKER_FILE), serviceWorkerSource({ version, files: precacheFiles(files) }));
     },
   };
 }

@@ -29,7 +29,8 @@ solfa-studio/
 ├── public/                   ✅ Static assets served as-is (favicon, icons, manifest)
 │   ├── favicon.svg           ✅
 │   ├── icons.svg             ✅
-│   └── manifest.json         🔵 Add when implementing PWA offline support
+│   ├── manifest.json         🔵 Add when implementing PWA offline support
+│   └── library/              ✅ Bundled CC0 music library: catalogue.json and .mxl scores (D-088)
 ├── src/                      ✅ All application source
 │   ├── main.tsx              ✅ Vite entry point — mount React root, register service worker
 │   ├── App.tsx               ✅ Root component — top-level layout and routing (if any)
@@ -44,6 +45,7 @@ solfa-studio/
 │   ├── audio/                🔵 Web Audio API playback engine
 │   ├── state/                🔵 Application-level state (score, preferences, playback)
 │   ├── presentation/         ✅ Pure display layer: sol-fa labels, display conventions, score view model (no React)
+│   ├── library/              ✅ Music library catalogue types, local search and fetch client (D-088)
 │   ├── print/                🔵 Print layout helpers and PDF export
 │   ├── pwa/                  🔵 Service worker registration and offline cache logic
 │   └── utils/                🔵 General-purpose utilities (no domain knowledge)

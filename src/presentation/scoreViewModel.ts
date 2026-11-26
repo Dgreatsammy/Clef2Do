@@ -990,7 +990,7 @@ export function buildScoreView(
         inherited
           ? {
               level: 'info', kind: 'partKeyMissing',
-              text: `${name} states no key signature. It uses the key of the score (${keySummaryText(keyMeasure?.activeKey ?? part.measures[0]?.activeKey ?? { fifths: 0, mode: 'major' })}), taken from the part that states one, for its sol-fa, staff and playback.`,
+              text: `${name} states no key signature. It uses the key of the score (${keySummaryText(keyMeasure?.activeKey ?? part.measures[0]?.activeKey ?? { fifths: 0, mode: 'unknown' })}), taken from the part that states one, for its sol-fa, staff and playback.`,
             }
           : {
               level: 'warning', kind: 'partKeyMissing',
@@ -1002,7 +1002,7 @@ export function buildScoreView(
   if (modeAssumedAt.length > 0) {
     notices.push({
       level: 'info', kind: 'modeAssumed',
-      text: 'The file does not say whether the key is major or minor. By convention the key signature is read as major, so sol-fa puts Do on the major-key note for it. This is a convention from the key signature, not a mode stated in the file.',
+      text: 'The file does not state a mode for this key signature. Sol-fa puts Do on the tonic that this number of sharps or flats gives in the usual do-based reading, so every note has a syllable. That is a reading convention, not a mode stated in the file. If the tune is in a different mode, the syllables may not match what you expect.',
     });
   }
   if (minorAt.length > 0) {

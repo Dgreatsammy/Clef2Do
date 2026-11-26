@@ -9,6 +9,8 @@ export interface ServiceWorkerSourceOptions {
 }
 
 export const CACHE_PREFIX = 'solfa-studio-';
+/** Library scores live in their own cache. Its prefix differs from CACHE_PREFIX so app updates keep it. */
+export const LIBRARY_CACHE = 'solfa-library-v1';
 
 export function serviceWorkerSource({ version, files }: ServiceWorkerSourceOptions): string {
   return `'use strict';
@@ -20,6 +22,25 @@ const FILES = ${JSON.stringify(files)}.map(function (file) { return new URL(file
 const PRECACHED = new Set(FILES);
 const APP_SHELL = new URL('index.html', SCOPE).href;
 const ORIGIN = new URL(SCOPE).origin;
+const LIBRARY_CACHE = ${JSON.stringify(LIBRARY_CACHE)};
+const LIBRARY_PATH = new URL('library/', SCOPE).pathname;
+
+function isLibraryScore(url) {
+  return url.pathname.startsWith(LIBRARY_PATH) && url.pathname.endsWith('.mxl');
+}
+
+// Library scores are not precached. The first time one is used it is stored; after that it works offline.
+function libraryScore(request) {
+  return caches.open(LIBRARY_CACHE).then(function (cache) {
+    return cache.match(request.url).then(function (cached) {
+      if (cached) return cached;
+      return fetch(request).then(function (response) {
+        if (response && response.ok) return cache.put(request.url, response.clone()).then(function () { return response; });
+        return response;
+      });
+    });
+  });
+}
 
 // addAll is atomic: if any file fails, nothing is stored and the install fails. Redirected responses
 // cannot answer navigations, so any that were stored are re-wrapped as plain responses afterwards.
@@ -64,13 +85,17 @@ self.addEventListener('message', function (event) {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-// Precached files are cache-first and navigations get the cached app shell. Everything else
+// Library scores are cache-first at runtime. Precached files are cache-first and navigations get the cached app shell. Everything else
 // (including anything a user might import) is left to the browser and is never cached.
 self.addEventListener('fetch', function (event) {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== ORIGIN) return;
+  if (isLibraryScore(url)) {
+    event.respondWith(libraryScore(request));
+    return;
+  }
   let key;
   if (request.mode === 'navigate') key = APP_SHELL;
   else if (PRECACHED.has(url.href)) key = url.href;

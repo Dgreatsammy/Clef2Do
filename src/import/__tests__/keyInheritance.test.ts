@@ -93,13 +93,14 @@ describe('explicit keys are never overridden (synthetic)', () => {
 });
 
 describe('mode is never invented (synthetic)', () => {
-  it('a signature with no <mode> stays "mode not specified" and the notice calls the major reading a convention', () => {
+  it('a signature with no <mode> stays "mode not specified" and the notice calls the Do placement a reading convention', () => {
     const r = build(scoreXml({ list, parts: keyless('P0') + keyed('P1', key(-2, null)) }));
     expect(r.score.parts[0]?.measures[0]?.activeKey.mode).toBe('unknown');
     expect(r.view.summary.key).toBe('2 flats · mode not specified · Do = B♭');
     const mode = r.view.notices.find((n) => n.kind === 'modeAssumed');
-    expect(mode?.text).toMatch(/By convention/);
+    expect(mode?.text).toMatch(/does not state a mode/);
     expect(mode?.text).toMatch(/not a mode stated in the file/);
+    expect(mode?.text).not.toMatch(/\b(major|minor)\b/i);
   });
 
   it('a stated <mode> is shown as stated and overrides the convention', () => {

@@ -1,14 +1,12 @@
+import { useState } from 'react'
 import type { ReactElement, Ref } from 'react'
 import {
   IMPORT_LABEL,
   IMPORT_STEPS,
   SCORE_SOURCES,
-  STARTER_SCORES,
   SUPPORTED_EXTENSIONS,
-  starterDownloadUrl,
-  starterFileName,
-  starterViewUrl,
 } from './musicSources.ts'
+import MusicLibrary from './MusicLibrary.tsx'
 
 export const GUIDE_TITLE = 'Find music to practise'
 export const INTERNET_HINT = '(opens a website; needs internet)'
@@ -20,6 +18,8 @@ interface FindMusicGuideProps {
   /** Called when the user themselves opens or closes the guide. */
   onUserToggle: () => void
   onGoToImport: () => void
+  /** Receives a score chosen from the library, exactly as if the user had picked the file. */
+  onImportFile: (file: File) => void
 }
 
 function ExternalLink({ href, children }: { href: string; children: string }): ReactElement {
@@ -31,8 +31,12 @@ function ExternalLink({ href, children }: { href: string; children: string }): R
 }
 
 function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
-  const { open, detailsRef, onToggle, onUserToggle, onGoToImport } = props
+  const { open, detailsRef, onToggle, onUserToggle, onGoToImport, onImportFile } = props
   const extensions = SUPPORTED_EXTENSIONS.join(', ')
+  // After a library score loads, the long help sections fold away so the guide stays short.
+  const [compact, setCompact] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const helpHidden = compact && !showHelp
   return (
     <details
       className="guide no-print"
@@ -44,7 +48,17 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
         {GUIDE_TITLE}
       </summary>
       <div className="guide__body">
-        <section aria-labelledby="guide-what">
+        {compact ? (
+          <button
+            type="button"
+            className="import__button guide__help-toggle"
+            aria-expanded={showHelp}
+            onClick={() => setShowHelp((v) => !v)}
+          >
+            {showHelp ? 'Hide the help sections' : 'Show the help sections'}
+          </button>
+        ) : null}
+        <section aria-labelledby="guide-what" hidden={helpHidden}>
           <h3 id="guide-what">What is MusicXML?</h3>
           <p>
             MusicXML is a file format that stores music as structured notation: the notes, rhythms, measures and
@@ -57,7 +71,7 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
           </p>
         </section>
 
-        <section aria-labelledby="guide-where">
+        <section aria-labelledby="guide-where" hidden={helpHidden}>
           <h3 id="guide-where">Where to get scores</h3>
           <p className="guide__note">Websites need internet. Practising in Clef2Do does not.</p>
           <ul className="guide__list" role="list">
@@ -81,35 +95,29 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
           </ul>
         </section>
 
-        <section aria-labelledby="guide-starters">
-          <h3 id="guide-starters">Starter scores</h3>
-          <p>
-            Short songs for one voice with piano, all CC0 (free to use). Each one has been downloaded and opened in
-            Clef2Do. They show different time signatures. No checked CC0 hymn or SATB set is listed yet. For
-            SATB, try the built-in samples Alleluia and Evening Song under “Try a sample”.
+        <section aria-labelledby="guide-library">
+          <h3 id="guide-library">Music Practice Library</h3>
+          <p className="guide__note" hidden={compact}>
+            Pick a score and Clef2Do loads it for you. The score is fetched only when you choose it, and it works
+            offline after that.
           </p>
-          <ul className="guide__list" role="list">
-            {STARTER_SCORES.map((score) => (
-              <li key={score.id} className="guide__item guide__starter">
-                <h4>{score.title}</h4>
-                <p>
-                  {score.composer}. {score.collection}. {score.time}, {score.measures} measures. Voice and piano, CC0.
-                </p>
-                <p className="guide__links">
-                  <a href={starterDownloadUrl(score)} download={starterFileName(score)} target="_blank" rel="noopener noreferrer">
-                    {`Download ${score.title} (${starterFileName(score)})`}
-                  </a>
-                  <a href={starterViewUrl(score)} target="_blank" rel="noopener noreferrer">
-                    {`View ${score.title} on GitHub`}
-                  </a>
-                </p>
-                <p className="guide__hint">Both links {INTERNET_HINT}.</p>
-              </li>
-            ))}
-          </ul>
+          {open ? <MusicLibrary onImportFile={onImportFile} onCompactChange={setCompact} /> : null}
         </section>
 
-        <section aria-labelledby="guide-how">
+        <section aria-labelledby="guide-licences" hidden={helpHidden}>
+          <h3 id="guide-licences">About the Music Practice Library and its licences</h3>
+          <p>
+            The Music Practice Library holds art songs from OpenScore Lieder, shared by the OpenScore project under the CC0 licence
+            (free to use, copy and share). No congregational SATB hymn set with clear rights is included yet. For SATB,
+            try the built-in samples Alleluia and Evening Song under “Try a sample”.
+          </p>
+          <p>
+            Open “About this score” on any result for its composer, words, licence, attribution, exact source version
+            and a link to the original file.
+          </p>
+        </section>
+
+        <section aria-labelledby="guide-how" hidden={helpHidden}>
           <h3 id="guide-how">How to import</h3>
           <ol className="guide__steps">
             {IMPORT_STEPS.map((step) => (
