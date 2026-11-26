@@ -335,11 +335,20 @@ function inferredPickups(score: Score): string[] {
     const last = part.measures[part.measures.length - 1];
     if (first?.inferredPickup !== true || last === undefined) continue;
     const fullBar = first.inferredPickupBasis === 'full-final-bar';
-    const key = `${fullBar ? `full\u0000${first.number}` : `completes\u0000${first.number}\u0000${last.number}`}`;
+    const meterChange = first.inferredPickupBasis === 'completes-meter-change';
+    const key = `${meterChange ? `meter\u0000${first.number}\u0000${last.number}` : fullBar ? `full\u0000${first.number}` : `completes\u0000${first.number}\u0000${last.number}`}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const head = `Measure ${first.number.slice(0, 20)} is shorter than a full measure and the file does not mark it as a pickup.`;
     // D-045 amendment 3: every part starts with the same short measure and the final measure is a complete bar.
+    if (meterChange) {
+      const fmt = (t: { beats: number; beatType: number }): string => `${t.beats}/${t.beatType}`;
+      const changed = part.measures.find((m) => fmt(m.timeSignature) !== fmt(first.timeSignature));
+      out.push(
+        `${head} It was read as a pickup because the final measure (${last.number.slice(0, 20)}) completes it to exactly one measure of the final time signature (${fmt(last.timeSignature)}). The time signature changes from ${fmt(first.timeSignature)} to ${fmt(last.timeSignature)} in measure ${(changed ?? last).number.slice(0, 20)}.`,
+      );
+      continue;
+    }
     out.push(
       fullBar
         ? `${head} It was read as a pickup because every part starts with the same short measure and the final measure is a complete measure.`
