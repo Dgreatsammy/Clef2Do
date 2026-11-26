@@ -25,7 +25,7 @@ Some tests read real-world score collections that are not part of this repositor
 
 - Accepted files: `.mxl`, `.musicxml` and `.xml`, up to 20 MB. Empty files are refused.
 - Some MusicXML structures are rejected with a message that names the part and measure, for example voices that move between staves, more than four voices on a staff, unpitched notes and notes without a duration.
-- A "Find music to practise" guide in the import panel explains MusicXML and links to sources and starter scores. Only OpenScore Lieder on GitHub has been checked. Its starter songs are for voice and piano. No verified SATB or hymn starter set exists yet.
+- A "Find music to practise" guide in the import panel explains MusicXML and holds a searchable library of 24 CC0 OpenScore Lieder scores (art songs for voice and piano). Search runs on the device; a score is fetched only when you select it, and works offline once opened. No clearly licensed SATB or hymn set has been found yet (D-087, `docs/music-library-sources.md`).
 
 ## Features
 

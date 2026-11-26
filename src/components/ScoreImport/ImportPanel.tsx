@@ -207,6 +207,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           guideTouched.current = true
         }}
         onGoToImport={goToImport}
+        onImportFile={onImportFile}
       />
     </section>
   )

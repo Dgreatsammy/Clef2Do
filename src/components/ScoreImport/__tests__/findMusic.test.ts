@@ -3,21 +3,18 @@ import { createElement } from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 import { readFile } from '../../../import/readFile.ts';
 import ImportPanel from '../ImportPanel.tsx';
 import { INTERNET_HINT } from '../FindMusicGuide.tsx';
 import {
   IMPORT_STEPS,
-  LIEDER_COMMIT,
   MUSICXML_EXAMPLES_URL,
   MUSESCORE_URL,
   OPENSCORE_HOME_URL,
   SCORE_SOURCES,
-  STARTER_SCORES,
   SUPPORTED_EXTENSIONS,
-  starterDownloadUrl,
-  starterViewUrl,
 } from '../musicSources.ts';
 
 interface NodeFs {
@@ -34,6 +31,9 @@ let container: HTMLElement;
 let root: Root;
 
 beforeEach(() => {
+  // The library fetches its catalogue when the guide is open. Here there is no network.
+  clearCatalogueCache();
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -41,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.unstubAllGlobals();
 });
 
 function render(hasScore: boolean, errorCode?: string): void {
@@ -116,7 +117,26 @@ describe('Find music to practise guide', () => {
     expect(OPENSCORE_HOME_URL).toBe('https://fourscoreandmore.org/openscore/');
     expect(MUSICXML_EXAMPLES_URL).toBe('https://www.musicxml.com/music-in-musicxml/example-set/');
     expect(MUSESCORE_URL).toBe('https://musescore.org/');
-    expect(hrefs).toContain('https://github.com/OpenScore/Lieder');
+  });
+
+  it('shows no raw GitHub URL as text or link, and no starter downloads', () => {
+    render(false);
+    const text = guide().textContent ?? '';
+    expect(text).not.toMatch(/github\.com|githubusercontent/i);
+    expect(text).not.toMatch(/https?:\/\//);
+    for (const href of links().map((a) => a.href)) expect(href).not.toMatch(/github/i);
+    expect(guide().querySelector('li.guide__starter')).toBeNull();
+    expect(guide().querySelector('a[download]')).toBeNull();
+    expect(SCORE_SOURCES.map((s) => s.id)).not.toContain('openscore-lieder');
+  });
+
+  it('has a library search and an About the library and its licences section', () => {
+    render(false);
+    expect(guide().querySelector('input[type="search"]')).not.toBeNull();
+    const headings = Array.from(guide().querySelectorAll('h3')).map((h) => h.textContent);
+    expect(headings).toContain('About the library and its licences');
+    expect(headings).not.toContain('Starter scores');
+    expect(guide().textContent).toContain('No congregational SATB hymn set with clear rights is included yet');
   });
 
   it('opens every external link safely and says it needs internet', () => {
@@ -161,27 +181,6 @@ describe('Find music to practise guide', () => {
     expect(text).toContain('PDF, MIDI and LilyPond files are not MusicXML and cannot be imported');
     expect(text).not.toMatch(/(PDF|MIDI|LilyPond)[^.]*\bis (a |the same as )?MusicXML/i);
     for (const ext of ['.pdf', '.mid', '.midi', '.ly']) expect(SUPPORTED_EXTENSIONS).not.toContain(ext);
-  });
-
-  it('lists starter scores with pinned CC0 download links', () => {
-    render(false);
-    expect(LIEDER_COMMIT).toMatch(/^[0-9a-f]{40}$/);
-    expect(STARTER_SCORES.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(STARTER_SCORES.map((s) => s.time)).size).toBeGreaterThanOrEqual(4);
-    const items = Array.from(guide().querySelectorAll('li.guide__starter'));
-    expect(items).toHaveLength(STARTER_SCORES.length);
-    for (const [i, score] of STARTER_SCORES.entries()) {
-      const url = starterDownloadUrl(score);
-      expect(url).toMatch(/^https:\/\/raw\.githubusercontent\.com\/OpenScore\/Lieder\/[0-9a-f]{40}\/.+\.mxl$/);
-      expect(url).toContain(LIEDER_COMMIT);
-      expect(url).not.toMatch(/Bach_JS|musetrainer|maialib/i);
-      expect(starterViewUrl(score)).toContain(`/blob/${LIEDER_COMMIT}/`);
-      const item = items[i];
-      const dl = item?.querySelector(`a[href="${url}"]`);
-      expect(dl?.hasAttribute('download')).toBe(true);
-      expect(item?.textContent).toContain('CC0');
-      expect(item?.textContent).toContain(score.time);
-    }
   });
 
   it('has a verification status for every source and never labels unverified ones verified', () => {

@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ImportPanel from '../ImportPanel.tsx';
 import { ACCEPT } from '../importAccept.ts';
 
@@ -10,6 +10,13 @@ import { ACCEPT } from '../importAccept.ts';
 
 describe('import file input accept list (D-075)', () => {
   const tokens = ACCEPT.split(',');
+  // The open guide asks for the library catalogue. There is no network here.
+  beforeEach(() => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('lists every supported extension', () => {
     for (const ext of ['.mxl', '.musicxml', '.xml', '.pdf']) expect(tokens).toContain(ext);

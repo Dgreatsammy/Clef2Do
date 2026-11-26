@@ -778,7 +778,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Status** | Proposed |
 | **Decision** | (1) **Guide.** A `<details>` section "Find music to practise" sits at the end of the import panel (`src/components/ScoreImport/FindMusicGuide.tsx`, data in `musicSources.ts`). It is open for a visitor with no score, closed once a score is loaded, and never changed automatically after the user opens or closes it. Nothing is stored. It is hidden in print. It explains MusicXML in plain words (and that a PDF is not MusicXML), lists sources, lists starter scores, gives the seven import steps with the real control label ("Choose a MusicXML file"; there is no button named "Import MusicXML") and the accepted extensions `.mxl`, `.musicxml`, `.xml`, and has a "Go to import" button that focuses the file input. A PDF or unsupported-extension error shows a sentence and button that open the guide (importer codes and messages are unchanged). (2) **Only verified sources are called download sources.** Status of each source, as of 2026-11-18: <br>• **OpenScore Lieder on GitHub** (github.com/OpenScore/Lieder, commit 38c5db510224): VERIFIED. README states CC0; each song folder holds the MuseScore original and a MusicXML `.mxl`; the `.mxl` files carry `<rights>OpenScore (CC0)</rights>`. All 1,462 `.mxl` were run through the importer: 627 import, most failures are piano parts (a voice moving between staves, more than four voices on a staff). <br>• **fourscoreandmore.org/openscore/**: NOT REACHABLE from the build sandbox, not verified. Shown as the OpenScore home page, "not checked yet". <br>• **musicxml.com example set**: NOT REACHABLE, not verified. Shown as test and learning files, format and licence "not checked". <br>• **musescore.org**: NOT REACHABLE, not verified. Described as free notation software with a MusicXML/MXL export option. Known indirectly: hundreds of imported real files say in `<software>` that MuseScore 2, 3 or 4 exported them. No menu path is given. <br>(3) **Starter scores, links only.** Five CC0 songs for voice and piano from OpenScore Lieder, pinned to commit `38c5db510224d9facdc4b08d741fc788cfb58ea8`: An Laura (3/4, 4 measures), Der Winter (2/4, 9), An eine Blume (6/8, 8), Mollys Abschied (Beethoven, 4/4, 11), An einer Freundin Geburtstag (2/2, 9). Each was downloaded from the pinned URL, is a ZIP with a MusicXML rootfile and `<rights>OpenScore (CC0)</rights>`, is byte-identical to the copy in the full-corpus test set, and imports. Nothing is bundled in the app or repository. No verified CC0 hymn or SATB set exists yet; the guide says so and points to the built-in samples (Alleluia, Evening Song). Bach chorales (CC BY-NC-SA) and MuseTrainer/maialib scores (no clear per-score licence) are not listed. (4) **Offline.** Practice never needs a network. Only the guide's links do, and each says "(opens a website; needs internet)". <br>**Beta readiness.** Tested end to end in real Chromium, fresh storage, at 360x740, 768x1024 and 1280x800: the browser downloaded every starter from raw.githubusercontent.com, "Go to import" focused the file input, the downloaded file imported, the score showed, Play started, one `aria-current` per row, and the guide collapsed. Offline reload (service worker) loaded a built-in sample and an already downloaded starter. NOT tested, and still needing external software or internet: opening the three external websites; MuseScore export; finding SATB or hymn material; many OpenScore files with complex piano parts do not import yet (627 of 1,462 do). Beta readiness is therefore claimed only for the listed starter path, not for the three external sites. |
 | **Rationale** | A first-time user may not know what MusicXML is or have any file. Presenting unverified pages as download sources would risk sending users to formats the importer cannot read, or to unclear licences. |
-| **Impact** | New `src/components/ScoreImport/FindMusicGuide.tsx`, `musicSources.ts`, `__tests__/findMusic.test.ts`; edits to `ImportPanel.tsx`, `ImportErrorBox.tsx` (optional `onOpenGuide`), `App.css`, `print/printStyles.css`. No importer, audio, sol-fa or view-model change. No new dependency. |
+| **Impact** | New `src/components/ScoreImport/FindMusicGuide.tsx`, `musicSources.ts`, `__tests__/findMusic.test.ts`; edits to `ImportPanel.tsx`, `ImportErrorBox.tsx` (optional `onOpenGuide`), `App.css`, `print/printStyles.css`. No importer, audio, sol-fa or view-model change. No new dependency. **Amended by D-087 (2026-11-27):** the list of GitHub source URLs and the five linked starter scores were replaced by a local search of a bundled CC0 music library, and the five starters moved into that library. The MusicXML explanation, the seven import steps and the "Go to import" button are unchanged. |
 | **Source** | Owner instruction of 2026-11-18, section 14. |
 
 ---
@@ -1184,6 +1184,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-087 — Curated, searchable CC0 music library inside the "Find music to practise" guide
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-27 |
+| **Status** | Proposed |
+| **Decision** | (1) The app ships a small curated library of 24 scores as same-origin static files under `public/library/`, with one small `catalogue.json` (title, composer, key signature, voices, category, licence, source, file name and size per score). (2) The guide searches the catalogue locally in the browser (`src/library/search.ts`); nothing is sent anywhere. The catalogue is fetched once, when the visitor first opens the library, and a score file is fetched only when the visitor selects it, then passed to the normal import path. (3) The score files are not precached. `precacheFiles()` leaves out `library/*.mxl`, and the service worker caches a score the first time it is opened, in the runtime cache `solfa-library-v1`, so first install stays small and a score opened once works offline. A score never opened shows a friendly offline message and the app stays usable. (4) Licence rules: only a file whose licence is stated in the repository and inside the file, and that is free to redistribute, is included. All 24 files come from OpenScore Lieder (CC0 1.0, pinned commit) and were copied unchanged; each one imports. Sources and exclusions are recorded in `docs/music-library-sources.md`. (5) Honest finding: these are art songs for one voice with piano. No clearly licensed SATB hymn set was found, so none is offered. The investigation is not exhaustive. (6) Excluded: the Bach chorales (non-commercial, share-alike terms, see D-056), sources with no clear per-score licence, and the owner's own hymn files, which are not bundled. |
+| **Rationale** | A list of links sends a first-time user away to find a file and gives no way to search by title, composer or key. A small bundled set with clear rights lets the user find and open music at once, and it works offline after first use. |
+| **Impact** | New `src/library/` (search, client, types, sources), `src/components/ScoreImport/MusicLibrary.tsx`, `public/library/`, `docs/music-library-sources.md`; edits to `FindMusicGuide.tsx`, `musicSources.ts`, `ImportPanel.tsx`, `App.css`, `build/serviceWorkerPlugin.ts`, `build/serviceWorkerSource.ts`. Amends D-056. No importer, audio or sol-fa change. No new dependency. This is a separate proposal from the hymn importer work (PR #29). |
+| **Source** | Owner direction, 2026-11-27. |
+
+---
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
@@ -1364,7 +1377,8 @@ These items must not be implemented until each is resolved. When a decision is m
 |---|---|
 | **Status** | Unresolved |
 | **Question** | (1) Check fourscoreandmore.org/openscore/, the musicxml.com example set and musescore.org from a networked machine: which downloads (MusicXML, XML, MXL, PDF, MIDI) each offers and under which licences, then update `musicSources.ts`. (2) Find a verified CC0 or public-domain SATB or hymn starter set that imports. (3) Whether to bundle a few starter files for offline first use, instead of links only. |
-| **Blocked feature** | None. The guide works with the verified GitHub source and built-in samples. |
+| **Update (D-087, 2026-11-27):** point (3) is done: 24 CC0 OpenScore Lieder scores are bundled and searchable. Point (2) is still open: the bundled scores are voice and piano art songs, and no clearly licensed SATB or hymn set was found. Status unchanged. |
+| **Blocked feature** | None. The guide works with the bundled library and built-in samples. |
 | **Source** | D-056. |
 
 ### U-024 — Open points of octave-aware sol-fa (D-058)
@@ -1387,8 +1401,8 @@ Counted from the entries actually present in this file.
 | Category | Count |
 |---|---|
 | Accepted | 69 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083) |
-| Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
+| Proposed (pending verification or review) | 16 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086, D-087) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **103** |
+| **Total entries** | **104** |
