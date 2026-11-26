@@ -9,6 +9,9 @@ import type { RawBarline, RawClef, RawEvent, RawFermata, RawKey, RawLyric, RawNa
 
 const MAX_MESSAGE = 200;
 
+/** Longest piece of a file's text quoted in an error message (long enough for "part12verse345"). */
+const TOKEN_IN_MESSAGE = 40;
+
 /** Notes left out or turned into rests while reading (D-046); reported in a notice, never silent. */
 interface SkippedNotes {
   graceNotes: number;
@@ -126,14 +129,14 @@ function where(part: PartCtx, measureNumber: string): string {
 function readPitch(pitch: Element, at: string): RawPitch {
   const step = childText(pitch, 'step');
   if (!(STEPS as readonly string[]).includes(step)) {
-    throw fail('UNSUPPORTED_NOTATION', `A pitch in ${at} has an invalid step "${step.slice(0, 10)}".`);
+    throw fail('UNSUPPORTED_NOTATION', `A pitch in ${at} has an invalid step "${step.slice(0, TOKEN_IN_MESSAGE)}".`);
   }
   const alterEl = child(pitch, 'alter');
   let alter = 0;
   if (alterEl !== null) {
     const a = parseNumber(textOf(alterEl));
     if (a === null || a < -2 || a > 2) {
-      throw fail('UNSUPPORTED_NOTATION', `A pitch in ${at} has an unsupported alteration "${textOf(alterEl).trim().slice(0, 10)}".`);
+      throw fail('UNSUPPORTED_NOTATION', `A pitch in ${at} has an unsupported alteration "${textOf(alterEl).trim().slice(0, TOKEN_IN_MESSAGE)}".`);
     }
     alter = a;
   }
@@ -145,17 +148,17 @@ function readPitch(pitch: Element, at: string): RawPitch {
 }
 
 /**
- * The verse a <lyric number="..."> names, or 0 when it names none we can place. The schema types
+ * The verse a <lyric number="..."> names, or -1 when it names none we can place. The schema types
  * `number` as an NMTOKEN, so it need not be a whole number. Only two forms are read: a plain
- * positive whole number, and "part<N>verse<M>" (the form Sibelius writes, where M is the verse and
+ * whole number (0 or more), and "part<N>verse<M>" (the form Sibelius writes, where M is the verse and
  * N the part's position), which is verse M. Any other token is not guessed at.
  */
 function verseFromNumber(raw: string): number {
   const text = raw.trim();
   const digits = /^\d+$/.test(text) ? text : /^part\d+verse(\d+)$/.exec(text)?.[1];
-  if (digits === undefined) return 0;
+  if (digits === undefined) return -1;
   const v = Number(digits);
-  return Number.isSafeInteger(v) ? v : 0;
+  return Number.isSafeInteger(v) ? v : -1;
 }
 
 function readLyrics(note: Element, at: string): RawLyric[] {
@@ -186,10 +189,10 @@ function readLyrics(note: Element, at: string): RawLyric[] {
     const num = lyric.getAttribute('number');
     if (num !== null) {
       const v = verseFromNumber(num);
-      if (v < 1) {
+      if (v < 0) {
         throw fail(
           'UNSUPPORTED_NOTATION',
-          `A lyric in ${at} has verse number "${num.slice(0, 10)}". Only positive whole verse numbers, or "part<N>verse<M>", are supported.`,
+          `A lyric in ${at} has verse number "${num.slice(0, TOKEN_IN_MESSAGE)}". Only whole verse numbers (0 or more), or "part<N>verse<M>", are supported.`,
         );
       }
       verse = v;
@@ -199,7 +202,7 @@ function readLyrics(note: Element, at: string): RawLyric[] {
     if (out.some((l) => l.verse === verse)) {
       throw fail(
         'UNSUPPORTED_NOTATION',
-        `A note in ${at} has two lyrics for verse ${verse}. Give each lyric line its own number.`,
+        `A note in ${at} has two lyrics for verse ${verse}. Nothing was merged; number each lyric line.`,
       );
     }
     out.push({ syllabic, text, verse });
@@ -231,7 +234,7 @@ function readStaff(el: Element, part: PartCtx, number: string, staves: StaffStat
   if (staff === null || staff < 1 || staff > count) {
     throw fail(
       'UNSUPPORTED_NOTATION',
-      `A <${el.localName}> in ${where(part, number)} is on staff "${raw.slice(0, 10)}", but the part has ${count} ${count === 1 ? 'staff' : 'staves'}. A staff must be a whole number from 1 to ${count}.`,
+      `A <${el.localName}> in ${where(part, number)} is on staff "${raw.slice(0, TOKEN_IN_MESSAGE)}", but the part has ${count} ${count === 1 ? 'staff' : 'staves'}. A staff must be a whole number from 1 to ${count}.`,
     );
   }
   return staff;
@@ -269,11 +272,13 @@ function readNote(
   staff: number,
   voices: { staff: number; voice: string }[],
   skipped: SkippedNotes,
+  chordVoice: string | null,
 ): RawEvent | null {
   const voiceText = childText(note, 'voice');
-  const voice = voiceText === '' ? '1' : voiceText;
+  // A chord note without its own <voice> sounds with the note before it, so it takes that note's voice.
+  const voice = voiceText !== '' ? voiceText : child(note, 'chord') !== null && chordVoice !== null ? chordVoice : '1';
   const place = where(part, measureNumber);
-  const at = `${place}, voice ${voice.slice(0, 10)}`;
+  const at = `${place}, voice ${voice.slice(0, TOKEN_IN_MESSAGE)}`;
   // D-046: a grace note has no <duration> and takes no time, so it is left out and counted.
   if (child(note, 'grace') !== null) {
     skipped.graceNotes += 1;
@@ -316,7 +321,7 @@ function readNote(
     if (voices.filter((v) => v.staff === staff).length >= MAX_VOICES_PER_STAFF) {
       throw fail(
         'UNSUPPORTED_VOICE_STRUCTURE',
-        `A fifth voice ("${voice.slice(0, 10)}") was found in ${place}. At most ${MAX_VOICES_PER_STAFF} voices per staff are supported.`,
+        `A fifth voice ("${voice.slice(0, TOKEN_IN_MESSAGE)}") was found in ${place}. At most ${MAX_VOICES_PER_STAFF} voices per staff are supported.`,
       );
     }
     voices.push({ staff, voice });
@@ -448,7 +453,7 @@ function readKey(key: Element, at: string, number: string, eventIndex: number): 
   }
   const fifths = parseInteger(textOf(fifthsEl));
   if (fifths === null || fifths < -7 || fifths > 7) {
-    throw fail('UNSUPPORTED_NOTATION', `A key signature in ${at} has fifths "${textOf(fifthsEl).trim().slice(0, 10)}". Only -7 to 7 is supported.`);
+    throw fail('UNSUPPORTED_NOTATION', `A key signature in ${at} has fifths "${textOf(fifthsEl).trim().slice(0, TOKEN_IN_MESSAGE)}". Only -7 to 7 is supported.`);
   }
   const mode = childText(key, 'mode');
   return { fifths, mode: mode === '' ? 'unknown' : mode, measureNumber: number, eventIndex };
@@ -474,7 +479,9 @@ function readTime(time: Element, number: string, eventIndex: number): RawTime {
   const single = beatsEls.length <= 1 && typeEls.length <= 1;
   const beats = single && beatsEls[0] !== undefined ? parseInteger(textOf(beatsEls[0])) : null;
   const beatType = single && typeEls[0] !== undefined ? parseInteger(textOf(typeEls[0])) : null;
-  return { beats, beatType, measureNumber: number, eventIndex };
+  // <senza-misura/> (no fixed metre) is not supported; it is flagged so the error can say so.
+  const senzaMisura = child(time, 'senza-misura') !== null;
+  return { beats, beatType, measureNumber: number, eventIndex, ...(senzaMisura ? { senzaMisura: true as const } : {}) };
 }
 
 /** Semitones of a major-scale interval of 0..6 diatonic steps (D-050 consistency check). */
@@ -609,7 +616,7 @@ function readAttributes(
       if (n === null || n < 1 || n > MAX_STAVES) {
         throw fail(
           'UNSUPPORTED_NOTATION',
-          `${partLabel(part)} has ${textOf(c).trim().slice(0, 10)} staves (declared in measure ${number.slice(0, 20)}). Only 1 to ${MAX_STAVES} staves per part are supported, so this score cannot be imported.`,
+          `${partLabel(part)} has ${textOf(c).trim().slice(0, TOKEN_IN_MESSAGE)} staves (declared in measure ${number.slice(0, 20)}). Only 1 to ${MAX_STAVES} staves per part are supported, so this score cannot be imported.`,
         );
       }
       // A later restatement may repeat the count but not change it: notes already read would then
@@ -628,7 +635,7 @@ function readAttributes(
       if (numAttr !== null) {
         key = parseInteger(numAttr);
         if (key === null || key < 1) {
-          throw fail('UNSUPPORTED_NOTATION', `A <transpose> in ${at} names staff "${numAttr.slice(0, 10)}", which is not a staff number.`);
+          throw fail('UNSUPPORTED_NOTATION', `A <transpose> in ${at} names staff "${numAttr.slice(0, TOKEN_IN_MESSAGE)}", which is not a staff number.`);
         }
       }
       const previous = key === null ? staves.transpose : (staves.numbered.get(key) ?? null);
@@ -679,7 +686,7 @@ function isRepeatBarline(barline: Element): boolean {
  * ambiguous is rejected by name instead.
  */
 function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, staff: number, part: PartCtx, number: string): void {
-  const at = `${where(part, number)}, voice ${tone.voice.slice(0, 10)}`;
+  const at = `${where(part, number)}, voice ${tone.voice.slice(0, TOKEN_IN_MESSAGE)}`;
   if (base === null) {
     throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} does not follow a pitched note, so it has no chord to join.`);
   }
@@ -701,6 +708,41 @@ function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, st
     base.fermata = { placements: merged };
   }
   (base.chordTones ??= []).push({ pitch: tone.pitch, tieStart: tone.tieStart, tieStop: tone.tieStop });
+}
+
+/**
+ * A hidden empty part (D-087): every <staff-details> of the part says print-object="no" and together they
+ * cover all of its staves, and the part holds no note at all (pitched or unpitched, cue and grace included;
+ * only rests). Editors such as Sibelius write such a part as a hidden placeholder. A part that is hidden
+ * but has a note, or empty but not hidden, is never a placeholder.
+ */
+function isHiddenEmptyPart(partEl: Element): boolean {
+  const hiddenStaves = new Set<number>();
+  let allStaves = false;
+  let declaredStaves = 1;
+  let visible = false;
+  for (const measure of childrenNamed(partEl, 'measure')) {
+    for (const note of childrenNamed(measure, 'note')) {
+      if (child(note, 'rest') === null) return false;
+    }
+    for (const attributes of childrenNamed(measure, 'attributes')) {
+      const staves = parseInteger(childText(attributes, 'staves'));
+      if (staves !== null && staves > declaredStaves) declaredStaves = staves;
+      for (const details of childrenNamed(attributes, 'staff-details')) {
+        if ((details.getAttribute('print-object') ?? '').trim() !== 'no') {
+          visible = true;
+          continue;
+        }
+        const n = parseInteger(details.getAttribute('number') ?? '');
+        if (n === null) allStaves = true;
+        else hiddenStaves.add(n);
+      }
+    }
+  }
+  if (visible) return false;
+  if (allStaves) return true;
+  for (let n = 1; n <= declaredStaves; n++) if (!hiddenStaves.has(n)) return false;
+  return hiddenStaves.size > 0;
 }
 
 /**
@@ -749,7 +791,7 @@ function readPart(
         readAttributes(c, acc, ctx, number, cursor, inForce, staves);
       } else if (c.localName === 'note') {
         const staff = readStaff(c, ctx, number, staves);
-        const event = readNote(c, ctx, number, staff, voices, skipped);
+        const event = readNote(c, ctx, number, staff, voices, skipped, chordBase === null ? null : chordBase.voice);
         if (event === null) continue;
         if (event.kind === 'note' && event.isChord) {
           addChordTone(event, chordBase, chordBaseStaff, staff, ctx, number);
@@ -960,8 +1002,16 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
   const repeatMeasures: string[] = [];
   const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0, tuplets: 0 };
   const omittedParts: string[] = [];
+  const hiddenEmptyParts: string[] = [];
   const selected = options.partIds;
+  // D-087: a hidden empty part is left out, but only when another part remains to import.
+  const hiddenEmpty = new Set(declared.filter((d) => isHiddenEmptyPart(byId.get(d.ctx.id) as Element)).map((d) => d.ctx.id));
+  const dropHidden = hiddenEmpty.size < declared.length;
   declared.forEach((d, index) => {
+    if (dropHidden && hiddenEmpty.has(d.ctx.id)) {
+      hiddenEmptyParts.push(d.ctx.name === '' ? `Part ${index + 1}` : d.ctx.name);
+      return;
+    }
     if (selected !== undefined && !selected.includes(d.ctx.id)) {
       omittedParts.push(d.ctx.name === '' ? `Part ${index + 1}` : d.ctx.name);
       return;
@@ -982,5 +1032,6 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
     repeatMeasures,
     skippedNotes: fermatas > 0 || tuplets > 0 ? { ...counted, ...(fermatas > 0 ? { fermatas } : {}), ...(tuplets > 0 ? { tuplets } : {}) } : counted,
     omittedParts,
+    ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}),
   };
 }

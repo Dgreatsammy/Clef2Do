@@ -177,8 +177,12 @@ describe('candidate causes of "240 ticks but needs 2160" (synthetic characterisa
   it('an unmarked eighth-note pickup is accepted when the rest is regular', () => {
     expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', eighths(9)) + measureXml('3', eighths(9))))).toBeNull();
   });
-  it('the same time signature restated in measure 2 gives the reported error', () => {
-    expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('') + eighths(9)) + measureXml('3', A(T98) + eighths(9))))).toMatch(NEEDS);
+  it('the same time signature restated in the last measure no longer gives the reported error (D-045 amendment 5)', () => {
+    expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('') + eighths(9)) + measureXml('3', A(T98) + eighths(9))))).toBeNull();
+  });
+  it('a different time signature restated in the last measure still gives the reported error', () => {
+    const T44 = '<time><beats>4</beats><beat-type>4</beat-type></time>';
+    expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('') + eighths(9)) + measureXml('3', A(T44) + eighths(9))))).toMatch(NEEDS);
   });
   it('a divisions change in measure 2 gives the reported error', () => {
     expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('', 240) + eighths(9, 120)) + measureXml('3', eighths(9, 120))))).toMatch(NEEDS);

@@ -258,7 +258,7 @@ describe('S3: several lyrics for one verse on a note (D-043 item 5)', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.code).toBe('UNSUPPORTED_NOTATION');
-      expect(result.error.message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Give each lyric line its own number.');
+      expect(result.error.message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Nothing was merged; number each lyric line.');
     }
   });
 

@@ -276,7 +276,7 @@ describe('parseMusicXml: note rejections', () => {
     ['backup without a duration', noteXml() + '<backup/>', 'UNSUPPORTED_VOICE_STRUCTURE'],
     ['forward on staff 2', '<forward><duration>4</duration><staff>2</staff></forward>', 'UNSUPPORTED_NOTATION'],
     ['bad lyric number', noteXml('<lyric number="verse1"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
-    ['zero lyric number', noteXml('<lyric number="0"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
+    ['negative lyric number', noteXml('<lyric number="-1"><text>a</text></lyric>'), 'UNSUPPORTED_NOTATION'],
   ];
   for (const [name, body, code] of cases) {
     it(`${name} -> ${code}, naming part and measure`, () => {

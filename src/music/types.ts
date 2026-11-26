@@ -283,4 +283,6 @@ export interface Score {
   skippedNotes?: { graceNotes: number; cueNotes: number; lyrics?: number; fermatas?: number; tuplets?: number };
   /** Names of the parts of the file that were not imported because the SATB parts were selected (D-047). */
   omittedParts?: string[];
+  /** Names of hidden parts without any note that were not imported (D-087). */
+  hiddenEmptyParts?: string[];
 }

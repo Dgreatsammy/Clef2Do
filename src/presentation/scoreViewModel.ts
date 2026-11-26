@@ -148,7 +148,7 @@ export interface ViewPart {
 export interface ViewNotice {
   /** 'warning' is shown by default; 'info' sits under "Read more" in the summary (D-061). */
   level: 'warning' | 'info';
-  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'inferredPickup' | 'fermatas' | 'navigation';
+  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation';
   text: string;
 }
 
@@ -1079,6 +1079,13 @@ export function buildScoreView(
     notices.push({
       level: 'warning', kind: 'partsSelected',
       text: `Only the Soprano, Alto, Tenor and Bass parts were imported. ${omitted.length === 1 ? 'This part was' : 'These parts were'} not read: ${omitted.join(', ')}. The file could not be imported whole, and nothing in those parts is shown or played.`,
+    });
+  }
+  const hiddenEmpty = score.hiddenEmptyParts ?? [];
+  if (hiddenEmpty.length > 0) {
+    notices.push({
+      level: 'info', kind: 'hiddenEmptyPart',
+      text: `${hiddenEmpty.length === 1 ? 'This part is' : 'These parts are'} hidden in the file and ${hiddenEmpty.length === 1 ? 'has' : 'have'} no notes, so ${hiddenEmpty.length === 1 ? 'it was' : 'they were'} left out: ${hiddenEmpty.join(', ')}. Nothing was lost.`,
     });
   }
   const grace = score.skippedNotes?.graceNotes ?? 0;

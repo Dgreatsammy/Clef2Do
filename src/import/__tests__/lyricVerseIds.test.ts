@@ -56,8 +56,46 @@ describe('Sibelius-style lyric numbers "part<N>verse<M>"', () => {
     for (const pair of [lyric('part1verse1', 'a') + lyric('part2verse1', 'b'), lyric('1', 'a') + lyric('part1verse1', 'b')]) {
       const e = caught(() => buildScore(parseMusicXml(score(pair))));
       expect((e as { code?: unknown }).code).toBe('UNSUPPORTED_NOTATION');
-      expect((e as Error).message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Give each lyric line its own number.');
+      expect((e as Error).message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Nothing was merged; number each lyric line.');
     }
+  });
+});
+
+describe('verse 0 (owner approval, D-051 amendment)', () => {
+  it('accepts "part1verse0" and "0" as verse 0 and keeps the text, sorted before verse 1', () => {
+    expect(lyricsOf(score(lyric('part1verse0', 'Zero')))).toEqual([[0, 'Zero']]);
+    expect(lyricsOf(score(lyric('0', 'Zero')))).toEqual([[0, 'Zero']]);
+    expect(lyricsOf(score(lyric('part1verse1', 'one') + lyric('part1verse0', 'zero')))).toEqual([[0, 'zero'], [1, 'one']]);
+  });
+
+  it('rejects verse 0 twice on one note, naming verse 0', () => {
+    const e = caught(() => parseMusicXml(score(lyric('part1verse0', 'a') + lyric('0', 'b'))));
+    expect((e as Error).message).toContain('two lyrics for verse 0');
+  });
+
+  it('shows verse 1 only and the "more verses" notice when verse 0 is present', () => {
+    const s = buildScore(parseMusicXml(score(lyric('part1verse0', 'zero') + lyric('part1verse1', 'one'))));
+    const v = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
+    expect(v.notices.some((n) => n.kind === 'verses')).toBe(true);
+    const texts = JSON.stringify(v.measures);
+    expect(texts).toContain('one');
+    expect(texts).not.toContain('zero');
+  });
+});
+
+describe('error messages quote the whole token (not its first 10 characters)', () => {
+  it('names "part1verse-1" and a long rejected token in full', () => {
+    const e = caught(() => parseMusicXml(score(lyric('part1verse-1', 'x'))));
+    expect((e as Error).message).toContain('verse number "part1verse-1"');
+    const long = caught(() => parseMusicXml(score(lyric('part1verse1x', 'x'))));
+    expect((long as Error).message).toContain('verse number "part1verse1x"');
+  });
+
+  it('a voice id longer than 10 characters is quoted in full', () => {
+    const body = ['a', 'b', 'c', 'd', 'voiceNumber5'].map((v) => noteXml(`<voice>${v}</voice>`)).join('');
+    const xml = scoreXml({ list: scorePartXml('P1', 'Soprano'), parts: partXml('P1', measureXml('1', ATTRS + body)) });
+    const e = caught(() => parseMusicXml(xml));
+    expect((e as Error).message).toContain('"voiceNumber5"');
   });
 });
 
@@ -65,12 +103,10 @@ describe('other non-numeric lyric numbers stay rejected', () => {
   it.each([
     ['verse1'],
     ['part1verse'],
-    ['part1verse0'],
     ['Part1Verse1'],
     ['part1verse1x'],
     ['part1verse-1'],
     ['refrain'],
-    ['0'],
     ['-1'],
     ['1.5'],
     ['part1verse99999999999999999999'],
@@ -79,7 +115,7 @@ describe('other non-numeric lyric numbers stay rejected', () => {
     const e = caught(() => parseMusicXml(score(lyric(token, 'x'))));
     expect((e as { code?: unknown }).code).toBe('UNSUPPORTED_NOTATION');
     expect((e as Error).message).toContain('has verse number');
-    expect((e as Error).message).toContain('Only positive whole verse numbers');
+    expect((e as Error).message).toContain('Only whole verse numbers (0 or more)');
   });
 
   it('a lyric with no number attribute is still verse 1', () => {

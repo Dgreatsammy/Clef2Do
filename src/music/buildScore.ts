@@ -38,7 +38,7 @@ function partLabel(part: RawPart): string {
   if (split == null) return staffLabel(part);
   // A multi-staff part names the staff too (D-049), so a voice id reused on two staves stays clear.
   const staff = split.staves > 1 ? `, staff ${split.staff}` : '';
-  return `${staffLabel(part)}${staff}, voice ${String(split.voice).slice(0, 10)}`;
+  return `${staffLabel(part)}${staff}, voice ${String(split.voice).slice(0, 40)}`;
 }
 
 function where(part: RawPart, measure: RawMeasure): string {
@@ -48,7 +48,7 @@ function where(part: RawPart, measure: RawMeasure): string {
 /** "part P1 (Name), measure 3, voice 1": the voice of the measure's first note or rest, when it has one. */
 function whereWithVoice(part: RawPart, measure: RawMeasure): string {
   const voice = measure.events[0]?.voice;
-  return voice === undefined ? where(part, measure) : `${where(part, measure)}, voice ${String(voice).slice(0, 10)}`;
+  return voice === undefined ? where(part, measure) : `${where(part, measure)}, voice ${String(voice).slice(0, 40)}`;
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -125,7 +125,8 @@ interface UnmarkedFirstMeasure {
  * D-045 (amended) conditions (a)-(e) of one part, and the lengths they need:
  * (a) the part has a second measure, and (b) no measure is marked `implicit` (no explicit pickup to compete with);
  * (c) the first measure states the time signature (once, at its start) and the divisions, and both are valid;
- * (d) no later measure states a time signature (no new section, so the calculation stays reliable);
+ * (d) no later measure states a different time signature, or states one after its first event (no new section,
+ *     so the calculation stays reliable); the same signature restated at the start of a later measure is accepted;
  * (e) the divisions are unchanged to the last measure, and every event of the first and last measure has a
  *     valid duration (see `measureTicks`), both measures non-empty, the first one shorter than one bar.
  * Returns null when any of them fails.
@@ -138,15 +139,16 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
   if (measures.some((m) => m.implicit === true)) return null;
   // Amendment 4: every statement of the time signature in the first measure counts, not only a single one
   // (a two-staff part may state it once per staff with a staff `number`), as long as they are all the
-  // same signature at the start of the measure. A later measure that states a time signature, even the
-  // same one, still refuses the reading (D-045 (d)).
+  // same signature at the start of the measure. A later measure that states a different time signature, or
+  // states one anywhere but at its start, still refuses the reading (D-045 (d), amendment 5); the same
+  // signature restated at the start of a later measure does not.
   const stated = first.times.filter((t) => t.eventIndex === 0);
   const firstStated = stated[0];
   if (firstStated === undefined || stated.length !== first.times.length) return null;
   const sameAsFirst = (t: { beats: number | null; beatType: number | null }): boolean =>
     t.beats === firstStated.beats && t.beatType === firstStated.beatType;
   if (!stated.every(sameAsFirst)) return null;
-  if (measures.slice(1).some((m) => m.times.length > 0)) return null;
+  if (measures.slice(1).some((m) => m.times.some((t) => t.eventIndex !== 0 || !sameAsFirst(t)))) return null;
   let time: TimeSignature;
   try {
     time = parseTimeSignature(firstStated.beats, firstStated.beatType);
@@ -243,6 +245,10 @@ function checkTime(time: RawTime, part: RawPart, measure: RawMeasure): void {
 /** Validates a <time> where it is visited; the error names the part and measure (D-033 item 7). */
 function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure): TimeSignature {
   checkTime(time, part, measure);
+  if (time.senzaMisura === true) {
+    // No fixed metre is not supported (kept as before); the message names that, not a bad <beats> value.
+    throw new InvalidTimeSignatureError(`${where(part, measure)} has no fixed time signature (<senza-misura/>). Music without a fixed metre is not supported.`.slice(0, MAX_MESSAGE));
+  }
   try {
     return parseTimeSignature(time.beats, time.beatType);
   } catch (e) {
@@ -495,8 +501,15 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   // D-045 (amended): an unmarked short first measure that the part's last measure completes exactly.
   const inferredPickup = index === 0 && !isImplicit && state.inferPickup !== null && total * timeSignature.beatType < timeSignature.beats * divisions * 4;
   const shortMeasure = isImplicit || completesPickup || inferredPickup;
-  if (!isImplicit && index > 0 && found.startTime !== null) {
+  if (
+    !isImplicit &&
+    index > 0 &&
+    found.startTime !== null &&
+    state.pickup !== null &&
+    (state.pickup.beats !== timeSignature.beats || state.pickup.beatType !== timeSignature.beatType)
+  ) {
     // A new stated time signature starts a new section, so an earlier pickup cannot be completed after it.
+    // The same signature restated (D-045 amendment 5) does not: the bar the pickup completes is unchanged.
     state.pickup = null;
   }
   // Only a measure that is really short is a pickup. An implicit measure of full length (MuseScore marks
@@ -632,5 +645,6 @@ export function buildScore(raw: RawScore): Score {
     ...(raw.skippedNotes?.tuplets ? { tuplets: raw.skippedNotes.tuplets } : {}),
   };
   const omittedParts = Array.isArray(raw.omittedParts) ? raw.omittedParts.filter((n): n is string => typeof n === 'string') : [];
-  return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts };
+  const hiddenEmptyParts = Array.isArray(raw.hiddenEmptyParts) ? raw.hiddenEmptyParts.filter((n): n is string => typeof n === 'string') : [];
+  return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts, ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}) };
 }

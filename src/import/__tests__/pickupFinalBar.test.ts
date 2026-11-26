@@ -84,18 +84,30 @@ describe('D-045: pickup and complementary short final bar', () => {
     expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
   });
 
-  it('does not complete a pickup that belongs to an earlier section', () => {
-    const time = '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+  it('does not complete a pickup that belongs to an earlier section (a different time signature starts a new one)', () => {
+    const time = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
     const e = caught(() =>
       build(
         measureXml('0', ATTRS + q(1), ' implicit="yes"') +
           measureXml('1', q(4)) +
-          measureXml('2', time + q(4)) +
-          measureXml('3', q(4)) +
-          measureXml('4', q(3)),
+          measureXml('2', time + q(3)) +
+          measureXml('3', q(3)) +
+          measureXml('4', q(2)),
       ),
     );
     expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  });
+
+  it('still completes the pickup when the same time signature is restated in between (D-045 amendment 5)', () => {
+    const time = '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+    const s = build(
+      measureXml('0', ATTRS + q(1), ' implicit="yes"') +
+        measureXml('1', q(4)) +
+        measureXml('2', time + q(4)) +
+        measureXml('3', q(4)) +
+        measureXml('4', q(3)),
+    );
+    expect(s.parts[0]?.measures.map((m) => m.isImplicit)).toEqual([true, false, false, false, true]);
   });
 
   it('accepts a later implicit pickup of any length, then rejects a final bar that complements only the first one', () => {

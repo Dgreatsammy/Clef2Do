@@ -105,11 +105,16 @@ describe('the inference is refused, and the existing rejection stays', () => {
     expect(code(pickup + measureXml('2', q(4)) + measureXml('3', q(2), ' implicit="yes"') + measureXml('4', q(3)))).toBe(MISMATCH);
   });
 
-  it('a later measure states a time signature, even the same one', () => {
-    const same = '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+  it('a later measure states a different time signature', () => {
     const other = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
-    expect(code(pickup + measureXml('2', same + q(4)) + measureXml('3', q(3)))).toBe(MISMATCH);
     expect(code(pickup + measureXml('2', other + q(3)) + measureXml('3', q(3)))).toBe(MISMATCH);
+  });
+
+  it('a later measure restates the same time signature at its start: the pickup is still read (D-045 amendment 5)', () => {
+    const same = '<attributes><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+    expect(flags(pickup + measureXml('2', same + q(4)) + measureXml('3', q(3)))).toEqual([true, false, false]);
+    // The restated signature does not hide a wrong bar: a short middle bar is still a mismatch.
+    expect(code(pickup + measureXml('2', same + q(3)) + measureXml('3', q(4)) + measureXml('4', q(3)))).toBe(MISMATCH);
   });
 
   it('the first measure states no time signature', () => {
