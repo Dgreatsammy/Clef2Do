@@ -61,7 +61,8 @@ export const LIBRARY_SOURCES: readonly LibrarySourceItem[] = [
     category: ['Hymn', 'Anthem'],
     origin: 'music21',
     path: 'music21/corpus/johnson_j_r/lift_every_voice.mxl',
-    ...CC0,
+    licence: 'Public domain (encoding CC0 1.0)',
+    licenceUrl: CC0.licenceUrl,
     fileRights: 'Public Domain (Encoding by MSAC: CC0)',
   },
   {
