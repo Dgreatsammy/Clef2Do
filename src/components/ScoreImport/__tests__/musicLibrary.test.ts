@@ -120,6 +120,28 @@ afterEach(() => {
 });
 
 describe('MusicLibrary', () => {
+  it('lists each score as one li card holding its title, Load button and details', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    const list = container.querySelector('ul.library__results');
+    expect(list?.getAttribute('role')).toBe('list');
+    const cards = Array.from(list?.children ?? []);
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card.tagName).toBe('LI');
+      expect(card.classList.contains('library__card')).toBe(true);
+      expect(card.querySelector('h4.library__title')).not.toBeNull();
+      expect(card.querySelectorAll('button.library__load')).toHaveLength(1);
+      expect(card.querySelector('details.library__details')).not.toBeNull();
+    }
+  });
+
+  it('keeps the title, Load button and details in reading order inside a card', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    const card = container.querySelector('.library__card') as HTMLElement;
+    const order = Array.from(card.querySelectorAll('.library__title, button.library__load, .library__details'));
+    expect(order.map((e) => e.className)).toEqual(['library__title', 'import__button library__load', 'library__details']);
+  });
+
   it('has a labelled search input, helper text and a live count', async () => {
     await mount(respond(catalogueJson(goodSha)));
     const input = search();

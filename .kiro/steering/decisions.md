@@ -1262,6 +1262,17 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Impact** | `docs/music-library-sources.md`, one test in `src/library/__tests__/catalogue.test.ts`. No code, catalogue or library file change. |
 | **Source** | Owner instruction, post-release corrections item 3. |
 
+### D-093 — Library results are a responsive card grid: 4, 3, 2 then 1 column (post-release corrections item 4)
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-01 |
+| **Status** | Accepted (owner instruction, post-release corrections item 4). |
+| **Decision** | `.library__results` is a CSS grid. It has 1 column below 37.5 rem (600 px), 2 from 37.5 rem, 3 from 56.25 rem (900 px) and 4 from 75 rem (1200 px), set with viewport media queries because the app column stops growing at 60 rem, so a container query would give 1024 px and 1280 px screens the same count. Measured in a browser: 4 columns at 1280, 3 at 1024, 2 at 768, 1 at 390 and 360, with no card overlap and no horizontal overflow. Each card stays an `li` holding the title, Load button and "About this score" details in the same order as before. A card is a flex column and the Load button has `margin-top: auto`. The grid uses `align-items: start` so opening "About this score" grows only that card. Markup is unchanged. |
+| **Rationale** | A single long column made the nine entries hard to scan on wide screens. Equal tracks with `minmax(0, 1fr)` keep long titles from forcing overflow. |
+| **Impact** | `src/App.css` (`.library__*`), `src/components/ScoreImport/__tests__/musicLibrary.test.ts`, `libraryGridCss.test.ts`. No behaviour change. |
+| **Source** | Owner instruction, post-release corrections item 4. |
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
