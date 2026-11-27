@@ -80,28 +80,28 @@ interface Works {
 }
 
 const WORKS: Works[] = [
-  { file: 'private-hymn-A.mxl', key: 'B♭ major · Do = B♭', time: '4/4', measures: 12, parts: 4, staffLabels: ['', ''], notices: ['hiddenEmptyPart'] },
-  { file: 'private-hymn-B.mxl', key: 'G major · Do = G', time: '4/4', measures: 12, parts: 4, staffLabels: ['', ''], notices: ['hiddenEmptyPart'] },
-  { file: 'private-hymn-D.mxl', key: 'B♭ major · Do = B♭', time: '4/4', measures: 48, parts: 4, staffLabels: ['', ''], notices: ['hiddenEmptyPart'] },
+  { file: 'private-hymn-A.mxl', key: 'B♭ major · Do = B♭', time: '4/4', measures: 12, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['hiddenEmptyPart'] },
+  { file: 'private-hymn-B.mxl', key: 'G major · Do = G', time: '4/4', measures: 12, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['hiddenEmptyPart'] },
+  { file: 'private-hymn-D.mxl', key: 'B♭ major · Do = B♭', time: '4/4', measures: 48, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['hiddenEmptyPart'] },
   // The hidden placeholder states 4/4; the hymn is 3/4, which is what is imported.
-  { file: 'private-hymn-F.mxl', key: 'G major · Do = G', time: '3/4', measures: 24, parts: 4, staffLabels: ['', ''], notices: ['hiddenEmptyPart'] },
+  { file: 'private-hymn-F.mxl', key: 'G major · Do = G', time: '3/4', measures: 24, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['hiddenEmptyPart'] },
   // An unmarked 480-tick pickup in 3/4 with 3/4 restated in measure 6.
-  { file: 'private-hymn-C.mxl', key: 'G major · Do = G', time: '3/4', measures: 17, parts: 4, staffLabels: ['', ''], notices: ['inferredPickup'] },
+  { file: 'private-hymn-C.mxl', key: 'G major · Do = G', time: '3/4', measures: 17, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['inferredPickup'] },
   // One part name ("Music") for every voice of a staff: the label is drawn once, not "Mus./Mus./Mus./Mus.".
   { file: 'private-hymn-E.mxl', key: 'B♭ major · Do = B♭', time: '4/4', measures: 16, parts: 7, staffLabels: ['Mus.', 'Mus.'], notices: ['sharedStaff', 'unresolvedVoiceTime'] },
-  { file: 'private-hymn-J.mxl', key: 'A♭ major · Do = A♭', time: '2/2', measures: 85, parts: 5, staffLabels: ['SOP.', 'TEN.'], notices: ['sharedStaff', 'unresolvedVoiceTime'] },
+  { file: 'private-hymn-J.mxl', key: 'A♭ major · Do = A♭', time: '2/2', measures: 85, parts: 5, staffLabels: ['SOP.', 'T/B'], notices: ['sharedStaff', 'unresolvedVoiceTime'] },
   // Measure 84 of P1 has a chord note without <voice>; it takes the voice of the note before it.
   { file: 'private-hymn-K.mxl', key: 'A♭ major · Do = A♭', time: '4/4', measures: 85, parts: 15, staffLabels: ['Sop.', 'Alto', 'Ten.', 'Bass', 'Pia.', 'Pia.'], notices: ['fermatas'] },
   { file: 'private-hymn-M.mxl', key: 'G major · Do = G', time: '4/4', measures: 20, parts: 4, staffLabels: ['S', 'A', 'T', 'Bar.'], notices: [] },
-  { file: 'private-hymn-O.mxl', key: '1 sharp · mode not specified · Do = G', time: '3/4', measures: 24, parts: 4, staffLabels: ['S A', 'T B'], notices: ['repeats'] },
+  { file: 'private-hymn-O.mxl', key: '1 sharp · mode not specified · Do = G', time: '3/4', measures: 24, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['repeats'] },
   // D-090: read as written. Parts P2 and P3 write <senza-misura/>; their bars take the beat grid of the 6/8 that P1 and P4 state, and no time signature is drawn for them.
-  { file: 'private-hymn-H.mxl', key: 'B♭ major · Do = B♭', time: '6/8', measures: 56, parts: 10, staffLabels: ['Alt.', 'S. .', 'T. .', 'Key.', 'Key.'], notices: ['noFixedMetre', 'repeats'], irregular: [] },
+  { file: 'private-hymn-H.mxl', key: 'B♭ major · Do = B♭', time: '6/8', measures: 56, parts: 10, staffLabels: ['Alt.', 'S/A', 'T/B', 'Key.', 'Key.'], notices: ['noFixedMetre', 'repeats'], irregular: [] },
   // D-090: measure 7 of the first staff has 29 of 32 ticks (the second staff has 32).
   { file: 'private-hymn-I.mxl', key: 'C major · Do = C', time: '4/4', measures: 20, parts: 7, staffLabels: ['Sop.', 'Ten.'], notices: ['irregularBars', 'inferredPickup'], irregular: ['7'] },
   // D-090: 64 bars of the 15-part brass and handbell arrangement are not 4/4; all are listed.
   { file: 'private-hymn-L.mxl', key: 'F major · Do = F', time: '4/4', measures: 671, parts: 27, staffLabels: ['Sop.', 'Ten.', 'Han.', 'Han.', 'You.', 'Org.', 'Org.', 'Org.', 'Tru.', 'Tru.', 'Tru.', 'Hor.', 'Tro.', 'Tuba', 'Tim.'], notices: ['irregularBars', 'repeats', 'keyChange'], irregular: ['23', '32', '48', '57', '84', '109', '159', '185', '189', '197', '220', '221', '223', '224', '246', '250', '258', '281', '282', '284', '285', '307', '311', '319', '342', '343', '345', '346', '368', '372', '380', '403', '404', '406', '407', '429', '433', '441', '464', '465', '467', '468', '477', '490', '494', '502', '525', '526', '528', '551', '555', '563', '586', '587', '589', '590', '612', '616', '624', '643', '647', '648', '650', '651'] },
   // D-090: the hidden placeholder P1 is left out; measure 12 has 3 beats and measure 16 has 5 (one beat moved across two barlines).
-  { file: 'private-hymn-N.mxl', key: 'G major · Do = G', time: '4/4', measures: 16, parts: 4, staffLabels: ['', ''], notices: ['irregularBars', 'hiddenEmptyPart'], irregular: ['12', '16'] },
+  { file: 'private-hymn-N.mxl', key: 'G major · Do = G', time: '4/4', measures: 16, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['irregularBars', 'hiddenEmptyPart'], irregular: ['12', '16'] },
   // D-090: 9/8 is stated once in measure 1. Measure 1 is one eighth; measures 10 to 16 hold 6 eighths and measure 17 five; staff 2 measures 2, 6 and 8 hold 12 eighths (staff 1 holds 9).
   { file: 'private-hymn-P.xml', key: 'E♭ major · Do = E♭', time: '9/8', measures: 17, parts: 4, staffLabels: ['', ''], notices: ['irregularBars'], irregular: ['1', '2', '6', '8', '10', '11', '12', '13', '14', '15', '16', '17'] },
   // D-090: the MuseScore 3.2.3 export of the same hymn has the same bars; both staves hold 12 eighths in measures 2, 6 and 8.
@@ -174,7 +174,8 @@ describe('real hymn files (17 uploaded: 16 in SOLFA_REAL_HYMNS_DIR, 1 in SOLFA_R
       expect(notice?.text).toContain('hidden in the file and has no notes');
       expect(notice?.text).toContain('Part 1');
       // Two staves of two voices each remain; no row for the placeholder.
-      expect(view.measures[0]?.rows.map((r) => r.label)).toEqual(['2a', '2b', '3a', '3b']);
+      // D-085 amendment 2: the placeholder is not numbered (no "2a", "3a"); the closed score is S, A, T, B.
+      expect(view.measures[0]?.rows.map((r) => r.label)).toEqual(['S', 'A', 'T', 'B']);
     });
   });
 

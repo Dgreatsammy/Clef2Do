@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Part, VoiceSplit } from '../../types.ts';
+import type { Measure, Part, Pitch, VoiceSplit } from '../../types.ts';
 import { sourceVoiceLabel } from '../sourceVoiceLabel.ts';
 
 /** The voices of one shared staff of a source part called `name`. */
@@ -34,5 +34,51 @@ describe('sourceVoiceLabel (D-085)', () => {
   it('is null for a part that is not a split voice', () => {
     const [p] = staff('Soprano/Alto');
     expect(sourceVoiceLabel({ ...(p as Part), split: null }, [])).toBeNull();
+  });
+});
+
+/** A voice of a two-staff closed score: `octave` is the octave of its single note, `sign` the clef of its staff. */
+function voice(sourceId: string, order: number, sign: string, octave: number, name = ''): Part {
+  const pitch: Pitch = { step: 'C', alter: 0, octave };
+  const measure = {
+    clef: { sign, line: sign === 'G' ? 2 : 4, octaveChange: 0 },
+    beatCells: [{ beatIndex: 0, isContinuation: false, events: [{ kind: 'note', pitch }] }],
+  } as unknown as Measure;
+  const split: VoiceSplit = { sourceId, sourceIndex: 0, voice: String(order), order, staff: 1, staves: 1, restFromOtherVoice: [] };
+  return { id: `${sourceId}-${order}`, name, voice: null, split, measures: [measure] } as Part;
+}
+function closedScore(over: { treble?: [number, number]; bass?: [number, number]; names?: [string, string]; bassSign?: string } = {}): Part[] {
+  const [t1, t2] = over.treble ?? [5, 4];
+  const [b1, b2] = over.bass ?? [3, 2];
+  const [n1, n2] = over.names ?? ['', ''];
+  return [voice('P1', 1, 'G', t1, n1), voice('P1', 2, 'G', t2, n1), voice('P2', 1, over.bassSign ?? 'F', b1, n2), voice('P2', 2, over.bassSign ?? 'F', b2, n2)];
+}
+
+describe('sourceVoiceLabel: closed score on a treble and a bass staff (D-085 amendment 2)', () => {
+  it('labels S, A on the treble staff and T, B on the bass staff when the parts are unnamed', () => {
+    expect(labels(closedScore())).toEqual(['S', 'A', 'T', 'B']);
+  });
+  it('also accepts generic part names', () => {
+    expect(labels(closedScore({ names: ['MusicXML Part', 'MusicXML Part'] }))).toEqual(['S', 'A', 'T', 'B']);
+  });
+  it('keeps position labels when a staff has a name that is not generic', () => {
+    expect(labels(closedScore({ names: ['Violin', 'Cello'] }))).toEqual([null, null, null, null]);
+  });
+  it('keeps position labels when the second staff is not a bass clef', () => {
+    expect(labels(closedScore({ bassSign: 'G' }))).toEqual([null, null, null, null]);
+  });
+  it('keeps position labels when the first voice of a staff sits below the second', () => {
+    expect(labels(closedScore({ treble: [4, 5] }))).toEqual([null, null, null, null]);
+    expect(labels(closedScore({ bass: [2, 3] }))).toEqual([null, null, null, null]);
+  });
+  it('keeps position labels when the score has another part or a staff with other than two voices', () => {
+    const other = { ...voice('P3', 1, 'G', 5), split: null } as Part;
+    expect(labels([...closedScore(), other])).toEqual([null, null, null, null, null]);
+    expect(labels(closedScore().slice(0, 3))).toEqual([null, null, null]);
+  });
+  it('splits a name of role words only, "S A" and "T B"', () => {
+    const parts = [...staff('S A'), ...staff('T B', 2, {}, 'P2')];
+    expect(labels(parts)).toEqual(['S', 'A', 'T', 'B']);
+    expect(labels(staff('S A', 3))).toEqual([null, null, null]);
   });
 });
