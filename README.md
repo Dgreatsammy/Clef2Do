@@ -25,7 +25,7 @@ Some tests read real-world score collections that are not part of this repositor
 
 - Accepted files: `.mxl`, `.musicxml` and `.xml`, up to 20 MB. Empty files are refused.
 - Some MusicXML structures are rejected with a message that names the part and measure, for example voices that move between staves, more than four voices on a staff, unpitched notes and notes without a duration.
-- A prominent "Browse files" button opens a MusicXML or MXL file from your device. Where the browser supports it, "Choose a folder" lists the music files inside one folder you pick; Clef2Do sees only that folder. The "Find music to practise" guide explains MusicXML and MXL, how to export from MuseScore, and that PDFs and images cannot be read (D-091). The Music Practice Library currently has no scores; see `docs/music-library-sources.md`.
+- A prominent "Browse files" button opens a MusicXML or MXL file from your device. Where the browser supports it, "Choose a folder" lists the music files inside one folder you pick; Clef2Do sees only that folder. The "Find music to practise" guide explains MusicXML and MXL, how to export from MuseScore, and that PDFs and images cannot be read (D-091). The Music Practice Library holds nine hymns and carols with clear licences (CC0, CC BY 3.0 or public domain), searched on the device and fetched only when chosen; sources and licences are in `docs/music-library-sources.md`. Some are simple piano arrangements, not choir scores.
 
 ## Features
 
