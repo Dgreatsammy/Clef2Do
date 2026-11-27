@@ -150,6 +150,13 @@ describe('MusicLibrary', () => {
     expect(container.querySelector('button.library__load')).toBeNull();
   });
 
+  it('shows a tidy message and no search box when the library holds no scores', async () => {
+    await mount(respond(JSON.stringify({ version: 1, generatedBy: 'test', count: 0, totalBytes: 0, entries: [] })));
+    expect(container.querySelector('input[type="search"]')).toBeNull();
+    expect(container.textContent).toContain('No scores are in the library right now');
+    expect(container.textContent).toContain('Browse files');
+  });
+
   it('fetches the catalogue once and never fetches on keystrokes or a score before selection', async () => {
     await mount(respond(catalogueJson(goodSha)));
     for (const q of ['c', 'ch', 'chr', 'chri', '']) await type(q);

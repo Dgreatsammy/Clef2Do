@@ -3,14 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalogue } from '../libraryTypes.ts';
 import type { LibraryCatalogue } from '../libraryTypes.ts';
-import {
-  LIBRARY_COMMIT,
-  LIBRARY_LICENCE,
-  LIBRARY_LICENCE_URL,
-  LIBRARY_REPO_URL,
-  LIBRARY_SOURCES,
-  permalinkFor,
-} from '../librarySources.ts';
+import { LIBRARY_ORIGINS, LIBRARY_SOURCES, permalinkFor } from '../librarySources.ts';
+import { buildTimeline } from '../../audio/timeline.ts';
+import { runImportPipeline } from '../../import/pipeline.ts';
 import { readFileFacts } from './fileFacts.ts';
 
 interface NodeFs {
@@ -27,6 +22,7 @@ const { createHash } = (await import(/* @vite-ignore */ cryptoSpec)) as NodeCryp
 
 const libraryDir = `${(import.meta as ImportMeta & { dirname: string }).dirname}/../../../public/library`;
 const BUDGET_BYTES = 2 * 1024 * 1024;
+const isScoreFile = (n: string): boolean => /\.(mxl|musicxml)$/.test(n);
 
 const raw: unknown = JSON.parse(new TextDecoder().decode(fs.readFileSync(`${libraryDir}/catalogue.json`)));
 const parsed = parseCatalogue(raw);
@@ -39,6 +35,7 @@ describe('library catalogue', () => {
   const catalogue = (parsed.ok ? parsed.value : { entries: [] }) as LibraryCatalogue;
 
   it('is a small curated set within the size budget', () => {
+    expect(catalogue.entries.length).toBeGreaterThanOrEqual(1);
     expect(catalogue.entries.length).toBeLessThanOrEqual(30);
     const total = catalogue.entries.reduce((sum, e) => sum + e.bytes, 0);
     expect(total).toBe(catalogue.totalBytes);
@@ -54,25 +51,34 @@ describe('library catalogue', () => {
   });
 
   it('has no files that the catalogue does not list, and none missing', () => {
-    const onDisk = fs.readdirSync(libraryDir).filter((n) => n.endsWith('.mxl')).sort();
+    const onDisk = fs.readdirSync(libraryDir).filter(isScoreFile).sort();
     expect(onDisk).toEqual(catalogue.entries.map((e) => e.file).sort());
   });
 
-  it('gives every entry its source, licence and attribution', () => {
+  it('gives every entry its source, pinned commit, licence and attribution', () => {
     for (const entry of catalogue.entries) {
-      expect(entry.source.repoUrl).toBe(LIBRARY_REPO_URL);
-      expect(entry.source.commit).toBe(LIBRARY_COMMIT);
-      expect(entry.source.licence).toBe(LIBRARY_LICENCE);
-      expect(entry.source.licenceUrl).toBe(LIBRARY_LICENCE_URL);
-      expect(entry.source.permalink).toBe(permalinkFor(entry.source.path));
+      const item = LIBRARY_SOURCES.find((s) => s.id === entry.id);
+      expect(item, entry.id).toBeDefined();
+      if (item === undefined) continue;
+      const origin = LIBRARY_ORIGINS[item.origin];
+      expect(entry.source.name).toBe(origin.name);
+      expect(entry.source.repoUrl).toBe(origin.repoUrl);
+      expect(entry.source.repoUrl).toMatch(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/);
+      expect(entry.source.commit).toBe(origin.commit);
+      expect(entry.source.licence).toBe(item.licence);
+      expect(entry.source.licenceUrl).toBe(item.licenceUrl);
+      expect(entry.source.permalink).toBe(permalinkFor(item.origin, entry.source.path));
+      expect(entry.source.permalink).toContain(origin.commit);
       expect(entry.source.attribution).toContain(entry.composer);
-      expect(entry.source.attribution).toContain('CC0');
-      expect(entry.fileRights).toBe('OpenScore (CC0)');
+      expect(entry.source.attribution).toContain(item.licence);
+      expect(entry.source.attribution).toContain(origin.repoUrl);
+      expect(entry.fileRights).toBe(item.fileRights);
+      expect(entry.format).toBe(entry.file.endsWith('.mxl') ? 'MXL' : 'MusicXML');
     }
   });
 
   it('never includes sources that were judged not free to share', () => {
-    const banned = /bach_js|chorale-corpus|musetrainer|maialib/i;
+    const banned = /bach_js|chorale-corpus|musetrainer|maialib|real-hymns|OpenScore\/Lieder/i;
     for (const entry of catalogue.entries) {
       expect(`${entry.source.repoUrl} ${entry.source.path} ${entry.source.name}`).not.toMatch(banned);
     }
@@ -84,10 +90,10 @@ describe('library catalogue', () => {
       expect(bytes.length).toBe(entry.bytes);
       const sha256 = createHash('sha256').update(bytes).digest('hex');
       expect(sha256).toBe(entry.sha256);
-      expect(entry.file).toBe(`${entry.id}-${sha256.slice(0, 8)}.mxl`);
+      expect(entry.file).toMatch(new RegExp(`^${entry.id}-${sha256.slice(0, 8)}\\.(mxl|musicxml)$`));
 
       const facts = await readFileFacts(bytes, entry.file);
-      expect(facts.rights).toBe('OpenScore (CC0)');
+      expect(facts.rights).toBe(entry.fileRights);
       expect(facts.key).toBe(entry.key);
       expect(facts.keyChanges).toBe(entry.keyChanges);
       expect(facts.parts).toBe(entry.parts);
@@ -96,6 +102,20 @@ describe('library catalogue', () => {
       expect(facts.lyricist).toBe(entry.lyricist);
       expect(facts.arranger).toBe(entry.arranger);
       expect(facts.translator).toBe(entry.translator);
+
+      // It imports with the app's own importer and plays to the end: the last notes sound in the last measures.
+      const imported = await runImportPipeline(new File([new Uint8Array(bytes).buffer as ArrayBuffer], entry.file));
+      expect(imported.ok).toBe(true);
+      if (!imported.ok) return;
+      const timeline = buildTimeline(imported.value);
+      expect(timeline.totalBeats).toBeGreaterThan(0);
+      const notes = timeline.parts.flatMap((p) => p.notes);
+      expect(notes.length).toBeGreaterThan(0);
+      const lastEnd = Math.max(...notes.map((n) => n.startBeat + n.lengthBeats));
+      expect(lastEnd).toBeLessThanOrEqual(timeline.totalBeats + 1e-6);
+      expect(lastEnd).toBeGreaterThanOrEqual(timeline.totalBeats * 0.9);
+      const measures = Math.max(...imported.value.parts.map((p) => p.measures.length));
+      expect(Math.max(...notes.map((n) => n.measureIndex))).toBeGreaterThanOrEqual(Math.floor(measures * 0.9) - 1);
     }, 30000);
   }
 });

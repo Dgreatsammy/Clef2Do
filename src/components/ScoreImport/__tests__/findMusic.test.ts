@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 import { readFile } from '../../../import/readFile.ts';
 import ImportPanel from '../ImportPanel.tsx';
-import { IMPORT_LABEL, IMPORT_STEPS, SUPPORTED_EXTENSIONS } from '../musicSources.ts';
+import { INTERNET_HINT } from '../FindMusicGuide.tsx';
+import { IMPORT_LABEL, IMPORT_STEPS, OTHER_PLACES, SUPPORTED_EXTENSIONS } from '../musicSources.ts';
 
 interface NodeFs {
   readFileSync: (path: string, encoding: string) => string;
@@ -100,14 +101,33 @@ describe('Find music to practise guide', () => {
     expect(guide().open).toBe(true);
   });
 
-  it('has no external links and no raw URLs, and no starter downloads', () => {
+  it('shows no raw URL as text, no GitHub link in the guide text, and no starter downloads', () => {
     render(false);
     const text = guide().textContent ?? '';
     expect(text).not.toMatch(/github\.com|githubusercontent/i);
     expect(text).not.toMatch(/https?:\/\//);
-    expect(links()).toHaveLength(0);
     expect(guide().querySelector('li.guide__starter')).toBeNull();
     expect(guide().querySelector('a[download]')).toBeNull();
+  });
+
+  it('lists a few named places to find MusicXML, marked external and unchecked, and nothing else links out', () => {
+    render(false);
+    const heading = Array.from(guide().querySelectorAll('h3')).find((h) => h.textContent === 'Other places to find MusicXML');
+    expect(heading).toBeDefined();
+    const section = heading?.closest('section') as HTMLElement;
+    expect(section.textContent).toContain('has not checked');
+    expect(section.textContent).toContain('Licences vary');
+    expect(section.textContent).toContain('A PDF will not work here');
+    expect(links().map((a) => a.textContent)).toEqual(OTHER_PLACES.map((p) => p.name));
+    for (const a of links()) {
+      expect(a.target, a.href).toBe('_blank');
+      const rel = a.rel.split(/\s+/);
+      expect(rel, a.href).toContain('noopener');
+      expect(rel, a.href).toContain('noreferrer');
+      expect(a.closest('li')?.textContent, a.href).toContain(INTERNET_HINT.slice(1, -1));
+      expect(a.href).toMatch(/^https:\/\//);
+      expect(a.textContent).not.toMatch(/\//);
+    }
   });
 
   it('explains MusicXML, the MuseScore export path, and that PDFs and images cannot be read', () => {

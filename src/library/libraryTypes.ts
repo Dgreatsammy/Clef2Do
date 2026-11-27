@@ -35,11 +35,12 @@ export interface LibraryEntry {
   key: string;
   /** True when the first part's key signature changes later in the piece. */
   keyChanges: boolean;
-  format: 'MXL';
+  /** MXL is the compressed form; MusicXML is the plain .musicxml or .xml form. */
+  format: 'MXL' | 'MusicXML';
   /** What Clef2Do reads from the file, for example "Gesang, Pianoforte x4". */
   parts: string;
   partCount: number;
-  /** File name inside public/library. It contains the first 8 hex digits of the SHA-256. */
+  /** File name inside public/library, ending in .mxl or .musicxml. It contains the first 8 hex digits of the SHA-256. */
   file: string;
   bytes: number;
   sha256: string;
@@ -88,7 +89,7 @@ function entryError(e: unknown, index: number): string | null {
   }
   if (!strArray(e, 'altTitles')) return `${at}.altTitles must be a list of text`;
   if (!strArray(e, 'category') || (e.category as unknown[]).length === 0) return `${at}.category must be a non-empty list`;
-  if (e.format !== 'MXL') return `${at}.format must be MXL`;
+  if (e.format !== 'MXL' && e.format !== 'MusicXML') return `${at}.format must be MXL or MusicXML`;
   if (typeof e.keyChanges !== 'boolean') return `${at}.keyChanges must be true or false`;
   if (!Number.isInteger(e.partCount) || (e.partCount as number) < 1) return `${at}.partCount is invalid`;
   if (!Number.isInteger(e.bytes) || (e.bytes as number) < 1) return `${at}.bytes is invalid`;

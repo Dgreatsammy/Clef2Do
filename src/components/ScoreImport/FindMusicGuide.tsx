@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { ReactElement, Ref } from 'react'
-import { IMPORT_LABEL, IMPORT_STEPS, SUPPORTED_EXTENSIONS } from './musicSources.ts'
+import { IMPORT_LABEL, IMPORT_STEPS, OTHER_PLACES, OTHER_PLACES_NOTE, SUPPORTED_EXTENSIONS } from './musicSources.ts'
 import MusicLibrary from './MusicLibrary.tsx'
 
 export const GUIDE_TITLE = 'Find music to practise'
+export const INTERNET_HINT = '(opens a website; needs internet)'
 
 interface FindMusicGuideProps {
   open: boolean
@@ -68,9 +69,30 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
         <section aria-labelledby="guide-licences" hidden={helpHidden}>
           <h3 id="guide-licences">About the Music Practice Library and its licences</h3>
           <p>
-            Open “About this score” on any result for its composer, words, licence, attribution, exact source version
-            and a link to the original file.
+            The library holds a small set of hymns and carols that are in the public domain or shared under CC0 or CC BY
+            3.0, which allow copying and sharing. Each one was checked to open and play in Clef2Do. Some are simple
+            piano arrangements, not four-part choir scores.
           </p>
+          <p>
+            Open “About this score” on any result for its credit, licence, attribution, exact source version and a link
+            to the original file.
+          </p>
+        </section>
+
+        <section aria-labelledby="guide-other" hidden={helpHidden}>
+          <h3 id="guide-other">Other places to find MusicXML</h3>
+          <p className="guide__note">{OTHER_PLACES_NOTE}</p>
+          <ul className="guide__list" role="list">
+            {OTHER_PLACES.map((place) => (
+              <li key={place.id} className="guide__item">
+                <a href={place.url} target="_blank" rel="noopener noreferrer">
+                  {place.name}
+                </a>{' '}
+                <span className="guide__hint">{INTERNET_HINT}</span>
+                <p>{place.note}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="guide-how" hidden={helpHidden}>

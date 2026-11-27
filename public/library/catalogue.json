@@ -1,7 +1,315 @@
 {
   "version": 1,
   "generatedBy": "src/library/__tests__/catalogue.generate.test.ts (SOLFA_LIBRARY_WRITE=1). Do not edit by hand.",
-  "count": 0,
-  "totalBytes": 0,
-  "entries": []
+  "count": 9,
+  "totalBytes": 710038,
+  "entries": [
+    {
+      "id": "lift-every-voice-and-sing",
+      "title": "Lift Every Voice and Sing",
+      "altTitles": [
+        "Black national anthem"
+      ],
+      "composer": "J. Rosamond Johnson",
+      "lyricist": "James Weldon Johnson",
+      "arranger": null,
+      "translator": null,
+      "tune": null,
+      "category": [
+        "Hymn",
+        "Anthem"
+      ],
+      "key": "A♭ major",
+      "keyChanges": false,
+      "format": "MXL",
+      "parts": "Soprano, Alto, Tenor, Bass",
+      "partCount": 4,
+      "file": "lift-every-voice-and-sing-7606a3f0.mxl",
+      "bytes": 15779,
+      "sha256": "7606a3f0797dc1c3917627411146af82fd1a161dae7ae5c1616bdc5615a600fb",
+      "fileRights": "Public Domain (Encoding by MSAC: CC0)",
+      "source": {
+        "name": "music21 corpus",
+        "repoUrl": "https://github.com/cuthbertLab/music21",
+        "commit": "40e95ae567fe8b8e35317447dc74d5cdbb2fb83d",
+        "path": "music21/corpus/johnson_j_r/lift_every_voice.mxl",
+        "permalink": "https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/corpus/johnson_j_r/lift_every_voice.mxl",
+        "licence": "CC0 1.0",
+        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Lift Every Voice and Sing. Music: J. Rosamond Johnson. Words: James Weldon Johnson. From music21 corpus (https://github.com/cuthbertLab/music21), licence CC0 1.0."
+      }
+    },
+    {
+      "id": "at-calvary",
+      "title": "At Calvary",
+      "altTitles": [
+        "Mercy there was great and grace was free"
+      ],
+      "composer": "William Reed Newell; Daniel Brink Towner; C. Michael Pilato",
+      "lyricist": null,
+      "arranger": null,
+      "translator": null,
+      "tune": null,
+      "category": [
+        "Hymn"
+      ],
+      "key": "2 flats",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "at-calvary-0a1954a2.musicxml",
+      "bytes": 163175,
+      "sha256": "0a1954a2174be8cb2917410e5a0c3882f02bf1e667ad8c67b241a81166812978",
+      "fileRights": "Public Domain",
+      "source": {
+        "name": "Worship Music by C. Michael Pilato",
+        "repoUrl": "https://github.com/cmpilato/worship-music",
+        "commit": "b09635b8887afab8a01936d22ddb1e9341f7b654",
+        "path": "At_Calvary_I_Am_Free/At_Calvary_(I_Am_Free).musicxml",
+        "permalink": "https://github.com/cmpilato/worship-music/blob/b09635b8887afab8a01936d22ddb1e9341f7b654/At_Calvary_I_Am_Free/At_Calvary_(I_Am_Free).musicxml",
+        "licence": "Public domain",
+        "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "attribution": "At Calvary. Music: William Reed Newell; Daniel Brink Towner; C. Michael Pilato. From Worship Music by C. Michael Pilato (https://github.com/cmpilato/worship-music), licence Public domain."
+      }
+    },
+    {
+      "id": "for-a-thousand-tongues",
+      "title": "For a Thousand Tongues",
+      "altTitles": [
+        "O for a thousand tongues to sing"
+      ],
+      "composer": "C. Michael Pilato; Charles Wesley",
+      "lyricist": null,
+      "arranger": null,
+      "translator": null,
+      "tune": null,
+      "category": [
+        "Hymn"
+      ],
+      "key": "2 flats",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "for-a-thousand-tongues-2c60d5e3.musicxml",
+      "bytes": 294602,
+      "sha256": "2c60d5e37e113d156e524cb441025486b7f9cfb872da658e2b4239043f2d38da",
+      "fileRights": "© 2020 C. Michael Pilato. License: CC-BY-3.0",
+      "source": {
+        "name": "Worship Music by C. Michael Pilato",
+        "repoUrl": "https://github.com/cmpilato/worship-music",
+        "commit": "b09635b8887afab8a01936d22ddb1e9341f7b654",
+        "path": "For_a_Thousand_Tongues/For_a_Thousand_Tongues.musicxml",
+        "permalink": "https://github.com/cmpilato/worship-music/blob/b09635b8887afab8a01936d22ddb1e9341f7b654/For_a_Thousand_Tongues/For_a_Thousand_Tongues.musicxml",
+        "licence": "CC BY 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "attribution": "For a Thousand Tongues. Music: C. Michael Pilato; Charles Wesley. From Worship Music by C. Michael Pilato (https://github.com/cmpilato/worship-music), licence CC BY 3.0."
+      }
+    },
+    {
+      "id": "where-you-lead",
+      "title": "Where You Lead",
+      "altTitles": [],
+      "composer": "Love Maria Willis; Samuel Longfellow; C. Michael Pilato",
+      "lyricist": null,
+      "arranger": null,
+      "translator": null,
+      "tune": null,
+      "category": [
+        "Hymn"
+      ],
+      "key": "1 sharp",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano",
+      "partCount": 1,
+      "file": "where-you-lead-8f016518.musicxml",
+      "bytes": 177475,
+      "sha256": "8f0165180ede84b10b7f158314539aff30937b582f78246b260e0b24c77e530e",
+      "fileRights": "Public Domain",
+      "source": {
+        "name": "Worship Music by C. Michael Pilato",
+        "repoUrl": "https://github.com/cmpilato/worship-music",
+        "commit": "b09635b8887afab8a01936d22ddb1e9341f7b654",
+        "path": "Where_You_Lead/Where_You_Lead.musicxml",
+        "permalink": "https://github.com/cmpilato/worship-music/blob/b09635b8887afab8a01936d22ddb1e9341f7b654/Where_You_Lead/Where_You_Lead.musicxml",
+        "licence": "Public domain",
+        "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "attribution": "Where You Lead. Music: Love Maria Willis; Samuel Longfellow; C. Michael Pilato. From Worship Music by C. Michael Pilato (https://github.com/cmpilato/worship-music), licence Public domain."
+      }
+    },
+    {
+      "id": "amazing-grace",
+      "title": "Amazing Grace",
+      "altTitles": [
+        "New Britain"
+      ],
+      "composer": "Traditional",
+      "lyricist": null,
+      "arranger": "OpenTiles contributors",
+      "translator": null,
+      "tune": "NEW BRITAIN",
+      "category": [
+        "Hymn"
+      ],
+      "key": "F major",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "amazing-grace-bb9eb274.musicxml",
+      "bytes": 9653,
+      "sha256": "bb9eb27407e608a067701045c9bd7cd1c43b8c36da55c93ae59cc0a9069cd240",
+      "fileRights": "CC0 1.0: no rights reserved",
+      "source": {
+        "name": "OpenTiles catalogue",
+        "repoUrl": "https://github.com/KunalGehlot/OpenTiles",
+        "commit": "29c35d29d8edd6bcc0406af753fe93acfd341f79",
+        "path": "catalogue/pieces/amazing-grace/score.musicxml",
+        "permalink": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/amazing-grace/score.musicxml",
+        "licence": "CC0 1.0",
+        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Amazing Grace. Music: Traditional. Arrangement: OpenTiles contributors. From OpenTiles catalogue (https://github.com/KunalGehlot/OpenTiles), licence CC0 1.0."
+      }
+    },
+    {
+      "id": "silent-night",
+      "title": "Silent Night",
+      "altTitles": [
+        "Stille Nacht"
+      ],
+      "composer": "Franz Xaver Gruber",
+      "lyricist": null,
+      "arranger": "OpenTiles contributors",
+      "translator": null,
+      "tune": "STILLE NACHT",
+      "category": [
+        "Christmas",
+        "Carol"
+      ],
+      "key": "C major",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "silent-night-8d818d66.musicxml",
+      "bytes": 13515,
+      "sha256": "8d818d66ef33ab36baee49203a2ab98aab47b960318787d68795d87ce2df3508",
+      "fileRights": "CC0 1.0: no rights reserved",
+      "source": {
+        "name": "OpenTiles catalogue",
+        "repoUrl": "https://github.com/KunalGehlot/OpenTiles",
+        "commit": "29c35d29d8edd6bcc0406af753fe93acfd341f79",
+        "path": "catalogue/pieces/silent-night/score.musicxml",
+        "permalink": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/silent-night/score.musicxml",
+        "licence": "CC0 1.0",
+        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Silent Night. Music: Franz Xaver Gruber. Arrangement: OpenTiles contributors. From OpenTiles catalogue (https://github.com/KunalGehlot/OpenTiles), licence CC0 1.0."
+      }
+    },
+    {
+      "id": "good-king-wenceslas",
+      "title": "Good King Wenceslas",
+      "altTitles": [
+        "Tempus adest floridum"
+      ],
+      "composer": "Traditional",
+      "lyricist": null,
+      "arranger": "OpenTiles contributors",
+      "translator": null,
+      "tune": "TEMPUS ADEST FLORIDUM",
+      "category": [
+        "Christmas",
+        "Carol"
+      ],
+      "key": "G major",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "good-king-wenceslas-dfc9c0d0.musicxml",
+      "bytes": 12758,
+      "sha256": "dfc9c0d0020264ec852c64c46433c7b43ecb27054092b3d8b2a2854a016ded14",
+      "fileRights": "CC0 1.0: no rights reserved",
+      "source": {
+        "name": "OpenTiles catalogue",
+        "repoUrl": "https://github.com/KunalGehlot/OpenTiles",
+        "commit": "29c35d29d8edd6bcc0406af753fe93acfd341f79",
+        "path": "catalogue/pieces/good-king-wenceslas/score.musicxml",
+        "permalink": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/good-king-wenceslas/score.musicxml",
+        "licence": "CC0 1.0",
+        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Good King Wenceslas. Music: Traditional. Arrangement: OpenTiles contributors. From OpenTiles catalogue (https://github.com/KunalGehlot/OpenTiles), licence CC0 1.0."
+      }
+    },
+    {
+      "id": "deck-the-halls",
+      "title": "Deck the Halls",
+      "altTitles": [
+        "Deck the hall"
+      ],
+      "composer": "Traditional",
+      "lyricist": null,
+      "arranger": "OpenTiles contributors",
+      "translator": null,
+      "tune": null,
+      "category": [
+        "Christmas",
+        "Carol"
+      ],
+      "key": "C major",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "deck-the-halls-ffad11ea.musicxml",
+      "bytes": 15662,
+      "sha256": "ffad11eae61efe79ed4f0f9930563f0bd9764d35bc67e97fa2430b92d629b327",
+      "fileRights": "CC0 1.0: no rights reserved",
+      "source": {
+        "name": "OpenTiles catalogue",
+        "repoUrl": "https://github.com/KunalGehlot/OpenTiles",
+        "commit": "29c35d29d8edd6bcc0406af753fe93acfd341f79",
+        "path": "catalogue/pieces/deck-the-halls/score.musicxml",
+        "permalink": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/deck-the-halls/score.musicxml",
+        "licence": "CC0 1.0",
+        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Deck the Halls. Music: Traditional. Arrangement: OpenTiles contributors. From OpenTiles catalogue (https://github.com/KunalGehlot/OpenTiles), licence CC0 1.0."
+      }
+    },
+    {
+      "id": "we-wish-you-a-merry-christmas",
+      "title": "We Wish You a Merry Christmas",
+      "altTitles": [],
+      "composer": "Traditional",
+      "lyricist": null,
+      "arranger": "OpenTiles contributors",
+      "translator": null,
+      "tune": null,
+      "category": [
+        "Christmas",
+        "Carol"
+      ],
+      "key": "C major",
+      "keyChanges": false,
+      "format": "MusicXML",
+      "parts": "Piano x2",
+      "partCount": 2,
+      "file": "we-wish-you-a-merry-christmas-93cb6c61.musicxml",
+      "bytes": 7419,
+      "sha256": "93cb6c610f45014e17a09fc5c059bac4541a9b2fbe9a96fe2dd7856dd73cc5ae",
+      "fileRights": "CC0 1.0: no rights reserved",
+      "source": {
+        "name": "OpenTiles catalogue",
+        "repoUrl": "https://github.com/KunalGehlot/OpenTiles",
+        "commit": "29c35d29d8edd6bcc0406af753fe93acfd341f79",
+        "path": "catalogue/pieces/we-wish-you-a-merry-christmas/score.musicxml",
+        "permalink": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/we-wish-you-a-merry-christmas/score.musicxml",
+        "licence": "CC0 1.0",
+        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "We Wish You a Merry Christmas. Music: Traditional. Arrangement: OpenTiles contributors. From OpenTiles catalogue (https://github.com/KunalGehlot/OpenTiles), licence CC0 1.0."
+      }
+    }
+  ]
 }

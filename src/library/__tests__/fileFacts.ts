@@ -34,7 +34,7 @@ function partsSummary(names: string[]): string {
 
 export async function readFileFacts(bytes: Uint8Array, fileName: string): Promise<FileFacts> {
   const copy = new Uint8Array(bytes).buffer as ArrayBuffer;
-  const xml = await decompressMxl(copy);
+  const xml = fileName.toLowerCase().endsWith('.mxl') ? await decompressMxl(copy) : new TextDecoder().decode(copy);
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const rights = doc.getElementsByTagName('rights')[0]?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
 

@@ -19,7 +19,7 @@ function listFiles(dir: string): string[] {
 
 /** Library score files are fetched when chosen and cached by the worker then, so they are not precached. */
 export function precacheFiles(files: readonly string[]): string[] {
-  return files.filter((name) => !/^library\/.+\.mxl$/.test(name));
+  return files.filter((name) => !/^library\/.+\.(mxl|musicxml)$/.test(name));
 }
 
 export function serviceWorkerPlugin(): Plugin {
