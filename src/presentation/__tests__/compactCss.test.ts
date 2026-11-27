@@ -62,9 +62,10 @@ describe('compact style: responsive CSS contract', () => {
     expect(rule(appCss, '.beat--active')).toMatch(/box-shadow:\s*inset 0 0 0 3px/);
   });
 
-  it('durations are lighter than letters, never hidden, and keep the letter size', () => {
+  it('durations are lighter and slightly smaller than letters (0.8em), never hidden', () => {
     const dur = rule(compactPart, '.note__dur');
-    expect(dur).not.toMatch(/display:\s*none|visibility:\s*hidden|opacity:\s*0|font-size/);
+    expect(dur).not.toMatch(/display:\s*none|visibility:\s*hidden|opacity:\s*0/);
+    expect(dur).toMatch(/font-size:\s*0\.8em/);
     expect(dur).toMatch(/color:\s*var\(--text-muted\)/);
     expect(dur).toMatch(/font-weight:\s*400/);
     expect(rule(compactPart, '.score--compact .note__text')).toMatch(/font-weight:\s*700/);
