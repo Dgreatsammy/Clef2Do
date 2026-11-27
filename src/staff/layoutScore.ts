@@ -3,6 +3,7 @@
 import type { Measure, Part, Pitch, Score, TimeSignature } from '../music/types.ts';
 import { UNIT, analyzeVoice, leftRoom, lyricWidth, placeVoiceMeasure, rightRoom, shareAccidentals } from './layoutPart.ts';
 import { sourceVoiceLabel } from '../music/satb/sourceVoiceLabel.ts';
+import { expectedLengthText, shortLengthLabel, writtenLengthText } from '../music/rhythm/irregular.ts';
 import type { EventInfo, PlacedBeam, PlacedEvent, PlacedNote, VoiceMeasure, VoiceSpec } from './layoutPart.ts';
 import { HEAD_HALF_WIDTH } from './glyphs.ts';
 import { barRoom, boundaryKind, edgeKind, endingSpans, lineEndKind, lineStartKind, measureBars } from './barlines.ts';
@@ -98,6 +99,8 @@ export interface MeasureLayout {
   nav: NavLabel[];
   /** Beat cells of the first stave's first voice: used only to answer the playback highlight. */
   beatCount: number;
+  /** Set when a part's bar here was read as written and does not match its time signature (D-090): a short label and the full sentence. */
+  length?: { text: string; title: string };
 }
 
 export interface TieArc {
@@ -152,6 +155,8 @@ interface StaveMeasure {
   clef: StaffClef;
   key: number;
   time: TimeSignature;
+  /** True when the file gives this part no fixed metre here (senza misura, D-090): no time signature is drawn. */
+  noTime: boolean;
   voices: (VoiceMeasure | undefined)[];
   clefChanges: { onset: number; clef: StaffClef }[];
 }
@@ -242,12 +247,12 @@ function analyzeMeasures(staves: StaveSpec[], measureCount: number, voiceMeasure
       if (first === undefined) {
         // This staff has no measure here (a shorter part): keep the last clef, key and time and draw nothing.
         const before = out[m - 1]?.staves[k];
-        return before === undefined ? { clef: TREBLE, key: 0, time: { beats: 4, beatType: 4 }, voices: vms, clefChanges: [] } : { ...before, voices: vms, clefChanges: [] };
+        return before === undefined ? { clef: TREBLE, key: 0, time: { beats: 4, beatType: 4 }, noTime: false, voices: vms, clefChanges: [] } : { ...before, voices: vms, clefChanges: [] };
       }
       const changes = first.clefChanges
         .map((c) => ({ onset: first.events[c.eventIndex]?.onset ?? -1, clef: c.clef }))
         .filter((c) => c.onset >= 0);
-      return { clef: first.clef, key: first.key.fifths, time: first.time, voices: vms, clefChanges: changes };
+      return { clef: first.clef, key: first.key.fifths, time: first.time, noTime: first.measure.senzaMisura === true, voices: vms, clefChanges: changes };
     });
     const present = stavesData.flatMap((s) => s.voices).filter((v): v is VoiceMeasure => v !== undefined);
     const firstPresent = present[0];
@@ -268,6 +273,16 @@ function analyzeMeasures(staves: StaveSpec[], measureCount: number, voiceMeasure
     });
   }
   return out;
+}
+
+/** The label of a measure where a part's bar was read as written and does not match its time signature (D-090). */
+function irregularLength(data: MeasureData): { text: string; title: string } | undefined {
+  const m = data.sourceMeasures.find((x) => x.irregular !== undefined);
+  if (m === undefined) return undefined;
+  const same = data.sourceMeasures.every((x) => x.irregular?.writtenTicks === m.irregular?.writtenTicks && x.divisionsPerQuarter === m.divisionsPerQuarter);
+  return same
+    ? { text: shortLengthLabel(m), title: `This bar adds up to ${writtenLengthText(m)}, but ${m.timeSignature.beats}/${m.timeSignature.beatType} has ${expectedLengthText(m)}. It is shown and played as written.` }
+    : { text: 'lengths differ', title: 'The parts write this bar at different lengths. Each is shown as written and nothing was added.' };
 }
 
 // ---- prefixes (clef, key, time) ------------------------------------------------------------------
@@ -300,7 +315,7 @@ function prefixFor(data: MeasureData, previous: MeasureData | undefined, k: numb
     x += keyWidth(all.length) + 0.1;
   }
   const timeChanged = prev === undefined || prev.time.beats !== sm.time.beats || prev.time.beatType !== sm.time.beatType;
-  if (timeChanged) {
+  if (timeChanged && !sm.noTime) {
     x += 0.5;
     layout.time = { x: x + 1.2, beats: sm.time.beats, beatType: sm.time.beatType };
     x += TIME_WIDTH;
@@ -536,7 +551,8 @@ function buildSystem(
       staves: measureStaves,
       endBar: i === range.to ? lineEndKind(data.right) : data.right,
       ...(ending === undefined ? {} : { ending }),
-      showNumber: !(i === 0 && data.number === '1'),
+      showNumber: !(i === 0 && data.number === '1') || irregularLength(data) !== undefined,
+      ...(irregularLength(data) === undefined ? {} : { length: irregularLength(data) }),
       nav,
       beatCount: (voiceMeasures[0]?.[0]?.[i]?.measure.beatCells.length ?? 0),
     });

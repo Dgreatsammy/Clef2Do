@@ -384,8 +384,16 @@ describe('divisions', () => {
 });
 
 describe('measure acceptance', () => {
-  it('non-implicit mismatch -> MEASURE_DURATION_MISMATCH naming part and measure', () => {
+  it('D-090, was a rejection: a non-implicit mismatch is read as written: 3 of 4 beats, 3 cells, flagged irregular', () => {
     const raw = score(part('P3', [measure('5', [note(1), note(1), note(1)], { divisions: 1 })]));
+    const m = buildScore(raw).parts[0]?.measures[0];
+    expect(m?.irregular).toEqual({ writtenTicks: 3, expectedTicks: 4 });
+    expect(m?.beatCells).toHaveLength(3);
+    expect(m?.isImplicit).toBe(false);
+  });
+
+  it('D-090, was a rejection: a measure with no events at all is still an error (nothing is written)', () => {
+    const raw = score(part('P3', [measure('5', [], { divisions: 1 })]));
     const err = errorOf(() => buildScore(raw));
     expect(err.code).toBe('MEASURE_DURATION_MISMATCH');
     expect(err.message).toMatch(/P3/);
@@ -399,9 +407,11 @@ describe('measure acceptance', () => {
     expect(m?.beatCells).toHaveLength(4);
   });
 
-  it('implicit excess -> MEASURE_DURATION_MISMATCH', () => {
+  it('D-090, was a rejection: implicit excess is read as written: 5 beats, 5 cells, flagged irregular', () => {
     const raw = score(part('P1', [measure('0', [note(4), note(1)], { divisions: 1, implicit: true })]));
-    expect(caught(() => buildScore(raw))).toMatchObject({ code: 'MEASURE_DURATION_MISMATCH' });
+    const m = buildScore(raw).parts[0]?.measures[0];
+    expect(m?.irregular).toEqual({ writtenTicks: 5, expectedTicks: 4 });
+    expect(m?.beatCells).toHaveLength(5);
   });
 
   it('implicit with no events -> MEASURE_DURATION_MISMATCH', () => {

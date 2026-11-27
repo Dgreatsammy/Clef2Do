@@ -6,7 +6,7 @@
 //   - unresolved: anything else (shown as ?, nothing played, the part's playback flagged incomplete).
 // Also the measure length: the furthest cursor position, so a trailing <forward> counts (pickup fix).
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
@@ -36,10 +36,6 @@ function staff(measures: { body: string; implicit?: boolean }[]): string {
   return scoreXml({ list: scorePartXml('P1', 'Soprano Alto'), parts: partXml('P1', xml) });
 }
 const build = (xml: string): Score => buildScore(parseMusicXml(xml));
-const failure = (xml: string): { code: unknown; message: string } => {
-  const e = caught(() => build(xml));
-  return { code: (e as { code?: unknown }).code, message: e instanceof Error ? e.message : '' };
-};
 const view = (s: Score): ReturnType<typeof buildScoreView> => buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
 
 /** Each event of part p, measure m, as [onset, kind, ticks]; 'implied' for an implied rest. */
@@ -85,16 +81,17 @@ describe('measure length from the furthest cursor position (trailing <forward> f
     expect(t.parts.map((p) => p.notes.map((x) => x.startBeat))).toEqual([[0, 2], [0, 2]]);
   });
 
-  it('pickup measure: a trailing <forward> past the time signature is rejected, not cut', () => {
-    const r1 = failure(staff([{ body: n('1', 'G', 16) + fwd(4) + back(20) + n('2', 'E', 16), implicit: true }]));
-    expect(r1.code).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: pickup measure: a trailing <forward> past the time signature is read as written, not cut', () => {
+    const s = build(staff([{ body: n('1', 'G', 16) + fwd(4) + back(20) + n('2', 'E', 16), implicit: true }]));
+    expect(asWritten(s).irregular).toEqual(['0:0', '1:0']);
+    expect([total(s, 0), total(s, 1)]).toEqual([20, 20]);
   });
 
-  it('normal measure: a trailing <forward> past the barline is rejected for the staff', () => {
-    expect(failure(staff([{ body: n('1', 'C', 16) + fwd(4) + back(20) + n('2', 'A', 16) }]))).toEqual({
-      code: 'MEASURE_DURATION_MISMATCH',
-      message: 'part P1 (Soprano Alto), measure 1 has 20 ticks but its time signature needs 16.',
-    });
+  it('D-090, was a rejection, now read as written: normal measure: a trailing <forward> past the barline makes a long bar for the staff, read as written', () => {
+    const s = build(staff([{ body: n('1', 'C', 16) + fwd(4) + back(20) + n('2', 'A', 16) }]));
+    expect(asWritten(s).irregular).toEqual(['0:1', '1:1']);
+    expect([total(s, 0), total(s, 1)]).toEqual([20, 20]);
+    expect(s.parts.map((p) => p.measures[0]?.irregular)).toEqual([{ writtenTicks: 20, expectedTicks: 16 }, { writtenTicks: 20, expectedTicks: 16 }]);
   });
 
   it('three voices with different ending positions are each completed to the barline', () => {

@@ -5,6 +5,9 @@ import type { ViewCell } from '../../presentation/scoreViewModel.ts'
 import { UNRESOLVED_MARK, compactBeatTokens, durationSpoken } from '../../presentation/compactNotation.ts'
 import { splitRegisterMarks } from '../../music/solfa/register.ts'
 
+const GAP_MARK = '⁄'
+const GAP_TITLE = 'Gap: this part writes a shorter bar here than another part. Nothing was added.'
+
 interface BeatCellProps {
   cell: ViewCell
   /** True while playback is sounding this beat. */
@@ -56,7 +59,7 @@ function fermataSides(item: { fermata?: 'above' | 'below'; fermataAlso?: 'above'
 // (note letter plus the duration symbols of that note) is drawn in the cell where its event starts.
 // The symbols come from compactNotation.ts. Each note keeps its lyric directly under it.
 function CompactBeat({ cell, active }: { cell: ViewCell; active: boolean }): ReactElement {
-  const className = active ? `beat beat--${cell.kind} beat--active beat--compact` : `beat beat--${cell.kind} beat--compact`
+  const className = `${active ? `beat beat--${cell.kind} beat--active beat--compact` : `beat beat--${cell.kind} beat--compact`}${cell.gapAfter === true ? ' beat--gap-after' : ''}`
   const current = active ? 'true' : undefined
 
   if (cell.kind === 'held' || cell.kind === 'empty') {
@@ -64,6 +67,17 @@ function CompactBeat({ cell, active }: { cell: ViewCell; active: boolean }): Rea
     return (
       <li className={className} aria-current={current}>
         <span className="sr-only">{cell.kind === 'held' ? 'held' : 'no note'}</span>
+      </li>
+    )
+  }
+  if (cell.kind === 'gap') {
+    // D-090: this part's bar is shorter than another part's here. Nothing is written, and nothing was added.
+    return (
+      <li className={className} aria-current={current} title={GAP_TITLE}>
+        <span className="beat__gap" aria-hidden="true">
+          {GAP_MARK}
+        </span>
+        <span className="sr-only">{GAP_TITLE}</span>
       </li>
     )
   }

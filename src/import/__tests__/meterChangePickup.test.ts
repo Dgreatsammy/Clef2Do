@@ -3,9 +3,10 @@
 // measure completes it to exactly one bar of the FINAL time signature, after a meter change. Shape of
 // "private test hymn P": 9/8 verses, 6/8 chorus, divisions 480, a 240-tick pickup (one eighth) and a final
 // bar of 1200 ticks (five eighths); 240 + 1200 = 1440 = one 6/8 bar. Synthetic shapes only.
-// Every negative test shows a malformed file still rejected.
+// D-090: a file the inference does not cover is no longer rejected. It is read as written: the first bar is not
+// a pickup and every bar that does not match its time signature is listed. Each former rejection below asserts that.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
@@ -22,13 +23,13 @@ const two = (soprano: string, alto: string): string =>
   scoreXml({ list: scorePartXml('P1', 'Soprano') + scorePartXml('P2', 'Alto'), parts: partXml('P1', soprano) + partXml('P2', alto) });
 const one = (measures: string): string => scoreXml({ list: scorePartXml('P1', 'Soprano'), parts: partXml('P1', measures) });
 const build = (xml: string) => buildScore(parseMusicXml(xml));
+const written = (xml: string) => asWritten(build(xml));
 const err = (xml: string): { code?: unknown; message?: unknown } => caught(() => build(xml)) as { code?: unknown; message?: unknown };
 const view = (xml: string) => {
   const s = build(xml);
   return buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
 };
 const notices = (xml: string) => view(xml).notices.filter((n) => n.kind === 'inferredPickup');
-const MISMATCH = 'MEASURE_DURATION_MISMATCH';
 
 /** 9/8 pickup (1 eighth), a full 9/8 bar, then 6/8 from measure 3 and a final bar. */
 const piece = (opts: { step?: string; pickup?: number; middle?: number; sixEight?: number; final?: number; changeAt?: number; tail?: string } = {}): string => {
@@ -69,35 +70,31 @@ describe('amendment 6: the final bar completes the pickup across a meter change'
     expect(build(one(piece())).parts[0]?.measures[0]?.inferredPickupBasis).toBe('completes-meter-change');
   });
 
-  it('rejects a final bar that does not complete the pickup to one 6/8 bar', () => {
-    for (const final of [4, 6]) {
-      const e = err(one(piece({ final })));
-      expect(e.code).toBe(MISMATCH);
-    }
+  it('D-090, was a rejection, now read as written: a final bar that does not complete the pickup to one 6/8 bar', () => {
+    expect(written(one(piece({ final: 4 })))).toEqual({ irregular: ['0:1', '0:4'], inferredPickup: false });
+    expect(written(one(piece({ final: 6 })))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('rejects when the final bar is a complete 6/8 bar (no full-final-bar reading across a meter change)', () => {
-    const e = err(one(piece({ final: 6 })));
-    expect(e.code).toBe(MISMATCH);
-    expect(String(e.message)).toContain('measure 1, voice 1 has 240 ticks but its time signature needs 2160');
+  it('D-090, was a rejection, now read as written: when the final bar is a complete 6/8 bar (no full-final-bar reading across a meter change)', () => {
+    expect(written(one(piece({ final: 6 })))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('rejects when divisions change', () => {
+  it('D-090, was a rejection, now read as written: when divisions change', () => {
     const xml = one(piece({ tail: '' }).replace('<measure number="3">', '<measure number="3"><attributes><divisions>240</divisions></attributes>'));
-    expect(err(xml).code).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:3', '0:4'], inferredPickup: false });
   });
 
-  it('rejects when the parts disagree on the measure of the change', () => {
-    expect(err(two(piece(), piece({ step: 'E', changeAt: 2, middle: 6 }))).code).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: when the parts disagree on the measure of the change', () => {
+    expect(written(two(piece(), piece({ step: 'E', changeAt: 2, middle: 6 })))).toEqual({ irregular: ['0:1', '0:4', '1:1', '1:4'], inferredPickup: false });
   });
 
-  it('rejects when one part lacks the meter change', () => {
+  it('D-090, was a rejection, now read as written: when one part lacks the meter change', () => {
     const noChange = measureXml('1', A98 + eighths(1, 'E')) + measureXml('2', eighths(9, 'E')) + measureXml('3', eighths(9, 'E')) + measureXml('4', eighths(5, 'E'));
-    expect(err(two(piece(), noChange)).code).toBe(MISMATCH);
+    expect(written(two(piece(), noChange))).toEqual({ irregular: ['0:1', '0:4', '1:1', '1:4'], inferredPickup: false });
   });
 
-  it('rejects when the parts disagree on the first measure length', () => {
-    expect(err(two(piece(), piece({ step: 'E', pickup: 2, final: 4 }))).code).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: when the parts disagree on the first measure length', () => {
+    expect(written(two(piece(), piece({ step: 'E', pickup: 2, final: 4 })))).toEqual({ irregular: ['0:1', '0:4', '1:1', '1:4'], inferredPickup: false });
   });
 
   it('rejects a time change in the middle of a measure', () => {
@@ -106,24 +103,22 @@ describe('amendment 6: the final bar completes the pickup across a meter change'
     expect(err(xml).code).toBe('UNSUPPORTED_NOTATION');
   });
 
-  it('rejects when a measure is marked implicit (an explicit pickup is not mixed with the inference)', () => {
+  it('D-090, was a rejection, now read as written: when a measure is marked implicit (an explicit pickup is not mixed with the inference)', () => {
     const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', eighths(9)) + measureXml('3', A68 + eighths(6)) + measureXml('4', eighths(5), ' implicit="yes"'));
-    expect(err(xml).code).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('rejects a middle bar that is wrong in the new meter', () => {
-    const e = err(one(piece({ sixEight: 5 })));
-    expect(e.code).toBe(MISMATCH);
-    expect(String(e.message)).toContain('measure 3');
+  it('D-090, was a rejection, now read as written: a middle bar that is wrong in the new meter', () => {
+    expect(written(one(piece({ sixEight: 5 })))).toEqual({ irregular: ['0:3'], inferredPickup: true });
   });
 
-  it('rejects a middle bar that is wrong in the old meter', () => {
-    expect(err(one(piece({ middle: 8 }))).code).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: a middle bar that is wrong in the old meter', () => {
+    expect(written(one(piece({ middle: 8 })))).toEqual({ irregular: ['0:2'], inferredPickup: true });
   });
 
-  it('rejects a return to the first meter', () => {
+  it('D-090, was a rejection, now read as written: a return to the first meter', () => {
     const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', A68 + eighths(6)) + measureXml('3', `<attributes>${time(9, 8)}</attributes>` + eighths(9)) + measureXml('4', eighths(8)));
-    expect(err(xml).code).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:4'], inferredPickup: false });
   });
 
   it('keeps the old behaviour without a meter change: completes reads as before, a full final bar needs no change', () => {
@@ -131,13 +126,11 @@ describe('amendment 6: the final bar completes the pickup across a meter change'
     expect(build(one(plain)).parts[0]?.measures[0]?.inferredPickupBasis).toBe('completes');
   });
 
-  it('the real-shape file without a stated 6/8 still fails with the original message', () => {
+  it('D-090, was a rejection, now read as written: the real-shape file without a stated 6/8 is read as written', () => {
     const xml = two(
       measureXml('1', A98 + eighths(1)) + measureXml('2', eighths(9)) + measureXml('3', eighths(6)) + measureXml('4', eighths(5)),
       measureXml('1', A98 + eighths(1, 'E')) + measureXml('2', eighths(9, 'E')) + measureXml('3', eighths(6, 'E')) + measureXml('4', eighths(5, 'E')),
     );
-    const e = err(xml);
-    expect(e.code).toBe(MISMATCH);
-    expect(String(e.message)).toContain('measure 1, voice 1 has 240 ticks but its time signature needs 2160');
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:3', '0:4', '1:1', '1:3', '1:4'], inferredPickup: false });
   });
 });

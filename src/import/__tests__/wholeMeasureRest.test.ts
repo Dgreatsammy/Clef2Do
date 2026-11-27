@@ -3,7 +3,7 @@
 // from its measure, in any metre (9/8, 5/4 and 7/8 included). Before, a bar that is not one note value
 // (2160 ticks in 9/8) was rejected with DURATION_UNKNOWN_TYPE. Every negative test shows a malformed rest still rejected.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
@@ -134,31 +134,40 @@ describe('<rest measure="yes"/> on a shared staff and in a pickup', () => {
   });
 });
 
-describe('malformed rests are still rejected', () => {
+describe('malformed rests are read as written (D-090; they were rejected)', () => {
   const fill = notes(3, 720, 'quarter', 1);
+  const restsOf = (xml: string, measure: number) =>
+    (build(xml).parts[0]?.measures[measure]?.beatCells ?? []).flatMap((c) => c.events).filter((e) => e.kind === 'rest');
 
-  it('a measure rest longer than the measure (2400 ticks in 9/8)', () => {
-    const e = caughtError(one(measureXml('1', attrs(9, 8) + measureRest(2400)) + measureXml('2', fill)));
-    expect(e.code).toBe('MEASURE_DURATION_MISMATCH');
-    expect(String(e.message)).toBe('The whole-measure rest in part P1 (Soprano), measure 1, voice 1 lasts 2400 ticks, but it must last a full measure of 9/8 (2160 ticks).');
+  it('a measure rest longer than the measure (2400 ticks in 9/8) makes a longer bar, which keeps its written length', () => {
+    const xml = one(measureXml('1', attrs(9, 8) + measureRest(2400)) + measureXml('2', fill));
+    const s = build(xml);
+    expect(asWritten(s)).toEqual({ irregular: ['0:1'], inferredPickup: false });
+    expect(s.parts[0]?.measures[0]?.irregular).toEqual({ writtenTicks: 2400, expectedTicks: 2160 });
+    expect(restsOf(xml, 0)[0]).toMatchObject({ durationTicks: 2400, wholeMeasure: true });
   });
 
-  it('a measure rest shorter than the measure (1200 ticks in 9/8, not one note value)', () => {
+  it('a measure rest shorter than the measure (1200 ticks in 9/8, not one note value) makes a shorter bar', () => {
     // In the middle of the score. (As measure 1 before a full final bar it is a pickup under D-045 amendment 3.)
-    const e = caughtError(one(measureXml('1', attrs(9, 8) + fill) + measureXml('2', measureRest(1200)) + measureXml('3', fill)));
-    expect(e.code).toBe('MEASURE_DURATION_MISMATCH');
-    expect(String(e.message)).toContain('lasts 1200 ticks, but it must last a full measure of 9/8 (2160 ticks)');
+    const xml = one(measureXml('1', attrs(9, 8) + fill) + measureXml('2', measureRest(1200)) + measureXml('3', fill));
+    const s = build(xml);
+    expect(asWritten(s)).toEqual({ irregular: ['0:2'], inferredPickup: false });
+    expect(s.parts[0]?.measures[1]?.irregular).toEqual({ writtenTicks: 1200, expectedTicks: 2160 });
   });
 
-  it('a measure rest that fills only part of a measure that holds more', () => {
-    const e = caughtError(one(measureXml('1', attrs(9, 8) + fill) + measureXml('2', measureRest(1200) + notes(4, 240, 'eighth')) + measureXml('3', fill)));
-    expect(e.code).toBe('MEASURE_DURATION_MISMATCH');
+  it('a measure rest that, with the notes after it, adds up to the bar is a normal bar: nothing is rejected, nothing is added', () => {
+    // 1200 + 4 x 240 = 2160. The rest keeps its written 1200 ticks.
+    const xml = one(measureXml('1', attrs(9, 8) + fill) + measureXml('2', measureRest(1200) + notes(4, 240, 'eighth')) + measureXml('3', fill));
+    expect(asWritten(build(xml))).toEqual({ irregular: [], inferredPickup: false });
+    expect(restsOf(xml, 1)[0]).toMatchObject({ durationTicks: 1200 });
   });
 
-  it('a measure rest shorter than the written length of a pickup measure', () => {
-    const e = caughtError(one(measureXml('0', attrs(9, 8) + measureRest(1200) + notes(1, 240, 'eighth'), ' implicit="yes"') + measureXml('1', fill)));
-    expect(e.code).toBe('MEASURE_DURATION_MISMATCH');
-    expect(String(e.message)).toContain('it must last the measure it is in (1440 ticks)');
+  it('a measure rest inside a pickup measure keeps its written length (the pickup is 1440 ticks)', () => {
+    const xml = one(measureXml('0', attrs(9, 8) + measureRest(1200) + notes(1, 240, 'eighth'), ' implicit="yes"') + measureXml('1', fill));
+    const s = build(xml);
+    expect(s.parts[0]?.measures[0]?.isImplicit).toBe(true);
+    expect(asWritten(s).irregular).toEqual([]);
+    expect(restsOf(xml, 0)[0]).toMatchObject({ durationTicks: 1200 });
   });
 
   it('a typeless rest without measure="yes" of 2160 ticks in 9/8 (unchanged)', () => {
@@ -172,9 +181,10 @@ describe('malformed rests are still rejected', () => {
     expect(caughtError(xml).code).toBe('DURATION_UNKNOWN_TYPE');
   });
 
-  it('a rest with a recognised type keeps today\'s behaviour, measure="yes" or not', () => {
+  it('a rest with a recognised type (a dotted quarter, 720 ticks) in a 9/8 bar is a short bar, measure="yes" or not', () => {
     const typed = one(measureXml('1', attrs(9, 8) + fill) + measureXml('2', measureRest(720, '<type>quarter</type><dot/>')) + measureXml('3', fill));
-    expect(caughtError(typed).code).toBe('MEASURE_DURATION_MISMATCH');
-    expect(String(caughtError(typed).message)).toContain('has 720 ticks but its time signature needs 2160');
+    const s = build(typed);
+    expect(asWritten(s)).toEqual({ irregular: ['0:2'], inferredPickup: false });
+    expect(s.parts[0]?.measures[1]?.irregular).toEqual({ writtenTicks: 720, expectedTicks: 2160 });
   });
 });

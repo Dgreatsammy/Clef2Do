@@ -173,7 +173,6 @@ describe('candidate causes of "240 ticks but needs 2160" (synthetic characterisa
       return (e as Error).message;
     }
   };
-  const NEEDS = /measure 1, voice 1 has 240 ticks but its time signature needs 2160/;
 
   it('an unmarked eighth-note pickup is accepted when the rest is regular', () => {
     expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', eighths(9)) + measureXml('3', eighths(9))))).toBeNull();
@@ -181,17 +180,21 @@ describe('candidate causes of "240 ticks but needs 2160" (synthetic characterisa
   it('the same time signature restated in the last measure no longer gives the reported error (D-045 amendment 5)', () => {
     expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('') + eighths(9)) + measureXml('3', A(T98) + eighths(9))))).toBeNull();
   });
-  it('a different time signature restated in the last measure still gives the reported error', () => {
+  // D-090: these three used to give the reported error. The file is now read as written: measure 1 is a short bar
+  // (240 ticks) and is listed as not matching its time signature.
+  const first = (parts: string, l = scorePartXml('P1', 'S')) =>
+    buildScore(parseMusicXml(scoreXml({ list: l, parts }))).parts.map((p) => p.measures[0]?.irregular?.writtenTicks);
+  it('D-090, was a rejection, now read as written: a different time signature restated in the last measure leaves measure 1 a short bar, read as written', () => {
     const T44 = '<time><beats>4</beats><beat-type>4</beat-type></time>';
-    expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('') + eighths(9)) + measureXml('3', A(T44) + eighths(9))))).toMatch(NEEDS);
+    expect(first(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('') + eighths(9)) + measureXml('3', A(T44) + eighths(9))))).toEqual([240]);
   });
-  it('a divisions change in measure 2 gives the reported error', () => {
-    expect(msg(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('', 240) + eighths(9, 120)) + measureXml('3', eighths(9, 120))))).toMatch(NEEDS);
+  it('D-090, was a rejection, now read as written: a divisions change in measure 2 leaves measure 1 a short bar, read as written', () => {
+    expect(first(partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', A('', 240) + eighths(9, 120)) + measureXml('3', eighths(9, 120))))).toEqual([240]);
   });
-  it('two parts that disagree on the length of measure 1 give the reported error', () => {
+  it('D-090, was a rejection, now read as written: two parts that disagree on the length of measure 1 both read their measure 1 as written', () => {
     const l = scorePartXml('P1', 'S') + scorePartXml('P2', 'A');
     const p1 = partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', eighths(9)));
     const p2 = partXml('P2', measureXml('1', A(T98) + eighths(2)) + measureXml('2', eighths(9)));
-    expect(msg(p1 + p2, l)).toMatch(NEEDS);
+    expect(first(p1 + p2, l)).toEqual([240, 480]);
   });
 });

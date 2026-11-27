@@ -4,7 +4,7 @@
 // and several lyrics for one verse on a note. Shapes follow files of the W3C test suite
 // (w3c-cg/musicxmlTestSuite: 41a, 13e, 45b, 42a, 61g); the files themselves are not bundled.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { loadSampleScore, runImportPipeline } from '../pipeline.ts';
 import { buildScore } from '../../music/buildScore.ts';
@@ -186,11 +186,10 @@ describe('O1: one written whole-measure rest on a shared staff (D-043 item 4)', 
     expect(s.parts.map((p) => p.split?.restFromOtherVoice)).toEqual([['2'], []]);
   });
 
-  it('a rest that does not fill the measure is rejected (checked against the time signature)', () => {
-    expect(reject(one('Soprano Alto', two, r('1', 8)))).toEqual({
-      code: 'MEASURE_DURATION_MISMATCH',
-      message: 'part P1 (Soprano Alto), measure 2 has 8 ticks but its time signature needs 16.',
-    });
+  it('D-090, was a rejection, now read as written: a rest that does not fill the measure is a short bar, read as written (measure 2 has 8 of 16 ticks)', () => {
+    const s = build(one('Soprano Alto', two, r('1', 8)));
+    expect(asWritten(s).irregular).toEqual(['0:2', '1:2']);
+    expect(s.parts.map((p) => p.measures[1]?.irregular)).toEqual([{ writtenTicks: 8, expectedTicks: 16 }, { writtenTicks: 8, expectedTicks: 16 }]);
   });
 
   // Outside the narrow O1 case nothing is copied (D-044). The absent voice's time is an implied rest

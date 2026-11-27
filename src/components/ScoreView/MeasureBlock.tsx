@@ -141,6 +141,12 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, fo
         <p className="measure__number" aria-hidden="true">
           {measure.number}
         </p>
+        {measure.length !== undefined ? (
+          <p className="measure__length" title={measure.length.title}>
+            <span aria-hidden="true">{measure.length.text}</span>
+            <span className="sr-only">{measure.length.title}</span>
+          </p>
+        ) : null}
         {measure.rows.map((row) => {
           // React passes custom properties through unchanged; a number gets no "px".
           const style = { '--beats': row.cells.length, '--row-min': columns.rowMin, gridTemplateColumns: columns.template } as unknown as CSSProperties

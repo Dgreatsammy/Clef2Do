@@ -2,7 +2,7 @@
 // Two voices on one staff (D-042, resolves U-009): timing reconstruction, splitting into
 // separate parts, strict rejection, and SATB identification that never guesses roles.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { runImportPipeline } from '../pipeline.ts';
 import { buildScore } from '../../music/buildScore.ts';
@@ -305,9 +305,12 @@ describe('strict rejection', () => {
     expect(p.parts.map((x) => x.measures[0]?.isImplicit)).toEqual([true, true]);
   });
 
-  it('a voice longer than the measure is still rejected for that voice', () => {
-    const r = reject(shared('Soprano Alto', vn('1') + vn('1') + vn('1') + vn('1') + vn('1') + backup(20) + vn('2', 'C', 4, 16, 'whole')));
-    expect(r).toEqual({ code: 'MEASURE_DURATION_MISMATCH', message: 'part P1 (Soprano Alto), measure 1 has 20 ticks but its time signature needs 16.' });
+  it('D-090, was a rejection, now read as written: a voice longer than the measure makes a long bar for the staff, read as written', () => {
+    const s = build(shared('Soprano Alto', vn('1') + vn('1') + vn('1') + vn('1') + vn('1') + backup(20) + vn('2', 'C', 4, 16, 'whole')));
+    expect(asWritten(s).irregular).toEqual(['0:1', '1:1']);
+    expect(s.parts.map((p) => p.measures[0]?.irregular?.writtenTicks)).toEqual([20, 20]);
+    // The shorter voice is completed with unresolved time, never with a rest.
+    expect(unresolvedTicks(s, 1, 0)).toBe(4);
   });
 
   it('a backup before the start of the measure, and a backup with no duration', () => {
@@ -317,10 +320,10 @@ describe('strict rejection', () => {
     expect(reject(shared('Soprano Alto', vn('1') + '<backup><duration>x</duration></backup>')).message).toMatch(/missing or invalid duration/);
   });
 
-  it('an incorrect measure duration is reported for the split part, by id', () => {
-    const r = reject(shared('Soprano Alto', vn('1') + vn('1') + vn('1') + backup(12) + vn('2') + vn('2') + vn('2')));
-    expect(r.code).toBe('MEASURE_DURATION_MISMATCH');
-    expect(r.message).toBe('part P1 (Soprano Alto), measure 1 has 12 ticks but its time signature needs 16.');
+  it('D-090, was a rejection, now read as written: a short staff bar is read as written, for both voices', () => {
+    const s = build(shared('Soprano Alto', vn('1') + vn('1') + vn('1') + backup(12) + vn('2') + vn('2') + vn('2')));
+    expect(asWritten(s).irregular).toEqual(['0:1', '1:1']);
+    expect(s.parts.map((p) => p.measures[0]?.irregular)).toEqual([{ writtenTicks: 12, expectedTicks: 16 }, { writtenTicks: 12, expectedTicks: 16 }]);
   });
 
   it('nothing is partially imported: the pipeline returns only the error', async () => {

@@ -246,6 +246,22 @@
     color: #000;
   }
 
+  /* A marked gap (D-090) prints as a dotted, hatched box; the length label under the number prints in black. */
+  .beat--gap {
+    background: repeating-linear-gradient(45deg, transparent 0 5px, #777 5px 6px);
+    outline: 1px dotted #000;
+    outline-offset: -3px;
+  }
+
+  .beat--gap-after {
+    box-shadow: inset -0.5rem 0 0 -0.25rem #777;
+  }
+
+  .beat__gap,
+  .measure__length {
+    color: #000;
+  }
+
   .note__lyric {
     color: #000;
   }

@@ -1,5 +1,6 @@
 // Pipeline coordinator (task 4.2; design section 1). Never throws to the caller.
 import type { Score } from '../music/types.ts';
+import type { RawScore } from './types.ts';
 import { buildScore } from '../music/buildScore.ts';
 import { decompressMxl } from './decompressMxl.ts';
 import { ImportError } from './errors.ts';
@@ -33,10 +34,10 @@ async function runStage<T>(fn: () => Promise<T> | T): Promise<PipelineResult<T>>
   }
 }
 
-/** Stages 4-5: parse (lazily loaded) and build; `partIds` limits the parts read (D-047). */
-async function parseAndBuild(xml: string, fallbackTitle: string, partIds?: readonly string[]): Promise<PipelineResult<Score>> {
+/** Stage 4: parse (lazily loaded); `partIds` limits the parts read (D-047). */
+async function parseOnly(xml: string, fallbackTitle: string, partIds?: readonly string[]): Promise<PipelineResult<RawScore>> {
   // The ONLY import of the parser in production code (static specifier so Vite splits a chunk).
-  const parsed = await runStage(async () => {
+  return runStage(async () => {
     const { parseMusicXml } = await import('./parseMusicXml.ts').catch(() => {
       throw new ImportError(
         'PARSER_LOAD_FAILED',
@@ -45,9 +46,11 @@ async function parseAndBuild(xml: string, fallbackTitle: string, partIds?: reado
     });
     return parseMusicXml(xml, partIds === undefined ? { fallbackTitle } : { partIds, fallbackTitle });
   });
-  if (!parsed.ok) return parsed;
+}
 
-  return runStage(() => buildScore(parsed.value));
+/** Stage 5: build; `strict` is the reading before D-090 (see `BuildScoreOptions`). */
+function buildStage(parsed: PipelineResult<RawScore>, strict: boolean): Promise<PipelineResult<Score>> | PipelineResult<Score> {
+  return parsed.ok ? runStage(() => buildScore(parsed.value, { strict })) : parsed;
 }
 
 /** The ids of the one Soprano, Alto, Tenor and Bass part of a multi-part file, else null (D-047). */
@@ -64,16 +67,30 @@ async function runXmlStages(xml: string, fallbackTitle = ''): Promise<PipelineRe
   const validated = await runStage(() => validateXml(xml));
   if (!validated.ok) return validated;
 
-  const whole = await parseAndBuild(validated.value, fallbackTitle);
-  if (whole.ok || whole.error.code === 'PARSER_LOAD_FAILED') return whole;
+  // The strict reading goes first (D-090), so a file that imported before the "read bars as written" rule gives
+  // exactly the same score: whole file, then the choir-only retry. Only a file both of them refuse is read as written.
+  const wholeParsed = await parseOnly(validated.value, fallbackTitle);
+  if (!wholeParsed.ok && wholeParsed.error.code === 'PARSER_LOAD_FAILED') return wholeParsed;
+  const strictWhole = await buildStage(wholeParsed, true);
+  if (strictWhole.ok) return strictWhole;
 
   // D-047: a file with more than four parts that names one Soprano, Alto, Tenor and Bass part is
-  // retried with only those parts, so an unsupported instrument part cannot block the choir. The
-  // first error is reported when that does not work.
+  // retried with only those parts, so an unsupported instrument part cannot block the choir.
   const ids = await choirPartIds(validated.value);
-  if (ids === null) return whole;
-  const choir = await parseAndBuild(validated.value, fallbackTitle, ids);
-  return choir.ok ? choir : whole;
+  const choirParsed = ids === null ? null : await parseOnly(validated.value, fallbackTitle, ids);
+  if (choirParsed !== null) {
+    const strictChoir = await buildStage(choirParsed, true);
+    if (strictChoir.ok) return strictChoir;
+  }
+
+  // D-090: read the bars as written. The error of the whole-file reading is reported when that does not work either.
+  const whole = await buildStage(wholeParsed, false);
+  if (whole.ok) return whole;
+  if (choirParsed !== null) {
+    const choir = await buildStage(choirParsed, false);
+    if (choir.ok) return choir;
+  }
+  return whole;
 }
 
 /** A file name without its MusicXML extension, the title of last resort (D-074). */

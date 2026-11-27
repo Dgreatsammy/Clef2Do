@@ -4,7 +4,7 @@
 // gains a third voice for one measure, written with <backup> and a <forward> that names its voice and staff.
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { runImportPipeline } from '../pipeline.ts';
 import { buildScore } from '../../music/buildScore.ts';
@@ -303,12 +303,12 @@ describe('four voices and the limits of D-044', () => {
     expect(failure(oneStaff('Soprano Alto', vn('1') + backup(16) + vn('2') + backup(16) + vn('3', 'C', 4) + chord('2'))).code).toBe('UNSUPPORTED_CHORD');
   });
 
-  it('an overfull voice 3 makes the measure overfull; the error names the staff, not an internal id', () => {
+  it('D-090, was a rejection, now read as written: an overfull voice 3 makes the staff bar longer, read as written for every voice of the staff', () => {
     const body = vn('1') + backup(16) + vn('2') + backup(16) + vn('3', 'C', 4, 12, 'half') + vn('3', 'D', 4, 8, 'half');
-    const r = failure(oneStaff('Soprano Alto', body));
-    expect(r.code).toBe('MEASURE_DURATION_MISMATCH');
-    // Every voice of the staff is completed to its longest voice, so the measure length belongs to the staff.
-    expect(r.message).toBe('part P1 (Soprano Alto), measure 1 has 20 ticks but its time signature needs 16.');
+    const s = build(oneStaff('Soprano Alto', body));
+    // Every voice of the staff is completed to its longest voice, so the bar length belongs to the staff.
+    expect(s.parts.map((p) => p.measures[0]?.irregular?.writtenTicks)).toEqual([20, 20, 20]);
+    expect(asWritten(s).irregular).toEqual(['0:1', '1:1', '2:1']);
   });
 });
 
