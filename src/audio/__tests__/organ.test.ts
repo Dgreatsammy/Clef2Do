@@ -110,20 +110,20 @@ describe('playOrganNote (D-068)', () => {
     expect(killer.connected).toEqual([ctx.destination]);
   });
 
-  it('has a 50 ms attack, a 200 ms release, and a peak well under 1', () => {
+  it('has a 50 ms attack, a release that starts at the written end, and a peak well under 1', () => {
     const ctx = new FakeContext();
     const handle = playOrganNote(asCtx(ctx), asNode(ctx.destination), 220, 2, 1);
     const events = ctx.gains[0]?.gain.events ?? [];
     expect(events).toEqual([
       { kind: 'set', value: 0, time: 2 },
       { kind: 'ramp', value: ORGAN_PEAK, time: 2 + ORGAN_ATTACK },
-      { kind: 'set', value: ORGAN_PEAK, time: 3 - ORGAN_RELEASE },
-      { kind: 'ramp', value: 0, time: 3 },
+      { kind: 'set', value: ORGAN_PEAK, time: 3 },
+      { kind: 'ramp', value: 0, time: 3 + ORGAN_RELEASE },
     ]);
     expect(ORGAN_ATTACK).toBe(0.05);
-    expect(ORGAN_RELEASE).toBe(0.2);
+    expect(ORGAN_RELEASE).toBe(ORGAN_ATTACK);
     expect(ORGAN_PEAK).toBeLessThanOrEqual(0.25);
-    expect(handle.endTime).toBeCloseTo(3.02, 10);
+    expect(handle.endTime).toBeCloseTo(3.07, 10);
     for (const o of ctx.oscillators) expect(o.stopped).toEqual([handle.endTime]);
   });
 
@@ -177,7 +177,7 @@ describe('playOrganNote (D-068)', () => {
 });
 
 describe('default synthesiser is unchanged', () => {
-  it('still builds a single triangle oscillator with a 10 ms attack, 60 ms release and 0.25 peak', () => {
+  it('still builds a single triangle oscillator with a 10 ms attack, a 10 ms release after the end and 0.25 peak', () => {
     const ctx = new FakeContext();
     const handle = playNote(asCtx(ctx), asNode(ctx.destination), 440, 0, 1);
     expect(ctx.oscillators).toHaveLength(1);
@@ -186,10 +186,43 @@ describe('default synthesiser is unchanged', () => {
     expect(ctx.gains[0]?.gain.events).toEqual([
       { kind: 'set', value: 0, time: 0 },
       { kind: 'ramp', value: 0.25, time: 0.01 },
-      { kind: 'set', value: 0.25, time: 0.94 },
-      { kind: 'ramp', value: 0, time: 1 },
+      { kind: 'set', value: 0.25, time: 1 },
+      { kind: 'ramp', value: 0, time: 1.01 },
     ]);
-    expect(handle.endTime).toBeCloseTo(1.02, 10);
+    expect(handle.endTime).toBeCloseTo(1.03, 10);
+  });
+
+  it.each([
+    ['default', (c: AudioContext, d: AudioNode, s: number, l: number) => playNote(c, d, 440, s, l)],
+    ['organ', (c: AudioContext, d: AudioNode, s: number, l: number) => playOrganNote(c, d, 440, s, l)],
+  ])('%s voice: never fades inside its length and crosses over with a note that starts at its end', (_name, voice) => {
+    // Eighth notes of a 9/8 hymn at 80 beats per minute last 0.25 s: shorter than the old 0.2 s organ release plus attack.
+    const first = new FakeContext();
+    voice(asCtx(first), asNode(first.destination), 0, 0.25);
+    const second = new FakeContext();
+    voice(asCtx(second), asNode(second.destination), 0.25, 0.25);
+    const level = (events: { kind: string; value: number; time: number }[], t: number): number => {
+      // Piecewise-linear value of the envelope at time t (set = jump, ramp = linear from the previous point).
+      let prev = { value: 0, time: 0 };
+      for (const e of events) {
+        if (e.kind === 'set') {
+          if (e.time > t) return prev.value;
+          prev = { value: e.value, time: e.time };
+        } else {
+          if (e.time >= t) return prev.value + ((e.value - prev.value) * (t - prev.time)) / (e.time - prev.time);
+          prev = { value: e.value, time: e.time };
+        }
+      }
+      return prev.value;
+    };
+    const a = first.gains[0]?.gain.events ?? [];
+    const b = second.gains[0]?.gain.events ?? [];
+    const peak = level(a, 0.2);
+    expect(peak).toBeGreaterThan(0);
+    // Full level right up to the written end (the old envelope was already fading by 0.2 s).
+    expect(level(a, 0.25)).toBeCloseTo(peak, 10);
+    // Through the join the two envelopes sum to the peak: no dip, no bump.
+    for (let t = 0.25; t <= 0.25 + 0.05; t += 0.005) expect(level(a, t) + level(b, t)).toBeCloseTo(peak, 6);
   });
 });
 
