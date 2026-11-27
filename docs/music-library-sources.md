@@ -59,7 +59,7 @@ This investigation is **not exhaustive**. Network access was limited to GitHub, 
 
 ## The guide's "Other places to find MusicXML"
 
-MuseScore.com, CPDL and IMSLP are shown as short named links, marked "opens a website; needs internet", and described as websites that Clef2Do has not checked, with licences that vary and a note that a PDF will not work. They are not part of the library and no file from them is copied.
+MuseScore.com and CPDL are shown as short named links, marked "opens a website; needs internet", and described as websites that Clef2Do has not checked, with licences that vary and a note that a PDF will not work. They are not part of the library and no file from them is copied. IMSLP was left out because it is mostly PDFs.
 
 ## How the library files are made
 

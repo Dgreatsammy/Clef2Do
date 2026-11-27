@@ -28,7 +28,7 @@ function ScoreDetails({ entry }: { entry: LibraryEntry }): ReactElement {
     <details className="library__details">
       <summary>About this score</summary>
       <dl className="library__facts">
-        <dt>By</dt>
+        <dt>Credits in the file</dt>
         <dd>{entry.composer}</dd>
         {entry.lyricist !== null ? (
           <>

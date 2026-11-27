@@ -57,13 +57,15 @@ describe.skipIf(!writing)('library catalogue generator', () => {
       if (facts.rights !== item.fileRights) throw new Error(`${item.id}: rights text is ${String(facts.rights)}, not ${item.fileRights}`);
       fs.writeFileSync(`${libraryDir}/${file}`, bytes);
       const credit = [
-        `By ${facts.composer}`,
+        `Credits in the file: ${facts.composer}`,
         facts.lyricist !== null ? `Words: ${facts.lyricist}` : null,
         facts.translator !== null ? `Translation: ${facts.translator}` : null,
         facts.arranger !== null ? `Arrangement: ${facts.arranger}` : null,
       ]
         .filter((part) => part !== null)
         .join('. ');
+      const notice = /©.*?(?=\.?\s*License:|$)/.exec(facts.rights)?.[0]
+      const copyright = notice !== undefined ? ` ${notice.trim()}.` : ''
       entries.push({
         id: item.id,
         title: item.title,
@@ -91,7 +93,7 @@ describe.skipIf(!writing)('library catalogue generator', () => {
           permalink: permalinkFor(item.origin, item.path),
           licence: item.licence,
           licenceUrl: item.licenceUrl,
-          attribution: `${item.title}. ${credit}. From ${origin.name} (${origin.repoUrl}), licence ${item.licence}.`,
+          attribution: `${item.title}. ${credit}.${copyright} Unmodified copy of the file. From ${origin.name} (${origin.repoUrl}), licence ${item.licence}.`,
         },
       });
     }

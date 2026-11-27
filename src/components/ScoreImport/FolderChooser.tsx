@@ -97,7 +97,7 @@ function FolderChooser({ busy, onImportFile, win }: FolderChooserProps): ReactEl
         />
       ) : null}
       <p className="import__hint">
-        Clef2Do sees only the folder you choose, and only to list music files in it. Nothing is uploaded.
+        Clef2Do sees only the folder you choose, and only to list music files in it. Nothing is uploaded. Any .xml file is listed, but one that is not MusicXML will fail to import.
       </p>
       <p className="import__hint" role="status">
         {message}

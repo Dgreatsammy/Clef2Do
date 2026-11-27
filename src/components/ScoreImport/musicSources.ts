@@ -37,12 +37,6 @@ export const OTHER_PLACES: readonly OtherPlace[] = [
     url: 'https://www.cpdl.org/',
     note: 'The Choral Public Domain Library. Many choral pieces; look for the MusicXML or MXL download.',
   },
-  {
-    id: 'imslp',
-    name: 'IMSLP',
-    url: 'https://imslp.org/',
-    note: 'The Petrucci Music Library. Mostly PDFs; a few scores have MusicXML.',
-  },
 ];
 
 export const OTHER_PLACES_NOTE =
