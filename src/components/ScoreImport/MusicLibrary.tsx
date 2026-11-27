@@ -119,6 +119,16 @@ function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): Rea
     )
   }
 
+  if (loaded.state === 'ready' && loaded.entries.length === 0) {
+    return (
+      <div className="library">
+        <p className="library__empty">
+          No scores are in the library right now. Use “Browse files” above to open a MusicXML or MXL file from your device.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="library">
       <label htmlFor={inputId} className="library__label">

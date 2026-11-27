@@ -39,7 +39,6 @@ describe('library catalogue', () => {
   const catalogue = (parsed.ok ? parsed.value : { entries: [] }) as LibraryCatalogue;
 
   it('is a small curated set within the size budget', () => {
-    expect(catalogue.entries.length).toBeGreaterThanOrEqual(15);
     expect(catalogue.entries.length).toBeLessThanOrEqual(30);
     const total = catalogue.entries.reduce((sum, e) => sum + e.bytes, 0);
     expect(total).toBe(catalogue.totalBytes);
@@ -102,19 +101,54 @@ describe('library catalogue', () => {
 });
 
 describe('parseCatalogue', () => {
+  const sample = {
+    id: 'a-tune',
+    title: 'A tune',
+    altTitles: [],
+    composer: 'Someone',
+    lyricist: null,
+    arranger: null,
+    translator: null,
+    tune: null,
+    category: ['Hymn'],
+    key: '1 sharp',
+    keyChanges: false,
+    format: 'MXL',
+    parts: 'Voice',
+    partCount: 1,
+    file: 'a-tune-00000000.mxl',
+    bytes: 10,
+    sha256: '0'.repeat(64),
+    fileRights: 'Public domain',
+    source: {
+      name: 'Source',
+      repoUrl: 'https://example.test/repo',
+      commit: 'a'.repeat(40),
+      path: 'a.mxl',
+      permalink: 'https://example.test/a.mxl',
+      licence: 'CC0 1.0',
+      licenceUrl: 'https://example.test/cc0',
+      attribution: 'Someone',
+    },
+  };
+  const good = { version: 1, generatedBy: 't', count: 2, totalBytes: 20, entries: [sample, { ...sample, id: 'b-tune' }] };
+
+  it('accepts an empty catalogue and a good one', () => {
+    expect(parseCatalogue({ ...good, count: 0, totalBytes: 0, entries: [] }).ok).toBe(true);
+    expect(parseCatalogue(good).ok).toBe(true);
+  });
+
   it('rejects a catalogue whose entry lacks a source field', () => {
-    const bad = structuredClone(raw) as { entries: { source: Record<string, unknown> }[] };
+    const bad = structuredClone(good) as { entries: { source: Record<string, unknown> }[] };
     delete bad.entries[0].source.commit;
     expect(parseCatalogue(bad).ok).toBe(false);
   });
 
   it('rejects duplicate ids and a wrong count', () => {
-    const dup = structuredClone(raw) as { entries: { id: string }[]; count: number };
+    const dup = structuredClone(good) as { entries: { id: string }[]; count: number };
     dup.entries[1].id = dup.entries[0].id;
     expect(parseCatalogue(dup).ok).toBe(false);
-    const wrong = structuredClone(raw) as { count: number };
-    wrong.count += 1;
-    expect(parseCatalogue(wrong).ok).toBe(false);
+    expect(parseCatalogue({ ...good, count: 3 }).ok).toBe(false);
     expect(parseCatalogue(null).ok).toBe(false);
   });
 });

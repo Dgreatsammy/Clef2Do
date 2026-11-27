@@ -30,7 +30,7 @@ solfa-studio/
 │   ├── favicon.svg           ✅
 │   ├── icons.svg             ✅
 │   ├── manifest.json         🔵 Add when implementing PWA offline support
-│   └── library/              ✅ Bundled CC0 music library: catalogue.json and .mxl scores (D-088)
+│   └── library/              ✅ Music library: catalogue.json and .mxl scores (D-088, D-091; currently empty)
 ├── src/                      ✅ All application source
 │   ├── main.tsx              ✅ Vite entry point — mount React root, register service worker
 │   ├── App.tsx               ✅ Root component — top-level layout and routing (if any)
@@ -40,7 +40,7 @@ solfa-studio/
 │   │
 │   ├── components/           🔵 Reusable UI components (no business logic)
 │   ├── pages/                🔵 Top-level page/view components
-│   ├── import/               🔵 MusicXML file reading, decompression, validation, parsing
+│   ├── import/               🔵 MusicXML file reading, decompression, validation, parsing, folder listing (folderScan.ts, D-091)
 │   ├── music/                🔵 Domain types and all musical logic
 │   ├── audio/                🔵 Web Audio API playback engine
 │   ├── state/                🔵 Application-level state (score, preferences, playback)

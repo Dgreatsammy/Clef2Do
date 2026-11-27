@@ -4,19 +4,9 @@ This page records where every score in the Clef2Do Music Practice Library (`publ
 
 ## What the library is
 
-- 24 individual scores, 191,060 bytes of score files in total (a test keeps the library under 2 MB).
-- All of them come from one source: [OpenScore Lieder](https://github.com/OpenScore/Lieder), pinned to commit `38c5db510224d9facdc4b08d741fc788cfb58ea8`.
-- Only the chosen files were copied, byte for byte. The repository was not forked or mirrored.
-- These are **art songs for one voice with piano**, not congregational SATB hymns. The categories (Christmas, Sacred song, Lullaby, Evening, Art song) say so. No verified, clearly licensed SATB hymn set was found (see the table below).
-- Every file imports in Clef2Do. Candidates that did not import were left out (for example Cornelius "Die Hirten" and "Christus der Kinderfreund", Beethoven "Busslied", Brahms "Geistliches Wiegenlied", Fauré "Hymne").
-- Keys are read from the first measure by Clef2Do's importer. These files do not state major or minor, so the catalogue shows the key signature (for example "1 sharp"), not a key name.
-
-## Licence evidence for OpenScore Lieder
-
-- The repository has a `LICENSE.txt` containing the full text of [Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). It was read at the pinned commit.
-- Each chosen file also carries `<rights>OpenScore (CC0)</rights>` inside the MusicXML. A test checks this for every file.
-- Composer, lyricist, translator and the "Transcribed by" credit are read from each file's own metadata and stored in the catalogue. CC0 does not require attribution; Clef2Do shows it anyway.
-- The underlying works are 18th and 19th century compositions. The OpenScore engravings are the part released under CC0.
+- The 24 OpenScore Lieder scores were **removed** (D-091). They were art songs for voice and piano, not music for choir practice. `public/library/` now holds only `catalogue.json`, with no entries, until hymns and carols with clear redistribution rights are verified and added.
+- A score is included only if its licence is stated in the source repository and in the file, it may be redistributed, it imports cleanly in Clef2Do and it plays to the end.
+- Each score will be a same-origin static file with its source, pinned commit, permalink, licence, attribution and SHA-256 recorded in the catalogue. A test keeps the files and the catalogue in step.
 
 ## What was investigated
 
@@ -24,7 +14,7 @@ This investigation is **not exhaustive**. The GitHub search API was rate limited
 
 | Source | Licence evidence | Result | Why |
 | --- | --- | --- | --- |
-| [OpenScore Lieder](https://github.com/OpenScore/Lieder) | `LICENSE.txt` is CC0 1.0 Universal; each file says `OpenScore (CC0)` | **Included** (24 scores) | Clear licence, individual files, MusicXML (.mxl), author and transcriber named in each file. Art songs, not hymns. |
+| [OpenScore Lieder](https://github.com/OpenScore/Lieder) | `LICENSE.txt` is CC0 1.0 Universal; each file says `OpenScore (CC0)` | **Removed** (D-091) | The licence is clear, but these are art songs for voice and piano, not music to practise in a choir. |
 | OpenScore StringQuartets (GitHub) | CC0 | Excluded | The licence is fine, but string quartets are not practice music for singers. |
 | Chorale-Corpus / Bach_JS (Bach chorales) | Judged CC BY-NC-SA earlier (decision D-056) | Excluded | The non-commercial and share-alike terms are not free to redistribute. |
 | MuseTrainer scores | No clear per-score licence | Excluded | Redistribution rights are not stated for each score. |

@@ -1238,6 +1238,17 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-091 — Find music on the device or from a small verified online set; the 24 OpenScore Lieder removed (amends D-056, D-088)
+
+| Field | |
+|---|---|
+| **Date** | 2026-11-30 |
+| **Status** | Accepted (owner instruction, PR 2: file discovery and library cleanup). |
+| **Decision** | (1) **Removed:** the 24 OpenScore Lieder scores and their catalogue entries. They were art songs for voice and piano, not music to practise in a choir. `public/library/catalogue.json` is now rebuilt only from files that pass the rules in D-088 item 4 (stated licence, free to redistribute, imports cleanly, plays to the end); this changes D-088 item 1 (the count of 24) and item 5. The built-in samples under `src/import/samples` are unchanged. (2) **Device files:** the import panel has one prominent "Browse files" button that opens the normal file chooser (`.mxl`, `.musicxml`, `.xml`). The `accept` list stays the generous one from D-075 (generic MIME types so Android and iOS pickers keep `.mxl` and `.musicxml` selectable, and PDFs selectable so the PDF guidance can show); `readFile.ts` still decides by extension. Drag and drop is kept. A failed import still names the file. (3) **Folders:** "Choose a folder" appears only where the browser supports `showDirectoryPicker` or `<input webkitdirectory>`, and is hidden otherwise. The user picks one folder; Clef2Do lists the `.mxl`, `.musicxml` and `.xml` files in it (recursive to 8 levels, at most 200 listed, 5000 entries looked at, files over 20 MB left out, hidden folders and `node_modules` skipped) and the user picks one to import. The wording says the app sees only the folder the user chooses. Nothing claims to search the whole device. (4) **Guide:** the external source links (OpenScore home, musicxml.com examples, MuseScore) and the unrelated "recommended collections" steps are removed, replaced by short guidance: what MusicXML and MXL are, MuseScore "File → Export → MusicXML", and that PDFs and images cannot be read. |
+| **Rationale** | A phone or computer user needs an obvious way to open a file they already have. Unchecked links and art songs sent people to material that did not fit the app. A folder picker saves hunting through a download folder, but must not suggest the app can read the whole device. |
+| **Impact** | New `src/import/folderScan.ts`, `src/components/ScoreImport/FolderChooser.tsx` and tests; edits to `ImportPanel.tsx`, `FindMusicGuide.tsx`, `MusicLibrary.tsx` (tidy empty state), `musicSources.ts`, `src/library/librarySources.ts`, `public/library/`, `App.css`, `docs/music-library-sources.md`, README. No importer, audio or sol-fa change. No new dependency. |
+| **Source** | Owner instruction, PR 2. |
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
@@ -1441,9 +1452,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 73 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-090) |
+| Accepted | 74 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-091) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **107** |
+| **Total entries** | **108** |

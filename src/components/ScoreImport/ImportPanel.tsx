@@ -6,6 +6,10 @@ import type { ImportSource, ImportState } from '../../state/importState.ts'
 import ImportErrorBox from './ImportErrorBox.tsx'
 import FindMusicGuide from './FindMusicGuide.tsx'
 import { ACCEPT } from './importAccept.ts'
+import FolderChooser from './FolderChooser.tsx'
+import { IMPORT_LABEL, SUPPORTED_EXTENSIONS } from './musicSources.ts'
+
+const SUPPORTED_LIST = SUPPORTED_EXTENSIONS.join(', ').replace(/, ([^,]*)$/, ' or $1')
 
 interface ImportPanelProps {
   status: ImportState['status']
@@ -29,6 +33,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   // relatedTarget (which is null in Safari).
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
+  const browseButton = useRef<HTMLButtonElement>(null)
   const guideRef = useRef<HTMLDetailsElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
   // Open for a first-time visitor with no score; closed once a score is loaded from a file or sample.
@@ -64,10 +69,10 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   }
 
   function goToImport(): void {
-    const input = fileInput.current
-    if (input === null) return
-    input.scrollIntoView?.({ block: 'center' })
-    input.focus()
+    const button = browseButton.current
+    if (button === null) return
+    button.scrollIntoView?.({ block: 'center' })
+    button.focus()
   }
 
   // Opens the one existing file input from the toolbar click, so the native chooser is allowed.
@@ -84,8 +89,8 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
       try {
         input.click()
       } catch {
-        input.scrollIntoView?.({ block: 'center' })
-        input.focus()
+        browseButton.current?.scrollIntoView?.({ block: 'center' })
+        browseButton.current?.focus()
       }
     })
     return () => onRegisterOpenImport(null)
@@ -150,19 +155,32 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <label htmlFor={inputId} className="import__label">
-          Choose a MusicXML file (.mxl, .musicxml or .xml)
-        </label>
+        <button
+          type="button"
+          className="import__browse"
+          ref={browseButton}
+          aria-describedby={inputId}
+          aria-disabled={busy ? 'true' : undefined}
+          onClick={() => {
+            if (!busy) fileInput.current?.click()
+          }}
+        >
+          {IMPORT_LABEL}
+        </button>
+        <p id={inputId} className="import__label">
+          Choose a MusicXML file ({SUPPORTED_LIST}) from this device.
+        </p>
         <input
-          id={inputId}
           ref={fileInput}
           className="import__file"
           type="file"
           accept={ACCEPT}
-          aria-disabled={busy ? 'true' : undefined}
+          tabIndex={-1}
+          aria-hidden="true"
           onClick={handleInputClick}
           onChange={handleChange}
         />
+        <FolderChooser busy={busy} onImportFile={onImportFile} />
         <p className="import__hint">Or drop one file here. Your file stays on this device.</p>
       </div>
 

@@ -25,7 +25,7 @@ Some tests read real-world score collections that are not part of this repositor
 
 - Accepted files: `.mxl`, `.musicxml` and `.xml`, up to 20 MB. Empty files are refused.
 - Some MusicXML structures are rejected with a message that names the part and measure, for example voices that move between staves, more than four voices on a staff, unpitched notes and notes without a duration.
-- A "Find music to practise" guide in the import panel explains MusicXML and holds the searchable Music Practice Library of 24 CC0 OpenScore Lieder scores (art songs for voice and piano). Search runs on the device; a score is fetched only when you select it, and works offline once opened. No clearly licensed SATB or hymn set has been found yet (D-088, `docs/music-library-sources.md`).
+- A prominent "Browse files" button opens a MusicXML or MXL file from your device. Where the browser supports it, "Choose a folder" lists the music files inside one folder you pick; Clef2Do sees only that folder. The "Find music to practise" guide explains MusicXML and MXL, how to export from MuseScore, and that PDFs and images cannot be read (D-091). The Music Practice Library currently has no scores; see `docs/music-library-sources.md`.
 
 ## Features
 
