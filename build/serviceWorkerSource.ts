@@ -26,7 +26,7 @@ const LIBRARY_CACHE = ${JSON.stringify(LIBRARY_CACHE)};
 const LIBRARY_PATH = new URL('library/', SCOPE).pathname;
 
 function isLibraryScore(url) {
-  return url.pathname.startsWith(LIBRARY_PATH) && url.pathname.endsWith('.mxl');
+  return url.pathname.startsWith(LIBRARY_PATH) && (url.pathname.endsWith('.mxl') || url.pathname.endsWith('.musicxml'));
 }
 
 // Library scores are not precached. The first time one is used it is stored; after that it works offline.

@@ -28,7 +28,7 @@ function ScoreDetails({ entry }: { entry: LibraryEntry }): ReactElement {
     <details className="library__details">
       <summary>About this score</summary>
       <dl className="library__facts">
-        <dt>Composer</dt>
+        <dt>Credits in the file</dt>
         <dd>{entry.composer}</dd>
         {entry.lyricist !== null ? (
           <>
@@ -116,6 +116,16 @@ function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): Rea
         setAction('')
         setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
+    )
+  }
+
+  if (loaded.state === 'ready' && loaded.entries.length === 0) {
+    return (
+      <div className="library">
+        <p className="library__empty">
+          No scores are in the library right now. Use “Browse files” above to open a MusicXML or MXL file from your device.
+        </p>
+      </div>
     )
   }
 

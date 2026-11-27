@@ -8,14 +8,7 @@ import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 import { readFile } from '../../../import/readFile.ts';
 import ImportPanel from '../ImportPanel.tsx';
 import { INTERNET_HINT } from '../FindMusicGuide.tsx';
-import {
-  IMPORT_STEPS,
-  MUSICXML_EXAMPLES_URL,
-  MUSESCORE_URL,
-  OPENSCORE_HOME_URL,
-  SCORE_SOURCES,
-  SUPPORTED_EXTENSIONS,
-} from '../musicSources.ts';
+import { IMPORT_LABEL, IMPORT_STEPS, OTHER_PLACES, SUPPORTED_EXTENSIONS } from '../musicSources.ts';
 
 interface NodeFs {
   readFileSync: (path: string, encoding: string) => string;
@@ -108,65 +101,63 @@ describe('Find music to practise guide', () => {
     expect(guide().open).toBe(true);
   });
 
-  it('contains the required source links with the exact URLs', () => {
-    render(false);
-    const hrefs = links().map((a) => a.href);
-    expect(hrefs).toContain(OPENSCORE_HOME_URL);
-    expect(hrefs).toContain(MUSICXML_EXAMPLES_URL);
-    expect(hrefs).toContain(MUSESCORE_URL);
-    expect(OPENSCORE_HOME_URL).toBe('https://fourscoreandmore.org/openscore/');
-    expect(MUSICXML_EXAMPLES_URL).toBe('https://www.musicxml.com/music-in-musicxml/example-set/');
-    expect(MUSESCORE_URL).toBe('https://musescore.org/');
-  });
-
-  it('shows no raw GitHub URL as text or link, and no starter downloads', () => {
+  it('shows no raw URL as text, no GitHub link in the guide text, and no starter downloads', () => {
     render(false);
     const text = guide().textContent ?? '';
     expect(text).not.toMatch(/github\.com|githubusercontent/i);
     expect(text).not.toMatch(/https?:\/\//);
-    for (const href of links().map((a) => a.href)) expect(href).not.toMatch(/github/i);
     expect(guide().querySelector('li.guide__starter')).toBeNull();
     expect(guide().querySelector('a[download]')).toBeNull();
-    expect(SCORE_SOURCES.map((s) => s.id)).not.toContain('openscore-lieder');
   });
 
-  it('has a library search and an About the Music Practice Library and its licences section', () => {
+  it('lists a few named places to find MusicXML, marked external and unchecked, and nothing else links out', () => {
     render(false);
-    expect(guide().querySelector('input[type="search"]')).not.toBeNull();
-    const headings = Array.from(guide().querySelectorAll('h3')).map((h) => h.textContent);
-    expect(headings).toContain('About the Music Practice Library and its licences');
-    expect(headings).not.toContain('Starter scores');
-    expect(guide().textContent).toContain('No congregational SATB hymn set with clear rights is included yet');
-  });
-
-  it('opens every external link safely and says it needs internet', () => {
-    render(false);
+    const heading = Array.from(guide().querySelectorAll('h3')).find((h) => h.textContent === 'Other places to find MusicXML');
+    expect(heading).toBeDefined();
+    const section = heading?.closest('section') as HTMLElement;
+    expect(section.textContent).toContain('has not checked');
+    expect(section.textContent).toContain('Licences vary');
+    expect(section.textContent).toContain('A PDF will not work here');
+    expect(links().map((a) => a.textContent)).toEqual(OTHER_PLACES.map((p) => p.name));
     for (const a of links()) {
       expect(a.target, a.href).toBe('_blank');
       const rel = a.rel.split(/\s+/);
       expect(rel, a.href).toContain('noopener');
       expect(rel, a.href).toContain('noreferrer');
-      const item = a.closest('li');
-      expect(item?.textContent, a.href).toContain(INTERNET_HINT.slice(1, -1));
+      expect(a.closest('li')?.textContent, a.href).toContain(INTERNET_HINT.slice(1, -1));
+      expect(a.href).toMatch(/^https:\/\//);
+      expect(a.textContent).not.toMatch(/\//);
     }
   });
 
-  it('shows the seven steps in order, with the real control label', () => {
+  it('explains MusicXML, the MuseScore export path, and that PDFs and images cannot be read', () => {
+    render(false);
+    const text = guide().textContent ?? '';
+    expect(text).toContain('What is MusicXML?');
+    expect(text).toContain('File → Export → MusicXML');
+    expect(text).toMatch(/PDF or a photo of sheet music is only a picture/);
+  });
+
+  it('has an About the Music Practice Library and its licences section', () => {
+    render(false);
+    const headings = Array.from(guide().querySelectorAll('h3')).map((h) => h.textContent);
+    expect(headings).toContain('About the Music Practice Library and its licences');
+    expect(headings).not.toContain('Starter scores');
+  });
+
+  it('shows the steps in order, with the real control label', () => {
     render(false);
     const steps = Array.from(guide().querySelectorAll('ol.guide__steps li')).map((li) => li.textContent);
-    expect(steps).toHaveLength(7);
     expect(steps).toEqual([...IMPORT_STEPS]);
-    expect(steps[0]).toBe('Open one of the recommended score collections.');
-    expect(steps[6]).toBe('Begin practising.');
-    const label = container.querySelector('label.import__label')?.textContent ?? '';
-    expect(steps[4]).toContain('Choose a MusicXML file');
-    expect(label).toContain('Choose a MusicXML file');
+    expect(steps[1]).toContain(IMPORT_LABEL);
+    expect(container.querySelector('button.import__browse')?.textContent).toBe('Browse files');
+    expect(IMPORT_LABEL).toBe('Browse files');
   });
 
   it('names exactly the extensions the importer accepts', async () => {
     render(false);
-    const label = container.querySelector('label.import__label')?.textContent ?? '';
-    expect(label).toBe(`Choose a MusicXML file (${SUPPORTED_EXTENSIONS.join(', ').replace(/, ([^,]*)$/, ' or $1')})`);
+    const label = container.querySelector('.import__label')?.textContent ?? '';
+    expect(label).toBe(`Choose a MusicXML file (${SUPPORTED_EXTENSIONS.join(', ').replace(/, ([^,]*)$/, ' or $1')}) from this device.`);
     expect(guide().textContent).toContain(SUPPORTED_EXTENSIONS.join(', '));
     for (const ext of SUPPORTED_EXTENSIONS) {
       await expect(readFile(new File(['x'], `a${ext}`))).resolves.toBeDefined();
@@ -183,25 +174,14 @@ describe('Find music to practise guide', () => {
     for (const ext of ['.pdf', '.mid', '.midi', '.ly']) expect(SUPPORTED_EXTENSIONS).not.toContain(ext);
   });
 
-  it('has a verification status for every source and never labels unverified ones verified', () => {
-    for (const s of SCORE_SOURCES) {
-      expect(s.status.length).toBeGreaterThan(10);
-      expect(s.status.startsWith('Checked by Clef2Do:'), s.id).toBe(s.verified);
-      if (!s.verified) expect(s.status).toMatch(/^Not checked yet:/);
-    }
-    for (const id of ['openscore-home', 'musicxml-examples', 'musescore']) {
-      expect(SCORE_SOURCES.find((s) => s.id === id)?.verified).toBe(false);
-    }
-  });
-
-  it('"Go to import" focuses the file input', () => {
+  it('"Go to import" focuses the Browse files button', () => {
     render(false);
     const button = Array.from(guide().querySelectorAll('button')).find((b) => b.textContent === 'Go to import');
     expect(button).toBeDefined();
     act(() => {
       button?.click();
     });
-    expect(document.activeElement).toBe(container.querySelector('input[type="file"]'));
+    expect(document.activeElement).toBe(container.querySelector('button.import__browse'));
   });
 
   it('keeps the existing import controls', () => {

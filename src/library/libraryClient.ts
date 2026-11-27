@@ -64,7 +64,7 @@ export function scoreFileName(entry: LibraryEntry): string {
     .filter((c) => c.charCodeAt(0) >= 32 && !'\\/:*?"<>|'.includes(c))
     .join('')
     .trim();
-  return `${safe === '' ? entry.id : safe}.mxl`;
+  return `${safe === '' ? entry.id : safe}${entry.file.toLowerCase().endsWith('.mxl') ? '.mxl' : '.musicxml'}`;
 }
 
 /** Fetches one score file, checks its SHA-256 when the browser can, and returns it as a File. */
@@ -79,5 +79,5 @@ export async function fetchScoreFile(entry: LibraryEntry, fetchFn: FetchFn = def
   }
   const actual = await sha256Hex(bytes);
   if (actual !== null && actual !== entry.sha256) throw new LibraryError(CHECKSUM_FAILED_MESSAGE);
-  return new File([bytes], scoreFileName(entry), { type: 'application/vnd.recordare.musicxml' });
+  return new File([bytes], scoreFileName(entry), { type: entry.file.toLowerCase().endsWith('.mxl') ? 'application/vnd.recordare.musicxml' : 'application/vnd.recordare.musicxml+xml' });
 }

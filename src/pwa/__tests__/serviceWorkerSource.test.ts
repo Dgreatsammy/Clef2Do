@@ -285,7 +285,14 @@ describe('generated worker behaviour', () => {
       expect([...stores.keys()].sort()).toEqual([LIBRARY_CACHE, PREFIX + 'new']);
     });
 
-    it('only apply to .mxl files inside library/', async () => {
+    it('also store plain .musicxml scores', async () => {
+      const { stores, worker } = await installed();
+      const plain = SCOPE + 'library/amazing-grace-0a1b2c3d.musicxml';
+      await worker.request(plain);
+      expect(stores.get(LIBRARY_CACHE)?.has(plain)).toBe(true);
+    });
+
+    it('only apply to .mxl and .musicxml files inside library/', async () => {
       const { stores, worker } = await installed();
       expect(await worker.request(SCOPE + 'library/catalogue.json')).toBeNull();
       expect(await worker.request(SCOPE + 'elsewhere/a.mxl')).toBeNull();
