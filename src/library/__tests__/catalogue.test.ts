@@ -84,6 +84,14 @@ describe('library catalogue', () => {
     }
   });
 
+  it('takes no file whose own rights text is empty, and no music21 Bach chorale or unlicensed hymn repository (D-092)', () => {
+    const banned = /music21\/corpus\/bach\/|sjbowden|mzealey\/openhymnal|Cantus-Proprius/i;
+    for (const entry of catalogue.entries) {
+      expect(entry.fileRights.trim().length).toBeGreaterThan(0);
+      expect(`${entry.source.repoUrl} ${entry.source.path}`).not.toMatch(banned);
+    }
+  });
+
   for (const entry of (parsed.ok ? parsed.value.entries : [])) {
     it(`${entry.id}: the file is the catalogued one and imports`, async () => {
       const bytes = fs.readFileSync(`${libraryDir}/${entry.file}`);

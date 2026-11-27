@@ -1250,6 +1250,18 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Impact** | New `src/import/folderScan.ts`, `src/components/ScoreImport/FolderChooser.tsx` and tests; edits to `ImportPanel.tsx`, `FindMusicGuide.tsx`, `MusicLibrary.tsx` (tidy empty state), `musicSources.ts`, `src/library/librarySources.ts`, `public/library/`, `App.css`, `build/serviceWorkerPlugin.ts`, `build/serviceWorkerSource.ts`, `docs/music-library-sources.md`, README. No importer, audio or sol-fa change. No new dependency. |
 | **Source** | Owner instruction, PR 2. |
 
+
+### D-092 — No new library entries: no further SATB hymn with clear redistribution rights was found (follows D-091)
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-01 |
+| **Status** | Accepted (owner instruction, post-release corrections item 3). |
+| **Decision** | The library still has nine entries, and Lift Every Voice and Sing is still the only genuine SATB one. Every `.mxl`, `.xml` and `.musicxml` file in the pinned music21 corpus outside the Renaissance, Ryan's Mammoth and folk folders (502 files) was checked for its own `<rights>` text. None is a SATB hymn or carol with a clear licence: the 410 Bach chorales and the classical files have no rights text, and the others are CC BY-SA, CC BY, "Copyright" or "All Rights Reserved", or are not choral music. Other GitHub repositories (mzealey/openhymnal, crenem/Cantus-Proprius, sjbowden/Cantique-de-la-Mission-Belge-de-Bruxelles) have no licence for the scores or are code licences. Nothing was added to raise the count. A test refuses an entry with empty file rights and any music21 Bach chorale. The evidence is in `docs/music-library-sources.md`. |
+| **Rationale** | The owner's rule is clear redistribution rights only, with source, licence, attribution and hash recorded, and no entry added just to increase the count. |
+| **Impact** | `docs/music-library-sources.md`, one test in `src/library/__tests__/catalogue.test.ts`. No code, catalogue or library file change. |
+| **Source** | Owner instruction, post-release corrections item 3. |
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
@@ -1453,9 +1465,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 74 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-091) |
+| Accepted | 75 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-092) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **108** |
+| **Total entries** | **109** |
