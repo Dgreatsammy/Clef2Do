@@ -8,6 +8,19 @@ export interface BeatGridResult {
   warning: MeasureWarning | null;
 }
 
+export interface BeatGridOptions {
+  isImplicit?: boolean;
+  /**
+   * Read the measure as written (D-090): a measure whose notes do not add up to its time signature still gets
+   * cells, as many as its written length needs (a longer bar has more than the time signature's beat count, a
+   * shorter one fewer). The mismatch is still reported in `warning`. Without it the cell count is always the
+   * time signature's.
+   */
+  asWritten?: boolean;
+  /** No expected length (senza misura): the cells cover exactly the written length and no mismatch is reported. */
+  unmetered?: boolean;
+}
+
 const VALID_BEAT_TYPES: readonly number[] = [1, 2, 4, 8, 16, 32, 64];
 
 function emptyCell(beatIndex: number): BeatCell {
@@ -30,7 +43,7 @@ export function buildBeatGrid(
   events: ScoreEvent[],
   timeSig: TimeSignature,
   divisionsPerQuarter: number,
-  options?: { isImplicit: boolean },
+  options?: BeatGridOptions,
 ): BeatGridResult {
   const { beats, beatType } = timeSig;
   if (!Number.isInteger(beats) || beats < 1) {
@@ -52,8 +65,17 @@ export function buildBeatGrid(
   const eNum = beats * divisionsPerQuarter * 4;
   const eDen = beatType;
 
+  const actual = events.reduce((sum, e) => sum + e.durationTicks, 0);
+  const mismatch = options?.unmetered === true ? false : isImplicit ? actual * eDen > eNum : actual * eDen !== eNum;
+  // Cells: the time signature's beat count, or for a measure read as written the count its length needs
+  // (smallest whole number of beats that holds `actual`: ceil(actual * beatCount / E), in integers).
+  let cellCount = beatCount;
+  if ((mismatch && options?.asWritten === true) || options?.unmetered === true) {
+    if (actual > 0) cellCount = Math.max(1, Math.ceil((actual * beatCount * eDen) / eNum));
+  }
+
   const cells: BeatCell[] = [];
-  for (let i = 0; i < beatCount; i++) cells.push(emptyCell(i));
+  for (let i = 0; i < cellCount; i++) cells.push(emptyCell(i));
 
   // A cell in which some event starts is an origin cell, never a continuation cell, so
   // continuation marking happens after placement and only for cells left empty.
@@ -63,14 +85,15 @@ export function buildBeatGrid(
     const end = start + event.durationTicks;
     // Origin cell: largest i with i * E <= start * beatCount.
     // i * eNum / eDen <= start * beatCount  <=>  i * eNum <= start * beatCount * eDen
-    if (start * eDen < eNum) {
+    // The measure ends after cellCount beats of E / beatCount ticks (equal to E unless read as written).
+    if (start * eDen * beatCount < cellCount * eNum) {
       let origin = 0;
-      while (origin + 1 < beatCount && (origin + 1) * eNum <= start * beatCount * eDen) origin++;
+      while (origin + 1 < cellCount && (origin + 1) * eNum <= start * beatCount * eDen) origin++;
       const cell = cells[origin];
       if (cell !== undefined) {
         cell.events.push(event);
         // Later cells j are covered while cell j starts strictly before the event ends.
-        for (let j = origin + 1; j < beatCount && j * eNum < end * beatCount * eDen; j++) {
+        for (let j = origin + 1; j < cellCount && j * eNum < end * beatCount * eDen; j++) {
           covers.push({ cell: j, origin });
         }
       }
@@ -92,8 +115,6 @@ export function buildBeatGrid(
     cell.isRest = cell.events.every((e) => e.kind === 'rest');
   }
 
-  const actual = start;
-  const mismatch = isImplicit ? actual * eDen > eNum : actual * eDen !== eNum;
   const warning: MeasureWarning | null = mismatch
     ? { kind: 'duration_mismatch', actualTicks: actual, expectedTicks: eNum / eDen }
     : null;

@@ -97,6 +97,22 @@ interface PartState {
   inferPickup: 'completes' | 'full-final-bar' | 'completes-meter-change' | null;
   /** D-045 amendment 6: the unmarked first measure that the final bar completes across a meter change. Never `pickup`, so sections are untouched. */
   meterPickup: { ticks: number; divisions: number } | null;
+  /** True while the part's latest time statement is `<senza-misura/>` (no fixed metre, D-090). */
+  senza: boolean;
+  /** The beat grid a senza-misura measure borrows, by measure position: the time signature in force in the first part that states one. */
+  gridTimes: (TimeSignature | null)[];
+  /** True for the strict reading (before D-090): a bar that does not match its time signature, and `<senza-misura/>`, are errors. */
+  strict: boolean;
+}
+
+/** Options of `buildScore`. */
+export interface BuildScoreOptions {
+  /**
+   * The reading before D-090: a measure whose notes do not add up to its time signature throws
+   * MEASURE_DURATION_MISMATCH, and `<senza-misura/>` throws TIME_SIG_INVALID. The import pipeline tries this first, so a
+   * file that imported before D-090 gives exactly the same score; only a file this reading refuses is read as written.
+   */
+  strict?: boolean;
 }
 
 /**
@@ -301,11 +317,15 @@ function checkTime(time: RawTime, part: RawPart, measure: RawMeasure): void {
   }
 }
 
-/** Validates a <time> where it is visited; the error names the part and measure (D-033 item 7). */
-function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure): TimeSignature {
+/**
+ * Validates a <time> where it is visited; the error names the part and measure (D-033 item 7). `<senza-misura/>`
+ * (no fixed metre) is read as written (D-090) and returns 'senza'.
+ */
+function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure, strict: boolean): TimeSignature | 'senza' {
   checkTime(time, part, measure);
   if (time.senzaMisura === true) {
-    // No fixed metre is not supported (kept as before); the message names that, not a bad <beats> value.
+    if (!strict) return 'senza';
+    // The strict reading: no fixed metre is not supported; the message names that, not a bad <beats> value.
     throw new InvalidTimeSignatureError(`${where(part, measure)} has no fixed time signature (<senza-misura/>). Music without a fixed metre is not supported.`.slice(0, MAX_MESSAGE));
   }
   try {
@@ -456,7 +476,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
 
   // Single pass in document order: attribute elements sit before the event they precede.
   const events: ScoreEvent[] = [];
-  const found: { startKey: RawKey | null; startTime: TimeSignature | null; laterKey: RawKey | null } = {
+  const found: { startKey: RawKey | null; startTime: TimeSignature | 'senza' | null; laterKey: RawKey | null } = {
     startKey: null,
     startTime: null,
     laterKey: null,
@@ -482,7 +502,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     }
     for (const time of measure.times) {
       if (time.eventIndex !== index) continue;
-      found.startTime = resolveTime(time, part, measure);
+      found.startTime = resolveTime(time, part, measure, state.strict);
     }
   };
   measure.events.forEach((event, i) => {
@@ -519,7 +539,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   }
   for (const time of measure.times) {
     if (time.eventIndex >= measure.events.length || !Number.isInteger(time.eventIndex) || time.eventIndex < 0) {
-      found.startTime = resolveTime(time, part, measure);
+      found.startTime = resolveTime(time, part, measure, state.strict);
     }
   }
 
@@ -528,12 +548,17 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     state.keyStated = true;
   }
   if (found.laterKey !== null) state.pendingKey = toKeySignature(found.laterKey);
-  if (found.startTime !== null) {
+  if (found.startTime === 'senza') {
+    state.senza = true;
+  } else if (found.startTime !== null) {
     state.activeTime = found.startTime;
     state.timeStated = true;
+    state.senza = false;
   }
 
-  const timeSignature = { ...state.activeTime };
+  // No fixed metre (D-090): the measure has no expected length. Its cells use the score's beat grid.
+  const senza = state.senza;
+  const timeSignature = senza ? { ...(state.gridTimes[index] ?? defaultTimeSignature()) } : { ...state.activeTime };
   const isImplicit = measure.implicit === true;
   const total = events.reduce((sum, e) => sum + e.durationTicks, 0);
   if (isImplicit && total === 0) {
@@ -574,6 +599,7 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     !isImplicit &&
     index > 0 &&
     found.startTime !== null &&
+    found.startTime !== 'senza' &&
     state.pickup !== null &&
     (state.pickup.beats !== timeSignature.beats || state.pickup.beatType !== timeSignature.beatType)
   ) {
@@ -592,26 +618,14 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
   if ((isImplicit || (inferredPickup && state.inferPickup === 'completes')) && total * timeSignature.beatType < timeSignature.beats * divisions * 4) {
     state.pickup = { ticks: total, divisions, beats: timeSignature.beats, beatType: timeSignature.beatType };
   }
-  // D-069: a whole-measure rest takes its length from its measure: one bar, or the written length of a
-  // short (pickup) measure. Anything else is rejected, never accepted silently.
-  for (const e of events) {
-    if (e.kind !== 'rest' || e.wholeMeasure !== true) continue;
-    const bar = timeSignature.beats * divisions * 4;
-    const fits = shortMeasure ? e.durationTicks === total : e.durationTicks * timeSignature.beatType === bar;
-    if (!fits) {
-      const needs = shortMeasure ? `the measure it is in (${total} ticks)` : `a full measure of ${timeSignature.beats}/${timeSignature.beatType} (${bar / timeSignature.beatType} ticks)`;
-      throw fail(
-        'MEASURE_DURATION_MISMATCH',
-        `The whole-measure rest in ${whereWithVoice(part, measure)} lasts ${e.durationTicks} ticks, but it must last ${needs}.`,
-      );
-    }
-  }
-  const { cells, warning } = buildBeatGrid(events, timeSignature, divisions, { isImplicit: shortMeasure });
-  if (warning !== null) {
+  // D-069, relaxed (D-090): a whole-measure rest keeps its written length. When it does not fill the bar,
+  // the measure is read as written and listed as not matching its time signature, like any other bar.
+  const { cells, warning } = buildBeatGrid(events, timeSignature, divisions, { isImplicit: shortMeasure, asWritten: true, unmetered: senza });
+  if (warning !== null && (total === 0 || state.strict)) {
+    // A measure with no notes or rests at all is not a bar written short: it stays an error. The strict reading
+    // (before D-090) rejects every bar that does not add up.
     throw fail(
       'MEASURE_DURATION_MISMATCH',
-      // Every voice of a shared staff is completed to the staff's longest voice (D-044), so the
-      // length belongs to the staff, not to the voice that happens to be checked first.
       `${part.voiceSplit == null ? whereWithVoice(part, measure) : `${staffLabel(part)}, measure ${String(measure.number).slice(0, 20)}`} has ${warning.actualTicks} ticks but its time signature needs ${warning.expectedTicks}.`,
     );
   }
@@ -622,10 +636,12 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     divisionsPerQuarter: divisions,
     activeKey: { ...state.activeKey },
     ...(state.keyStated ? {} : { keyStated: false as const }),
-    ...(state.timeStated ? {} : { timeStated: false as const }),
+    ...(state.timeStated && !senza ? {} : { timeStated: false as const }),
     ...(clefAtStart !== null ? { clef: { ...clefAtStart } } : {}),
     ...(clefChanges.length > 0 ? { clefChanges: clefChanges.map((c) => ({ eventIndex: c.eventIndex, clef: { ...c.clef } })) } : {}),
     timeSignature,
+    ...(warning !== null ? { irregular: { writtenTicks: warning.actualTicks, expectedTicks: warning.expectedTicks } } : {}),
+    ...(senza ? { senzaMisura: true as const } : {}),
     beatCells: cells,
     ...(measure.barlines !== undefined && measure.barlines.length > 0 ? { barlines: measure.barlines.map((b) => ({ ...b })) } : {}),
     ...(measure.directions !== undefined && measure.directions.length > 0 ? { navigation: measure.directions.map((d) => ({ ...d })) } : {}),
@@ -638,6 +654,32 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
  * read one key. A part that states its own key, and a part whose own key appears later, are left alone.
  * Inherited measures keep `keyStated: false` (the part did not state it) and gain `keyInherited: true`.
  */
+/**
+ * The beat grid a senza-misura measure borrows (D-090), by measure position: the time signature in force in the
+ * first part that states one. Only a grid for the cells; it is never shown as the part's time signature.
+ */
+function gridTimesOf(parts: RawPart[]): (TimeSignature | null)[] {
+  for (const part of parts) {
+    const out: (TimeSignature | null)[] = [];
+    let current: TimeSignature | null = null;
+    let any = false;
+    for (const m of part.measures) {
+      for (const t of m.times) {
+        if (t.senzaMisura === true) continue;
+        try {
+          current = parseTimeSignature(t.beats, t.beatType);
+          any = true;
+        } catch {
+          // An invalid time is reported where the part is built.
+        }
+      }
+      out.push(current);
+    }
+    if (any) return out;
+  }
+  return [];
+}
+
 function inheritScoreKey(parts: Part[]): void {
   const source = parts.find((p) => p.measures[0] !== undefined && p.measures[0].keyStated !== false);
   if (source === undefined) return;
@@ -653,7 +695,7 @@ function inheritScoreKey(parts: Part[]): void {
   }
 }
 
-export function buildScore(raw: RawScore): Score {
+export function buildScore(raw: RawScore, options: BuildScoreOptions = {}): Score {
   if (raw === null || raw === undefined) {
     throw fail('SCORE_BUILD_ERROR', 'The parsed score is missing.');
   }
@@ -672,6 +714,7 @@ export function buildScore(raw: RawScore): Score {
     raw.parts.map((p) => ({ partName: p.name, partAbbreviation: p.abbreviation, isSplitVoice: p.voiceSplit != null })),
   );
   const pickupPlan = unmarkedPickupPlan(raw.parts);
+  const gridTimes = gridTimesOf(raw.parts);
   const parts: Part[] = raw.parts.map((rawPart, index) => {
     if (!Array.isArray(rawPart.measures)) {
       throw fail('SCORE_BUILD_ERROR', `${partLabel(rawPart)} has no "measures" field.`);
@@ -688,6 +731,9 @@ export function buildScore(raw: RawScore): Score {
       pickup: null,
       inferPickup: pickupPlan[index] ?? null,
       meterPickup: null,
+      senza: false,
+      gridTimes,
+      strict: options.strict === true,
     };
     const measures = rawPart.measures.map((m, i) => buildMeasure(rawPart, m, state, i));
     const s = rawPart.voiceSplit;

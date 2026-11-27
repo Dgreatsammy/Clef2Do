@@ -212,6 +212,20 @@ export interface Measure {
   /** Clefs that change partway through the measure (D-070). Absent when none. */
   clefChanges?: ClefChange[];
   timeSignature: TimeSignature;
+  /**
+   * Set when the notes of this measure do not add up to the length its time signature gives and the file was
+   * read as written (D-090): every note keeps its written length, nothing is added, removed or moved.
+   * `writtenTicks` is the real length in ticks of `divisionsPerQuarter`; `expectedTicks` is what the time
+   * signature gives (it can be fractional). The beat cells cover the written length, so a longer bar has more
+   * cells and a shorter one fewer than the time signature's beat count. Absent (never false) otherwise.
+   */
+  irregular?: { writtenTicks: number; expectedTicks: number };
+  /**
+   * True when the file writes `<senza-misura/>` (no fixed metre) for this part here (D-090). `timeSignature`
+   * is then only the beat grid borrowed from the score (the time signature of a part that states one, else 4/4),
+   * the measure has no expected length, and no time signature is drawn for it. Absent (never false) otherwise.
+   */
+  senzaMisura?: true;
   beatCells: BeatCell[];
   /** Barlines as written (D-055). Absent when the measure has none. */
   barlines?: Barline[];

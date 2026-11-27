@@ -2,7 +2,7 @@
 // Several staves in one part (D-049), end to end: part > staves > voices > notes and chords. Streams are
 // keyed by (staff, voice), share one cursor for <backup> and <forward>, and are never matched to a choir role.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { selectChoirParts } from '../selectChoirParts.ts';
 import { buildScore } from '../../music/buildScore.ts';
@@ -253,10 +253,12 @@ describe('malformed staff assignments', () => {
 });
 
 describe('measure length across the whole part', () => {
-  it('a measure that is too long on staff 2 only is rejected for the whole part', () => {
-    const f = failure(piano([n(1, '1', 'C', 5, 16, 'whole') + backup(16) + n(2, '5', 'C', 3, 16, 'whole') + n(2, '5', 'D', 3, 4)]));
-    expect(f.code).toBe('MEASURE_DURATION_MISMATCH');
-    expect(f.message).toContain('part P1 (Piano), measure 1 has 20 ticks but its time signature needs 16');
+  it('D-090, was a rejection, now read as written: a measure that is too long on staff 2 only is a long bar for the whole part, read as written', () => {
+    const s = build(piano([n(1, '1', 'C', 5, 16, 'whole') + backup(16) + n(2, '5', 'C', 3, 16, 'whole') + n(2, '5', 'D', 3, 4)]));
+    // Both staves are completed to the longest (20 ticks): the staff-1 voice gets 4 ticks of unresolved time, never a rest.
+    expect(s.parts.map((p) => p.measures[0]?.irregular?.writtenTicks)).toEqual([20, 20]);
+    expect(asWritten(s).irregular).toEqual(['0:1', '1:1']);
+    expect(events(s, 0).map((e) => e.kind)).toEqual(['note', 'unresolved']);
   });
 
   it('a staff that writes less than the measure is completed as unresolved time, never as notes or rests', () => {

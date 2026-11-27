@@ -2,10 +2,13 @@
 // Regression tests for D-045: an explicit pickup plus the short final bar that
 // completes it. Shape taken from Bach Chorale-Corpus B001/B002 (MuseScore 4); the file is not bundled.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { buildTimeline } from '../../audio/timeline.ts';
+import { solfaForScore } from '../../music/solfa/convert.ts';
+import { DEFAULT_CONVENTIONS } from '../../presentation/conventions.ts';
+import { buildScoreView } from '../../presentation/scoreViewModel.ts';
 import { measureXml, noteXml, partXml, scorePartXml, scoreXml, ATTRS } from './musicXmlBuilders.ts';
 
 // divisions 4, 4/4: bar = 16 ticks.
@@ -29,18 +32,12 @@ describe('D-045: pickup and complementary short final bar', () => {
     expect(s.parts[0]?.measures.map((x) => [x.isImplicit, x.inferredPickup === true])).toEqual([[true, true], [false, false], [true, false]]);
   });
 
-  it('still rejects a short final bar that does not complete the pickup', () => {
-    const e = caught(() =>
-      build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(4)) + measureXml('2', q(2))),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a short final bar that does not complete the pickup', () => {
+    expect(asWritten(build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(4)) + measureXml('2', q(2))))).toEqual({ irregular: ['0:2'], inferredPickup: false });
   });
 
-  it('still rejects a short middle bar even after a pickup', () => {
-    const e = caught(() =>
-      build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(3)) + measureXml('2', q(4))),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a short middle bar even after a pickup', () => {
+    expect(asWritten(build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(3)) + measureXml('2', q(4))))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
   it('accepts the bar before a repeated pickup (a bar split at a repeat sign)', () => {
@@ -77,25 +74,19 @@ describe('D-045: pickup and complementary short final bar', () => {
     expect(s.parts[0]?.measures).toHaveLength(4);
   });
 
-  it('still rejects a short bar that completes the pickup in the middle of a section', () => {
-    const e = caught(() =>
-      build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(3)) + measureXml('2', q(4)) + measureXml('3', q(4))),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a short bar that completes the pickup in the middle of a section', () => {
+    expect(asWritten(build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(3)) + measureXml('2', q(4)) + measureXml('3', q(4))))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('does not complete a pickup that belongs to an earlier section (a different time signature starts a new one)', () => {
+  it('D-090, was a rejection, now read as written: does not complete a pickup that belongs to an earlier section (a different time signature starts a new one)', () => {
     const time = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
-    const e = caught(() =>
-      build(
+    expect(asWritten(build(
         measureXml('0', ATTRS + q(1), ' implicit="yes"') +
           measureXml('1', q(4)) +
           measureXml('2', time + q(3)) +
           measureXml('3', q(3)) +
           measureXml('4', q(2)),
-      ),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+      ))).toEqual({ irregular: ['0:4'], inferredPickup: false });
   });
 
   it('still completes the pickup when the same time signature is restated in between (D-045 amendment 5)', () => {
@@ -110,17 +101,14 @@ describe('D-045: pickup and complementary short final bar', () => {
     expect(s.parts[0]?.measures.map((m) => m.isImplicit)).toEqual([true, false, false, false, true]);
   });
 
-  it('accepts a later implicit pickup of any length, then rejects a final bar that complements only the first one', () => {
+  it('D-090, was a rejection, now read as written: a later implicit pickup of any length, then a final bar that complements only the first one', () => {
     // The latest pickup (2 beats) is the one a final bar must complete; 2 + 3 beats is not one bar.
-    const e = caught(() =>
-      build(
+    expect(asWritten(build(
         measureXml('0', ATTRS + q(1), ' implicit="yes"') +
           measureXml('1', q(4)) +
           measureXml('2', q(2), ' implicit="yes"') +
           measureXml('3', q(3)),
-      ),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+      ))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 
   it('accepts a later implicit pickup and the final bar that complements it', () => {
@@ -133,47 +121,37 @@ describe('D-045: pickup and complementary short final bar', () => {
     expect(s.parts[0]?.measures.map((m) => m.isImplicit)).toEqual([true, false, true, true]);
   });
 
-  it('rejects a short final bar that complements a pickup written with other divisions', () => {
+  it('D-090, was a rejection, now read as written: a short final bar that complements a pickup written with other divisions', () => {
     // The pickup is 4 ticks at divisions 4. The final bar is 28 ticks at divisions 8 (3.5 beats), so the raw
     // ticks add up to one 32-tick bar only if the divisions are ignored; the rule must compare divisions.
     const div8 = '<attributes><divisions>8</divisions></attributes>';
-    const e = caught(() =>
-      build(
+    expect(asWritten(build(
         measureXml('0', ATTRS + q(1), ' implicit="yes"') +
           measureXml('1', q(4)) +
           measureXml('2', div8 + noteXml('', 'C', 8, 'quarter').repeat(3) + noteXml('', 'C', 4, 'eighth')),
-      ),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+      ))).toEqual({ irregular: ['0:2'], inferredPickup: false });
   });
 
-  it('rejects a short final bar when the pickup is followed by a new time signature in the same part', () => {
+  it('D-090, was a rejection, now read as written: a short final bar when the pickup is followed by a new time signature in the same part', () => {
     const time = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
-    const e = caught(() =>
-      build(
+    expect(asWritten(build(
         measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(4)) + measureXml('2', time + q(3)) + measureXml('3', q(2)),
-      ),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+      ))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 
-  it('rejects a file that is only one short bar (no pickup, no time context to complete it)', () => {
-    const e = caught(() => build(measureXml('1', ATTRS + q(3))));
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a file that is only one short bar (no pickup, no time context to complete it)', () => {
+    expect(asWritten(build(measureXml('1', ATTRS + q(3))))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('rejects a final bar longer than the bar even when a pickup exists', () => {
-    const e = caught(() =>
-      build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(4)) + measureXml('2', q(5))),
-    );
-    expect((e as { code?: unknown }).code).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a final bar longer than the bar even when a pickup exists', () => {
+    expect(asWritten(build(measureXml('0', ATTRS + q(1), ' implicit="yes"') + measureXml('1', q(4)) + measureXml('2', q(5))))).toEqual({ irregular: ['0:2'], inferredPickup: false });
   });
 
-  it('names the part, measure and voice in the mismatch message', () => {
-    const e = caught(() => build(measureXml('1', ATTRS + q(3))));
-    expect(e).toMatchObject({
-      code: 'MEASURE_DURATION_MISMATCH',
-      message: 'part P1 (Soprano), measure 1, voice 1 has 12 ticks but its time signature needs 16.',
-    });
+  it('D-090, was a rejection, now read as written: names the part, measure and written length in the notice', () => {
+    const s = build(measureXml('1', ATTRS + q(3)));
+    const notice = buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS).notices.find((n) => n.kind === 'irregularBars');
+    expect(notice?.level).toBe('warning');
+    expect(notice?.text).toContain('Soprano: 3 quarter notes instead of 4 quarter notes (4/4) in measure 1.');
+    expect(notice?.text).toContain('Nothing was added, removed or moved');
   });
 });

@@ -2,7 +2,7 @@
 // Synthetic tests, with no score files, for behaviours first found on real hymn files (realHymns.test.ts runs
 // those files only when SOLFA_REAL_HYMNS_DIR is set). The hidden empty part, the pickup with a restated time,
 // verse 0 and the chord note without <voice> are covered in hiddenEmptyPart, unmarkedPickup*, pickupSections
-// and lyricVerseIds tests; this file covers the rest: the <senza-misura/> message, a shared-staff label
+// and lyricVerseIds tests; this file covers the rest: the <senza-misura/> reading (D-090), a shared-staff label
 // drawn once (D-085), and the duplicate verse 0 message.
 import { describe, it, expect } from 'vitest';
 import { runImportPipeline } from '../pipeline.ts';
@@ -15,17 +15,18 @@ const lyric = (number: string, text: string): string =>
   `<lyric number="${number}"><syllabic>single</syllabic><text>${text}</text></lyric>`;
 
 describe('<senza-misura/> (no fixed metre)', () => {
-  it('is rejected with TIME_SIG_INVALID, naming the part, the measure and senza-misura', async () => {
+  it('D-090, was a rejection (TIME_SIG_INVALID): is read as written, with no time signature stated and a 4/4 beat grid', async () => {
     const attrs = '<attributes><divisions>4</divisions><time><senza-misura/></time></attributes>';
     const xml = scoreXml({
       list: scorePartXml('P2', 'S. A.'),
       parts: partXml('P2', measureXml('1', attrs + noteXml() + noteXml() + noteXml() + noteXml())),
     });
     const r = await run(xml);
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.error.code).toBe('TIME_SIG_INVALID');
-    for (const piece of ['part P2 (S. A.)', 'measure 1', 'senza-misura', 'not supported']) expect(r.error.message).toContain(piece);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const m = r.value.parts[0]?.measures[0];
+    expect(m).toMatchObject({ senzaMisura: true, timeStated: false, timeSignature: { beats: 4, beatType: 4 } });
+    expect(m?.irregular).toBeUndefined();
   });
 });
 

@@ -136,13 +136,18 @@ describe('unmarked pickup with the time signature stated once per staff (synthet
     expect(buildTimeline(s).totalBeats).toBeCloseTo((240 + 2160 + 2160) / 720, 9);
   });
 
-  it('two different statements are still rejected with the original message', () => {
+  it('D-090, was a rejection, now read as written: two different statements in one measure: the later one is in force, and the short first bar is read as written', () => {
     const other = '<time><beats>6</beats><beat-type>8</beat-type></time>';
-    expect(() => buildScore(parseMusicXml(mk(T98 + other)))).toThrow('part P1 (Soprano), measure 1, voice 1 has 240 ticks but its time signature needs 1440.');
+    const m = buildScore(parseMusicXml(mk(T98 + other))).parts[0]?.measures[0];
+    expect(m?.timeSignature).toEqual({ beats: 6, beatType: 8 });
+    expect(m?.irregular).toEqual({ writtenTicks: 240, expectedTicks: 1440 });
+    expect(m?.inferredPickup).toBeUndefined();
   });
 
-  it('a short first measure without the fix conditions is still rejected: 240 ticks, needs 2160', () => {
+  it('D-090, was a rejection, now read as written: a short first measure without the fix conditions is read as written: 240 ticks where 9/8 has 2160', () => {
     const bad = scoreXml({ list: scorePartXml('P1', 'Soprano'), parts: partXml('P1', measureXml('1', A(T98) + eighths(1)) + measureXml('2', eighths(9)) + measureXml('3', eighths(4))) });
-    expect(() => buildScore(parseMusicXml(bad))).toThrow(/needs 2160/);
+    const parts = buildScore(parseMusicXml(bad)).parts;
+    expect(parts[0]?.measures.map((m) => m.irregular?.writtenTicks)).toEqual([240, undefined, 960]);
+    expect(parts[0]?.measures[0]?.inferredPickup).toBeUndefined();
   });
 });

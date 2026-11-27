@@ -30,10 +30,13 @@ function ticksToBeats(ticks: number, measure: Measure): number {
 /** Beats the measure occupies: its cell count, or the real content length for a short implicit measure. */
 function measureLengthBeats(measure: Measure): number {
   const nominal = measure.beatCells.length;
-  if (!measure.isImplicit) return nominal;
+  if (!measure.isImplicit && measure.irregular === undefined && measure.senzaMisura !== true) return nominal;
   let ticks = 0;
   for (const cell of measure.beatCells) for (const event of cell.events) ticks += event.durationTicks;
-  return Math.min(nominal, ticksToBeats(ticks, measure));
+  const written = ticksToBeats(ticks, measure);
+  // A bar read as written (D-090) lasts exactly what its notes add up to, longer or shorter than its time signature.
+  if (measure.irregular !== undefined || measure.senzaMisura === true) return written;
+  return Math.min(nominal, written);
 }
 
 export function buildTimeline(score: Score, options: TimelineOptions = {}): Timeline {
@@ -73,7 +76,12 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
   order.forEach((m, slot) => {
     const start = slotStarts[slot] ?? 0;
     const length = measureLengths[m] ?? 0;
-    const source = score.parts.map((p) => p.measures[m]).find((x) => x !== undefined);
+    // The part with the most beat cells in this measure: a bar read as written can be longer in one part (D-090).
+    let source: Measure | undefined;
+    for (const p of score.parts) {
+      const candidate = p.measures[m];
+      if (candidate !== undefined && (source === undefined || candidate.beatCells.length > source.beatCells.length)) source = candidate;
+    }
     if (source === undefined) return;
     for (const cell of source.beatCells) {
       if (cell.beatIndex < length - EPSILON) {

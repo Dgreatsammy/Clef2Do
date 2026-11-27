@@ -23,8 +23,10 @@ const caseArb = fc
     );
   });
 
-describe('Property 9: Measure acceptance rule', () => {
-  it('non-implicit accepted iff S == E; implicit accepted iff 0 < S <= E; else MEASURE_DURATION_MISMATCH', () => {
+// D-090 changes the rule: a measure that does not fit its time signature is no longer rejected. It is read as
+// written (flagged `irregular`, with cells for its written length). Only a measure with no events at all (S = 0) is an error.
+describe('Property 9: Measure acceptance rule (D-090: read as written)', () => {
+  it('a measure with S > 0 is accepted; it is flagged irregular exactly when the old rule would have rejected it; S = 0 is MEASURE_DURATION_MISMATCH', () => {
     fc.assert(
       fc.property(caseArb, ({ ts, divisions, implicit, s, events }) => {
         const raw = rawScoreOf([
@@ -38,11 +40,8 @@ describe('Property 9: Measure acceptance rule', () => {
         ]);
         // Exact integer cross-multiplication: S vs E = num / den.
         const e = expectedTicks(ts, divisions);
-        const accepted = implicit ? s > 0 && s * e.den <= e.num : s * e.den === e.num;
-        if (accepted) {
-          const score = buildScore(raw);
-          expect(score.parts[0]?.measures).toHaveLength(1);
-        } else {
+        const fits = implicit ? s > 0 && s * e.den <= e.num : s * e.den === e.num;
+        if (s === 0) {
           let thrown: unknown;
           try {
             buildScore(raw);
@@ -51,6 +50,15 @@ describe('Property 9: Measure acceptance rule', () => {
           }
           expect(thrown).toBeInstanceOf(ImportError);
           expect((thrown as ImportError).code).toBe('MEASURE_DURATION_MISMATCH');
+          return;
+        }
+        const m = buildScore(raw).parts[0]?.measures[0];
+        expect(m).toBeDefined();
+        expect(m?.irregular !== undefined).toBe(!fits);
+        if (m?.irregular !== undefined) {
+          expect(m.irregular.writtenTicks).toBe(s);
+          // Every written tick is in some cell: the events are all there, none dropped.
+          expect(m.beatCells.flatMap((c) => c.events).reduce((n, ev) => n + ev.durationTicks, 0)).toBe(s);
         }
       }),
       { numRuns: 300 },

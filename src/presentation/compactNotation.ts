@@ -121,7 +121,7 @@ function itemToken(item: ViewItem, itemIndex: number): CompactToken {
  * already on the token of the note that began earlier.
  */
 export function compactBeatTokens(cell: ViewCell): CompactToken[] {
-  if (cell.kind === 'held' || cell.kind === 'empty') return [];
+  if (cell.kind === 'held' || cell.kind === 'empty' || cell.kind === 'gap') return [];
   if (cell.kind === 'unresolved') {
     return [{ kind: 'unresolved', letter: UNRESOLVED_MARK, duration: '', supported: true, crotchets: { num: 0, den: 1 }, itemIndex: -1, tieStart: false, tieStop: false, pitchUnsupported: false }];
   }

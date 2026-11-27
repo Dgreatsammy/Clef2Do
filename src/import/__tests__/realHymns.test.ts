@@ -1,18 +1,20 @@
 // @vitest-environment happy-dom
-// Regression tests on 16 real hymn files uploaded by the owner. The files are NOT in the repo (their
-// licensing is unclear); point SOLFA_REAL_HYMNS_DIR at a directory holding byte-for-byte copies to run them.
+// Regression tests on 17 real hymn files uploaded by the owner: 16 originals (SOLFA_REAL_HYMNS_DIR) and the second
+// "private test hymn P" file, a MuseScore 3.2.3 export (SOLFA_REAL_HYMNS_NEW_DIR). The files are NOT in the repo (their
+// licensing is unclear); point the variables at directories holding byte-for-byte copies to run them.
 // Without the variable, or for any file missing from the directory, the matching tests are skipped. The
 // behaviours these files exercise are also covered by synthetic tests that always run (hiddenEmptyPart,
 // unmarkedPickup*, pickupSections, lyricVerseIds, parseMusicXml, sharedStaffLabels tests). Each file has an expected outcome: it imports (with its key, time signature,
 // part and staff counts, staff labels and notices) or it fails with a named code and a message that names the
 // real cause. They cover: a hidden empty part (D-087), a pickup with a restated time signature (D-045
-// amendment 5), verse 0 (D-051), a chord note without <voice>, staff labels (D-085) and the senza-misura message.
+// amendment 5), verse 0 (D-051), a chord note without <voice>, staff labels (D-085), and bars read as written
+// (D-090: private test hymn I, private test hymn L, Joyful, both "private test hymn P" files) and <senza-misura/> (private test hymn H).
 import { describe, it, expect } from 'vitest';
 import { buildTimeline } from '../../audio/timeline.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
 import { DEFAULT_CONVENTIONS } from '../../presentation/conventions.ts';
 import { buildScoreView } from '../../presentation/scoreViewModel.ts';
-import { groupStaves } from '../../staff/layoutScore.ts';
+import { groupStaves, layoutForPixels } from '../../staff/layoutScore.ts';
 import { decompressMxl } from '../decompressMxl.ts';
 import { runImportPipeline } from '../pipeline.ts';
 
@@ -24,7 +26,11 @@ interface NodeFs {
 const fsSpec = 'node:fs';
 const { readFileSync, existsSync } = (await import(/* @vite-ignore */ fsSpec)) as NodeFs;
 const DIR = (import.meta.env as Record<string, string | undefined>).SOLFA_REAL_HYMNS_DIR ?? '';
-const missing = (name: string): boolean => DIR === '' || !existsSync(`${DIR}/${name}`);
+const NEW_DIR = (import.meta.env as Record<string, string | undefined>).SOLFA_REAL_HYMNS_NEW_DIR ?? '';
+/** The second "private test hymn P" file lives in its own directory. */
+const NEW_FILES = new Set(['private-hymn-Q.mxl']);
+const dirOf = (name: string): string => (NEW_FILES.has(name) ? NEW_DIR : DIR);
+const missing = (name: string): boolean => dirOf(name) === '' || !existsSync(`${dirOf(name)}/${name}`);
 
 /**
  * TEST ENVIRONMENT WORKAROUND (not needed in production). happy-dom's XML parser throws on the processing
@@ -44,7 +50,7 @@ const PI = /<\?(?:SmartMusic|Finale)\b[^>]*\?>/g;
 const stripProcessingInstructions = (xml: string): string => xml.replace(PI, '');
 
 async function load(name: string) {
-  const bytes = readFileSync(`${DIR}/${name}`);
+  const bytes = readFileSync(`${dirOf(name)}/${name}`);
   if (!NEEDS_PI_STRIPPING.has(name)) return runImportPipeline(new File([bytes], name));
   const xml = await decompressMxl(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
   return runImportPipeline(new File([stripProcessingInstructions(xml)], name.replace(/\.mxl$/, '.musicxml')));
@@ -69,6 +75,8 @@ interface Works {
   staffLabels: string[];
   /** Notice kinds that must be present. */
   notices: string[];
+  /** D-090: the measure numbers where some part's bar was read as written (they do not add up to the time signature). Empty or absent for none. */
+  irregular?: string[];
 }
 
 const WORKS: Works[] = [
@@ -86,6 +94,18 @@ const WORKS: Works[] = [
   { file: 'private-hymn-K.mxl', key: 'A♭ major · Do = A♭', time: '4/4', measures: 85, parts: 15, staffLabels: ['Sop.', 'Alto', 'Ten.', 'Bass', 'Pia.', 'Pia.'], notices: ['fermatas'] },
   { file: 'private-hymn-M.mxl', key: 'G major · Do = G', time: '4/4', measures: 20, parts: 4, staffLabels: ['S', 'A', 'T', 'Bar.'], notices: [] },
   { file: 'private-hymn-O.mxl', key: '1 sharp · mode not specified · Do = G', time: '3/4', measures: 24, parts: 4, staffLabels: ['S A', 'T B'], notices: ['repeats'] },
+  // D-090: read as written. Parts P2 and P3 write <senza-misura/>; their bars take the beat grid of the 6/8 that P1 and P4 state, and no time signature is drawn for them.
+  { file: 'private-hymn-H.mxl', key: 'B♭ major · Do = B♭', time: '6/8', measures: 56, parts: 10, staffLabels: ['Alt.', 'S. .', 'T. .', 'Key.', 'Key.'], notices: ['noFixedMetre', 'repeats'], irregular: [] },
+  // D-090: measure 7 of the first staff has 29 of 32 ticks (the second staff has 32).
+  { file: 'private-hymn-I.mxl', key: 'C major · Do = C', time: '4/4', measures: 20, parts: 7, staffLabels: ['Sop.', 'Ten.'], notices: ['irregularBars', 'inferredPickup'], irregular: ['7'] },
+  // D-090: 64 bars of the 15-part brass and handbell arrangement are not 4/4; all are listed.
+  { file: 'private-hymn-L.mxl', key: 'F major · Do = F', time: '4/4', measures: 671, parts: 27, staffLabels: ['Sop.', 'Ten.', 'Han.', 'Han.', 'You.', 'Org.', 'Org.', 'Org.', 'Tru.', 'Tru.', 'Tru.', 'Hor.', 'Tro.', 'Tuba', 'Tim.'], notices: ['irregularBars', 'repeats', 'keyChange'], irregular: ['23', '32', '48', '57', '84', '109', '159', '185', '189', '197', '220', '221', '223', '224', '246', '250', '258', '281', '282', '284', '285', '307', '311', '319', '342', '343', '345', '346', '368', '372', '380', '403', '404', '406', '407', '429', '433', '441', '464', '465', '467', '468', '477', '490', '494', '502', '525', '526', '528', '551', '555', '563', '586', '587', '589', '590', '612', '616', '624', '643', '647', '648', '650', '651'] },
+  // D-090: the hidden placeholder P1 is left out; measure 12 has 3 beats and measure 16 has 5 (one beat moved across two barlines).
+  { file: 'private-hymn-N.mxl', key: 'G major · Do = G', time: '4/4', measures: 16, parts: 4, staffLabels: ['', ''], notices: ['irregularBars', 'hiddenEmptyPart'], irregular: ['12', '16'] },
+  // D-090: 9/8 is stated once in measure 1. Measure 1 is one eighth; measures 10 to 16 hold 6 eighths and measure 17 five; staff 2 measures 2, 6 and 8 hold 12 eighths (staff 1 holds 9).
+  { file: 'private-hymn-P.xml', key: 'E♭ major · Do = E♭', time: '9/8', measures: 17, parts: 4, staffLabels: ['', ''], notices: ['irregularBars'], irregular: ['1', '2', '6', '8', '10', '11', '12', '13', '14', '15', '16', '17'] },
+  // D-090: the MuseScore 3.2.3 export of the same hymn has the same bars; both staves hold 12 eighths in measures 2, 6 and 8.
+  { file: 'private-hymn-Q.mxl', key: 'E♭ major · Do = E♭', time: '9/8', measures: 17, parts: 4, staffLabels: ['', ''], notices: ['irregularBars'], irregular: ['1', '2', '6', '8', '10', '11', '12', '13', '14', '15', '16', '17'] },
 ];
 
 interface Fails {
@@ -97,21 +117,16 @@ interface Fails {
 
 const FAILS: Fails[] = [
   // Two lyric lines on one note are both numbered "part1verse0" (the words "No" and "He"); D-043 item 5 refuses to merge them.
+  // D-090 decision: left failing. Giving them verse numbers 3 and 4 would invent numbers the file does not state, and the app
+  // shows one verse at a time, so "both visible" would not hold. See decisions.md D-090.
   { file: 'private-hymn-G.mxl', code: 'UNSUPPORTED_NOTATION', message: ['part P1 (SOPRANO), measure 1', 'two lyrics for verse 0'] },
-  // Parts P2 and P3 have no fixed metre (<senza-misura/>), which is not supported (D: deferred).
-  { file: 'private-hymn-H.mxl', code: 'TIME_SIG_INVALID', message: ['part P2 (S. A.)', 'measure 1', 'senza-misura', 'not supported'] },
-  { file: 'private-hymn-I.mxl', code: 'MEASURE_DURATION_MISMATCH', message: ['part P1 (Soprano Contralto), measure 7 has 29 ticks but its time signature needs 32'] },
-  { file: 'private-hymn-L.mxl', code: 'MEASURE_DURATION_MISMATCH', message: ['part P1 (Soprano & Alto), measure 23 has 36 ticks but its time signature needs 32'] },
-  // The hidden placeholder P1 is left out; the real part P2 has a short bar (the file's own fault).
-  { file: 'private-hymn-N.mxl', code: 'MEASURE_DURATION_MISMATCH', message: ['part P2, measure 12 has 1440 ticks but its time signature needs 1920'] },
-  { file: 'private-hymn-P.xml', code: 'MEASURE_DURATION_MISMATCH', message: ['part P1, measure 1 has 240 ticks but its time signature needs 2160'] },
 ];
 
-describe('real hymn files (16 uploaded originals, SOLFA_REAL_HYMNS_DIR)', () => {
+describe('real hymn files (17 uploaded: 16 in SOLFA_REAL_HYMNS_DIR, 1 in SOLFA_REAL_HYMNS_NEW_DIR)', () => {
   // Needs no files: checks the lists above.
   it('every fixture is covered once', () => {
-    expect(WORKS.length + FAILS.length).toBe(16);
-    expect(new Set([...WORKS, ...FAILS].map((w) => w.file)).size).toBe(16);
+    expect(WORKS.length + FAILS.length).toBe(17);
+    expect(new Set([...WORKS, ...FAILS].map((w) => w.file)).size).toBe(17);
   });
 
   describe.each(WORKS)('imports: $file', (w) => {
@@ -126,6 +141,11 @@ describe('real hymn files (16 uploaded originals, SOLFA_REAL_HYMNS_DIR)', () => 
       for (const k of w.notices) expect(kinds).toContain(k);
       // The score is playable: every kind of output builds from it.
       expect(buildTimeline(score).totalBeats).toBeGreaterThan(0);
+      // D-090: exactly these measures were read as written, and the notice and the header agree.
+      const irregular = w.irregular ?? [];
+      expect(view.measures.filter((m) => m.length !== undefined).map((m) => m.number)).toEqual(irregular);
+      expect(view.summary.irregularMeasureCount ?? 0).toBe(irregular.length);
+      expect(view.notices.some((n) => n.kind === 'irregularBars')).toBe(irregular.length > 0);
     });
   });
 
@@ -169,6 +189,320 @@ describe('real hymn files (16 uploaded originals, SOLFA_REAL_HYMNS_DIR)', () => 
     });
   });
 
+  describe('bars read as written (D-090)', () => {
+    it('private test hymn P (old and new file): 9/8 stays as stated, no 6/8 is guessed, every bar keeps its written length', { timeout: 60000 }, async () => {
+      for (const file of ['private-hymn-P.xml', 'private-hymn-Q.mxl']) {
+        if (missing(file)) continue;
+        const { score, view } = await imported(file);
+        expect(view.summary.timeSignature).toBe('9/8');
+        expect(view.summary.timeStated).toBe(true);
+        // Only 9/8 is ever stated: no measure carries another time signature.
+        const times = new Set(score.parts.flatMap((p) => p.measures.map((m) => `${m.timeSignature.beats}/${m.timeSignature.beatType}`)));
+        expect([...times]).toEqual(['9/8']);
+        // Measures 10 to 16 add up to 6 eighths each, in both parts.
+        for (const p of score.parts) {
+          for (const n of ['10', '11', '12', '13', '14', '15', '16']) {
+            expect(p.measures.find((m) => m.number === n)?.irregular).toEqual({ writtenTicks: 6 * (p.measures[0]?.divisionsPerQuarter ?? 0) / 2, expectedTicks: 9 * (p.measures[0]?.divisionsPerQuarter ?? 0) / 2 });
+          }
+        }
+        const text = view.notices.find((n) => n.kind === 'irregularBars')?.text ?? '';
+        expect(text).toContain('read as written');
+        expect(text).toContain('no time signature was guessed');
+        expect(text).toContain('6 eighth notes instead of 9 eighth notes (9/8) in measures 10 to 16');
+        // Playback: every measure has a start, in order, and the music is all there.
+        const t = buildTimeline(score);
+        expect(t.measureStartBeats).toHaveLength(17);
+        expect(t.measureStartBeats.every((b, i) => i === 0 || b > (t.measureStartBeats[i - 1] ?? 0))).toBe(true);
+      }
+    });
+
+    it('the two private test hymn P files differ only in measures 2, 6 and 8 of staff 1: 9 eighths in the old file, 12 in the new one', { timeout: 60000 }, async () => {
+      if (missing('private-hymn-P.xml') || missing('private-hymn-Q.mxl')) return;
+      const oldFile = await imported('private-hymn-P.xml');
+      const newFile = await imported('private-hymn-Q.mxl');
+      // Irregular measure numbers per row (staff 1 voices, then staff 2 voices).
+      const rows = (s: typeof oldFile.score) => s.parts.map((p) => p.measures.filter((m) => m.irregular !== undefined).map((m) => m.number).join(' '));
+      const common = '10 11 12 13 14 15 16 17';
+      expect(rows(oldFile.score)).toEqual([`1 ${common}`, `1 ${common}`, `1 2 6 8 ${common}`, `1 2 6 8 ${common}`]);
+      expect(rows(newFile.score)).toEqual([`1 2 6 8 ${common}`, `1 2 6 8 ${common}`, `1 2 6 8 ${common}`, `1 2 6 8 ${common}`]);
+    });
+
+    it('private test hymn I: the first staff writes 29 of 32 ticks in measure 7 and the second 32; the shorter part shows a marked gap, no rest is added', { timeout: 60000 }, async () => {
+      if (missing('private-hymn-I.mxl')) return;
+      const { score, view } = await imported('private-hymn-I.mxl');
+      expect(score.parts.map((p) => p.measures[6]?.irregular?.writtenTicks)).toEqual([29, 29, 29, 29, undefined, undefined, undefined]);
+      const m7 = view.measures[6];
+      expect(m7?.length?.text).toBe('Parts differ in length here');
+      // The first staff's rows end their written bar before the second staff's: a marked gap after the last written beat.
+      expect(m7?.rows[0]?.cells.some((c) => c.gapAfter === true)).toBe(true);
+      expect(view.notices.find((n) => n.kind === 'irregularBars')?.text).toContain('the shorter part shows a marked gap');
+    });
+
+    it('private test hymn N: the hidden placeholder is left out and measures 12 and 16 are 3 and 5 beats', { timeout: 60000 }, async () => {
+      if (missing('private-hymn-N.mxl')) return;
+      const { score, view } = await imported('private-hymn-N.mxl');
+      expect(score.hiddenEmptyParts).toEqual(['Part 1']);
+      expect(score.parts.map((p) => [p.measures[11]?.beatCells.length, p.measures[15]?.beatCells.length])).toEqual([[3, 5], [3, 5], [3, 5], [3, 5]]);
+      expect(view.measures[11]?.length?.text).toBe('3 quarter notes, not 4');
+      expect(view.measures[15]?.length?.text).toBe('5 quarter notes, not 4');
+    });
+
+    it('private test hymn L: playback follows all 671 measures, longer and shorter bars included', { timeout: 120000 }, async () => {
+      if (missing('private-hymn-L.mxl')) return;
+      const { score } = await imported('private-hymn-L.mxl');
+      const t = buildTimeline(score);
+      expect(t.measureStartBeats).toHaveLength(671);
+      // Measure 23 is 4 1/2 quarter notes in the soprano and alto staff: the next measure starts that much later.
+      expect((t.measureStartBeats[23] ?? 0) - (t.measureStartBeats[22] ?? 0)).toBeCloseTo(4.5, 9);
+      // Measure 477 is 4 1/8 quarter notes in the second staff and the handbells.
+      expect((t.measureStartBeats[477] ?? 0) - (t.measureStartBeats[476] ?? 0)).toBeCloseTo(4.125, 9);
+      // Every part's notes lie inside the timeline.
+      for (const part of t.parts) for (const n of part.notes) expect(n.startBeat + n.lengthBeats).toBeLessThanOrEqual(t.totalBeats + 1e-6);
+    });
+
+    it('private test hymn H: parts P2 and P3 have no fixed metre; no time signature is drawn for them and nothing is flagged irregular', { timeout: 60000 }, async () => {
+      if (missing('private-hymn-H.mxl')) return;
+      const { score, view } = await imported('private-hymn-H.mxl');
+      const senza = score.parts.filter((p) => p.measures.every((m) => m.senzaMisura === true)).map((p) => p.split?.sourceId ?? p.id);
+      expect([...new Set(senza)]).toEqual(['P2', 'P3']);
+      expect(score.parts.every((p) => p.measures.every((m) => m.irregular === undefined))).toBe(true);
+      expect(view.summary.timeSignature).toBe('6/8');
+      const notice = view.notices.find((n) => n.kind === 'noFixedMetre');
+      expect(notice?.text).toContain('S. A. (staff 2): measures 1 to 56');
+      expect(notice?.text).toContain('no time signature is drawn');
+      // Staff view: the first staff of S. A. and T. B. draws no time signature; the 6/8 parts do.
+      const { layout } = layoutForPixels(score, 1000);
+      const times = (layout.systems[0]?.measures[0]?.staves ?? []).map((st) => st.prefix.time !== null);
+      expect(times).toEqual([true, false, false, true, true]);
+    });
+  });
+
+  describe('independent spot-check against the XML (D-090 files)', () => {
+    // Expected values below were read straight from the files' XML with a separate script (step, alter, octave, the
+    // key's <fifths>, the clef) and worked out by hand rules, not taken from the app's output: moveable do is
+    // (pitch - major tonic of the key) mod 12; the staff position is the diatonic number minus the diatonic number of the
+    // clef's bottom line. Four measures of each part, starting at the part's first sounding measure (0-based index
+    // `first`). Notes only: rests, forward time and hidden rests are left out, and the register marks (, ') are removed
+    // from the syllables because the staff pitches below carry the octave. Chromatic notes show as letter names.
+    interface Spot {
+      file: string;
+      part: string;
+      first: number;
+      /** Row part id to the notes of each of the four measures. */
+      sol: Record<string, string[]>;
+      /** Staff index to the notes (voice, pitch and position) of each of the four measures. */
+      staff: Record<number, string[]>;
+    }
+    const SPOTS: Spot[] = [
+      {
+        file: 'private-hymn-H.mxl',
+        part: 'P1',
+        first: 4,
+        sol: {
+          'P1~1': ['Mi Mi Mi La Mi', 'Sol Fa', 'Fa Fa Fa Ti La', 'Sol Sol'],
+        },
+        staff: {
+          0: ['v1:D4@-1 v1:D4@-1 v1:D4@-1 v1:G4@2 v1:D4@-1', 'v1:F4@1 v1:Eb4@0', 'v1:Eb4@0 v1:Eb4@0 v1:Eb4@0 v1:A4@3 v1:G4@2', 'v1:F4@1 v1:F4@1'],
+        },
+      },
+      {
+        file: 'private-hymn-H.mxl',
+        part: 'P2',
+        first: 20,
+        sol: {
+          'P2~1': ['Mi Re Do Do Re', 'Do Ti Ti', 'Ti La Sol La Ti', 'La Sol Sol'],
+          'P2~2': ['Sol Fa Mi Mi Mi', 'Fa Fa Fa', 'Fa Fa Fa Fa Fa', 'Mi Mi Mi'],
+        },
+        staff: {
+          1: ['v1:D5@6 v1:C5@5 v1:Bb4@4 v1:Bb4@4 v1:C5@5 v2:F4@1 v2:Eb4@0 v2:D4@-1 v2:D4@-1 v2:D4@-1', 'v1:Bb4@4 v1:A4@3 v1:A4@3 v2:Eb4@0 v2:Eb4@0 v2:Eb4@0', 'v1:A4@3 v1:G4@2 v1:F4@1 v1:G4@2 v1:A4@3 v2:Eb4@0 v2:Eb4@0 v2:Eb4@0 v2:Eb4@0 v2:Eb4@0', 'v1:G4@2 v1:F4@1 v1:F4@1 v2:D4@-1 v2:D4@-1 v2:D4@-1'],
+        },
+      },
+      {
+        file: 'private-hymn-H.mxl',
+        part: 'P3',
+        first: 20,
+        sol: {
+          'P3~1': ['Sol Sol Sol Sol Sol', 'Sol Sol Sol', 'Re Do Ti Do Re', 'Do Do Do'],
+          'P3~2': ['Do Do Do Do Do', 'Re Re Re', 'Sol Sol Sol Sol Sol', 'Do Do Do'],
+        },
+        staff: {
+          2: ['v1:F3@6 v1:F3@6 v1:F3@6 v1:F3@6 v1:F3@6 v2:Bb2@2 v2:Bb2@2 v2:Bb2@2 v2:Bb2@2 v2:Bb2@2', 'v1:F3@6 v1:F3@6 v1:F3@6 v2:C3@3 v2:C3@3 v2:C3@3', 'v1:C4@10 v1:Bb3@9 v1:A3@8 v1:Bb3@9 v1:C4@10 v2:F3@6 v2:F3@6 v2:F3@6 v2:F3@6 v2:F3@6', 'v1:Bb3@9 v1:Bb3@9 v1:Bb3@9 v2:Bb2@2 v2:Bb2@2 v2:Bb2@2'],
+        },
+      },
+      {
+        file: 'private-hymn-H.mxl',
+        part: 'P4',
+        first: 0,
+        sol: {
+          'P4~1': ['Mi Re Do Sol Do Do/Mi', 'Sol', 'Sol/Do Mi/La', 'Fa/Sol'],
+          'P4~2': ['', 'Do Ti', '', ''],
+          'P4~3': ['', 'Mi Sol/Fa', 'Mi Do', 'Ti'],
+          'P4~4': ['', '', '', 'Re Sol'],
+        },
+        staff: {
+          3: ['v1:D5@6 v1:C5@5 v1:Bb4@4 v1:F4@1 v1:Bb4@4 v1:Bb4@4+D5@6', 'v1:F5@8 v2:Bb4@4 v2:A4@3', 'v1:F4@1+Bb4@4 v1:D4@-1+G4@2', 'v1:Eb4@0+F4@1'],
+          4: ['', 'v1:D4@11 v1:F3@6+Eb4@12', 'v1:D4@11 v1:Bb3@9', 'v1:A3@8 v2:C3@3 v2:F2@-1'],
+        },
+      },
+      {
+        file: 'private-hymn-I.mxl',
+        part: 'P1',
+        first: 0,
+        sol: {
+          'P1~1': ['Re', 'Re La La Sol', 'Fa Mi Re Do', 'Re Mi Fa Sol'],
+          'P1~2': ['Re', 'Re Re Mi Mi', 'La Ti Do La Do', 'B♭ La La Do'],
+        },
+        staff: {
+          0: ['v1:D4@-1 v2:D4@-1', 'v1:D4@-1 v1:A4@3 v1:A4@3 v1:G4@2 v2:D4@-1 v2:D4@-1 v2:E4@0 v2:E4@0', 'v1:F4@1 v1:E4@0 v1:D4@-1 v1:C4@-2 v2:A3@-4 v2:B3@-3 v2:C4@-2 v2:A3@-4 v2:C4@-2', 'v1:D4@-1 v1:E4@0 v1:F4@1 v1:G4@2 v2:Bb3@-3 v2:A3@-4 v2:A3@-4 v2:C4@-2'],
+        },
+      },
+      {
+        file: 'private-hymn-I.mxl',
+        part: 'P2',
+        first: 0,
+        sol: {
+          'P2~1': ['La', 'La Sol Fa Do Ti', 'La Sol Fa Mi', 'Re La Sol Fa Mi'],
+          'P2~2': ['Re', 'Re Mi Fa La Mi', 'Fa Do Re La', 'B♭ Do Re Do'],
+        },
+        staff: {
+          1: ['v1:A3@8 v2:D3@4', 'v1:A3@8 v1:G3@7 v1:F3@6 v1:C4@10 v1:B3@9 v2:D3@4 v2:E3@5 v2:F3@6 v2:A3@8 v2:E3@5', 'v1:A3@8 v1:G3@7 v1:F3@6 v1:E3@5 v2:F3@6 v2:C3@3 v2:D3@4 v2:A2@1', 'v1:D3@4 v1:A3@8 v1:G3@7 v1:F3@6 v1:E3@5 v2:Bb2@2 v2:C3@3 v2:D3@4 v2:C3@3'],
+        },
+      },
+      {
+        file: 'private-hymn-L.mxl',
+        part: 'P1',
+        first: 15,
+        sol: {
+          'P1~1': ['Sol Do', 'Do Ti Do Mi', 'Mi Re Sol Sol', 'Sol Fa Mi Re'],
+          'P1~2': ['Sol Do', 'Do Ti Do Do', 'Do Ti Do Ti', 'La Ti Do Ti'],
+        },
+        staff: {
+          0: ['v1:C4@-2 v1:F4@1 v2:C4@-2 v2:F4@1', 'v1:F4@1 v1:E4@0 v1:F4@1 v1:A4@3 v2:F4@1 v2:E4@0 v2:F4@1 v2:F4@1', 'v1:A4@3 v1:G4@2 v1:C5@5 v1:C5@5 v2:F4@1 v2:E4@0 v2:F4@1 v2:E4@0', 'v1:C5@5 v1:Bb4@4 v1:A4@3 v1:G4@2 v2:D4@-1 v2:E4@0 v2:F4@1 v2:E4@0'],
+        },
+      },
+      {
+        file: 'private-hymn-L.mxl',
+        part: 'P2',
+        first: 15,
+        sol: {
+          'P2~1': ['Sol Do', 'Do Ti Do Sol', 'Sol Sol Sol', 'La La Sol Sol'],
+          'P2~2': ['Sol Do', 'Do Ti Do Sol', 'Sol Mi/Mi Mi/Mi', 'Fa/Fa Fa/Fa Sol Sol'],
+          'P2~3': ['', 'Sol', 'Sol', 'Sol Sol'],
+        },
+        staff: {
+          1: ['v1:C3@3 v1:F3@6 v2:C3@3 v2:F3@6', 'v1:F3@6 v1:E3@5 v1:F3@6 v1:C4@10 v2:F3@6 v2:E3@5 v2:F3@6 v2:C4@10 v3:C3@3', 'v1:C4@10 v1:C4@10 v1:C4@10 v2:C4@10 v2:A2@1+A3@8 v2:A2@1+A3@8 v3:C3@3', 'v1:D4@11 v1:D4@11 v1:C4@10 v1:C4@10 v2:Bb2@2+Bb3@9 v2:Bb2@2+Bb3@9 v2:C4@10 v2:C4@10 v3:C3@3 v3:C3@3'],
+        },
+      },
+      {
+        file: 'private-hymn-L.mxl',
+        part: 'P3',
+        first: 0,
+        sol: {
+          'P3': ['Sol Do', 'Do Sol', 'Do Sol', 'Do'],
+        },
+        staff: {
+          2: ['v1:C4@-2 v1:F4@1', 'v1:F4@1 v1:C4@-2', 'v1:F4@1 v1:C4@-2', 'v1:F4@1'],
+        },
+      },
+      {
+        file: 'private-hymn-N.mxl',
+        part: 'P2',
+        first: 0,
+        sol: {
+          'P2~1': ['Mi Mi Fa Sol', 'Sol Fa Mi Re', 'Do Do Re Mi', 'Mi Re Re'],
+          'P2~2': ['Sol Sol Sol Sol', 'Sol La Ti Do Sol', 'Sol Sol Ti Do', 'Do Ti Ti'],
+        },
+        staff: {
+          0: ['v1:B4@4 v1:B4@4 v1:C5@5 v1:D5@6 v2:D4@-1 v2:D4@-1 v2:D4@-1 v2:D4@-1', 'v1:D5@6 v1:C5@5 v1:B4@4 v1:A4@3 v2:D4@-1 v2:E4@0 v2:F#4@1 v2:G4@2 v2:D4@-1', 'v1:G4@2 v1:G4@2 v1:A4@3 v1:B4@4 v2:D4@-1 v2:D4@-1 v2:F#4@1 v2:G4@2', 'v1:B4@4 v1:A4@3 v1:A4@3 v2:G4@2 v2:F#4@1 v2:F#4@1'],
+        },
+      },
+      {
+        file: 'private-hymn-N.mxl',
+        part: 'P3',
+        first: 0,
+        sol: {
+          'P3~1': ['Do Do Re Mi', 'Mi Re Do Ti', 'Do Mi Fa Sol', 'Sol Sol Sol'],
+          'P3~2': ['Do Do Do Do', 'Sol Sol Sol Fa', 'Mi Mi Re Do', 'Sol Sol Sol'],
+        },
+        staff: {
+          1: ['v1:G3@7 v1:G3@7 v1:A3@8 v1:B3@9 v2:G3@7 v2:G3@7 v2:G3@7 v2:G3@7', 'v1:B3@9 v1:A3@8 v1:G3@7 v1:F#3@6 v2:D3@4 v2:D3@4 v2:D3@4 v2:C3@3', 'v1:G3@7 v1:B3@9 v1:C4@10 v1:D4@11 v2:B2@2 v2:B2@2 v2:A2@1 v2:G2@0', 'v1:D4@11 v1:D4@11 v1:D4@11 v2:D3@4 v2:D3@4 v2:D3@4'],
+        },
+      },
+      {
+        file: 'private-hymn-P.xml',
+        part: 'P1',
+        first: 0,
+        sol: {
+          'P1~1': ['Mi/Sol', 'Sol Sol Sol/Mi Fa/Re Sol/Mi Do/Mi Ti/Sol La/Fa', 'Sol Sol Mi/Do Mi/Do Do/Mi', 'Ti Ti Ti/Sol La/Fa Sol/Mi Fa/Re Sol/Mi Fa/Re'],
+          'P1~2': ['', 'Mi', 'Mi', 'Sol'],
+        },
+        staff: {
+          0: ['v1:G3@-5+Bb3@-3', 'v1:Bb3@-3 v1:Bb3@-3 v1:Bb3@-3+G4@2 v1:Ab3@-4+F4@1 v1:Bb3@-3+G4@2 v1:Eb4@0+G4@2 v1:D4@-1+Bb4@4 v1:C4@-2+Ab4@3 v2:G4@2', 'v1:Bb3@-3 v1:Bb3@-3 v1:G3@-5+Eb4@0 v1:G3@-5+Eb4@0 v1:Eb4@0+G4@2 v2:G4@2', 'v1:D4@-1 v1:D4@-1 v1:D4@-1+Bb4@4 v1:C4@-2+Ab4@3 v1:Bb3@-3+G4@2 v1:Ab3@-4+F4@1 v1:Bb3@-3+G4@2 v1:Ab3@-4+F4@1 v2:Bb4@4'],
+        },
+      },
+      {
+        file: 'private-hymn-P.xml',
+        part: 'P2',
+        first: 0,
+        sol: {
+          'P2~1': ['Mi', 'Sol Sol Fa Sol Do Ti La', 'Sol Do/Mi Mi Do', 'Ti Ti La Sol Fa Sol Fa'],
+          'P2~2': ['', 'Do Do Do/Do', 'Do Do/Do', 'Sol/Sol Sol/Sol'],
+        },
+        staff: {
+          1: ['v1:G3@7', 'v1:Bb3@9 v1:Bb3@9 v1:Ab3@8 v1:Bb3@9 v1:Eb4@12 v1:D4@11 v1:C4@10 v2:Eb2@-2 v2:Eb3@5 v2:Eb2@-2+Eb3@5', 'v1:Bb3@9 v1:Eb3@5+G3@7 v1:G3@7 v1:Eb4@12 v2:Eb2@-2 v2:Eb2@-2+Eb3@5', 'v1:D4@11 v1:D4@11 v1:C4@10 v1:Bb3@9 v1:Ab3@8 v1:Bb3@9 v1:Ab3@8 v2:Bb1@-5+Bb2@2 v2:Bb1@-5+Bb2@2'],
+        },
+      },
+      {
+        file: 'private-hymn-Q.mxl',
+        part: 'P1',
+        first: 0,
+        sol: {
+          'P1~1': ['Mi/Sol', 'Sol/Mi Fa/Re Sol/Mi Do/Mi Ti/Sol La/Fa', 'Mi/Do Mi/Do Do/Mi', 'Ti/Sol La/Fa Sol/Mi Fa/Re Sol/Mi Fa/Re'],
+          'P1~2': ['', 'Mi Sol Sol', 'Mi Sol Sol', 'Sol Ti Ti'],
+        },
+        staff: {
+          0: ['v1:G3@-5+Bb3@-3', 'v1:Bb3@-3+G4@2 v1:Ab3@-4+F4@1 v1:Bb3@-3+G4@2 v1:Eb4@0+G4@2 v1:D4@-1+Bb4@4 v1:C4@-2+Ab4@3 v2:G4@2 v2:Bb3@-3 v2:Bb3@-3', 'v1:G3@-5+Eb4@0 v1:G3@-5+Eb4@0 v1:Eb4@0+G4@2 v2:G4@2 v2:Bb3@-3 v2:Bb3@-3', 'v1:D4@-1+Bb4@4 v1:C4@-2+Ab4@3 v1:Bb3@-3+G4@2 v1:Ab3@-4+F4@1 v1:Bb3@-3+G4@2 v1:Ab3@-4+F4@1 v2:Bb4@4 v2:D4@-1 v2:D4@-1'],
+        },
+      },
+      {
+        file: 'private-hymn-Q.mxl',
+        part: 'P2',
+        first: 0,
+        sol: {
+          'P2~1': ['Mi', 'Sol Sol Fa Sol Do Ti La', 'Sol Do/Mi Mi Do', 'Ti Ti La Sol Fa Sol Fa'],
+          'P2~2': ['', 'Do Do Do/Do', 'Do Do/Do', 'Sol/Sol Sol/Sol'],
+        },
+        staff: {
+          1: ['v1:G3@7', 'v1:Bb3@9 v1:Bb3@9 v1:Ab3@8 v1:Bb3@9 v1:Eb4@12 v1:D4@11 v1:C4@10 v2:Eb2@-2 v2:Eb3@5 v2:Eb2@-2+Eb3@5', 'v1:Bb3@9 v1:Eb3@5+G3@7 v1:G3@7 v1:Eb4@12 v2:Eb2@-2 v2:Eb2@-2+Eb3@5', 'v1:D4@11 v1:D4@11 v1:C4@10 v1:Bb3@9 v1:Ab3@8 v1:Bb3@9 v1:Ab3@8 v2:Bb1@-5+Bb2@2 v2:Bb1@-5+Bb2@2'],
+        },
+      },
+    ];
+    const acc = (alter: number): string => (alter < 0 ? 'b'.repeat(-alter) : '#'.repeat(alter));
+
+    for (const spot of SPOTS) {
+      it.skipIf(missing(spot.file))(`${spot.file} ${spot.part}: sol-fa and staff pitches match the XML`, { timeout: 120000 }, async () => {
+        const { score, view } = await imported(spot.file);
+        const { layout } = layoutForPixels(score, 1000);
+        const layoutMeasures = layout.systems.flatMap((s) => s.measures);
+        for (let k = 0; k < 4; k++) {
+          const i = spot.first + k;
+          for (const [rowId, expected] of Object.entries(spot.sol)) {
+            const row = view.measures[i]?.rows.find((r) => r.partId === rowId);
+            const got = (row?.cells ?? []).flatMap((c) => c.items.filter((it) => it.kind === 'note').map((it) => it.text.replace(/[,']/g, ''))).join(' ');
+            expect({ measure: i, row: rowId, got }).toEqual({ measure: i, row: rowId, got: expected[k] });
+          }
+          for (const [staveIndex, expected] of Object.entries(spot.staff)) {
+            const stave = layoutMeasures.find((m) => m.index === i)?.staves[Number(staveIndex)];
+            const got = (stave?.events ?? [])
+              .flatMap((e) => (e.kind === 'note' ? [`v${e.voice}:` + e.heads.map((h) => `${h.pitch.step}${acc(h.pitch.alter)}${h.pitch.octave}@${h.position}`).join('+')] : []))
+              .join(' ');
+            expect({ measure: i, stave: Number(staveIndex), got }).toEqual({ measure: i, stave: Number(staveIndex), got: expected[k] });
+          }
+        }
+      });
+    }
+  });
+
   describe('chord note without <voice>', () => {
     it('Good King Wenceslas (Shaw) imports: the chord note joins the voice of the note before it', { timeout: 60000 }, async () => {
       if (missing('private-hymn-K.mxl')) return;
@@ -180,7 +514,7 @@ describe('real hymn files (16 uploaded originals, SOLFA_REAL_HYMNS_DIR)', () => 
   describe('processing instructions (test environment only)', () => {
     it.each([...NEEDS_PI_STRIPPING])('%s: stripping removes only SmartMusic and Finale instructions', async (name) => {
       if (missing(name)) return;
-      const bytes = readFileSync(`${DIR}/${name}`);
+      const bytes = readFileSync(`${dirOf(name)}/${name}`);
       const xml = await decompressMxl(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
       const removed = xml.match(PI) ?? [];
       expect(removed.length).toBeGreaterThan(0);

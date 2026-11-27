@@ -5,7 +5,7 @@
 // of 240 ticks (one eighth), no implicit="yes". These are synthetic shapes; the real score is not bundled.
 // Every negative test shows a malformed file still rejected.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten, caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
@@ -27,7 +27,7 @@ const quarters = (n: number, step = 'C'): string => Array.from({ length: n }, ()
 const one = (measures: string): string => scoreXml({ list: scorePartXml('P1', 'Soprano'), parts: partXml('P1', measures) });
 const build = (xml: string) => buildScore(parseMusicXml(xml));
 const code = (xml: string): unknown => (caught(() => build(xml)) as { code?: unknown }).code;
-const message = (xml: string): string => String((caught(() => build(xml)) as { message?: unknown }).message);
+const written = (xml: string) => asWritten(build(xml));
 const flags = (xml: string, part = 0): boolean[] => build(xml).parts[part]?.measures.map((m) => m.inferredPickup === true) ?? [];
 const view = (xml: string) => {
   const s = build(xml);
@@ -120,20 +120,20 @@ describe('amendment 3: several parts', () => {
     expect(flags(xml, 1)).toEqual([true, false, false]);
   });
 
-  it('parts that disagree on the first measure (240 and 480) are rejected', () => {
+  it('D-090, was a rejection, now read as written: parts that disagree on the first measure (240 and 480) are read as written', () => {
     const xml = two(m98(eighths(1), full98, full98), m98(eighths(2, 'E'), eighths(9, 'E'), eighths(9, 'E')));
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1', '1:1'], inferredPickup: false });
   });
 
-  it('one part short and another part full in the first measure is rejected', () => {
+  it('D-090, was a rejection, now read as written: one part short and another part full in the first measure is read as written', () => {
     const xml = two(m98(eighths(1), full98, full98), m98(eighths(9, 'E'), eighths(9, 'E'), eighths(9, 'E')));
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('one part with a complete final bar and another whose final bar only completes the pickup is rejected', () => {
+  it('D-090, was a rejection, now read as written: one part with a complete final bar and another whose final bar only completes the pickup is read as written', () => {
     const xml = two(m98(eighths(1), full98, full98), m98(eighths(1, 'E'), eighths(9, 'E'), eighths(8, 'E')));
     // The second part is read by amendment 2 on its own; the first has no agreement of the full-bar kind.
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1'], inferredPickup: true });
   });
 
   it('a shared staff of two voices with a backup, both short in measure 1, is accepted', () => {
@@ -150,14 +150,14 @@ describe('amendment 3: several parts', () => {
     expect(pickupNotices(xml)).toHaveLength(1);
   });
 
-  it('a shared staff whose two voices write different lengths in measure 1 uses the staff length, so one voice overrunning is rejected', () => {
+  it('D-090, was a rejection, now read as written: a shared staff whose two voices write different lengths in measure 1 uses the staff length, so one voice overrunning is read as written', () => {
     const back = (d: number): string => `<backup><duration>${d}</duration></backup>`;
     const over = dottedBar('1', 'C') + back(2160) + dottedBar('2', 'E', 1);
     const xml = scoreXml({
       list: scorePartXml('P1', 'Soprano Alto'),
       parts: partXml('P1', measureXml('1', A98 + voiceNote('1', 'C', 240, 'eighth') + back(240) + voiceNote('2', 'E', 240, 'eighth')) + measureXml('2', over) + measureXml('3', over)),
     });
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:2', '0:3', '1:1', '1:2', '1:3'], inferredPickup: false });
   });
 });
 
@@ -178,44 +178,39 @@ describe('what is still accepted without the new rule', () => {
   });
 });
 
-describe('amendment 3: malformed files are still rejected with the existing message', () => {
-  const MSG_SHORT = 'part P1 (Soprano), measure 2, voice 1 has 960 ticks but its time signature needs 2160.';
-
-  it('a short middle bar', () => {
+describe('amendment 3: malformed files are read as written (D-090; was a rejection)', () => {
+  it('D-090, was a rejection, now read as written: a short middle bar', () => {
     const xml = one(m98(eighths(1), eighths(4), full98));
-    expect(code(xml)).toBe(MISMATCH);
-    expect(message(xml)).toContain(MSG_SHORT);
+    expect(written(xml)).toEqual({ irregular: ['0:2'], inferredPickup: true });
   });
 
-  it('a short middle bar that would complete the pickup is not accepted when it closes a repeat (the final bar is full)', () => {
+  it('D-090, was a rejection, now read as written: a short middle bar that would complete the pickup is read as written when it closes a repeat (the final bar is full)', () => {
     const repeatEnd = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
     const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', eighths(8) + repeatEnd) + measureXml('3', full98));
     // 240 + 1920 = a bar, and the barline ends a section, but only an explicit or completing-final-bar pickup is completed that way.
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:2'], inferredPickup: true });
   });
 
-  it('an overfull first measure', () => {
-    expect(code(one(m98(eighths(10), full98)))).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: an overfull first measure', () => {
+    expect(written(one(m98(eighths(10), full98)))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('an overfull later bar', () => {
-    expect(code(one(m98(eighths(1), eighths(10), full98)))).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: an overfull later bar', () => {
+    expect(written(one(m98(eighths(1), eighths(10), full98)))).toEqual({ irregular: ['0:2'], inferredPickup: true });
   });
 
   it('an empty first measure', () => {
     expect(code(one(m98('', full98, full98)))).toBe(MISMATCH);
   });
 
-  it('a final bar that is neither complete nor completing (1440)', () => {
+  it('D-090, was a rejection, now read as written: a final bar that is neither complete nor completing (1440)', () => {
     const xml = one(m98(eighths(1), full98, eighths(6)));
-    expect(code(xml)).toBe(MISMATCH);
-    // The first measure is the one reported, as before the change.
-    expect(message(xml)).toContain('part P1 (Soprano), measure 1, voice 1 has 240 ticks but its time signature needs 2160.');
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:3'], inferredPickup: false });
   });
 
-  it('a later time-signature restatement with a different signature', () => {
+  it('D-090, was a rejection, now read as written: a later time-signature restatement with a different signature', () => {
     const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', attrs(4, 4, 480).replace('<divisions>480</divisions>', '') + full98) + measureXml('3', full98));
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:2', '0:3'], inferredPickup: false });
   });
 
   it('the same time signature restated in a later measure is accepted (D-045 amendment 5)', () => {
@@ -223,30 +218,30 @@ describe('amendment 3: malformed files are still rejected with the existing mess
     expect(flags(xml)).toEqual([true, false, false]);
   });
 
-  it('another measure marked implicit', () => {
+  it('D-090, was a rejection, now read as written: another measure marked implicit', () => {
     const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', full98) + measureXml('3', eighths(4), ' implicit="yes"') + measureXml('4', full98));
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('a divisions change', () => {
+  it('D-090, was a rejection, now read as written: a divisions change', () => {
     const half = Array.from({ length: 9 }, () => noteXml('', 'C', 120, 'eighth')).join('');
     const xml = one(measureXml('1', A98 + eighths(1)) + measureXml('2', '<attributes><divisions>240</divisions></attributes>' + half) + measureXml('3', half));
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('a single-measure file', () => {
-    expect(code(one(m98(eighths(1))))).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: a single-measure file', () => {
+    expect(written(one(m98(eighths(1))))).toEqual({ irregular: ['0:1'], inferredPickup: false });
   });
 
-  it('a first measure without a time signature of its own', () => {
+  it('D-090, was a rejection, now read as written: a first measure without a time signature of its own', () => {
     const xml = one(measureXml('1', '<attributes><divisions>480</divisions></attributes>' + eighths(1)) + measureXml('2', full98));
-    expect(code(xml)).toBe(MISMATCH);
+    expect(written(xml)).toEqual({ irregular: ['0:1', '0:2'], inferredPickup: false });
   });
 });
 
 describe('the rule is the same at a simple metre', () => {
-  it('4/4: a short middle bar and a bad final bar are rejected', () => {
-    expect(code(one(measureXml('1', A44 + quarters(1)) + measureXml('2', quarters(2)) + measureXml('3', quarters(4))))).toBe(MISMATCH);
-    expect(code(one(measureXml('1', A44 + quarters(1)) + measureXml('2', quarters(4)) + measureXml('3', quarters(2))))).toBe(MISMATCH);
+  it('D-090, was a rejection, now read as written: 4/4: a short middle bar and a bad final bar are read as written', () => {
+    expect(written(one(measureXml('1', A44 + quarters(1)) + measureXml('2', quarters(2)) + measureXml('3', quarters(4))))).toEqual({ irregular: ['0:2'], inferredPickup: true });
+    expect(written(one(measureXml('1', A44 + quarters(1)) + measureXml('2', quarters(4)) + measureXml('3', quarters(2))))).toEqual({ irregular: ['0:1', '0:3'], inferredPickup: false });
   });
 });

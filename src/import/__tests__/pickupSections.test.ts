@@ -6,7 +6,7 @@
 //    closed by a backward repeat and an ending stop.
 // The scores are not bundled; these fixtures reproduce only their measure structure.
 import { describe, it, expect } from 'vitest';
-import { caught } from './testHelpers.ts';
+import { asWritten } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
 import { buildScore } from '../../music/buildScore.ts';
 import { measureXml, noteXml, partXml, scorePartXml, scoreXml, ATTRS } from './musicXmlBuilders.ts';
@@ -15,7 +15,7 @@ import { measureXml, noteXml, partXml, scorePartXml, scoreXml, ATTRS } from './m
 const q = (n: number): string => Array.from({ length: n }, () => noteXml()).join('');
 const xml = (measures: string): string => scoreXml({ list: scorePartXml('P1', 'Soprano'), parts: partXml('P1', measures) });
 const build = (measures: string) => buildScore(parseMusicXml(xml(measures)));
-const code = (measures: string): unknown => (caught(() => build(measures)) as { code?: unknown }).code;
+const written = (measures: string) => asWritten(build(measures));
 
 const endingStart = (n: string): string => `<barline location="left"><ending number="${n}" type="start"/></barline>`;
 const endingStop = '<barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>';
@@ -41,21 +41,17 @@ describe('a full-length implicit measure is not a pickup (B097 shape)', () => {
     expect(s.parts[0]?.measures[5]?.beatCells.filter((c) => c.events.length > 0)).toHaveLength(3);
   });
 
-  it('still rejects a final bar that does not complete the pickup', () => {
-    expect(code(b097(2))).toBe('MEASURE_DURATION_MISMATCH');
-    expect(code(b097(5))).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a final bar that does not complete the pickup', () => {
+    expect(written(b097(2))).toEqual({ irregular: ['0:4'], inferredPickup: false });
+    expect(written(b097(5))).toEqual({ irregular: ['0:4'], inferredPickup: false });
   });
 
-  it('still rejects an implicit measure that is longer than the bar', () => {
-    expect(code(pickup + measureXml('1', q(4)) + measureXml('X1', q(5), ' implicit="yes"') + measureXml('2', q(3)))).toBe(
-      'MEASURE_DURATION_MISMATCH',
-    );
+  it('D-090, was a rejection, now read as written: an implicit measure that is longer than the bar', () => {
+    expect(written(pickup + measureXml('1', q(4)) + measureXml('X1', q(5), ' implicit="yes"') + measureXml('2', q(3)))).toEqual({ irregular: ['0:X1'], inferredPickup: false });
   });
 
-  it('a later implicit measure that is short still becomes the pickup (D-045 unchanged)', () => {
-    expect(code(pickup + measureXml('1', q(4)) + measureXml('2', q(2), ' implicit="yes"') + measureXml('3', q(3)))).toBe(
-      'MEASURE_DURATION_MISMATCH',
-    );
+  it('D-090, was a rejection, now read as written: a later implicit measure that is short still becomes the pickup (D-045 unchanged)', () => {
+    expect(written(pickup + measureXml('1', q(4)) + measureXml('2', q(2), ' implicit="yes"') + measureXml('3', q(3)))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 });
 
@@ -76,27 +72,27 @@ describe('a short bar that closes a repeat or an ending completes the pickup (Fu
     expect(build(furElise(q(3) + endingDiscontinue)).parts[0]?.measures[3]?.isImplicit).toBe(true);
   });
 
-  it('still rejects the same short bar when nothing in the file closes a section', () => {
-    expect(code(furElise(q(3)))).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: the same short bar when nothing in the file closes a section', () => {
+    expect(written(furElise(q(3)))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 
-  it('a forward repeat or an ending start does not end a section', () => {
-    expect(code(furElise(forward + q(3)))).toBe('MEASURE_DURATION_MISMATCH');
-    expect(code(furElise(endingStart('1') + q(3)))).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a forward repeat or an ending start does not end a section', () => {
+    expect(written(furElise(forward + q(3)))).toEqual({ irregular: ['0:3'], inferredPickup: false });
+    expect(written(furElise(endingStart('1') + q(3)))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 
-  it('still rejects a repeat-closing bar that does not complete the pickup', () => {
-    expect(code(furElise(q(2) + backward))).toBe('MEASURE_DURATION_MISMATCH');
-    expect(code(furElise(q(4) + q(1) + backward))).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a repeat-closing bar that does not complete the pickup', () => {
+    expect(written(furElise(q(2) + backward))).toEqual({ irregular: ['0:3'], inferredPickup: false });
+    expect(written(furElise(q(4) + q(1) + backward))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 
-  it('still rejects a short repeat-closing bar when the file states no pickup', () => {
-    expect(code(measureXml('1', ATTRS + q(4)) + measureXml('2', q(3) + backward) + measureXml('3', q(4)))).toBe('MEASURE_DURATION_MISMATCH');
+  it('D-090, was a rejection, now read as written: a short repeat-closing bar when the file states no pickup', () => {
+    expect(written(measureXml('1', ATTRS + q(4)) + measureXml('2', q(3) + backward) + measureXml('3', q(4)))).toEqual({ irregular: ['0:2'], inferredPickup: false });
   });
 
-  it('does not complete a pickup of an earlier section after a different time signature', () => {
+  it('D-090, was a rejection, now read as written: does not complete a pickup of an earlier section after a different time signature', () => {
     const time = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
-    expect(code(pickup + measureXml('1', q(4)) + measureXml('2', time + q(3)) + measureXml('3', q(2) + backward))).toBe('MEASURE_DURATION_MISMATCH');
+    expect(written(pickup + measureXml('1', q(4)) + measureXml('2', time + q(3)) + measureXml('3', q(2) + backward))).toEqual({ irregular: ['0:3'], inferredPickup: false });
   });
 
   it('still completes the pickup after the same time signature restated (D-045 amendment 5)', () => {

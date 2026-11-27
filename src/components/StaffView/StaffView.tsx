@@ -387,6 +387,12 @@ function MeasureView({ measure, system, active, first, focused, onSelect }: { me
           {measure.number}
         </text>
       ) : null}
+      {measure.length === undefined ? null : (
+        <text className="staff-measure-length" x={measure.x + 0.4 + (first && measure.showNumber ? 2.4 : 0)} y={system.numberY} fontSize={1.1} fontStyle="italic" fill="currentColor">
+          <title>{measure.length.title}</title>
+          {measure.length.text}
+        </text>
+      )}
       {span === undefined ? null : (
         <g className="staff-ending" data-position={span.position}>
           <path

@@ -13,6 +13,7 @@ import { DIATONIC_SHORT_SYLLABLES, DIATONIC_SYLLABLES, COMPACT_SYLLABLE_MEANING 
 import { formatNote, letterName, marksFor, spokenLetterName } from './formatNote.ts';
 import { partReferenceMedians, registerSpoken } from '../music/solfa/register.ts';
 import { NOT_YET_SUPPORTED_TEXT, reduceFraction } from './compactNotation.ts';
+import { expectedLengthText, writtenLengthText } from '../music/rhythm/irregular.ts';
 import type { Pitch } from '../music/types.ts';
 
 export interface ViewItem {
@@ -73,8 +74,13 @@ export interface ViewItem {
 export interface ViewCell {
   beatIndex: number;
   /** 'unresolved': the whole cell is unresolved time (D-044). Mixed cells are 'notes' and show each item. */
-  kind: 'notes' | 'held' | 'rest' | 'empty' | 'unresolved';
+  kind: 'notes' | 'held' | 'rest' | 'empty' | 'unresolved' | 'gap';
   items: ViewItem[];
+  /**
+   * True on the last cell of a part whose bar is shorter than another part's here (D-090): what follows this
+   * cell, inside the beat or in the next cells, is a marked gap. Nothing was added. Absent (never false) otherwise.
+   */
+  gapAfter?: true;
   /** Text shown between several items in one cell (conventions.subBeatSeparator); '' for none. */
   separator: string;
 }
@@ -126,6 +132,11 @@ export interface ViewMeasure {
   number: string;
   ariaLabel: string;
   rows: ViewRow[];
+  /**
+   * Set when at least one part's bar does not add up to its time signature and was read as written (D-090).
+   * `text` is the short label drawn with the measure and `title` the full sentence.
+   */
+  length?: { text: string; title: string };
   /** Barlines of the measure edges as the file writes them (D-055). Absent when the measure has no <barline>. */
   bars?: { left?: ViewBar; right?: ViewBar; middle?: ViewBar[] };
   /** Navigation markings of the measure, de-duplicated across parts (D-055). Absent when none. */
@@ -148,7 +159,7 @@ export interface ViewPart {
 export interface ViewNotice {
   /** 'warning' is shown by default; 'info' sits under "Read more" in the summary (D-061). */
   level: 'warning' | 'info';
-  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation';
+  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation' | 'irregularBars' | 'noFixedMetre';
   text: string;
 }
 
@@ -162,6 +173,8 @@ export interface ScoreView {
     timeStated: boolean;
     /** e.g. "G major · Do = G" or "E minor"; null when the score has no measures. */
     key: string | null;
+    /** Number of measures where some part's bar does not match its time signature and was read as written (D-090). Absent when none. */
+    irregularMeasureCount?: number;
     parts: ViewPart[];
   };
   notices: ViewNotice[];
@@ -862,6 +875,176 @@ function fermataPlaces(score: Score): string[] {
   return [...seen.values()];
 }
 
+
+interface IrregularFact {
+  /** Text of the written length, and of what the time signature gives. */
+  written: string;
+  expected: string;
+  /** The count alone, such as "4". */
+  expectedCount: string;
+  time: string;
+  /** Exact written length as a fraction of a whole note, to compare lengths. */
+  key: string;
+}
+
+function irregularFact(m: Measure): IrregularFact | null {
+  if (m.irregular === undefined) return null;
+  const { num, den } = reduceFraction(m.irregular.writtenTicks, m.divisionsPerQuarter * 4);
+  return {
+    written: writtenLengthText(m),
+    expected: expectedLengthText(m),
+    expectedCount: String(m.timeSignature.beats),
+    time: `${m.timeSignature.beats}/${m.timeSignature.beatType}`,
+    key: `${num}/${den}`,
+  };
+}
+
+/** The staff or part a row belongs to, for notices: voices of one shared staff are one entry (they share the staff's length). */
+function sourceName(part: Part, label: string): { id: string; name: string } {
+  const s = part.split;
+  if (s === null) return { id: `part:${part.id}`, name: label };
+  const where = s.staves > 1 ? `part ${s.sourceIndex + 1}, staff ${s.staff}` : `staff ${s.sourceIndex + 1}`;
+  const name = part.name.trim();
+  return { id: `staff:${s.sourceId}|${s.staff}`, name: name === '' ? capital(where) : `${name} (${where})` };
+}
+
+/** "measure 23", "measures 10 to 16" for runs of positions that are next to each other. */
+function runsText(entries: { index: number; number: string }[]): string {
+  const runs: { index: number; number: string }[][] = [];
+  for (const e of entries) {
+    const run = runs[runs.length - 1];
+    if (run !== undefined && (run[run.length - 1] as { index: number }).index + 1 === e.index) run.push(e);
+    else runs.push([e]);
+  }
+  const parts = runs.map((r) => (r.length === 1 ? (r[0] as { number: string }).number.slice(0, 20) : r.length === 2 ? `${(r[0] as { number: string }).number.slice(0, 20)} and ${(r[1] as { number: string }).number.slice(0, 20)}` : `${(r[0] as { number: string }).number.slice(0, 20)} to ${(r[r.length - 1] as { number: string }).number.slice(0, 20)}`));
+  const n = entries.length;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1] as string}` : (parts[0] as string);
+  return `${n === 1 ? 'measure' : 'measures'} ${list}`;
+}
+
+/**
+ * D-090: every bar that does not add up to its time signature, per part, with what it adds up to and what the
+ * time signature gives. Voices of one shared staff are one entry. Returns null when every bar matches.
+ */
+function irregularBarsNotice(score: Score, labels: string[]): ViewNotice | null {
+  const byStaff = new Map<string, { name: string; items: { index: number; number: string; fact: IrregularFact }[] }>();
+  score.parts.forEach((part, p) => {
+    const { id, name } = sourceName(part, labels[p] ?? part.id);
+    if (byStaff.has(id)) return;
+    const items: { index: number; number: string; fact: IrregularFact }[] = [];
+    part.measures.forEach((m, index) => {
+      const fact = irregularFact(m);
+      if (fact !== null) items.push({ index, number: m.number, fact });
+    });
+    if (items.length > 0) byStaff.set(id, { name, items });
+  });
+  if (byStaff.size === 0) return null;
+  const sentences: string[] = [];
+  const pickupHints: string[] = [];
+  for (const { name, items } of byStaff.values()) {
+    // Bars with the same written length (against the same time signature) are one phrase; every bar is listed.
+    const groups = new Map<string, typeof items>();
+    for (const it of items) {
+      const key = `${it.fact.key}|${it.fact.time}`;
+      const g = groups.get(key);
+      if (g === undefined) groups.set(key, [it]);
+      else g.push(it);
+    }
+    const phrases = [...groups.values()].map((g) => {
+      const f = (g[0] as (typeof items)[number]).fact;
+      return `${f.written} instead of ${f.expected} (${f.time}) in ${runsText(g)}`;
+    });
+    sentences.push(`${name}: ${phrases.join('; ')}.`);
+    // Not a guess made for the user: an unmarked pickup that the final bar completes exactly is pointed out only.
+    const part = score.parts.find((p, i) => sourceName(p, labels[i] ?? p.id).name === name);
+    const firstIrr = part?.measures[0]?.irregular;
+    const lastIrr = part?.measures[part.measures.length - 1]?.irregular;
+    const f0 = part?.measures[0];
+    const fl = part?.measures[(part?.measures.length ?? 1) - 1];
+    if (part !== undefined && f0 !== undefined && fl !== undefined && f0 !== fl && firstIrr !== undefined && lastIrr !== undefined && f0.divisionsPerQuarter === fl.divisionsPerQuarter && f0.timeSignature.beats === fl.timeSignature.beats && f0.timeSignature.beatType === fl.timeSignature.beatType && firstIrr.writtenTicks + lastIrr.writtenTicks === firstIrr.expectedTicks && firstIrr.writtenTicks < firstIrr.expectedTicks) {
+      pickupHints.push(`${name}: the first bar (measure ${f0.number.slice(0, 20)}) and the last bar (measure ${fl.number.slice(0, 20)}) add up to exactly one bar, so the first bar may be a pickup that the file does not mark. It is shown as written.`);
+    }
+  }
+  const differ = measuresWhereLengthsDiffer(score);
+  const differText = differ.length === 0 ? '' : ` The parts do not write the same length in ${runsText(differ)}: the shorter part shows a marked gap there, and no rest was added to fill it.`;
+  const text = `Some bars do not add up to their time signature, so the music was read as written. Each such bar is drawn at the length its notes add up to and every note plays for its written length. Nothing was added, removed or moved, and no time signature was guessed. ${sentences.join(' ')}${differText}${pickupHints.length > 0 ? ` ${pickupHints.join(' ')}` : ''} If the music sounds wrong, check the printed score or ask the publisher for a corrected file.`;
+  return { level: 'warning', kind: 'irregularBars', text };
+}
+
+/** D-090: parts that write `<senza-misura/>` (no fixed metre), by part and measures. Null when none does. */
+function noFixedMetreNotice(score: Score, labels: string[]): ViewNotice | null {
+  const seen = new Set<string>();
+  const sentences: string[] = [];
+  score.parts.forEach((part, p) => {
+    const { id, name } = sourceName(part, labels[p] ?? part.id);
+    if (seen.has(id)) return;
+    seen.add(id);
+    const entries = part.measures.map((m, index) => ({ index, number: m.number, senza: m.senzaMisura === true })).filter((e) => e.senza);
+    if (entries.length > 0) sentences.push(`${name}: ${runsText(entries)}.`);
+  });
+  if (sentences.length === 0) return null;
+  return {
+    level: 'info',
+    kind: 'noFixedMetre',
+    text: `Some parts have no fixed time signature in the file (senza misura): ${sentences.join(' ')} Their bars are shown at the length their notes add up to, with the beats of the score's time signature to line them up, and no time signature is drawn for them.`,
+  };
+}
+
+/** Written length of a measure of one part as an exact fraction of a whole note: sum of its events / (4 x divisions). */
+function writtenLength(m: Measure): { num: number; den: number } {
+  let ticks = 0;
+  for (const c of m.beatCells) for (const e of c.events) ticks += e.durationTicks;
+  return reduceFraction(ticks, m.divisionsPerQuarter * 4);
+}
+
+/** Positions (with the measure number) where some part's bar was read as written and the parts write different lengths. */
+function measuresWhereLengthsDiffer(score: Score): { index: number; number: string }[] {
+  const count = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
+  const out: { index: number; number: string }[] = [];
+  for (let m = 0; m < count; m++) {
+    const here = score.parts.map((p) => p.measures[m]).filter((x): x is Measure => x !== undefined);
+    if (!here.some((x) => x.irregular !== undefined)) continue;
+    const keys = new Set(here.map((x) => { const l = writtenLength(x); return `${l.num}/${l.den}`; }));
+    if (keys.size > 1) out.push({ index: m, number: (here[0] as Measure).number });
+  }
+  return out;
+}
+
+/** Pads the shorter rows of a measure where some part's bar was read as written, so every part has the same columns (D-090). */
+function padGaps(rows: ViewRow[], sourceMeasures: Measure[]): void {
+  const most = rows.reduce((max, r) => Math.max(max, r.cells.length), 0);
+  // The longest written length of the measure; a part that is shorter has a gap after its last note.
+  const lengths = sourceMeasures.map(writtenLength);
+  const longest = lengths.reduce<{ num: number; den: number }>((best, l) => (l.num * best.den > best.num * l.den ? l : best), { num: 0, den: 1 });
+  rows.forEach((row, r) => {
+    const own = lengths[r];
+    const shorter = own !== undefined && own.num * longest.den < longest.num * own.den;
+    for (let k = row.cells.length; k < most; k++) row.cells.push({ beatIndex: k, kind: 'gap', items: [], separator: '' });
+    // Cells that exist but are only partly filled (a bar a fraction of a beat short) are marked too.
+    const lastReal = [...row.cells].reverse().find((c) => c.kind !== 'gap');
+    if (shorter && lastReal !== undefined) lastReal.gapAfter = true;
+  });
+}
+
+/** The label drawn with a measure whose bar was read as written (D-090). */
+function measureLength(sourceMeasures: Measure[]): ViewMeasure['length'] | undefined {
+  const facts = sourceMeasures.map(irregularFact).filter((f): f is IrregularFact => f !== null);
+  const first = facts[0];
+  if (first === undefined) return undefined;
+  // Every part writes this bar at the same irregular length.
+  const same = facts.length === sourceMeasures.length && facts.every((f) => f.key === first.key && f.time === first.time);
+  if (same) {
+    return {
+      text: `${first.written}, not ${first.expectedCount}`,
+      title: `This bar adds up to ${first.written}, but ${first.time} has ${first.expected}. It is shown and played as written.`,
+    };
+  }
+  return {
+    text: 'Parts differ in length here',
+    title: `The parts write this bar at different lengths (${[...new Set(facts.map((f) => f.written))].join(' and ')} where ${first.time} has ${first.expected}). A part that is shorter shows a marked gap. Nothing was added.`,
+  };
+}
+
 export function buildScoreView(
   score: Score,
   solfa: SolfaScore,
@@ -898,6 +1081,7 @@ export function buildScoreView(
   let hasChromatic = false;
   let hasMicrotonal = false;
   let hasMoreVerses = false;
+  let irregularMeasures = 0;
 
   for (let m = 0; m < measureCount; m++) {
     const rows: ViewRow[] = [];
@@ -947,8 +1131,15 @@ export function buildScoreView(
       }
       rows.push(row);
     });
+    // D-090: where a bar was read as written, every part gets the same columns; a shorter part shows a marked gap.
+    if (sourceMeasures.some((x) => x.irregular !== undefined || x.senzaMisura === true)) padGaps(rows, sourceMeasures);
     const shownNumber = number ?? String(m + 1);
     const view: ViewMeasure = { number: shownNumber, ariaLabel: `Measure ${shownNumber}`, rows };
+    const length = measureLength(sourceMeasures);
+    if (length !== undefined) {
+      view.length = length;
+      irregularMeasures += 1;
+    }
     const bars = measureBars(sourceMeasures);
     if (bars !== undefined) view.bars = bars;
     const items = rows.flatMap((r) => r.cells.flatMap((c) => c.items));
@@ -1083,6 +1274,11 @@ export function buildScoreView(
       text: `${pickups.join(' ')} Nothing was added or changed. If this is wrong, check the printed score.`,
     });
   }
+  const notLabels = score.parts.map((part, p) => partLabel(part, positions[p] ?? p + 1, score.parts).fullName);
+  const irregularNotice = irregularBarsNotice(score, notLabels);
+  if (irregularNotice !== null) notices.push(irregularNotice);
+  const noMetreNotice = noFixedMetreNotice(score, notLabels);
+  if (noMetreNotice !== null) notices.push(noMetreNotice);
   const omitted = score.omittedParts ?? [];
   if (omitted.length > 0) {
     notices.push({
@@ -1136,6 +1332,7 @@ export function buildScoreView(
       timeStated: !score.parts.every((p) => p.measures[0]?.timeStated === false),
       timeSignature: timeMeasure ? `${timeMeasure.timeSignature.beats}/${timeMeasure.timeSignature.beatType}` : null,
       key: firstMeasure ? summaryKeyText(keyMeasure ?? firstMeasure, transposedFrom) : null,
+      ...(irregularMeasures > 0 ? { irregularMeasureCount: irregularMeasures } : {}),
       parts: score.parts.map((part, p) => ({
         id: part.id,
         name: partLabel(part, positions[p] ?? p + 1, score.parts).fullName,

@@ -338,6 +338,22 @@ h3 {
   color: var(--text-muted);
 }
 
+/* D-090: a bar read as written shows what its notes add up to, next to the measure number. */
+.measure__length {
+  position: absolute;
+  top: 0;
+  left: 2rem;
+  right: 0.125rem;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .measure__scroll {
   display: flex;
   flex-direction: column;
@@ -426,6 +442,27 @@ h3 {
 }
 
 .beat__unresolved {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* A part whose bar is shorter than another part's (D-090): a marked gap, never a rest. */
+.beat--gap {
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--text-muted) 30%, transparent) 5px 6px
+  );
+  outline: 1px dotted var(--text-muted);
+  outline-offset: -3px;
+}
+
+/* The last cell of a part whose bar ends before another part's (D-090): a hatched strip at its right edge. */
+.beat--gap-after {
+  box-shadow: inset -0.5rem 0 0 -0.25rem color-mix(in srgb, var(--text-muted) 35%, transparent);
+}
+
+.beat__gap {
   color: var(--text-muted);
   font-weight: 400;
 }
