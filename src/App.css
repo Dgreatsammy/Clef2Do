@@ -1338,6 +1338,7 @@ h3 {
 .score--compact .beat--compact.beat--notes:first-child,
 .score--compact .beat--compact.beat--rest:first-child,
 .score--compact .beat--compact.beat--unresolved:first-child {
+  padding-left: 0.125rem;
   border-left: 0;
 }
 
