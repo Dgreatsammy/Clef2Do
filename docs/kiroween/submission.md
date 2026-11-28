@@ -94,7 +94,7 @@ No code existed before 2026-11-12, when the repository was created (first commit
 ## Links
 
 - Live app: https://solfa-studio.oluwaseunsdr.workers.dev/
-- Repository: [REPO URL, public; see blocker in `submission-checklist.md`]
+- Repository: https://github.com/Dgreatsammy/clef2do
 - Demo video: [VIDEO URL]
 - Blog post: [BLOG URL]
 - Licence: MIT (`LICENSE`)
