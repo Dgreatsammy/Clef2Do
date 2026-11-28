@@ -11,6 +11,8 @@ import { buildTimeline } from '../timeline.ts';
 import type { ScheduledNote } from '../types.ts';
 
 const EIGHTH = 0.25;
+/** Seconds cut from a note followed at once by the same pitch (D-094). */
+const REPEAT_GAP = 0.07;
 
 function pitch(step: Pitch['step'], octave: number): Pitch {
   return { step, alter: 0, octave };
@@ -99,13 +101,20 @@ describe('scheduled notes of a 9/8 hymn with a bar read as written', () => {
   const notes = schedule();
   const of = (partIndex: number): ScheduledNote[] => notes.filter((n) => n.partIndex === partIndex).sort((a, b) => a.startTime - b.startTime);
 
-  it('starts every eighth at its written time on the shared bar grid and lasts exactly one eighth', () => {
+  /** Written length of a note: one eighth, less the repeat gap when the next note of the part has the same pitch. */
+  const lengthOf = (list: ScheduledNote[], i: number): number => {
+    const next = list[i + 1];
+    const repeated = next !== undefined && next.frequency === list[i]?.frequency && Math.abs(next.startTime - ((list[i]?.startTime ?? 0) + EIGHTH)) < 1e-9;
+    return repeated ? EIGHTH - REPEAT_GAP : EIGHTH;
+  };
+
+  it('starts every eighth at its written time on the shared bar grid and lasts one eighth, less a gap before a repeat', () => {
     const a = of(0);
     expect(a).toHaveLength(30);
     // Bar 2 starts after the nine eighths of bar 1 and bar 3 after the twelve of bar 2 (the longest voice sets the grid).
     a.forEach((n, i) => {
       expect(n.startTime).toBeCloseTo(i * EIGHTH, 9);
-      expect(n.duration).toBeCloseTo(EIGHTH, 9);
+      expect(n.duration).toBeCloseTo(lengthOf(a, i), 9);
     });
     const b = of(1);
     expect(b).toHaveLength(27);
@@ -113,7 +122,7 @@ describe('scheduled notes of a 9/8 hymn with a bar read as written', () => {
       const barIndex = Math.floor(i / 9);
       const barStart = [0, 9, 21][barIndex] ?? 0;
       expect(n.startTime).toBeCloseTo((barStart + (i % 9)) * EIGHTH, 9);
-      expect(n.duration).toBeCloseTo(EIGHTH, 9);
+      expect(n.duration).toBeCloseTo(lengthOf(b, i), 9);
     });
   });
 
@@ -126,7 +135,9 @@ describe('scheduled notes of a 9/8 hymn with a bar read as written', () => {
       if (previous === undefined || current === undefined) continue;
       const gap = current.startTime - (previous.startTime + previous.duration);
       expect(gap).toBeGreaterThan(-1e-9); // no overlapping retrigger in one voice
-      if (gap > 1e-9) gaps.push({ from: previous.startTime + previous.duration, length: gap });
+      if (gap > 1e-9 && previous.frequency !== current.frequency) gaps.push({ from: previous.startTime + previous.duration, length: gap });
+      // Same pitch at once: a short silence separates the two notes, so the repeat is heard.
+      if (previous.frequency === current.frequency && gap < 0.5) expect(gap).toBeCloseTo(REPEAT_GAP, 9);
     }
     // One gap: the three eighths (0.75 s) by which bar 2 of part A outlasts part B, after bar 2's ninth eighth.
     expect(gaps).toHaveLength(1);
@@ -185,7 +196,10 @@ describe('scheduled notes of a 9/8 hymn with a bar read as written', () => {
     const peak = Math.max(...envelopes.flatMap((e) => e.events.map((x) => x.value)));
     expect(peak).toBeGreaterThan(0);
     // Every join inside the first 21 eighths (bars 1 and 2 of the run are continuous in part A).
+    const notesOfA = of(0);
     for (let join = 1; join < 29; join++) {
+      // A repeated pitch is deliberately separated (D-094), so only joins between different pitches are legato.
+      if (notesOfA[join - 1]?.frequency === notesOfA[join]?.frequency) continue;
       for (const offset of [0, 0.25, 0.5, 0.75, 1]) {
         const t = join * EIGHTH + offset * 0.01;
         const sum = envelopes.reduce((s, e) => s + levelOf(e.events, t), 0);

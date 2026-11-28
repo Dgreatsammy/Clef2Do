@@ -12,6 +12,8 @@ export interface TimelineNote {
   measureIndex: number;
   /** Beat cell (BeatCell.beatIndex) where the note starts. */
   beatIndex: number;
+  /** True when the next note of the part starts where this one ends on the same pitch, so a short gap is left (D-094). */
+  repeatsNext?: boolean;
 }
 
 export interface PartTimeline {
