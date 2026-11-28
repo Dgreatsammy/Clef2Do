@@ -95,6 +95,8 @@ For me, Kiro Web was more than an alternative interface to the IDE. It made sust
 
 Solfa Studio is a practical example of how accessible, cloud-based AI development tools can help an individual developer build and deploy a meaningful software product despite significant resource constraints.
 
+Hackathon submission materials (Kiroween, Resurrection category) are in `docs/kiroween/`.
+
 ## Deployment
 
 The site is static. `wrangler.jsonc` configures Cloudflare Workers Static Assets with `./dist` as the asset directory and no Worker script. Production is deployed from the `main` branch by Cloudflare's Git integration.
