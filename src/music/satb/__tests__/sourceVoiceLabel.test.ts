@@ -71,6 +71,23 @@ describe('sourceVoiceLabel: closed score on a treble and a bass staff (D-085 ame
     expect(labels(closedScore({ treble: [4, 5] }))).toEqual([null, null, null, null]);
     expect(labels(closedScore({ bass: [2, 3] }))).toEqual([null, null, null, null]);
   });
+  it('keeps position labels when the voices are level, or when one voice has only rests', () => {
+    expect(labels(closedScore({ treble: [4, 4] }))).toEqual([null, null, null, null]);
+    const parts = closedScore();
+    const restOnly = { ...(parts[1] as Part), measures: [{ ...(parts[1] as Part).measures[0], beatCells: [] } as unknown as Measure] };
+    expect(labels([parts[0] as Part, restOnly, parts[2] as Part, parts[3] as Part])).toEqual([null, null, null, null]);
+  });
+  it('keeps position labels when the voices cross in many measures even though the first is higher on average', () => {
+    const parts = closedScore();
+    const heights = (octaves: number[], base: Part): Part => ({
+      ...base,
+      measures: octaves.map((octave) => (voice('x', 1, 'G', octave).measures[0] as Measure)),
+    });
+    const crossing = [heights([7, 4, 4, 4], parts[0] as Part), heights([4, 5, 5, 5], parts[1] as Part)];
+    expect(labels([...crossing, parts[2] as Part, parts[3] as Part])).toEqual([null, null, null, null]);
+    const mostly = [heights([5, 5, 5, 4], parts[0] as Part), heights([4, 4, 4, 5], parts[1] as Part)];
+    expect(labels([...mostly, parts[2] as Part, parts[3] as Part])).toEqual(['S', 'A', 'T', 'B']);
+  });
   it('keeps position labels when the score has another part or a staff with other than two voices', () => {
     const other = { ...voice('P3', 1, 'G', 5), split: null } as Part;
     expect(labels([...closedScore(), other])).toEqual([null, null, null, null, null]);

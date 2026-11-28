@@ -41,11 +41,11 @@ const GENERIC_NAME = /^(?:music|musicxml part|part\s*\d*|staff\s*\d*|voices?|voc
 
 const STEPS = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 } as const;
 
-/** Mean diatonic height of the single notes of a voice; null when it has none. */
-function meanHeight(part: Part): number | null {
-  let sum = 0;
-  let count = 0;
-  for (const measure of part.measures) {
+/** Mean diatonic height of the single notes of each measure of a voice (null for a measure without notes). */
+function measureHeights(part: Part): (number | null)[] {
+  return part.measures.map((measure) => {
+    let sum = 0;
+    let count = 0;
     for (const cell of measure.beatCells) {
       for (const event of cell.events) {
         if (event.kind !== 'note' || cell.isContinuation) continue;
@@ -53,8 +53,33 @@ function meanHeight(part: Part): number | null {
         count += 1;
       }
     }
-  }
-  return count === 0 ? null : sum / count;
+    return count === 0 ? null : sum / count;
+  });
+}
+
+/** Share of the measures sounding in both voices where the first lies at or below the second that is tolerated. */
+const MAX_CROSSED = 0.25;
+
+/**
+ * True when the first voice lies above the second: overall (strictly) and in all but a quarter of the measures
+ * where both have notes. A voice without notes, or voices that cross a lot, do not support the order.
+ */
+function firstIsHigher(first: Part, second: Part): boolean {
+  const a = measureHeights(first);
+  const b = measureHeights(second);
+  let compared = 0;
+  let crossed = 0;
+  let sumA = 0;
+  let sumB = 0;
+  a.forEach((high, i) => {
+    const low = b[i];
+    if (high === null || low === null || low === undefined) return;
+    compared += 1;
+    sumA += high;
+    sumB += low;
+    if (high <= low) crossed += 1;
+  });
+  return compared > 0 && sumA > sumB && crossed <= compared * MAX_CROSSED;
 }
 
 function clefSign(part: Part): string | null {
@@ -65,8 +90,8 @@ function clefSign(part: Part): string | null {
  * A closed score written as exactly two shared staves, a treble (G clef) one and a bass (F clef) one with two voices
  * each, and nothing else (D-085 amendment 2): the upper voice of the treble staff is S, the lower A; the upper voice
  * of the bass staff is T, the lower B. The staff names must be absent or generic, so nothing contradicts it, and the
- * first voice of each staff must sit higher than its second (a stand-in for stem direction, which the model lacks),
- * so the order of the voices is borne out by the notes. Otherwise null and the position label stays.
+ * first voice of each staff must sit higher than its second, overall and in nearly every measure (a stand-in for stem
+ * direction, which the model lacks), so the order of the voices is borne out by the notes; a voice of rests only fails it. Otherwise null and the position label stays.
  */
 function fromClefs(part: Part, parts: readonly Part[], split: VoiceSplit): string | null {
   if (parts.some((q) => q.split === null || q.split.staves > 1)) return null;
@@ -87,9 +112,7 @@ function fromClefs(part: Part, parts: readonly Part[], split: VoiceSplit): strin
     if (a === undefined || b === undefined) return null;
     if (clefSign(a) !== sign || clefSign(b) !== sign) return null;
     if (a.name !== b.name || (a.name.trim() !== '' && !GENERIC_NAME.test(a.name.trim()))) return null;
-    const high = meanHeight(a);
-    const low = meanHeight(b);
-    if (high !== null && low !== null && high <= low) return null;
+    if (!firstIsHigher(a, b)) return null;
   }
   const mine = roles.find(([staff]) => staff.includes(part));
   if (mine === undefined || (split.order !== 1 && split.order !== 2)) return null;
