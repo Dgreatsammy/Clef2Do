@@ -122,6 +122,7 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
         }
       }
     }
+    markRepeats(notes);
     return { partIndex, notes };
   });
 
@@ -132,6 +133,24 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
     timeline.slotStartBeats = slotStarts;
   }
   return timeline;
+}
+
+/** Flags each note that is followed at once by a note of the same pitch in the part (a repeated note). */
+function markRepeats(notes: TimelineNote[]): void {
+  const tolerance = 1e-9;
+  for (let i = 0; i < notes.length; i++) {
+    const note = notes[i];
+    if (note === undefined) continue;
+    const end = note.startBeat + note.lengthBeats;
+    for (let j = i + 1; j < notes.length; j++) {
+      const other = notes[j];
+      if (other === undefined || other.startBeat > end + tolerance) break;
+      if (Math.abs(other.startBeat - end) <= tolerance && other.frequency === note.frequency) {
+        note.repeatsNext = true;
+        break;
+      }
+    }
+  }
 }
 
 interface OpenTie {

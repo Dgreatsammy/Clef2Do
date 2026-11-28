@@ -13,9 +13,14 @@ export const ORGAN_PARTIALS: readonly { ratio: number; gain: number }[] = [
   { ratio: 4, gain: 0.12 },
 ];
 
-/** Soft organ-style onset and a short room-like release, both slower than the default voice. */
+/**
+ * Soft organ-style onset, slower than the default voice. The fade-out runs from the written end of
+ * the note to ORGAN_RELEASE seconds after it and equals the attack, so a note that starts exactly
+ * where the previous one of the part ends crosses over with it at a constant summed level (a
+ * 200 ms fade inside a 250 ms note made every legato join dip to near silence).
+ */
 export const ORGAN_ATTACK = 0.05;
-export const ORGAN_RELEASE = 0.2;
+export const ORGAN_RELEASE = ORGAN_ATTACK;
 /**
  * Peak of the summed voice. Partial gains are normalised to sum to 1, so one voice peaks at this
  * level at most; four voices through the 0.8 master gain stay at or below 0.64.
@@ -30,8 +35,9 @@ const TOTAL_GAIN = ORGAN_PARTIALS.reduce((sum, p) => sum + p.gain, 0);
 
 /**
  * Plays one organ note: sine partials -> partial gains -> envelope gain -> stop gain -> destination.
- * The envelope rises over 50 ms and falls over the last 200 ms of `duration` (or less for very short
- * notes), so there are no clicks. The stop gain lets a note be cut without cancelling the envelope.
+ * The envelope rises over 50 ms, holds until `duration` has passed and falls over the next 50 ms, so
+ * there are no clicks and the sounding length is the written length. The stop gain lets a note be cut
+ * without cancelling the envelope.
  */
 export function playOrganNote(
   ctx: AudioContext,
@@ -44,7 +50,7 @@ export function playOrganNote(
   const killer = ctx.createGain();
 
   const end = startTime + duration;
-  const releaseStart = Math.max(startTime + ORGAN_ATTACK, end - ORGAN_RELEASE);
+  const releaseStart = Math.max(startTime + ORGAN_ATTACK, end);
   const releaseEnd = releaseStart + ORGAN_RELEASE;
   envelope.gain.setValueAtTime(0, startTime);
   envelope.gain.linearRampToValueAtTime(ORGAN_PEAK, startTime + ORGAN_ATTACK);

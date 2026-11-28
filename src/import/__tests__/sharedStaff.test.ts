@@ -100,18 +100,18 @@ describe('closed-score SATB: realistic fixtures equal the four-part samples', ()
         expect(buildTimeline(up(closed))).toEqual(buildTimeline(up(open)));
       });
 
-      it('no role is guessed: the split parts have no SATB voice, and the view explains why', () => {
+      it('the split parts have no SATB voice (Part.voice stays null); the view labels them S, A, T, B from the staff names (D-085)', () => {
         expect(open.parts.map((p) => p.voice)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
         expect(closed.parts.map((p) => p.voice)).toEqual([null, null, null, null]);
         const view = buildScoreView(closed, solfaForScore(closed), DEFAULT_CONVENTIONS);
         expect(view.summary.parts.map((p) => [p.abbreviation, p.name])).toEqual([
-          ['1a', 'Soprano Alto (staff 1), voice 1'],
-          ['1b', 'Soprano Alto (staff 1), voice 2'],
-          ['2a', 'Tenor Bass (staff 2), voice 1'],
-          ['2b', 'Tenor Bass (staff 2), voice 2'],
+          ['S', 'Soprano Alto (staff 1), voice 1'],
+          ['A', 'Soprano Alto (staff 1), voice 2'],
+          ['T', 'Tenor Bass (staff 2), voice 1'],
+          ['B', 'Tenor Bass (staff 2), voice 2'],
         ]);
         expect(view.notices.map((n) => n.kind)).toContain('sharedStaff');
-        expect(view.measures[0]?.rows.map((r) => r.label)).toEqual(['1a', '1b', '2a', '2b']);
+        expect(view.measures[0]?.rows.map((r) => r.label)).toEqual(['S', 'A', 'T', 'B']);
         expect(new Set(view.measures[0]?.rows.map((r) => r.partId)).size).toBe(4);
       });
 

@@ -1141,13 +1141,34 @@ h3 {
   font-size: 0.875rem;
 }
 
+/* Card grid: 1 column by default, then 2, 3 and 4 columns as the screen widens (the app column stops
+   growing at 60 rem, so 3 and 4 columns share the same box width and the cards get narrower, not wider). align-items: start lets an opened "About this score" grow only its own card. */
 .library__results {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 0.75rem;
   padding: 0;
   margin: 0;
   list-style: none;
+}
+
+@media (min-width: 37.5rem) {
+  .library__results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 56.25rem) {
+  .library__results {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 75rem) {
+  .library__results {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .library__results[hidden],
@@ -1171,6 +1192,8 @@ h3 {
 }
 
 .library__card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
@@ -1189,7 +1212,8 @@ h3 {
 
 .library__load {
   min-height: 44px;
-  margin-top: 0.375rem;
+  margin-top: auto;
+  align-self: flex-start;
   max-width: 100%;
 }
 
@@ -1295,7 +1319,27 @@ h3 {
 /* A duration symbol belongs to the note before it, so it sits right after the letter, in the same size. */
 .note__dur {
   font-weight: 400;
+  font-size: 0.8em;
   color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+/* Beat grouping: the notes of one beat sit tight together in one cell, and a light solid divider with a little
+   room on both sides marks where the next beat starts. The divider is on cells that start a note or rest only,
+   so a long held note is never cut in two. Presentation only: tokens, durations and alignment are unchanged. */
+.score--compact .beat--compact.beat--notes,
+.score--compact .beat--compact.beat--rest,
+.score--compact .beat--compact.beat--unresolved {
+  padding-left: 0.375rem;
+  padding-right: 0.25rem;
+  border-left: 1px solid color-mix(in srgb, var(--text-muted) 55%, transparent);
+}
+
+.score--compact .beat--compact.beat--notes:first-child,
+.score--compact .beat--compact.beat--rest:first-child,
+.score--compact .beat--compact.beat--unresolved:first-child {
+  padding-left: 0.125rem;
+  border-left: 0;
 }
 
 /* A rest token (inferred "_" mark): same size, lighter colour. */

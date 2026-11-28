@@ -26,6 +26,9 @@ import type {
 
 const EPSILON = 1e-9;
 
+/** Seconds cut from a note that is followed by the same pitch, so the repeat is heard as a new note (D-094). */
+const REPEAT_GAP = 0.07;
+
 interface Anchor {
   time: number;
   beat: number;
@@ -142,6 +145,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const secondsPerBeat = 60 / bpm;
     let startTime = cursorTime + (startBeat - cursor) * secondsPerBeat;
     let duration = (endBeat - startBeat) * secondsPerBeat;
+    if (note.repeatsNext === true && endBeat >= note.startBeat + note.lengthBeats - EPSILON) {
+      duration -= Math.min(REPEAT_GAP, duration * 0.35);
+    }
     // A throttled timer (background tab, busy main thread) can leave the frontier behind the clock.
     // Notes that have already ended are dropped; one that is under way starts now with what is left,
     // so there is no burst of stale notes.

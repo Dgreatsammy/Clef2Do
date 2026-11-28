@@ -2,7 +2,12 @@
 // short attack and release; no samples or soundfonts. A later decision replaces only this module.
 
 const ATTACK = 0.01;
-const RELEASE = 0.06;
+/**
+ * The fade-out runs from the written end of the note to RELEASE seconds after it, and equals the
+ * attack, so a note that starts exactly where the previous one of the part ends crosses over with it
+ * at a constant summed level. A fade inside the note made every legato join dip to near silence.
+ */
+export const RELEASE = ATTACK;
 const PEAK = 0.25;
 /** Time constant of the quick fade used when a note is stopped early. */
 const STOP_FADE = 0.012;
@@ -16,7 +21,8 @@ export interface NoteHandle {
 
 /**
  * Plays one note: oscillator -> envelope gain -> stop gain -> destination.
- * The envelope rises over 10 ms and falls over the last 60 ms of `duration`, so there are no clicks.
+ * The envelope rises over 10 ms, holds until `duration` has passed and falls over the next 10 ms, so
+ * there are no clicks and the sounding length is the written length.
  * The separate stop gain lets a note be cut without cancelling the envelope mid-ramp, which would
  * make the level jump.
  */
@@ -35,7 +41,7 @@ export function playNote(
   const killer = ctx.createGain();
 
   const end = startTime + duration;
-  const releaseStart = Math.max(startTime + ATTACK, end - RELEASE);
+  const releaseStart = Math.max(startTime + ATTACK, end);
   const releaseEnd = releaseStart + RELEASE;
   envelope.gain.setValueAtTime(0, startTime);
   envelope.gain.linearRampToValueAtTime(PEAK, startTime + ATTACK);

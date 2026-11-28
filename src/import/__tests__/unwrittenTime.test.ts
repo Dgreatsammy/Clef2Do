@@ -148,7 +148,7 @@ describe('explicit rests, implied rests and unresolved time are kept apart (D-04
     expect(v.summary.parts.map((p) => p.playbackIncomplete)).toEqual([false, false]);
     const notice = v.notices.find((x) => x.kind === 'impliedVoiceRest');
     expect(notice?.text).toBe(
-      'Some voices write nothing where the other voices on their staff that write anything all rest (1b (staff 1, voice 2): measure 1). Those beats are shown and played as rests.',
+      'Some voices write nothing where the other voices on their staff that write anything all rest (A (staff 1, voice 2): measure 1). Those beats are shown and played as rests.',
     );
     expect(v.notices.map((x) => x.kind)).not.toContain('unresolvedVoiceTime');
   });
@@ -162,7 +162,7 @@ describe('explicit rests, implied rests and unresolved time are kept apart (D-04
     expect(v.summary.parts.map((p) => p.playbackIncomplete)).toEqual([false, true]);
     const notice = v.notices.find((x) => x.kind === 'unresolvedVoiceTime');
     expect(notice?.text).toBe(
-      'Playback is incomplete. The file writes no notes for some voices in places where another voice sings or nothing is written (1b (staff 1, voice 2): measure 1). The voice may rest there or sing with another voice; the file does not say which. Those beats are marked ? and nothing is played for them. Check the printed score.',
+      'Playback is incomplete. The file writes no notes for some voices in places where another voice sings or nothing is written (A (staff 1, voice 2): measure 1). The voice may rest there or sing with another voice; the file does not say which. Those beats are marked ? and nothing is played for them. Check the printed score.',
     );
     expect(buildTimeline(s).parts[1]?.notes.map((x) => [x.startBeat, x.lengthBeats])).toEqual([[0, 2]]);
   });

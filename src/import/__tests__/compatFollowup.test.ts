@@ -66,12 +66,12 @@ describe('S1: no positional SATB fallback; neutral labels (D-043 item 1)', () =>
     expect(view(build(parts(['   ', 'Alto']))).summary.parts.map((p) => [p.abbreviation, p.name])).toEqual([['1', 'Part 1'], ['A', 'Alto']]);
   });
 
-  it('unnamed parts after a shared staff are numbered by their part-list position', () => {
+  it('unnamed parts after a shared staff are numbered by their part-list position, while the staff named "Soprano Alto" shows S and A (D-085)', () => {
     const xml = scoreXml({
       list: scorePartXml('P1', 'Soprano Alto') + scorePartXml('P2'),
       parts: partXml('P1', measureXml('1', ATTRS + two)) + partXml('P2', measureXml('1', ATTRS + n('1', 'C', 3))),
     });
-    expect(view(build(xml)).summary.parts.map((p) => p.abbreviation)).toEqual(['1a', '1b', '2']);
+    expect(view(build(xml)).summary.parts.map((p) => p.abbreviation)).toEqual(['S', 'A', '2']);
   });
 
   it('named SATB parts are still identified, and named non-SATB parts keep their names', () => {
