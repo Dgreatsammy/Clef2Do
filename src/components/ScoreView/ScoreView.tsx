@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
 import { MINOR_COMPACT_NOTICE, LETTER_NAME_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
+import { groupIntoSystems, systemOverflows } from './systems.ts'
 import MeasureBlock from './MeasureBlock.tsx'
 import ScoreSummary from './ScoreSummary.tsx'
 
@@ -20,15 +21,17 @@ interface ScoreViewProps {
   onMeasureSelect?: (measureIndex: number) => void
   /** False when the staff view follows playback instead of the sol-fa view. */
   follow?: boolean
+  /** True in the sol-fa-only view: measures sit in systems of four (D-095). The combined view keeps the flat list. */
+  systems?: boolean
 }
 
-function ScoreView({ view, position = null, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true }: ScoreViewProps): ReactElement {
+function ScoreView({ view, position = null, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true, systems: grouped = false }: ScoreViewProps): ReactElement {
   const titleId = useId()
   const sectionRef = useRef<HTMLElement | null>(null)
   // A pick made in one view brings the same measure of the other view into sight (nearest, no focus move).
   useEffect(() => {
     if (focus === null) return
-    const selector = focus.from === 'staff' ? `.measures > [data-measure-index="${focus.index}"]` : `.staff-measure[data-measure-index="${focus.index}"]`
+    const selector = focus.from === 'staff' ? `.measures .measure[data-measure-index="${focus.index}"]` : `.staff-measure[data-measure-index="${focus.index}"]`
     const target = sectionRef.current?.querySelector(selector)
     if (target === null || target === undefined || typeof target.scrollIntoView !== 'function') return
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -43,6 +46,27 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
     () => ({ ...view, notices: view.notices.filter((n) => !LETTER_NAME_NOTICE_KINDS.includes(n.kind)) }),
     [view],
   )
+  // D-095: four measures to a system, fixed by measure index.
+  const systems = useMemo(() => (grouped ? groupIntoSystems(view.measures.length) : []), [grouped, view.measures.length])
+  // A system that scrolls sideways keeps the row labels in every measure (D-095). Set on the DOM, not in state, so a
+  // resize does not re-render the score.
+  useEffect(() => {
+    const root = sectionRef.current
+    if (!grouped || !showMeasures || root === null || typeof ResizeObserver === 'undefined') return
+    const update = (): void => {
+      const rem = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16
+      for (const system of root.querySelectorAll<HTMLElement>('.system')) {
+        const labelled = system.hasAttribute('data-overflow')
+        const count = system.children.length
+        if (systemOverflows(system.scrollWidth, system.clientWidth, count, labelled, rem)) system.setAttribute('data-overflow', '')
+        else system.removeAttribute('data-overflow')
+      }
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    for (const system of root.querySelectorAll('.system')) observer.observe(system)
+    return () => observer.disconnect()
+  }, [systems, grouped, showMeasures, view.measures])
   const hasMinor = view.notices.some((n) => n.kind === 'minor')
   return (
     <section
@@ -70,17 +94,40 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
       {showMeasures ? (
         <>
           <h3 className="sr-only">Measures</h3>
-          <ol className="measures" role="list">
-            {view.measures.map((measure, index) => (
-              <MeasureBlock
-                key={`${index}-${measure.number}`}
-                measure={measure}
-                activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
-                {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
-                follow={follow}
-              />
-            ))}
-          </ol>
+          {grouped ? (
+            <div className="measures measures--systems">
+              {systems.map((indices) => (
+                <ol key={indices[0]} className="system" role="list" data-system-start={indices[0]}>
+                  {indices.map((index) => {
+                    const measure = view.measures[index]
+                    if (measure === undefined) return null
+                    return (
+                      <MeasureBlock
+                        key={`${index}-${measure.number}`}
+                        measure={measure}
+                        activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
+                        {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
+                        follow={follow}
+                        sized
+                      />
+                    )
+                  })}
+                </ol>
+              ))}
+            </div>
+          ) : (
+            <ol className="measures" role="list">
+              {view.measures.map((measure, index) => (
+                <MeasureBlock
+                  key={`${index}-${measure.number}`}
+                  measure={measure}
+                  activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
+                  {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
+                  follow={follow}
+                />
+              ))}
+            </ol>
+          )}
         </>
       ) : null}
     </section>

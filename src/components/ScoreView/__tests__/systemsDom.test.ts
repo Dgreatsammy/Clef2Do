@@ -1,0 +1,123 @@
+// @vitest-environment happy-dom
+// DOM of the four-measures-per-system layout of the compact view (D-095).
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SAMPLE_CATALOGUE } from '../../../import/samples/catalogue.ts';
+import { loadSampleScore } from '../../../import/pipeline.ts';
+import { fixtureView, mountScoreView, viewOf } from '../../../presentation/__tests__/compactFixtures.ts';
+
+describe('compact view systems (D-095)', () => {
+  it('holds at most four measures per system, every measure once, in order', async () => {
+    const r = await loadSampleScore('alleluia');
+    if (!r.ok) throw new Error(r.error.message);
+    const view = viewOf(r.value);
+    const m = mountScoreView(view, null, { systems: true });
+    const systems = [...m.container.querySelectorAll('.measures > ol.system')];
+    expect(systems.length).toBe(Math.ceil(view.measures.length / 4));
+    const numbers: (string | null | undefined)[] = [];
+    systems.forEach((system, i) => {
+      const items = [...system.querySelectorAll(':scope > li.measure')];
+      expect(items.length).toBeLessThanOrEqual(4);
+      if (i < systems.length - 1) expect(items).toHaveLength(4);
+      items.forEach((li) => numbers.push(li.querySelector('.measure__number')?.textContent));
+    });
+    expect(numbers).toEqual(view.measures.map((x) => String(x.number)));
+    // Every measure keeps its rows and their accessible names.
+    for (const li of m.container.querySelectorAll('li.measure')) {
+      expect(li.querySelectorAll('.row[aria-label]').length).toBe(view.measures[0]?.rows.length);
+    }
+    m.unmount();
+  });
+
+  it.each(SAMPLE_CATALOGUE.map((e) => e.name))('every measure of %s publishes its width variables, and the last system may be short', async (name) => {
+    const r = await loadSampleScore(name);
+    if (!r.ok) throw new Error(r.error.message);
+    const view = viewOf(r.value);
+    const m = mountScoreView(view, null, { systems: true });
+    const items = [...m.container.querySelectorAll<HTMLElement>('.system > li.measure')];
+    expect(items).toHaveLength(view.measures.length);
+    for (const li of items) {
+      expect(li.style.getPropertyValue('--measure-min')).toMatch(/^calc\(/);
+      expect(Number(li.style.getPropertyValue('--measure-grow'))).toBeGreaterThanOrEqual(1);
+    }
+    // A pickup is the first of the four measures of the first system (a score with a pickup has measure number 0).
+    const first = m.container.querySelector('.system')?.children.length ?? 0;
+    expect(first).toBe(Math.min(4, view.measures.length));
+    m.unmount();
+  });
+});
+
+describe('combined Staff and sol-fa view keeps the flat list (D-095)', () => {
+  it.each(SAMPLE_CATALOGUE.map((e) => e.name))('renders %s as ol.measures > li.measure with no system and no width variables', async (name) => {
+    const r = await loadSampleScore(name);
+    if (!r.ok) throw new Error(r.error.message);
+    const view = viewOf(r.value);
+    const m = mountScoreView(view);
+    const list = m.container.querySelector('.measures');
+    expect(list?.tagName).toBe('OL');
+    expect(list?.className).toBe('measures');
+    expect(list?.getAttribute('role')).toBe('list');
+    expect(m.container.querySelector('.system, .measures--systems, [data-system-start]')).toBeNull();
+    const children = [...(list?.children ?? [])];
+    expect(children).toHaveLength(view.measures.length);
+    for (const li of children) {
+      expect(li.tagName).toBe('LI');
+      expect(li.classList.contains('measure')).toBe(true);
+      expect(li.getAttribute('style')).toBeNull();
+    }
+    m.unmount();
+  });
+});
+
+describe('a pickup counts as one of the first four measures (D-095)', () => {
+  it('groups a synthetic score with a short first measure and nine measures as 4 + 4 + 1', () => {
+    const full = ['C4:2', 'D4:2', 'E4:2', 'F4:2'];
+    const events = [['C4:2'], ...Array.from({ length: 7 }, () => full), ['C4:2', 'D4:2', 'E4:2']];
+    const view = fixtureView([events]);
+    expect(view.measures).toHaveLength(9);
+    const m = mountScoreView(view, null, { systems: true });
+    const sizes = [...m.container.querySelectorAll('.system')].map((s) => s.children.length);
+    expect(sizes).toEqual([4, 4, 1]);
+    expect(m.container.querySelector('.system')?.firstElementChild?.querySelector('.measure__number')?.textContent).toBe(String(view.measures[0]?.number));
+    m.unmount();
+  });
+});
+
+describe('data-overflow follows the measured width of a system (D-095)', () => {
+  const original = { scroll: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth'), client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth') };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    for (const [name, d] of [['scrollWidth', original.scroll], ['clientWidth', original.client]] as const) {
+      if (d === undefined) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+      else Object.defineProperty(HTMLElement.prototype, name, d);
+    }
+  });
+
+  it('sets the attribute on a system wider than its box and removes it when the box widens (the CSS hides labels only without it)', async () => {
+    let widths = { scroll: 1000, client: 800 };
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => widths.scroll });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => widths.client });
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { callbacks.push(cb); } observe(): void {} disconnect(): void {} });
+    const r = await loadSampleScore('alleluia');
+    if (!r.ok) throw new Error(r.error.message);
+    const m = mountScoreView(viewOf(r.value), null, { systems: true });
+    const systems = [...m.container.querySelectorAll('.system')];
+    expect(systems.length).toBeGreaterThan(1);
+    expect(systems.every((s) => s.hasAttribute('data-overflow'))).toBe(true);
+    widths = { scroll: 800, client: 800 };
+    callbacks.forEach((cb) => cb());
+    expect(systems.some((s) => s.hasAttribute('data-overflow'))).toBe(false);
+    // happy-dom does not apply the stylesheet, so the label rule itself is covered by compactCss.test.ts.
+    m.unmount();
+  });
+
+  it('has no system to observe in the flat combined view', async () => {
+    const observed: Element[] = [];
+    vi.stubGlobal('ResizeObserver', class { observe(el: Element): void { observed.push(el); } disconnect(): void {} });
+    const r = await loadSampleScore('alleluia');
+    if (!r.ok) throw new Error(r.error.message);
+    const m = mountScoreView(viewOf(r.value));
+    expect(observed.some((el) => el.classList.contains('system'))).toBe(false);
+    m.unmount();
+  });
+});

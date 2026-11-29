@@ -1289,6 +1289,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-095 — The sol-fa view shows four measures per line
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-02 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | The sol-fa-only view (view mode "Sol-fa") groups measures into systems of exactly four consecutive measures, fixed by measure index (indices 0-3, 4-7, and so on), with a break after every fourth measure. The last system may hold fewer. A pickup (index 0) counts as one of the first four measures, as in the first line of a printed hymnal. The staff view and the combined Staff and sol-fa view are unchanged: the staff keeps its width-based wrapping (`src/staff/layoutScore.ts`), and in the combined view `ScoreView` renders the flat `ol.measures` list of measures with the same markup and styles as before (no `.system`, no width variables, no observer). `App.tsx` turns the systems on only for the sol-fa-only view (`systems` prop of `ScoreView`), so the staff lines and the sol-fa lines of the sol-fa view do not match. Each measure keeps its own box and barlines. Measure widths in a system are proportional to their content (flex-grow is the sum of the column character widths, flex-basis is the minimum width of the columns), so rows of the four parts line up across the measures and there are no large gaps. From 40rem up and in print, the part labels (S, A, T, B) are drawn once, at the left of the system; the labels of the other measures are hidden (the rows keep their `aria-label`). On phones (under 40rem) a system keeps readable measure widths and scrolls sideways as a whole, with a label in every measure so the rows stay named when scrolled. On wider screens a system whose content is wider than the page also scrolls sideways inside itself instead of squeezing or wrapping, and keeps a label in every measure (`ScoreView` sets `data-overflow` on such a system from its measured width, using `systemOverflows`). The scroll box has padding so the focus outline of an edge measure is not clipped. Print changes from the earlier word-wrap flow to four measures per line; this is intended by the owner instruction. In print, a system is kept whole (`break-inside: avoid`), unclipped, and its four measures share the page width in proportion to their content (`flex: <weight> 1 0`), with columns shrinking to fit; measure boxes stay closed (D-086). Playback highlighting, follow-scroll (`scrollIntoView` with `inline: 'nearest'` scrolls the system) and measure selection are unchanged. |
+| **Rationale** | Owner instruction: four measures to a line, as in hymnals. Fixed groups of four are predictable and keep the same measures together at every screen width; a width-based wrap gave 1 to 4 measures per line. |
+| **Impact** | `src/components/ScoreView/ScoreView.tsx` (with `systems` set, the `.measures` list is a `div.measures.measures--systems` of `ol.system` lists; without it the flat list is unchanged), `src/components/ScoreView/systems.ts` (`groupIntoSystems`), `MeasureBlock.tsx` (`--measure-min`, `--measure-grow`, only with `sized`), `App.tsx`, `src/App.css`, `src/print/printStyles.css`. Tests: `systems.test.ts`, `systemsDom.test.ts`, `compactCss.test.ts`; `systemsDom.test.ts` also checks that the combined view keeps the flat list. |
+| **Source** | Owner instruction. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1490,9 +1503,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 77 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-094) |
+| Accepted | 78 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-095) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **111** |
+| **Total entries** | **112** |

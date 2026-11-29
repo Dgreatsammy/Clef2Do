@@ -17,11 +17,13 @@ interface MeasureBlockProps {
   onSelect?: (measureIndex: number) => void
   /** False when the staff view follows playback instead (view mode "both"); the sol-fa view then stays put. */
   follow?: boolean
+  /** True in the sol-fa view, where measures sit in systems of four (D-095): publishes the width variables. */
+  sized?: boolean
 }
 
 // memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
 // so a beat change re-renders at most two measures.
-const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, focused = false, onSelect, follow = true }: MeasureBlockProps): ReactElement {
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, focused = false, onSelect, follow = true, sized = false }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
@@ -75,6 +77,8 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, fo
       template: tracks.map((t) => `minmax(${t.min}, ${t.ch}fr)`).join(' '),
       // Same flex-basis for every part, so a wide measure gives all parts the same width.
       rowMin: `calc(${tracks.map((t) => t.min).join(' + ')})`,
+      // Share of the system width (four measures per system): proportional to the content.
+      weight: Math.max(1, tracks.reduce((sum, t) => sum + t.ch, 0)),
     }
   }, [measure])
 
@@ -88,6 +92,7 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, fo
       className={className}
       ref={blockRef}
       data-measure-index={index}
+      style={sized ? ({ '--measure-min': columns.rowMin, '--measure-grow': columns.weight } as unknown as CSSProperties) : undefined}
       data-focused={focused ? 'true' : undefined}
       aria-current={focused ? 'location' : undefined}
       onClick={onSelect === undefined || index === undefined ? undefined : () => onSelect(index)}

@@ -54,8 +54,8 @@ describe('view mode in the app', () => {
     await loadAlleluia();
     expect(container.querySelector('.view-mode-control input:checked')?.getAttribute('value')).toBe('solfa');
     expect(container.querySelector('.staff-section')).toBeNull();
-    expect(container.querySelectorAll('.measures > .measure').length).toBeGreaterThan(4);
-    expect(container.querySelector('.measures > .measure')?.hasAttribute('data-measure-index')).toBe(false);
+    expect(container.querySelectorAll('.measures .system > .measure').length).toBeGreaterThan(4);
+    expect(container.querySelector('.measures .measure')?.hasAttribute('data-measure-index')).toBe(false);
   });
 
   it('mounts the staff lazily in "both", numbers measures like sol-fa, and links picks', async () => {
@@ -63,6 +63,7 @@ describe('view mode in the app', () => {
     await chooseView('Staff and sol-fa');
     expect(localStorage.getItem(VIEW_MODE_STORAGE_KEY)).toBe('both');
     expect(container.querySelector('.staff-section svg')).not.toBeNull();
+    expect(container.querySelector('.system')).toBeNull();
     const solfa = container.querySelectorAll('.measures > .measure');
     const staff = container.querySelectorAll('.staff-measure');
     expect(staff.length).toBe(solfa.length);

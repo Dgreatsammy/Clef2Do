@@ -350,6 +350,13 @@ h3 {
   margin-top: 0.5rem;
 }
 
+/* D-095: the sol-fa-only view stacks systems of four measures; the flat list above is the combined view's. */
+.measures--systems {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 1rem;
+}
+
 .measure {
   position: relative;
   max-width: 100%;
@@ -448,6 +455,60 @@ h3 {
 
 .beat:first-child {
   border-left: 0;
+}
+
+/* D-095: one system is four consecutive measures side by side, wide in proportion to their content. A system wider
+   than the screen scrolls sideways as a whole, so measures never squeeze below their readable width. */
+.system {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0 0.375rem;
+  /* The padding keeps the focus and selection outlines of the edge measures inside the scroll box (overflow-y turns
+     auto with overflow-x); the negative margin gives the space back, so the measures stay aligned with the page. */
+  margin: -0.375rem;
+  padding: 0.375rem;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.system > .measure {
+  display: flex;
+  flex-direction: column;
+  flex: var(--measure-grow, 1) 0 calc(var(--measure-min, 8rem) + 0.5rem);
+  min-width: 0;
+  max-width: none;
+}
+
+.system > .measure > .measure__scroll {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.system > .measure .row {
+  flex: 1 1 auto;
+}
+
+/* Row labels once, at the left of the system. A system that scrolls sideways (data-overflow, set by ScoreView) and the
+   phone layout keep a label in every measure, so a scrolled system still names its rows. Print always draws them once. */
+@media screen and (min-width: 40rem) {
+  .system > .measure:first-child {
+    flex-basis: calc(var(--measure-min, 8rem) + 2.5rem);
+  }
+
+  .system:not([data-overflow]) > .measure:not(:first-child) .row__label {
+    display: none;
+  }
+
+  .system[data-overflow] > .measure:not(:first-child) {
+    flex-basis: calc(var(--measure-min, 8rem) + 2.5rem);
+  }
+}
+
+@media print {
+  .system > .measure:not(:first-child) .row__label {
+    display: none;
+  }
 }
 
 .beat--notes {
@@ -1398,6 +1459,18 @@ h3 {
     gap: 0.75rem 0.5rem;
   }
 
+  .score--compact .measures--systems {
+    gap: 0.75rem;
+  }
+
+  .score--compact .system {
+    gap: 0 0.25rem;
+  }
+
+  .system > .measure {
+    flex-basis: calc(var(--measure-min, 8rem) + 2.5rem);
+  }
+
   .notation-control__option {
     flex: 1 1 100%;
   }
@@ -1697,7 +1770,8 @@ h3 {
   border-radius: 0.25rem;
 }
 
-.measures > .measure[data-measure-index] {
+.measures > .measure[data-measure-index],
+.system > .measure[data-measure-index] {
   cursor: pointer;
 }
 

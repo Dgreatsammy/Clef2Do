@@ -97,6 +97,26 @@
     page-break-inside: avoid;
   }
 
+  /* D-095: a system of four measures is kept whole and scaled to the page width, never clipped. */
+  .system {
+    overflow: visible;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .system {
+    margin: 0 0 0.5rem;
+    padding: 0;
+  }
+
+  /* Basis 0 with shrink 1: the four measures share the page width in proportion to their content. */
+  .system > .measure {
+    display: flex;
+    flex: var(--measure-grow, 1) 1 0;
+    margin: 0;
+    min-width: 0;
+  }
+
   /* A wide measure shrinks its beat columns (alignment between parts is kept) so it fits the page. */
   .row {
     max-width: 100%;

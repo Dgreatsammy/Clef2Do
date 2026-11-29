@@ -51,10 +51,34 @@ describe('compact style: responsive CSS contract', () => {
     expect(compactPart).not.toMatch(/text-overflow/);
   });
 
-  it('measures still wrap onto new lines, and a wide measure scrolls only inside itself', () => {
-    expect(rule(appCss, '.measures')).toMatch(/flex-wrap:\s*wrap/);
+  it('systems of four measures stack, and a wide system scrolls only inside itself (D-095)', () => {
+    expect(rule(appCss, '.measures--systems')).toMatch(/flex-direction:\s*column/);
+    expect(rule(appCss, '.system')).toMatch(/flex-wrap:\s*nowrap/);
+    expect(rule(appCss, '.system')).toMatch(/overflow-x:\s*auto/);
+    expect(rule(appCss, '.system > .measure')).toMatch(/flex:\s*var\(--measure-grow/);
     expect(rule(appCss, '.measure__scroll')).toMatch(/overflow-x:\s*auto/);
     expect(rule(appCss, '.measure')).toMatch(/max-width:\s*100%/);
+  });
+
+  it('prints a system whole and unclipped (D-095)', () => {
+    const system = rule(printCss, '.system');
+    expect(system).toContain('break-inside: avoid');
+    expect(system).toMatch(/overflow:\s*visible/);
+    // Screen keeps flex-shrink 0; print must let the four measures shrink to the page width.
+    expect(rule(printCss, '.system > .measure')).toMatch(/flex:\s*var\(--measure-grow,\s*1\)\s+1\s+0/);
+  });
+
+  it('draws row labels once from 40rem up, keeps them in every measure of a scrolling system and on phones (D-095)', () => {
+    const wide = appCss.slice(appCss.indexOf('@media screen and (min-width: 40rem) {\n  .system'));
+    expect(rule(wide, '.system:not([data-overflow]) > .measure:not(:first-child) .row__label')).toMatch(/display:\s*none/);
+    expect(rule(wide, '.system[data-overflow] > .measure:not(:first-child)')).toMatch(/flex-basis/);
+    expect(appCss).not.toMatch(/\.system\s*>\s*\.measure:not\(:first-child\)\s*\.row__label[^{]*\{[^}]*\}[^@]*@media \(max-width/);
+    const phone = appCss.slice(appCss.lastIndexOf('@media', appCss.indexOf('.score--compact .system {')));
+    expect(rule(phone, '.system > .measure')).toMatch(/flex-basis/);
+  });
+
+  it('pads the scroll box of a system so the focus outline of an edge measure is not clipped', () => {
+    expect(rule(appCss, '.system')).toMatch(/padding:\s*0\.375rem/);
   });
 
   it('keeps the 44px row height and the playback ring', () => {

@@ -69,12 +69,12 @@ export function fixtureView(parts: string[][][], options: FixtureOptions = {}): 
 }
 
 /** Renders a ScoreView with the real ScoreView component (happy-dom). Call `unmount` when done. */
-export function mountScoreView(view: ScoreView, position: { measureIndex: number; beatIndex: number } | null = null): { container: HTMLElement; unmount: () => void } {
+export function mountScoreView(view: ScoreView, position: { measureIndex: number; beatIndex: number } | null = null, props: { systems?: boolean } = {}): { container: HTMLElement; unmount: () => void } {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  act(() => root.render(createElement(ScoreViewComponent, { view, position })));
+  act(() => root.render(createElement(ScoreViewComponent, { view, position, ...props })));
   return {
     container,
     unmount: () => {

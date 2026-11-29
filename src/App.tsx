@@ -263,6 +263,7 @@ function App(): ReactElement {
               position={playback.position}
               showMeasures={viewMode !== 'staff'}
               follow={viewMode !== 'both'}
+              systems={viewMode === 'solfa'}
               {...(viewMode === 'solfa' ? {} : { focus, onMeasureSelect: pickFromSolfa })}
               staff={
                 showStaff ? (
