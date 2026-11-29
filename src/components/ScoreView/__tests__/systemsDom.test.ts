@@ -104,9 +104,14 @@ describe('data-overflow follows the measured width of a system (D-095)', () => {
     const systems = [...m.container.querySelectorAll('.system')];
     expect(systems.length).toBeGreaterThan(1);
     expect(systems.every((s) => s.hasAttribute('data-overflow'))).toBe(true);
+    expect(systems.every((s) => s.getAttribute('tabindex') === '0')).toBe(true);
+    const first = systems[0]!;
+    const numbers = [...first.querySelectorAll('.measure__number')].map((n) => n.textContent);
+    expect(first.getAttribute('aria-label')).toBe(`Measures ${numbers[0]} to ${numbers[numbers.length - 1]}, scrolls sideways`);
     widths = { scroll: 800, client: 800 };
     callbacks.forEach((cb) => cb());
     expect(systems.some((s) => s.hasAttribute('data-overflow'))).toBe(false);
+    expect(systems.some((s) => s.hasAttribute('tabindex') || s.hasAttribute('aria-label'))).toBe(false);
     // happy-dom does not apply the stylesheet, so the label rule itself is covered by compactCss.test.ts.
     m.unmount();
   });

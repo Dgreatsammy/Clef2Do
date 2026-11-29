@@ -58,8 +58,19 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
       for (const system of root.querySelectorAll<HTMLElement>('.system')) {
         const labelled = system.hasAttribute('data-overflow')
         const count = system.children.length
-        if (systemOverflows(system.scrollWidth, system.clientWidth, count, labelled, rem)) system.setAttribute('data-overflow', '')
-        else system.removeAttribute('data-overflow')
+        if (systemOverflows(system.scrollWidth, system.clientWidth, count, labelled, rem)) {
+          system.setAttribute('data-overflow', '')
+          // Safari does not focus a scroll container, so the sideways scroll needs an explicit tab stop.
+          const start = Number(system.getAttribute('data-system-start'))
+          const first = view.measures[start]?.number
+          const last = view.measures[start + count - 1]?.number
+          system.setAttribute('tabindex', '0')
+          system.setAttribute('aria-label', `Measures ${first ?? ''} to ${last ?? ''}, scrolls sideways`)
+        } else {
+          system.removeAttribute('data-overflow')
+          system.removeAttribute('tabindex')
+          system.removeAttribute('aria-label')
+        }
       }
     }
     update()

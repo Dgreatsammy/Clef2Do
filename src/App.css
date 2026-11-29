@@ -472,6 +472,11 @@ h3 {
   overflow-x: auto;
 }
 
+.system:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .system > .measure {
   display: flex;
   flex-direction: column;
