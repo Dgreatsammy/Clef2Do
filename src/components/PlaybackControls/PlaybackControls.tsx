@@ -237,7 +237,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
 
   const loading = state.status === 'loading-engine'
   const active = state.status === 'playing' || state.status === 'paused'
-  const names = view.summary.parts.map((p) => p.name)
+  const names = view.summary.parts.map((p) => p.controlName)
 
   const measureOptions = view.measures.map((measure, index) => (
     <option key={index} value={index}>

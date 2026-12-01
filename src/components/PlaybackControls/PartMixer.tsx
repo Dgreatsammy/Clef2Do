@@ -42,10 +42,11 @@ function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixe
               >
                 {part.soloed ? (
                   <>
-                    <span aria-hidden="true">✓ </span>Solo on
+                    <span aria-hidden="true">✓ </span>
+                    {name}
                   </>
                 ) : (
-                  'Solo'
+                  name
                 )}
               </button>
             </div>

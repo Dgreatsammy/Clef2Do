@@ -691,7 +691,7 @@ h3 {
   min-width: 5.5rem;
 }
 
-/* The pressed state also changes the label ("Solo on") and adds a check mark. */
+/* The pressed state adds a check mark before the voice name. */
 .pb-button--toggle[aria-pressed='true'] {
   font-weight: 800;
   color: var(--bg);

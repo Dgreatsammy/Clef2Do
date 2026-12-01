@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadSampleScore } from '../../../import/pipeline.ts';
+import { closedScore } from '../../../presentation/__tests__/controlNameFixtures.ts';
 import { solfaForScore } from '../../../music/solfa/convert.ts';
 import type { Score } from '../../../music/types.ts';
 import { partGains } from '../../../audio/mix.ts';
@@ -52,9 +52,7 @@ function Host(): ReactElement {
 }
 
 beforeEach(async () => {
-  const loaded = await loadSampleScore('alleluia');
-  if (!loaded.ok) throw new Error(loaded.error.message);
-  score = loaded.value;
+  score = closedScore();
   view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS);
   for (const fn of [setMix, setTempo, play, stop]) fn.mockClear();
   class FakeContext {
@@ -94,10 +92,43 @@ const transportPlay = (): HTMLButtonElement => {
 
 const start = (): Promise<void> => act(async () => transportPlay().click());
 
+describe('part mixer: voice names (D-096)', () => {
+  it('shows Soprano, Alto, Tenor, Bass with accessible names "Solo <voice>"', () => {
+    expect(soloButtons().map((b) => b.textContent)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
+    expect(soloButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Solo Soprano', 'Solo Alto', 'Solo Tenor', 'Solo Bass']);
+    expect(container.textContent).not.toContain('Solo on');
+    const mine = Array.from(container.querySelectorAll('.mixer__mine .pb-choice')).map((l) => l.textContent);
+    expect(mine).toEqual(['All parts', 'Soprano', 'Alto', 'Tenor', 'Bass']);
+  });
+
+  it('shows a check mark before the name and aria-pressed when a voice is soloed', async () => {
+    await click(0);
+    expect(soloButtons()[0]?.textContent).toBe('✓ Soprano');
+    expect(soloButtons()[0]?.getAttribute('aria-pressed')).toBe('true');
+    expect(soloButtons()[0]?.getAttribute('aria-label')).toBe('Solo Soprano');
+    expect(soloButtons()[1]?.textContent).toBe('Alto');
+    await click(0);
+    expect(soloButtons()[0]?.textContent).toBe('Soprano');
+  });
+
+  it('isolates the voice each button names', async () => {
+    await start();
+    for (const [name, index] of [['Soprano', 0], ['Alto', 1], ['Tenor', 2], ['Bass', 3]] as const) {
+      const button = soloButtons().find((b) => b.getAttribute('aria-label') === `Solo ${name}`);
+      expect(button).toBeDefined();
+      await act(async () => button?.click());
+      expect(lastGains()).toEqual([0, 1, 2, 3].map((i) => (i === index ? 1 : 0)));
+      await act(async () => button?.click());
+      expect(lastGains()).toEqual([1, 1, 1, 1]);
+    }
+  });
+});
+
 describe('part mixer: Solo only (D-063)', () => {
   it('has one Solo button per part and no Mute button', () => {
     const count = score.parts.length;
     expect(soloButtons()).toHaveLength(count);
+    expect(count).toBe(4);
     expect(mixer().getAttribute('aria-label')).toBe('Solo');
     for (const b of soloButtons()) expect(b.getAttribute('aria-label')).toMatch(/^Solo /);
     expect(container.textContent).not.toMatch(/Mute/i);

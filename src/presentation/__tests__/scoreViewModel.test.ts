@@ -52,8 +52,8 @@ describe('summary', () => {
     expect(v.summary.timeSignature).toBe('4/4');
     expect(v.summary.key).toBe('G major · Do = G');
     expect(v.summary.parts).toEqual([
-      { id: 'P1', name: 'Soprano', abbreviation: 'S', playbackIncomplete: false },
-      { id: 'P2', name: 'Descant', abbreviation: 'Descant', playbackIncomplete: false },
+      { id: 'P1', name: 'Soprano', abbreviation: 'S', controlName: 'Soprano', playbackIncomplete: false },
+      { id: 'P2', name: 'Descant', abbreviation: 'Descant', controlName: 'Descant', playbackIncomplete: false },
     ]);
   });
 

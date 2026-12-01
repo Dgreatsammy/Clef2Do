@@ -152,6 +152,11 @@ export interface ViewPart {
   id: string;
   name: string;
   abbreviation: string;
+  /**
+   * Name on the playback controls (Solo, My part). Soprano, Alto, Tenor or Bass exactly when the row
+   * label is S, A, T or B (so the two cannot disagree); otherwise the same as `name`.
+   */
+  controlName: string;
   /** True when the part has unresolved time (D-044), so its playback is not the complete part. */
   playbackIncomplete: boolean;
 }
@@ -270,6 +275,15 @@ function voiceLetter(order: number): string {
 
 function capital(text: string): string {
   return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
+}
+
+const SATB_NAME: Readonly<Record<string, string>> = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' };
+
+/** The playback-control name for a part, from the same label its sol-fa row shows. */
+function controlName(part: Part, position: number, parts: readonly Part[]): string {
+  const { label, fullName, voice } = partLabel(part, position, parts);
+  const established = voice !== null || (part.split !== null && sourceVoiceLabel(part, parts) !== null);
+  return (established ? SATB_NAME[label] : undefined) ?? fullName;
 }
 
 function partLabel(part: Part, position: number, parts: readonly Part[]): { label: string; fullName: string; voice: ViewRow['voice'] } {
@@ -1337,6 +1351,7 @@ export function buildScoreView(
         id: part.id,
         name: partLabel(part, positions[p] ?? p + 1, score.parts).fullName,
         abbreviation: partLabel(part, positions[p] ?? p + 1, score.parts).label,
+        controlName: controlName(part, positions[p] ?? p + 1, score.parts),
         playbackIncomplete: hasUnresolved(part),
       })),
     },

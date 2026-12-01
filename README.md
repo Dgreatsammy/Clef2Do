@@ -33,7 +33,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Selectable themes (Appearance section): the standard theme plus Christmas, Halloween, Easter and Holiday, each with light and dark colours that follow the device. You choose the theme; it is saved on this device and never changes by date. Decorations are small inline graphics, and print stays black on white.
 - One sol-fa layout, the compact notation (the Standard layout and its style control were removed, D-089). It uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
-- Playback with tempo, solo (select several parts to hear them together; none selected plays all) and "My part" (D-063).
+- Playback with tempo, solo by voice name, Soprano, Alto, Tenor, Bass where the score has them (select several to hear them together; none selected plays all) and "My part" (D-063).
 - A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
 - A Back to Top button at the bottom left appears after scrolling down (D-063).
 - Sing or hum a melody (button above the score): record one voice from the microphone, see the detected notes, correct pitch and length, listen to the recording and to the notes, then open the melody in the normal score view or download it as MusicXML (D-065, D-066). The recording never leaves the device and the feature works offline. Sensitivity and tempo can be changed and the notes found again.
