@@ -94,4 +94,17 @@ describe('view mode in the app', () => {
     expect(after).not.toBe(before);
     expect(container.querySelector('.summary__facts')!.textContent).not.toBe(summaryBefore);
   });
+
+  it('places Share score after the notation section in every view', async () => {
+    await loadAlleluia();
+    for (const label of ['Sol-fa', 'Staff and sol-fa', 'Staff']) {
+      await chooseView(label);
+      const share = container.querySelector('section[aria-label="Share"]')!;
+      expect(share).not.toBeNull();
+      expect(share.textContent).toContain('Share score');
+      const notation = container.querySelector(label === 'Staff' ? '.staff-section' : '.measures')!;
+      expect(notation).not.toBeNull();
+      expect(notation.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
 });

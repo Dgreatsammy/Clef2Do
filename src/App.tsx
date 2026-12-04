@@ -248,16 +248,6 @@ function App(): ReactElement {
               <ViewModeControl value={viewMode} onChange={setViewMode} />
               <PrintControls parts={playView.summary.parts} />
             </section>
-            {loadedSource !== null ? (
-              <section className="tools" aria-label="Share">
-                <ShareControls
-                  source={loadedSource}
-                  shift={shift}
-                  part={linkPart.part}
-                  partOmitted={linkPart.omitted}
-                />
-              </section>
-            ) : null}
             <ScoreView
               view={playView}
               position={playback.position}
@@ -283,6 +273,16 @@ function App(): ReactElement {
                 ) : null
               }
             />
+            {loadedSource !== null ? (
+              <section className="tools" aria-label="Share">
+                <ShareControls
+                  source={loadedSource}
+                  shift={shift}
+                  part={linkPart.part}
+                  partOmitted={linkPart.omitted}
+                />
+              </section>
+            ) : null}
           </>
         ) : null}
       </main>

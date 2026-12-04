@@ -22,17 +22,6 @@ function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixe
           const name = names[index] ?? `Part ${index + 1}`
           return (
             <div key={index} className="mixer__row">
-              <span className="mixer__name">
-                {name}
-                {incomplete[index] === true ? (
-                  <span
-                    className="mixer__incomplete"
-                    title="The file does not say what this part does in some beats, so nothing is played there."
-                  >
-                    {' '}(incomplete)
-                  </span>
-                ) : null}
-              </span>
               <button
                 type="button"
                 className="pb-button pb-button--toggle"
@@ -49,6 +38,14 @@ function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixe
                   name
                 )}
               </button>
+              {incomplete[index] === true ? (
+                <span
+                  className="mixer__incomplete"
+                  title="The file does not say what this part does in some beats, so nothing is played there."
+                >
+                  (incomplete)
+                </span>
+              ) : null}
             </div>
           )
         })}
