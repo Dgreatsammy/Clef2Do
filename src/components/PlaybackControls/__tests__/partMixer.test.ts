@@ -48,14 +48,36 @@ describe('PartMixer labels', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'toggleSolo', part: 2 })
   })
 
-  it('keeps the My part radios, including All parts', () => {
+  it('shows My part as five aria-pressed buttons in a labelled group', () => {
     render()
-    const labels = [...container.querySelectorAll('.mixer__mine label')].map((l) => l.textContent)
-    expect(labels).toEqual(['All parts', ...names])
-    const radios = [...container.querySelectorAll<HTMLInputElement>('.mixer__mine input')]
-    expect(radios.map((r) => r.checked)).toEqual([false, true, false, false, false])
-    act(() => radios[0]!.click())
+    const group = container.querySelector('.mixer__mine [role="group"]')!
+    expect(group.getAttribute('aria-label')).toBe('My part')
+    expect(container.querySelector('.mixer__mine input')).toBeNull()
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')]
+    expect(buttons.map((b) => b.textContent)).toEqual(['All parts', '✓ Soprano', 'Alto', 'Tenor', 'Bass'])
+    expect(buttons.every((b) => b.type === 'button' && b.classList.contains('pb-button--toggle'))).toBe(true)
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false', 'false'])
+    act(() => buttons[0]!.click())
     expect(dispatch).toHaveBeenCalledWith({ type: 'setMyPart', part: null })
+    act(() => buttons[3]!.click())
+    expect(dispatch).toHaveBeenCalledWith({ type: 'setMyPart', part: 2 })
+  })
+
+  it('presses All parts only with no My part and no solo; mixed solos press nothing', () => {
+    const none = names.map(() => ({ soloed: false }) as PartMixState)
+    const pressedFor = (p: PartMixState[], my: number | null): (string | null)[] => {
+      act(() => root.render(createElement(PartMixer, { names, parts: p, myPart: my, dispatch })))
+      return [...container.querySelectorAll('.mixer__mine button')].map((b) => b.getAttribute('aria-pressed'))
+    }
+    expect(pressedFor(none, null)).toEqual(['true', 'false', 'false', 'false', 'false'])
+    const two = names.map((_, i) => ({ soloed: i < 2 }) as PartMixState)
+    expect(pressedFor(two, null)).toEqual(['false', 'false', 'false', 'false', 'false'])
+  })
+
+  it('flags an incomplete part inside its My part button', () => {
+    render([false, false, true, false])
+    const buttons = [...container.querySelectorAll('.mixer__mine button')]
+    expect(buttons[3]!.textContent).toBe('Tenor (incomplete)')
   })
 
   it('still flags an incomplete part next to its button', () => {

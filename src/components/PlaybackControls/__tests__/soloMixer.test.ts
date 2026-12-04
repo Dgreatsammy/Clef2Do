@@ -97,8 +97,8 @@ describe('part mixer: voice names (D-096)', () => {
     expect(soloButtons().map((b) => b.textContent)).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
     expect(soloButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Solo Soprano', 'Solo Alto', 'Solo Tenor', 'Solo Bass']);
     expect(container.textContent).not.toContain('Solo on');
-    const mine = Array.from(container.querySelectorAll('.mixer__mine .pb-choice')).map((l) => l.textContent);
-    expect(mine).toEqual(['All parts', 'Soprano', 'Alto', 'Tenor', 'Bass']);
+    const mine = Array.from(container.querySelectorAll('.mixer__mine button')).map((b) => b.textContent);
+    expect(mine).toEqual(['✓ All parts', 'Soprano', 'Alto', 'Tenor', 'Bass']);
   });
 
   it('shows a check mark before the name and aria-pressed when a voice is soloed', async () => {
@@ -185,18 +185,24 @@ describe('part mixer: Solo only (D-063)', () => {
     expect(lastGains().every((g) => g === 1)).toBe(true);
   });
 
-  it('keeps My part working: its levels apply with no solo, and solo wins while any is on', async () => {
+  it('syncs My part with solo: choosing a part solos only it, and solo changes update My part', async () => {
     await start();
-    const radios = Array.from(container.querySelectorAll<HTMLInputElement>('.mixer__mine input[type="radio"]'));
-    await act(async () => radios[2]?.click()); // radios[0] is "All parts"; [2] is the second part
+    const mine = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('.mixer__mine button'));
+    await act(async () => mine()[2]?.click()); // mine()[0] is "All parts"; [2] is the second part
     expect(latest.myPart).toBe(1);
-    expect(lastGains()[1]).toBe(1);
-    expect(lastGains()[0]).toBe(0.25);
+    expect(pressed()).toEqual([false, true, false, false]);
+    expect(lastGains()).toEqual([0, 1, 0, 0]);
     await click(0);
-    expect(lastGains()[0]).toBe(1);
-    expect(lastGains()[1]).toBe(0);
-    await click(0);
-    expect(lastGains()[0]).toBe(0.25);
-    expect(lastGains()[1]).toBe(1);
+    expect(latest.myPart).toBeNull();
+    expect(mine().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'false', 'false']);
+    expect(lastGains()).toEqual([1, 1, 0, 0]);
+    await click(1);
+    expect(latest.myPart).toBe(0);
+    expect(mine()[1]?.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => mine()[0]?.click());
+    expect(latest.myPart).toBeNull();
+    expect(pressed()).toEqual([false, false, false, false]);
+    expect(mine()[0]?.getAttribute('aria-pressed')).toBe('true');
+    expect(lastGains()).toEqual([1, 1, 1, 1]);
   });
 });
