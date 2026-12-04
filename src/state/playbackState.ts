@@ -93,11 +93,17 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       const endMeasure = clampMeasure(state, action.measure);
       return { ...state, loop: { ...state.loop, endMeasure, startMeasure: Math.min(endMeasure, state.loop.startMeasure) } };
     }
-    case 'toggleSolo':
-      return updatePart(state, action.part, (p) => ({ ...p, soloed: !p.soloed }));
+    case 'toggleSolo': {
+      if (action.part < 0 || action.part >= state.parts.length) return state;
+      const next = updatePart(state, action.part, (p) => ({ ...p, soloed: !p.soloed }));
+      // My part follows the solo: one soloed part is my part; none or several leave it unset.
+      const soloed = next.parts.flatMap((p, i) => (p.soloed ? [i] : []));
+      return { ...next, myPart: soloed.length === 1 ? soloed[0]! : null };
+    }
     case 'setMyPart':
       if (action.part !== null && (action.part < 0 || action.part >= state.parts.length)) return state;
-      return { ...state, myPart: action.part };
+      // Choosing a part isolates it; All parts clears every solo.
+      return { ...state, myPart: action.part, parts: state.parts.map((p, i) => ({ ...p, soloed: i === action.part })) };
     case 'position':
       // A late beat event after Stop or an error must not bring the highlight back.
       if (state.status === 'idle' || state.status === 'error') return state;

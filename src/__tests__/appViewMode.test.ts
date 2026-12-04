@@ -101,7 +101,7 @@ describe('view mode in the app', () => {
       await chooseView(label);
       const share = container.querySelector('section[aria-label="Share"]')!;
       expect(share).not.toBeNull();
-      expect(share.textContent).toContain('Share score');
+      expect(share.textContent).toContain('Share score (.musicxml)');
       const notation = container.querySelector(label === 'Staff' ? '.staff-section' : '.measures')!;
       expect(notation).not.toBeNull();
       expect(notation.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

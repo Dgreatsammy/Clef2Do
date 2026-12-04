@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { loadSampleXml } from '../import/pipeline.ts'
 import type { ImportSource } from '../state/importState.ts'
 import { buildPracticeLink, linkCopiedMessage, manualCopyMessage } from '../share/practiceLink.ts'
+import { shareExtension } from '../share/shareExtension.ts'
 import { browserShareDeps, shareOrDownload } from '../share/shareScore.ts'
 
 interface ShareControlsProps {
@@ -24,6 +25,7 @@ function ShareControls({ source, shift, part, partOmitted }: ShareControlsProps)
   const [message, setMessage] = useState('')
   const [manualLink, setManualLink] = useState<string | null>(null)
   const busy = useRef(false)
+  const extension = shareExtension(source)
   const sampleName = source.kind === 'sample' ? source.sampleName : undefined
 
   const share = async (): Promise<void> => {
@@ -65,7 +67,7 @@ function ShareControls({ source, shift, part, partOmitted }: ShareControlsProps)
   return (
     <div className="tool share-controls no-print">
       <button type="button" className="pb-button" onClick={() => void share()}>
-        Share score
+        {`Share score (${extension ?? 'MusicXML'})`}
       </button>
       {sampleName !== undefined ? (
         <button type="button" className="pb-button" onClick={() => void copyLink()}>

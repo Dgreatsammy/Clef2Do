@@ -115,6 +115,33 @@ describe('playbackReducer', () => {
     expect(run(chosen, { type: 'setMyPart', part: null }).myPart).toBeNull();
   });
 
+  it('setMyPart solos only that part, and null clears every solo', () => {
+    const mixed = run(loaded, { type: 'toggleSolo', part: 0 }, { type: 'toggleSolo', part: 3 });
+    const chosen = run(mixed, { type: 'setMyPart', part: 2 });
+    expect(chosen.myPart).toBe(2);
+    expect(chosen.parts.map((p) => p.soloed)).toEqual([false, false, true, false]);
+    const cleared = run(chosen, { type: 'setMyPart', part: null });
+    expect(cleared.myPart).toBeNull();
+    expect(cleared.parts.every((p) => !p.soloed)).toBe(true);
+  });
+
+  it('toggleSolo keeps myPart in step: one solo sets it, none clears it, several leave it unset', () => {
+    const one = run(loaded, { type: 'toggleSolo', part: 1 });
+    expect(one.myPart).toBe(1);
+    const two = run(one, { type: 'toggleSolo', part: 3 });
+    expect(two.myPart).toBeNull();
+    expect(run(two, { type: 'toggleSolo', part: 1 }).myPart).toBe(3);
+    expect(run(two, { type: 'toggleSolo', part: 1 }, { type: 'toggleSolo', part: 3 }).myPart).toBeNull();
+    const mine = run(loaded, { type: 'setMyPart', part: 2 });
+    expect(run(mine, { type: 'toggleSolo', part: 2 }).myPart).toBeNull();
+    expect(run(mine, { type: 'toggleSolo', part: 0 }).myPart).toBeNull();
+  });
+
+  it('reset with a myPart does not solo it', () => {
+    const state = run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: 1 });
+    expect(state.parts.every((p) => !p.soloed)).toBe(true);
+  });
+
   it('keeps the loop range ordered and inside the score', () => {
     const on = run(loaded, { type: 'setLoopEnabled', enabled: true }, { type: 'setLoopStart', measure: 2 }, { type: 'setLoopEnd', measure: 4 });
     expect(on.loop).toEqual({ enabled: true, startMeasure: 2, endMeasure: 4 });

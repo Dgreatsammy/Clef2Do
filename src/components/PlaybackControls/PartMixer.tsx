@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import type { Dispatch, ReactElement } from 'react'
 import type { PartMixState } from '../../audio/types.ts'
 import type { PlaybackAction } from '../../state/playbackState.ts'
@@ -14,7 +13,10 @@ interface PartMixerProps {
 }
 
 function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixerProps): ReactElement {
-  const groupName = useId()
+  const choices: { name: string; part: number | null }[] = [
+    { name: 'All parts', part: null },
+    ...parts.map((_, index) => ({ name: names[index] ?? `Part ${index + 1}`, part: index })),
+  ]
   return (
     <div className="mixer">
       <div className="mixer__parts" role="group" aria-label="Solo">
@@ -50,32 +52,31 @@ function PartMixer({ names, incomplete = [], parts, myPart, dispatch }: PartMixe
           )
         })}
       </div>
-      <fieldset className="mixer__mine">
-        <legend>My part</legend>
-        <div className="mixer__choices">
-          <label className="pb-choice">
-            <input
-              type="radio"
-              name={groupName}
-              checked={myPart === null}
-              onChange={() => dispatch({ type: 'setMyPart', part: null })}
-            />
-            All parts
-          </label>
-          {parts.map((_, index) => (
-            <label key={index} className="pb-choice">
-              <input
-                type="radio"
-                name={groupName}
-                checked={myPart === index}
-                onChange={() => dispatch({ type: 'setMyPart', part: index })}
-              />
-              {names[index] ?? `Part ${index + 1}`}
-              {incomplete[index] === true ? <span className="mixer__incomplete"> (incomplete)</span> : null}
-            </label>
-          ))}
+      <div className="mixer__mine">
+        <span className="mixer__mine-label" aria-hidden="true">
+          My part
+        </span>
+        <div className="mixer__choices" role="group" aria-label="My part">
+          {choices.map((choice) => {
+            const pressed = choice.part === null ? myPart === null && !parts.some((p) => p.soloed) : myPart === choice.part
+            return (
+              <button
+                key={choice.name}
+                type="button"
+                className="pb-button pb-button--toggle"
+                aria-pressed={pressed}
+                onClick={() => dispatch({ type: 'setMyPart', part: choice.part })}
+              >
+                {pressed ? <span aria-hidden="true">✓ </span> : null}
+                {choice.name}
+                {choice.part !== null && incomplete[choice.part] === true ? (
+                  <span className="mixer__incomplete"> (incomplete)</span>
+                ) : null}
+              </button>
+            )
+          })}
         </div>
-      </fieldset>
+      </div>
     </div>
   )
 }

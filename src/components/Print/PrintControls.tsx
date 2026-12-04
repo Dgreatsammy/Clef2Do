@@ -41,7 +41,7 @@ function PrintControls({ parts }: PrintControlsProps): ReactElement {
         className="pb-button"
         onClick={() => printScore(chosen === undefined ? null : chosen.id)}
       >
-        Print…
+        Print / Save as PDF
       </button>
       <p id={hintId} className="tool__hint">
         Prints the title, key, time signature and {what}, in black and white.
