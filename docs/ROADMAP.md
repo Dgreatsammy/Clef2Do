@@ -1,55 +1,117 @@
 # Roadmap
 
-Phase 1 (foundation) is complete on this branch: opt-in analytics hook, local import statistics, branding clean-up, footer build marker, documentation. Phases 2 to 7 below are ordered by priority. The order and tasks were drafted from the open items in `README.md`, `.kiro/steering/decisions.md` and `docs/`; the owner should confirm or reorder them.
+Phase 1 (production foundation) is done, except for the owner actions listed in `docs/DEPLOYMENT.md`:
 
-## Phase 2: Move deployment to Clef2Do
+- Reconnect Workers Builds to Dgreatsammy/Clef2Do.
+- Create the Web Analytics site token.
+- Buy the domain.
 
-- Follow the cutover steps in `docs/DEPLOYMENT.md` and confirm the live footer shows a Clef2Do commit.
-- Confirm preview builds appear for Clef2Do branches.
-- Archive the private repository's Cloudflare connection after verification.
+Large new features wait until Phase 1 is verified and stable.
 
-## Phase 3: Validate with real choirs
+## Phase 2: Trust and real choir validation (HIGH)
 
-- Share the live link with two or three choirs and use the checklist below.
-- Collect answers through the feedback form: https://tally.so/r/4a7O8r
-- Record findings as new decisions or open items in `decisions.md`.
-- Optional: create a Web Analytics site token and set `VITE_CF_BEACON_TOKEN` to see visits.
+- Recruit 2–3 real choirs.
+- Have experienced sol-fa readers validate the output.
+- Test playback with actual singers.
+- Test on inexpensive Android phones.
+- Collect structured feedback through https://tally.so/r/4a7O8r
+- Fix musical accuracy and usability problems.
 
 ### Choir validation checklist
 
-- [ ] A singer opens one of their own scores and finds their part within a minute.
-- [ ] The sol-fa matches what the singer expects in their tradition (syllables, octave marks, chromatic names).
-- [ ] The singer's part plays back clearly with "Solo" or "My part".
-- [ ] The tempo can be set to a speed the singer can follow.
-- [ ] Transposing to a comfortable key works and the syllables stay the same.
-- [ ] The print-out is usable at rehearsal.
-- [ ] It works on the singer's phone, including offline.
+- [ ] Import: a singer opens one of their own scores and finds their part within a minute.
+- [ ] Sol-fa correctness: syllables, octave marks and chromatic names match what the singer expects in their tradition.
+- [ ] Staff: the staff notation matches the score.
+- [ ] Playback: the singer's part plays back clearly.
+- [ ] Solo / My part: the chosen part is easy to isolate.
+- [ ] Tempo: it can be set to a speed the singer can follow.
+- [ ] Transpose: a comfortable key works and the syllables stay the same.
+- [ ] Print: the print-out is usable at rehearsal.
+- [ ] Share: the singer can share the app or a practice link and the recipient can open it.
+- [ ] Offline: it works with no connection after the first load.
+- [ ] Phone: it works on the singer's phone.
 - [ ] Anything that failed to import is reported with its on-screen error message (never the score itself unless the owner agrees).
 - [ ] The singer says what they would change first.
 
-## Phase 4: Import coverage
+### Feedback process
 
-- Read the "Import statistics on this device" counts from volunteers' devices and rank failure codes.
-- Improve the error messages and guidance for the most common codes.
-- Reduce rejected structures where a safe, accepted musical reading exists; each change needs a decision.
-- Add regression fixtures that are free of private data.
+- **Who tests:** singers and sol-fa readers from the recruited choirs, and the choir director.
+- **What they test:** the checklist above, on their own phone, with a score their choir actually sings.
+- **How results are recorded:** each tester submits the feedback form. The owner copies findings into `decisions.md` as decisions or open items.
+- **Triage order:** musical errors first (wrong pitch, syllable, octave mark, rhythm, lyric or part), then failed imports, then playback problems, then usability and layout.
 
-## Phase 5: Practice experience
+## Phase 3: A meaningful hymn library (VERY HIGH)
 
-- Keep the last imported scores on the device (opt-in, local only) so they survive a reload.
-- Loop a chosen bar range; count-in before playback.
-- Hold fermatas in playback (open item U-022).
-- Make the staff follow playback in "both" mode.
+Goal: an initial 50–100 popular hymns, prioritising Nigerian church choirs while allowing international expansion.
 
-## Phase 6: Staff notation gaps
+For each hymn record:
 
-- Tuplet brackets, grace notes, C and cut-time symbols, slanted beams.
-- Clearer layout for more than two voices on one staff.
-- Avoid sideways scrolling for wide scores on phones.
+- the correct title and composer/author
+- the source
+- copyright and licence status
+- the MusicXML file, with SATB where available
+- quality verification
+- metadata
 
-## Phase 7: Library, domain and polish
+Copyright rules:
 
-- Add library entries with clear redistribution rights (open item U-023).
-- Choose and register a domain, then follow the domain steps in `docs/DEPLOYMENT.md`.
-- Replace the placeholder app icon with a Clef2Do mark, and remove unused scaffold images from `public/` and `src/assets/`.
-- Test the mobile file picker and the organ sound on real devices.
+- Verify public-domain status. Do not assume it.
+- Distinguish the composition from a particular arrangement.
+- Record the source and licence per score.
+- No scraping or redistribution of copyrighted arrangements without permission.
+- Prefer independently created and appropriately licensed sources.
+- Never add fabricated or unverified scores to reach a number.
+
+## Phase 4: Easier hymn input (VERY HIGH)
+
+In order:
+
+1. A clear guide for converting PDFs to MusicXML with desktop software (for example MuseScore's PDF import).
+2. A simple upload workflow for converted files.
+3. Evaluate browser-based conversion.
+4. Research OCR/OMR for PDF and photo import.
+5. Weigh privacy, cost, accuracy and maintenance before any server-side processing.
+
+No costly recognition backend without evidence of need.
+
+## Phase 5: Shareable choir practice (VERY HIGH)
+
+Target: a director picks a hymn and a part (Soprano, Alto, Tenor or Bass) and shares a WhatsApp link. The recipient opens straight into the music and practice controls.
+
+Current fact: practice links work only for the two built-in samples.
+
+Investigate:
+
+- shareable score links and part selections
+- URL-encoded scores where practical
+- optional storage where size or persistence needs it
+- privacy and copyright implications
+- link expiry and access controls if storage is added
+
+Never require registration to practise a shared score.
+
+## Phase 6: Rehearsal audio (HIGH, subject to user validation)
+
+- A downloadable part track with the chosen voice prominent and the others quieter.
+- Tempo control.
+- Consistent playback.
+- Offline availability.
+
+Validate demand before adding complex audio-generation infrastructure.
+
+## Phase 7: Discovery and growth (MEDIUM)
+
+- SEO pages per hymn and search-friendly metadata.
+- Multilingual interface.
+- Traditional tonic sol-fa print layouts.
+- Choir-director tools and rehearsal set lists.
+- Other notation systems, only when supported by demand.
+
+## Known technical gaps
+
+Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md). In short:
+
+- Mobile file picker and organ sound untested on real devices.
+- Staff notation gaps (tuplets, grace notes, C and cut-time symbols, slanted beams, overlapping voices).
+- No fermata hold in playback; imported scores are not kept across reloads.
+- Only headless Chromium tested; Safari and Firefox untested.
