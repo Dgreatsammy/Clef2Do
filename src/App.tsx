@@ -22,6 +22,9 @@ import { useViewMode } from './state/viewModePreference.ts'
 import { useTheme } from './state/themePreference.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
+import { recordFileImport } from './state/importStats.ts'
+import ImportStats from './components/ImportStats.tsx'
+import { BUILD_MARKER } from './buildInfo.ts'
 import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
 import { availableShifts, firstKeyOf, transposeScore } from './music/transpose.ts'
 import { solfaForScore } from './music/solfa/convert.ts'
@@ -87,8 +90,10 @@ function App(): ReactElement {
           const score = result.value
           const view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS)
           dispatch({ type: 'success', requestId, score, view })
+          if (source.kind === 'file') recordFileImport(source.label, null)
           return true
         } else {
+          if (source.kind === 'file') recordFileImport(source.label, result.error.code)
           dispatch({
             type: 'failure',
             requestId,
@@ -97,6 +102,7 @@ function App(): ReactElement {
           return false
         }
       } catch {
+        if (source.kind === 'file') recordFileImport(source.label, 'INTERNAL_ERROR')
         dispatch({
           type: 'failure',
           requestId,
@@ -292,6 +298,8 @@ function App(): ReactElement {
         <OfflineStatus />
         <p>Works in your browser. Designed for private, on-device score practice.</p>
         <p>Clef2Do, formerly Solfa Studio.</p>
+        <ImportStats />
+        <p className="app__build" data-testid="build-marker">{BUILD_MARKER}</p>
       </footer>
       <BackToTop />
     </div>
