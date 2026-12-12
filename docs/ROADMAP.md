@@ -17,6 +17,15 @@ Large new features wait until Phase 1 is verified and stable.
 - Collect structured feedback through https://tally.so/r/4a7O8r
 - Fix musical accuracy and usability problems.
 
+No choir has tested Clef2Do yet. The kit for running the sessions is in [`docs/phase2/`](phase2/README.md):
+
+- [Plan and roles](phase2/README.md)
+- [Choir testing checklist](phase2/choir-testing-checklist.md)
+- [Sol-fa accuracy review](phase2/solfa-accuracy-review.md)
+- [Playback testing checklist](phase2/playback-testing-checklist.md)
+- [Android phone checklist](phase2/android-phone-checklist.md)
+- [Feedback analysis template](phase2/feedback-analysis-template.md)
+
 ### Choir validation checklist
 
 - [ ] Import: a singer opens one of their own scores and finds their part within a minute.

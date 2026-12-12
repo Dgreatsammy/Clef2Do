@@ -40,6 +40,7 @@ function ImportStats(): ReactElement {
           <button
             type="button"
             className="pb-button"
+            aria-label="Clear import statistics"
             onClick={() => {
               clearImportStats()
               setStats(readImportStats())

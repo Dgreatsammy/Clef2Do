@@ -41,6 +41,49 @@ Requires Cloudflare dashboard access. Do these in order.
 
 If a build fails after the cutover, roll back (below) and check the build log. Node must satisfy `^22.12.0 || >=24.0.0` (`engines` in `package.json`).
 
+## Remaining manual actions (owner)
+
+These need your Cloudflare dashboard (and, for the domain, a payment). Dashboard labels change from time to time, so a name below may differ slightly from what you see. Look for the closest match.
+
+### (a) Reconnect Workers Builds to Clef2Do
+
+**What it achieves:** pushes to `main` in `Dgreatsammy/Clef2Do` deploy the live site directly. After the cutover the private repository stops deploying and the copy-PR step ends.
+**Cost:** free.
+
+1. Cloudflare dashboard, **Workers & Pages**, Worker **solfa-studio**, **Settings**, **Builds**.
+2. Disconnect the current Git repository (`Dgreatsammy/solfa-studio`). The live version stays up.
+3. Connect GitHub and select `Dgreatsammy/Clef2Do`. If it is not listed, give the Cloudflare GitHub app access to it in GitHub settings.
+4. Set production branch `main`, build command `pnpm run build`, deploy command `npx wrangler deploy`. Leave root directory empty.
+5. Save, then run a build from **Deployments** or merge a change to `main`.
+
+**Verify:** after the next merge to Clef2Do `main`, the footer on https://solfa-studio.oluwaseunsdr.workers.dev/ shows `Clef2Do v<version> · <sha>` where the sha equals the Clef2Do `main` head. See also the detailed steps under "Cutover" above.
+
+### (b) Turn on Web Analytics
+
+**What it achieves:** page-view counts, with no cookies and no custom events (D-097).
+**Cost:** free.
+
+1. Dashboard, **Analytics & Logs**, **Web Analytics**, **Add a site**.
+2. Enter the host `solfa-studio.oluwaseunsdr.workers.dev`. Choose the option without automatic injection (or leave automatic setup off), since workers.dev is not a proxied zone.
+3. Copy the site token from the snippet (the value of `data-cf-beacon`'s `token`).
+4. Worker **solfa-studio**, **Settings**, **Builds**, **Build variables**: add `VITE_CF_BEACON_TOKEN` with that token. Use a build variable, not a runtime secret, because it is read at build time.
+5. Trigger a new build (redeploy).
+
+**Verify:** view the page source of the live site and search for `static.cloudflareinsights.com`. Open the site a few times, then check that the Web Analytics dashboard shows visits within a few minutes (it can lag longer).
+
+### (c) Register clef2do.app and attach it
+
+**What it achieves:** a short, memorable address for choirs. `clef2do.app` is currently unregistered, so availability and price must be confirmed at purchase.
+**Cost:** about $10–20 per year, paid to the registrar.
+
+1. Buy the domain at a registrar (Cloudflare Registrar is simplest).
+2. If it is not registered at Cloudflare, add it to Cloudflare as a zone and change the nameservers at the registrar.
+3. Worker **solfa-studio**, **Settings**, **Domains & Routes**, **Add**, **Custom domain**, enter `clef2do.app`.
+4. Wait for the certificate to be issued.
+5. Update `og:url` in `index.html` and any other absolute URLs (README, this file, the Phase 2 documents, the Tally form), then merge.
+
+**Verify:** `https://clef2do.app/` loads over HTTPS with no warning, `https://solfa-studio.oluwaseunsdr.workers.dev/` still works, and the footer shows the same commit on both.
+
 ## Preview builds
 
 With non-production branch builds enabled, each pushed branch gets a build and a preview URL shown in the Cloudflare **Deployments** tab and on the commit status. Previews use the same build and the same footer marker, so the marker tells you which commit a preview is.

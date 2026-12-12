@@ -47,8 +47,9 @@ describe('ImportStats panel', () => {
   it('Clear removes the saved counts', () => {
     recordFileImport('a.mxl', null);
     open();
-    const clear = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Clear');
+    const clear = [...container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Clear import statistics');
     expect(clear).toBeDefined();
+    expect(clear!.textContent).toBe('Clear');
     act(() => clear!.click());
     expect(localStorage.getItem(IMPORT_STATS_STORAGE_KEY)).toBeNull();
     expect(container.textContent).toContain('Files tried: 0.');
