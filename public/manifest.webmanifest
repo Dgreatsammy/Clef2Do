@@ -1,7 +1,7 @@
 {
   "name": "Clef2Do",
   "short_name": "Clef2Do",
-  "description": "Sol-fa practice for choir singers, one part at a time.",
+  "description": "Turn sheet music into tonic sol-fa. Practise your choir part, follow playback and learn hymns with Clef2Do.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

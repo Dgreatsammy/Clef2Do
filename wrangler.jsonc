@@ -1,4 +1,4 @@
-// Cloudflare Workers configuration: Solfa Studio is a static site served as Workers Static Assets.
+// Cloudflare Workers configuration: Clef2Do (formerly Solfa Studio) is a static site served as Workers Static Assets.
 // The build command (`pnpm run build`) writes the site to ./dist; `npx wrangler deploy` publishes it
 // for the production branch, and `npx wrangler preview` creates a Worker Preview for other branches.
 // There is no Worker script and no server-side processing (D-001).
