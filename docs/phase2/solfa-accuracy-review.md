@@ -28,8 +28,8 @@ Then:
 - [ ] **Key and Do:** the key shown is right, and Do is the key note.
 - [ ] **Syllable per note:** each note has the right syllable (d r m f s l t).
 - [ ] **Chromatic syllables:** altered notes use the approved names. Raised: `de`, `ri`, `fi`, `se`, `le`. Lowered: `moh`, `loh`, `toh`. Raised Mi shows as `f`, raised Ti as `d`, lowered Fa as `m`, lowered Do as `t`. The spellings are exact (`toh`, not `tah`). Lowered Re, lowered Sol and double sharps or flats have no approved syllable: the app shows the pitch name with the text "Not yet supported — under consideration". That is expected, not a fault, but report whether your choir needs a name for it.
-- [ ] **Octave marks by real pitch:** marks (for example `d'` above, `s,` below) follow the sounding pitch, not the direction of the tune.
-- [ ] **Durations and beat marks:** `:` `.` `,` `-` fall where the printed copy puts them, and held notes last the right length.
+- [ ] **Octave marks by real pitch:** `'` after a syllable means one octave above the part's reference Do (`d'`), and `,` means one octave below (`s,`). Two octaves are two marks (`d''`, `d,,`). Marks follow the sounding pitch, not the direction of the tune. They are relative to each part's own reference Do (D-058): the unmarked Do is the tonic nearest that part's median pitch, and a tie goes to the lower tonic. Compare the register against that part's Do, not against middle C. A tenor line, for example, can be correctly unmarked at a pitch where the soprano line would carry a mark.
+- [ ] **Durations and beat marks:** the app draws these marks after the note letter, and each belongs to the note before it. `.` is half a crotchet. `:` is one crotchet. `:.` is a crotchet and a half. `:-` is two crotchets (a minim). `:-:` is three crotchets (a dotted minim). `:-:-` is four crotchets (a semibreve). `_` is a rest. A crotchet is a quarter note in every time signature. Any other length is written as the letter with its length in crotchets in brackets, such as `s(5)`. Check that each mark falls where the printed copy puts the note's length and that held notes last the right time. Bar boundaries come from the score, not from the marks.
 - [ ] **Rests:** every rest appears, in the right place and length.
 - [ ] **Ties:** tied notes read as one held note, not repeated.
 - [ ] **Pickups:** a short first measure is handled as in the printed copy.
@@ -41,7 +41,7 @@ Then:
 
 | Level | Meaning | Examples |
 |---|---|---|
-| **Critical** | Wrong pitch, octave or syllable. A singer would sing a wrong note. | `m` shown where `r` is correct; missing octave mark |
+| **Critical** | Wrong pitch, octave or syllable. A singer would sing a wrong note. | `m` shown where `r` is correct; an octave mark missing or wrong relative to the part's reference Do (an unmarked note that is correct for that Do is not an error) |
 | **Major** | Wrong rhythm or duration. | A note held half a beat too long; a missing rest |
 | **Minor** | Layout or readability. The music is right but hard to read. | Awkward line break; cramped spacing |
 

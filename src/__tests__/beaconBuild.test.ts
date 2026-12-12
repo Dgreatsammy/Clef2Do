@@ -1,8 +1,9 @@
 // Builds the app in memory to prove the analytics beacon is opt-in at build time (D-097).
-// Both cases are independent of .env files (envDir: false) and of the shell (the variable is set or deleted explicitly).
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// Builds use envDir: false (no .env loading); the variable is set or deleted in process.env, which Vite still reads for VITE_ names.
+// The last test proves a .env in the project root is ignored by that configuration.
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { build } from 'vite';
 
@@ -21,7 +22,11 @@ async function bundleText(token: string | undefined, envDir: string | false = fa
 
 const original = process.env[VAR];
 const tempDirs: string[] = [];
+/** Set only when this test created the project-root .env, so cleanup never deletes a file it did not write. */
+let createdRootEnv: string | undefined;
 afterEach(() => {
+  if (createdRootEnv) rmSync(createdRootEnv, { force: true });
+  createdRootEnv = undefined;
   if (original === undefined) delete process.env[VAR];
   else process.env[VAR] = original;
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -41,16 +46,20 @@ describe('analytics beacon build switch', () => {
     expect(text).toContain('dummytoken0123456789');
   }, 60_000);
 
-  it('ignores a .env file that sets the token in the "no token" case', async () => {
+  it('ignores a .env file in the project root in the "no token" case', async (ctx) => {
+    // The root the builds above use (Vite's default root is the working directory).
+    const rootEnv = join(resolve(process.cwd()), '.env');
+    if (existsSync(rootEnv)) ctx.skip(`A .env already exists at ${rootEnv}; not overwriting it.`);
+    // Control: the decoy's content is picked up when envDir points at a directory holding it.
     const dir = mkdtempSync(join(tmpdir(), 'beacon-env-'));
     tempDirs.push(dir);
     writeFileSync(join(dir, '.env'), `${VAR}=decoytoken9876543210\n`);
-
-    // Control: the decoy .env really is honoured when .env loading is not disabled.
     const control = await bundleText(undefined, dir);
     expect(control).toContain('decoytoken9876543210');
 
-    // The "no token" configuration, with the same decoy .env present, must show no beacon.
+    // Proof: the same decoy sits in the project root, and the "no token" build (envDir: false) must ignore it.
+    writeFileSync(rootEnv, `${VAR}=decoytoken9876543210\n`, { flag: 'wx' });
+    createdRootEnv = rootEnv;
     const isolated = await bundleText(undefined);
     expect(isolated).not.toContain('decoytoken9876543210');
     expect(isolated).not.toContain('cloudflareinsights');
