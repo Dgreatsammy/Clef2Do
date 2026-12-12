@@ -1315,6 +1315,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-097 — Analytics are opt-in at build time and page-view only; import diagnostics stay on the device
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-04 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | (1) The only analytics allowed is the Cloudflare Web Analytics beacon (`https://static.cloudflareinsights.com/beacon.min.js`), added only when the build-time variable `VITE_CF_BEACON_TOKEN` is set. Without it the built HTML and JavaScript contain no beacon code and make no request to cloudflareinsights. The script is loaded `async` and `defer`, so its failure never blocks the app. It records page views only; Web Analytics has no custom events, and no score, file or import information is passed to it. (2) Import diagnostics are anonymous counts kept in `localStorage` under `solfa-studio.import-stats`: attempted, succeeded and failed totals, the same by format (`musicxml`, `xml`, `mxl`, `other`), failures by the importer's error code, and the app version. File imports only; built-in samples and library scores are not counted. The file name, size, contents and path are never stored. Nothing is transmitted. (3) Storage errors are swallowed and never change an import. (4) The counts are shown read-only in a collapsed "Import statistics on this device" panel in the footer, with a Clear button and a plain statement that the numbers stay on the device. (5) No other analytics, tracking or upload is added without a new decision. |
+| **Rationale** | Owner instruction: learn whether the app is used and which import failures are common while keeping the privacy promise (no upload, no account). |
+| **Impact** | `src/analytics.ts`, `src/main.tsx`, `src/state/importStats.ts`, `src/components/ImportStats.tsx`, the three recording calls in `run()` in `src/App.tsx`. The service worker ignores cross-origin requests, so it never caches or alters the beacon. The site has no Content-Security-Policy (no meta tag, no `_headers` file); if one is added it must allow only `https://static.cloudflareinsights.com` for scripts and `https://cloudflareinsights.com` for connections. Tests: `src/state/__tests__/importStats.test.ts`, `src/components/__tests__/importStats.test.ts`, `src/__tests__/analytics.test.ts`, `src/__tests__/beaconBuild.test.ts`. |
+| **Source** | Owner instruction. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1516,9 +1529,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 79 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-096) |
+| Accepted | 80 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-097) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **113** |
+| **Total entries** | **114** |

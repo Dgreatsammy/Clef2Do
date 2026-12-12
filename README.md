@@ -4,6 +4,8 @@
 
 Clef2Do, formerly Solfa Studio. Clef2Do is a browser-only app for choir practice. It reads a MusicXML score and shows it in movable-do sol-fa, bar by bar and beat by beat, with one row per SATB voice, playback of each part, transposition and printing. It is built with React, Vite and TypeScript. There is no backend, no account and no upload: score files are read and processed on the device.
 
+Supported score formats: MusicXML (`.musicxml`, `.xml`) and compressed MusicXML (`.mxl`). PDFs and images cannot be read; convert them to MusicXML first (the app explains how).
+
 This is a beta. Read the known limitations below before relying on it.
 
 ## Setup
@@ -11,13 +13,16 @@ This is a beta. Read the known limitations below before relying on it.
 Requirements: Node `^22.12.0 || >=24.0.0` (see `engines` in `package.json`) and [pnpm](https://pnpm.io/).
 
 ```sh
-pnpm install
-pnpm dev            # development server
-pnpm test           # unit tests (vitest)
-pnpm run lint       # eslint
-pnpm run build      # type-check (tsc -b) and build into dist/
-pnpm preview        # serve the production build locally
+pnpm install --frozen-lockfile
+pnpm dev                 # development server
+pnpm test                # unit tests (vitest)
+pnpm exec tsc -b         # type-check
+pnpm run lint            # eslint
+pnpm run build           # type-check and build into dist/
+pnpm preview             # serve the production build locally
 ```
+
+See `docs/TESTING.md` for the corpus variables, the manual checklist and known limitations.
 
 Some tests read real-world score collections that are not part of this repository. They skip themselves unless the matching environment variable points to a local directory: `SOLFA_CORPUS_DIR` and `SOLFA_MAIALIB_DIR` (importer compatibility), `SOLFA_COMPACT_CORPUS_DIR` (compact notation and markings) and `SOLFA_W3C_SUITE_DIR` (markings). The hand-written tests always run.
 
@@ -99,7 +104,11 @@ Hackathon submission materials (Kiroween, Resurrection category) are in `docs/ki
 
 ## Deployment
 
-The site is static. `wrangler.jsonc` configures Cloudflare Workers Static Assets with `./dist` as the asset directory and no Worker script. Production is deployed from the `main` branch by Cloudflare's Git integration.
+The site is static: Cloudflare Workers Static Assets serves `./dist` (see `wrangler.jsonc`; Worker name `solfa-studio`, no Worker script). The build command is `pnpm run build`. Production is https://solfa-studio.oluwaseunsdr.workers.dev/ and is built by Cloudflare Workers Builds from the `main` branch, with preview builds for other branches. The footer shows `Clef2Do v<version> · <short commit>` so a deployed build can be identified. There are no secrets. Full steps, the current Git connection, rollback and the custom-domain plan are in `docs/DEPLOYMENT.md`; planned work is in `docs/ROADMAP.md`.
+
+## Privacy, analytics and import statistics
+
+Scores are read on the device and never uploaded. The app records no analytics by default. A Cloudflare Web Analytics page-view beacon is added only if the site is built with `VITE_CF_BEACON_TOKEN` set. The footer's "Import statistics on this device" panel shows anonymous counts (files tried, opened and failed, by format and by error code) kept in this browser's `localStorage` under `solfa-studio.import-stats`. They hold no file names or contents, are never sent anywhere and can be cleared there (D-097).
 
 ## Licence
 
