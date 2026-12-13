@@ -69,7 +69,7 @@ These need your Cloudflare dashboard (and, for the domain, a payment). Dashboard
 4. Worker **solfa-studio**, **Settings**, **Builds**, **Build variables**: add `VITE_CF_BEACON_TOKEN` with that token. Use a build variable, not a runtime secret, because it is read at build time.
 5. Trigger a new build (redeploy).
 
-**Verify:** view the page source of the live site and search for `static.cloudflareinsights.com`. Open the site a few times, then check that the Web Analytics dashboard shows visits within a few minutes (it can lag longer).
+**Verify:** view the page source of the live site (view-source, or `curl` the page) and search for `static.cloudflareinsights.com`; the script tag is in the HTML itself, just before `</body>`. Open the site a few times, then check that the Web Analytics dashboard shows visits within a few minutes (it can lag longer).
 
 ### (c) Register clef2do.app and attach it
 
@@ -97,7 +97,7 @@ Imported scores and import statistics live in each user's browser, so a rollback
 
 ## Analytics (optional, off by default)
 
-Set the **build variable** `VITE_CF_BEACON_TOKEN` to a Cloudflare Web Analytics site token to add the page-view beacon. Create the token in the dashboard: **Analytics & Logs**, **Web Analytics**, **Add a site**. For a `workers.dev` host the site must be added manually and the token copied; automatic injection works only on proxied zones. With the variable unset, the built site contains no beacon and makes no request to cloudflareinsights. Web Analytics supports page views only, not custom events. See decision D-097. The site sets no Content-Security-Policy; if one is added later it must allow `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect).
+Set the **build variable** `VITE_CF_BEACON_TOKEN` to a Cloudflare Web Analytics site token to add the page-view beacon. The build writes the script tag into `index.html`; no JavaScript adds it. Create the token in the dashboard: **Analytics & Logs**, **Web Analytics**, **Add a site**. For a `workers.dev` host the site must be added manually and the token copied; automatic injection works only on proxied zones. With the variable unset, the built site contains no beacon and makes no request to cloudflareinsights. Web Analytics supports page views only, not custom events. See decision D-097. The site sets no Content-Security-Policy; if one is added later it must allow `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect).
 
 ## Custom domain (later)
 
