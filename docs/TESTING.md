@@ -62,4 +62,4 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 - Playback does not hold fermatas. Imported scores are not kept across reloads.
 - Browser checks so far use headless Chromium only. Safari and Firefox are untested.
 - Real-hymn tests cannot run from this repository alone (see above).
-- The analytics beacon is covered by build-output tests, not by a live Cloudflare account.
+- The analytics beacon is covered by build-output tests (`src/__tests__/beaconBuild.test.ts`, `beaconPlugin.test.ts`), not by a live Cloudflare account. They check the built `index.html` for exactly one beacon script and no beacon in any JavaScript chunk. To verify a real build, run `VITE_CF_BEACON_TOKEN=<token> pnpm run build` and grep `dist/index.html` for `static.cloudflareinsights.com`.
