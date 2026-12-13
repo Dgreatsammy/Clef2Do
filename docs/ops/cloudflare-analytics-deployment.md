@@ -1,20 +1,3 @@
-# Cloudflare Analytics Beacon Deployment
+# Cloudflare Web Analytics deployment
 
-## Build-time Variable
-
-Cloudflare Workers Builds reads `VITE_CF_BEACON_TOKEN` at build time. The token is inlined into the production bundle during the Vite build step.
-
-## Saving or Changing the Build Variable Does Not Trigger a Rebuild
-
-Saving or updating `VITE_CF_BEACON_TOKEN` in the Cloudflare dashboard (Workers Builds → Settings → Build variable) does **not** automatically rebuild or update the currently deployed bundle. The change is stored but has no effect on the live site until a new build is produced.
-
-## Activating a Changed Value
-
-To activate a changed beacon token, trigger a new Git-connected build:
-
-1. **Retry build** — Use the "Retry build" option in the Cloudflare dashboard if available. This re-runs the latest deployment with the current build variables.
-2. **Push a new commit to `main`** — If "Retry build" is not available, push any new commit to the `main` branch. This triggers a new Workers Builds deployment that picks up the updated variable.
-
-## Verification
-
-A **successful deployment** is required before the production site uses the new beacon setting. Confirm the build completes successfully and the deployment status shows as live in the Cloudflare dashboard.
+The Web Analytics site for the existing workers.dev hostname is registered in Cloudflare, and the Worker build variable `VITE_CF_BEACON_TOKEN` has been saved under Workers Builds settings. The variable is read at build time, so saving it does not update the deployed bundle. A new Git-connected build is required after changing it. Trigger that build by pushing a commit to the configured production branch (`main`) or by using Retry build when the latest build supports it. After deployment, verify the live page source includes the Cloudflare Insights beacon and allow time for page views to appear in Web Analytics.
