@@ -1,6 +1,6 @@
 # Phase 2: Choir testing kit
 
-**Status: no choir has tested Clef2Do yet.** Nothing in this folder contains real feedback or results. Every table is empty until a real session fills it in, and nobody should invent entries.
+**Status: a church choir pilot has started (User-reported by the owner).** No pilot numbers, feedback or results are recorded in this folder yet. Every table is empty until a real session fills it in, and nobody should invent entries.
 
 ## Purpose
 

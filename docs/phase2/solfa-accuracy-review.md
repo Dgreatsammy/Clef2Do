@@ -1,6 +1,6 @@
 # Sol-fa accuracy review
 
-**No choir has tested Clef2Do yet.** The recording table is empty. Record only what a reviewer actually checked and found.
+**A church choir pilot has started (User-reported); no accuracy review results are recorded here yet.** The recording table is empty. Record only what a reviewer actually checked and found.
 
 ## Purpose
 

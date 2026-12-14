@@ -46,7 +46,7 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 - [ ] **Sol-fa:** four measures per line; rows S, A, T, B where the score has them; syllables, octave marks, rests and ties look right against the notation.
 - [ ] **Staff:** the staff view and the "Staff and sol-fa" view draw the same music.
 - [ ] **Playback:** Play, Pause and Stop work; playback reaches the end; the highlight follows.
-- [ ] **Solo / My part:** pressing Solo Alto makes the other voices quiet; My part plays the chosen voice louder.
+- [ ] **Solo / My part:** pressing Solo Alto makes the other voices silent. Choosing a part with "My part" does the same (the other voices are muted, D-098). A practice link (`#sample=…&part=…`) plays the other voices quieter, at 0.25.
 - [ ] **Tempo:** changing BPM changes the speed.
 - [ ] **Transpose:** the key label changes and the syllables stay the same.
 - [ ] **Print:** the print preview is black on white with controls hidden.
@@ -57,9 +57,11 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 
 ## Known limitations
 
-- The mobile file picker and the organ playback sound have not been tested on a real device or by a person.
+- Mobile file picker: User-reported that it was tested on a real device and works. The owner did not state which device or browser, so this is not a claim for all phones or browsers. The organ playback sound has not been heard by a person in any recorded test.
+- Church choir pilot: User-reported as started. No numbers, feedback or results are recorded yet.
 - Staff notation lacks tuplet brackets, grace notes, C and cut-time symbols and slanted beams. More than two voices on one staff can overlap.
-- Playback does not hold fermatas. Imported scores are not kept across reloads.
+- Playback does not hold fermatas.
+- Local-first and reload: an imported score is processed in the browser, never uploaded, and the original file is never modified. An imported local score is not kept after a page reload (no IndexedDB or score storage). Library scores you opened before open offline through the service-worker runtime cache.
 - Browser checks so far use headless Chromium only. Safari and Firefox are untested.
 - Real-hymn tests cannot run from this repository alone (see above).
 - The analytics beacon is covered by build-output tests (`src/__tests__/beaconBuild.test.ts`, `beaconPlugin.test.ts`), not by a live Cloudflare account. They check the built `index.html` for exactly one beacon script and no beacon in any JavaScript chunk. To verify a real build, run `VITE_CF_BEACON_TOKEN=<token> pnpm run build` and grep `dist/index.html` for `static.cloudflareinsights.com`.

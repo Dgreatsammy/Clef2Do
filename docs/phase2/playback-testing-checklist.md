@@ -1,6 +1,6 @@
 # Playback testing checklist
 
-**No choir has tested Clef2Do yet.** Pass/fail columns are empty until real testers listen and fill them in.
+**A church choir pilot has started (User-reported); its results are not recorded here yet.** Pass/fail columns are empty until real testers listen and fill them in.
 
 ## Known limitations (do not re-report)
 

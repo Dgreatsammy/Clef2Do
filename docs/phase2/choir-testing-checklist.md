@@ -1,6 +1,6 @@
 # Choir testing checklist
 
-**No choir has tested Clef2Do yet.** The results columns below are empty on purpose. Fill them in only from what you actually saw.
+**A church choir pilot has started (User-reported); its results are not recorded here yet.** The results columns below are empty on purpose. Fill them in only from what you actually saw.
 
 ## Before the session
 
