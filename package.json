@@ -1,5 +1,6 @@
 {
-  "name": "solfa-studio",
+  "name": "clef2do",
+  "description": "Clef2Do – Choir sol-fa practice. Turn sheet music into tonic sol-fa, practise your choir part and learn hymns in the browser.",
   "private": true,
   "version": "0.0.0",
   "type": "module",

@@ -442,6 +442,7 @@
 | Field | |
 |---|---|
 | **Date** | 2026-11-14 |
+| **Amended** | Item 6: choosing a part with "My part" now isolates it, and only practice links use the 0.25 mix (D-098). Status unchanged. |
 | **Status** | Accepted; a notice for repeats added by D-043 item 3; item 2 (repeats are not expanded) superseded by D-062, which plays repeats, endings and navigation; item 6 (mute) amended by D-063: Mute is removed and Solo is a multi-select |
 | **Decision** | (1) **Tempo** is set in beats per minute of the displayed beat (the beat-grid cell: the `beat-type` note in simple time, the dotted `beat-type × 3` group in compound time), from 30 to 240, default 80. The score's own tempo markings are not read yet. (2) **Timing** comes only from `durationTicks` and each measure's `divisionsPerQuarter` and time signature; repeats are not expanded (written order, as displayed); a notice says so when the score has repeat signs or alternate endings (D-043 item 3). *(Superseded by D-062: playback follows repeat signs, endings, D.C., D.S., Fine and To Coda/Coda; the notice now says what is followed.)* (3) **Ties:** a note with `tieStart` joined to following notes of the same pitch with `tieStop` sounds once, for the summed duration, and is not re-articulated (solfa-rules §6). A note with `tieStop` continues a tie only when the event just before it in the same part (across barlines) is a `tieStart` note of the same pitch; after a rest, unresolved time (D-044), an untied note or a different pitch it is sounded again. The score view shows its "tied" indicator by the same rule, from the shared `src/music/ties.ts` (clarified 2026-11-16, so display and playback cannot disagree). (4) **Pitch** is the sounding MusicXML pitch in 12-tone equal temperament, A4 = 440 Hz. (5) **Sound:** until U-014 is resolved, each part uses a simple oscillator voice with a short attack and release, labelled in code as a placeholder; no samples or soundfonts. Fermatas are not extended (U-007). (6) **Mix:** each part has mute and solo. When any part is soloed, only soloed parts sound; otherwise all unmuted parts sound. "My part" practice plays the chosen part at full level and the other parts at one quarter of full gain. (7) **Looping** repeats a contiguous range of whole measures. (8) **Highlighting:** the display follows the beat cell currently sounding, updated once per beat, not every animation frame. (9) **Loading:** the audio engine is created only when the user first presses Play (D-013) and the AudioContext is resumed from that user gesture. |
 | **Rationale** | These follow the project's accepted rules (D-012, D-013, tech.md §5, solfa-rules §6) and fill the remaining routine gaps conservatively without deciding U-014 or U-007. |
@@ -1073,6 +1074,7 @@ These items must not be implemented until each is resolved. When a decision is m
 | Field | |
 |---|---|
 | **Date** | 2026-11-25 |
+| **Amended** | The package name is renamed to `clef2do` (D-099 item 4). Routes, storage keys, cache prefix, Worker name and URL stay unchanged. Status unchanged. |
 | **Status** | Accepted (owner instruction, MVP release step). |
 | **Decision** | The user-facing product name is Clef2Do. Page title, metadata, manifest, header, footer ("Clef2Do, formerly Solfa Studio."), in-app text and the README use it. The package name, routes, `solfa-studio.*` localStorage keys, service-worker cache keys, worker name and workers.dev URL are not renamed. |
 | **Rationale** | Renaming identifiers would lose users' saved preferences and break the deployed URL. Older decisions and sample provenance keep the former name as history. |
@@ -1328,6 +1330,32 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-098 — My Part: manual selection isolates; practice links use the quieter mix (amends D-036 item 6)
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-14 (recorded after the Phase 0 audit; the behaviour was built earlier) |
+| **Status** | Accepted (owner instruction, Clef2Do pull requests #2 and #3; recorded here because no entry existed). |
+| **Decision** | (1) **Choosing a part with "My part" isolates it.** The `setMyPart` action sets `myPart` and solos that part, so every other part has gain 0. "All parts" (`null`) clears every solo and every part sounds at gain 1. (2) **A practice link gives the quieter mix.** A link with `#sample=…&part=…` loads the sample through `reset` with `myPart` set and no solo, so the chosen part sounds at gain 1 and the other parts at `OTHER_PART_GAIN` = 0.25. Pressing "My part" afterwards isolates the part (item 1). (3) **Solo is unchanged** (D-063): when any part is soloed, exactly the soloed parts sound. (4) `partGains` in `src/audio/mix.ts` is unchanged and still contains the 0.25 rule, which is used only while `myPart` is set and nothing is soloed. |
+| **Rationale** | Owner instruction: a singer who presses their part wants to hear only that part. A shared practice link keeps a gentler mix so the recipient hears the other voices as context. The Phase 0 audit (2026-12) found that `src/audio/mix.ts` and the D-036 item 6 text still described a 0.25 mix for "My part" while `src/state/playbackState.ts` solos the part (reproduced in the running app: 23 oscillators at gain 1 and 69 at gain 0 for Alto). Nothing was wrong in the code; the decision log was missing the entry. |
+| **Impact** | Code: `src/state/playbackState.ts` (`setMyPart`, `reset`), `src/audio/mix.ts`. Tests: `src/state/__tests__/practiceLinkMix.test.ts` (practice-link gains are 0.25; My part on the same or another part isolates) and `src/state/__tests__/playbackState.test.ts` ("setMyPart solos only that part, and null clears every solo"). Documentation: README and `docs/TESTING.md` now describe both behaviours. Known inconsistency: a singer who copies a practice link while "My part" is chosen shares the quieter mix, not the isolated mix they hear. This is documented, not changed. |
+| **Source** | Owner instruction (Clef2Do PR #2 and PR #3); Phase 0 audit. Amends D-036 item 6; D-063 unchanged. |
+
+---
+
+### D-099 — Repository roles: Clef2Do is authoritative and the deploy source; solfa-studio is a private archive and mirror
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-14 |
+| **Status** | Accepted (owner decision). |
+| **Decision** | (1) **`Dgreatsammy/Clef2Do` (public) is the authoritative repository and the only Cloudflare deploy source.** Production deploys from its `main` branch through Cloudflare Workers Builds to the Worker `solfa-studio`. (2) **`Dgreatsammy/solfa-studio` (private) is a historical archive and a private mirror of Clef2Do `main`.** It keeps its private investigation branches. It must not be connected to Cloudflare Workers Builds. (3) **Direction of change:** Clef2Do changes are synced to the legacy repository by pull request. Nothing flows from the legacy repository to Clef2Do except through review in a Clef2Do pull request. Private branches and private real-hymn file names are never copied to Clef2Do. (4) **Package name:** the `name` field in `package.json` is changed from `solfa-studio` to `clef2do`, because nothing reads it at runtime or in the build (only `version` is read by `vite.config.ts`; the service-worker cache prefix, storage keys and Worker name are separate constants and stay). This amends the "package name is not renamed" sentence of D-078 only. |
+| **Rationale** | The cutover to Clef2Do is verified: the Workers Builds check-run on `main` commit `2f49e5b` succeeded and the live footer shows that commit. Two repositories with different deploy rights and private branches need an explicit rule so that a merge in the wrong place cannot deploy private content. |
+| **Impact** | `docs/DEPLOYMENT.md` (sections "Verifying a deploy" and "Legacy repository", including a check that the legacy repository has no Workers Builds connection before merging there). `package.json` `name` and `description`. The Cloudflare dashboard traffic percentage is for the owner to confirm. |
+| **Source** | Owner decision; Phase 0 audit. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1529,9 +1557,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 80 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-097) |
+| Accepted | 82 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-099) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **114** |
+| **Total entries** | **116** |
