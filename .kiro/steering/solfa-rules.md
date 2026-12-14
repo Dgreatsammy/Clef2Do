@@ -50,33 +50,35 @@ The seven diatonic scale degrees and their syllables in a major key:
 
 ## 3. Chromatic Notes and Accidental Notation
 
-🔵 **PROPOSED DEFAULT** — verify against a real choir sol-fa sheet before finalising.
+✅ **APPROVED by the owner, D-054 (2026-11-18); corrected here after the Phase 0 audit.** The older proposed tables in this section listed `Di Ri Fi Si Li` for raised notes and `Ra Me Se Le Te` for lowered notes. They contradicted D-054 (`le` = raised La, `loh` = lowered La) and are replaced by the approved names below. The names are checked against `src/music/solfa/syllables.ts` (`COMPACT_CHROMATIC_SYLLABLES`) and `src/presentation/compactNotation.ts`.
 
-When a note is chromatically altered (raised or lowered by a semitone from the diatonic scale degree), a modified syllable is used.
+When a note is chromatically altered (raised or lowered by a semitone from the diatonic scale degree), a modified syllable is used. The displayed syllables are the short letters `d r m f s l t` for the naturals and the names below for the approved alterations.
 
 ### Raised (sharpened) chromatic syllables
 
 | Diatonic syllable | Raised by semitone | Chromatic syllable |
 |---|---|---|
-| Do | ♯ | **Di** |
-| Re | ♯ | **Ri** |
-| Fa | ♯ | **Fi** |
-| Sol | ♯ | **Si** |
-| La | ♯ | **Li** |
+| Do | ♯ | **de** |
+| Re | ♯ | **ri** |
+| Fa | ♯ | **fi** |
+| Sol | ♯ | **se** |
+| La | ♯ | **le** |
 
-> Mi♯ and Ti♯ are enharmonic equivalents of Fa and Do respectively; treat them as Fa and Do unless the score explicitly requires otherwise.
+> Raised Mi and raised Ti are enharmonic equivalents of Fa and Do respectively; they are read as `f` and `d`. **`me` is not a syllable in the app:** raised Mi reads as `f`, and `me:` is a parse error in the compact parser.
 
 ### Lowered (flattened) chromatic syllables
 
 | Diatonic syllable | Lowered by semitone | Chromatic syllable |
 |---|---|---|
-| Re | ♭ | **Ra** |
-| Mi | ♭ | **Me** (or **Ma**) |
-| Sol | ♭ | **Se** (or **Sa**) |
-| La | ♭ | **Le** (or **Lo**) |
-| Ti | ♭ | **Te** (or **Ta**) |
+| Re | ♭ | *none approved* (shown by letter name, "Not yet supported — under consideration") |
+| Mi | ♭ | **moh** |
+| Sol | ♭ | *none approved* (same) |
+| La | ♭ | **loh** |
+| Ti | ♭ | **toh** |
 
-⚠️ **UNDECIDED — VERIFY AGAINST A REAL CHOIR SOL-FA SHEET**: The exact lowered-chromatic syllables vary between traditions (e.g. Me vs Ma, Te vs Ta). Confirm which set the target choir community recognises before implementing. Do not ship chromatic display until this is resolved.
+> Lowered Fa and lowered Do are enharmonic with Mi and Ti and are read as `m` and `t`. Double alterations have no approved syllable.
+
+The earlier open question about the lowered set (Me/Ma, Te/Ta) is settled by D-054: spelling is exact (`toh` not `tah`, `moh` not `me`, `loh` not `le`).
 
 ### Accidentals in MusicXML
 
@@ -99,9 +101,24 @@ When a note is chromatically altered (raised or lowered by a semitone from the d
 | `toh` | lowered Ti | (7, −1) |
 
 - Spelling is exact: `toh` not `tah`, `moh` not `me`, `loh` not `le`.
+- Neither `me` nor `ra` nor `re` is a syllable. `le` is raised La (not raised Sol, which is `se`).
 - Enharmonic readings stay: raised Mi = `f`, raised Ti = `d`, lowered Fa = `m`, lowered Do = `t`.
 - **No approved syllable** for lowered Re, lowered Sol, double sharps and double flats, or any other alteration. They are shown by pitch name with the exact status text "Not yet supported — under consideration"; nothing is invented or substituted.
 - **Minor keys are Do-based on the minor tonic.** Natural minor is `d r moh f s loh toh d` (A minor: A B C D E F G A). The raised seventh is `t` and the raised sixth is `l`. The same syllables apply in major and minor, decided from the actual pitch against the major scale on Do.
+
+
+**Duration marks (D-053, `src/presentation/compactNotation.ts`).** A duration mark follows its note. A crotchet is a quarter note in every time signature.
+
+| Mark | Length |
+|---|---|
+| `.` | ½ crotchet (quaver) |
+| `:` | 1 crotchet |
+| `:.` | 1½ crotchets (dotted crotchet) |
+| `:-` | 2 crotchets (minim) |
+| `:-:` | 3 crotchets (dotted minim) |
+| `:-:-` | 4 crotchets (semibreve) |
+
+A rest is `_` followed by one of these marks (for example `_:`). Any other length is written in brackets, such as `(5)` or `(1/4)`, and is never rounded. `?` marks unresolved time.
 
 ---
 
@@ -119,7 +136,7 @@ Minor key sol-fa has two common approaches in choir practice:
 
 **Option A — Relative-do (La-based minor):** Do stays on the relative major tonic. The minor scale therefore starts on **La**. Example: A minor uses the C major syllables, so A = La, B = Ti, C = Do.
 
-**Option B — Tonic-do (Do-based minor):** Do shifts to the minor tonic. The minor scale uses modified syllables for the flatted 3rd, 6th and 7th degrees. Example: A minor has Do = A, Re = B, Me = C, Fa = D, Sol = E, Le = F, Te = G.
+**Option B — Tonic-do (Do-based minor):** Do shifts to the minor tonic. The minor scale uses modified syllables for the flatted 3rd, 6th and 7th degrees. Example: A minor has Do = A, Re = B, Mi lowered = C, Fa = D, Sol = E, La lowered = F, Ti lowered = G, which D-054 writes `d r moh f s loh toh`.
 
 Both conventions are used in English-speaking choral traditions. **Do not implement minor key handling until the preferred convention is confirmed.** Record the decision here when made.
 
@@ -337,7 +354,7 @@ The following items are unresolved and must not be implemented until each is con
 
 | # | Item | Section |
 |---|---|---|
-| 2 | Lowered chromatic syllable set (Me/Ma, Te/Ta, etc.) | §3 |
+| 2 | ~~Lowered chromatic syllable set (Me/Ma, Te/Ta, etc.)~~ — resolved by D-054 (`moh`, `loh`, `toh`); lowered Re and lowered Sol still have no approved syllable | §3 |
 | 3 | Minor key convention: La-based vs Do-based | §4 |
 | 4 | ~~Octave dot notation for high/low notes~~ — resolved by D-058 (marks `d'` and `d,`); the reference register is listed in U-024 | §5 |
 | 5 | Tied-note display: dash, repeated syllable, or blank | §6 |

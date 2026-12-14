@@ -1,3 +1,5 @@
 # Cloudflare Web Analytics deployment
 
 The Web Analytics site for the existing workers.dev hostname is registered in Cloudflare, and the Worker build variable `VITE_CF_BEACON_TOKEN` has been saved under Workers Builds settings. The variable is read at build time, so saving it does not update the deployed bundle. A new Git-connected build is required after changing it. Trigger that build by pushing a commit to the configured production branch (`main`) or by using Retry build when the latest build supports it. After deployment, verify that view-source of the live page (or `curl` of the page) shows the `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=...>` tag in the HTML and allow time for page views to appear in Web Analytics.
+
+The beacon is written into `index.html` at build time (D-097); no JavaScript adds it. Production builds from `Dgreatsammy/Clef2Do` `main`, so the variable must be set on the Worker `solfa-studio` under Workers Builds. The full verification steps are in `docs/DEPLOYMENT.md`, section "Verifying a deploy".

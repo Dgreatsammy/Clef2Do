@@ -1,6 +1,6 @@
 # Feedback analysis template
 
-**No choir has tested Clef2Do yet, so there is no feedback to analyse.** Every table below is empty on purpose. Add rows only from real responses.
+**A church choir pilot has started (User-reported), but no feedback has been recorded here yet, so there is nothing to analyse.** Every table below is empty on purpose. Add rows only from real responses.
 
 ## Where feedback comes from
 

@@ -1,6 +1,6 @@
 # Android phone checklist
 
-**No choir has tested Clef2Do yet.** Nobody has run this checklist, and the developers have not tried it on a real phone. Leave fields blank until a real device is used.
+**A church choir pilot has started (User-reported); its results are not recorded here yet.** Nobody has recorded a run of this checklist. The owner reports (User-reported) that the mobile file picker was tested on a real device and works; the devices and browsers covered were not stated, so do not generalise it. Leave fields blank until a real device is used.
 
 Test on at least one low-cost phone (for example with 2–3 GB of RAM), because that is what many singers use.
 

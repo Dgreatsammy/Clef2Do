@@ -29,6 +29,7 @@ Some tests read real-world score collections that are not part of this repositor
 ## Importing scores
 
 - Accepted files: `.mxl`, `.musicxml` and `.xml`, up to 20 MB. Empty files are refused.
+- The built-in samples are Alleluia and Evening Song.
 - Some MusicXML structures are rejected with a message that names the part and measure, for example voices that move between staves, more than four voices on a staff, unpitched notes and notes without a duration.
 - A prominent "Browse files" button opens a MusicXML or MXL file from your device. Where the browser supports it, "Choose a folder" lists the music files inside one folder you pick; Clef2Do sees only that folder. The "Find music to practise" guide explains MusicXML and MXL, how to export from MuseScore, and that PDFs and images cannot be read (D-091). The Music Practice Library holds nine hymns and carols with clear licences (CC0, CC BY 3.0 or public domain), searched on the device and fetched only when chosen; sources and licences are in `docs/music-library-sources.md`. Some are simple piano arrangements, not choir scores.
 
@@ -38,18 +39,18 @@ Some tests read real-world score collections that are not part of this repositor
 - Selectable themes (Appearance section): the standard theme plus Christmas, Halloween, Easter and Holiday, each with light and dark colours that follow the device. You choose the theme; it is saved on this device and never changes by date. Decorations are small inline graphics, and print stays black on white.
 - One sol-fa layout, the compact notation (the Standard layout and its style control were removed, D-089). It uses Tonic Sol-fa symbols, the chromatic syllables `de ri fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
-- Playback with tempo, solo by voice name, Soprano, Alto, Tenor, Bass where the score has them (select several to hear them together; none selected plays all) and "My part" (D-063).
+- Playback with tempo, solo by voice name, Soprano, Alto, Tenor, Bass where the score has them (select several to hear them together; none selected plays all) and "My part" (D-063). Choosing a part with "My part" plays that part alone; a practice link with `part=` plays the others quieter (D-098).
 - A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
 - A Back to Top button at the bottom left appears after scrolling down (D-063).
 - Sing or hum a melody (button above the score): record one voice from the microphone, see the detected notes, correct pitch and length, listen to the recording and to the notes, then open the melody in the normal score view or download it as MusicXML (D-065, D-066). The recording never leaves the device and the feature works offline. Sensitivity and tempo can be changed and the notes found again.
 - Staff notation view (View control: Sol-fa, Staff and sol-fa, Staff). Drawn from the same transposed score, loaded only when chosen, works offline and prints (D-071).
 - Print layout.
-- Practice links.
+- Practice links for the built-in samples (`#sample=…`, with optional key and part). An imported score has no link, because nothing is uploaded.
 - "Feature Requests & Feedback" link (formerly "Suggest a Feature") in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
 
 ## Offline behaviour
 
-A service worker caches the app shell, so the app can open and be used offline after a first visit. Imported scores stay on the device and are not saved across reloads, so a score must be imported again after reloading. External links (the Tally form, source sites, Audiveris) need internet.
+A service worker caches the app shell, so the app can open and be used offline after a first visit. An imported score is processed in the browser, is never uploaded, and the original file is never modified. A score you import from your device is not kept after a page reload (nothing is stored in IndexedDB or elsewhere), so import it again after reloading. Library scores you have opened before open offline again, because the service worker keeps them in a runtime cache; a library score you never opened needs internet the first time. External links (the Tally form, source sites, Audiveris) need internet.
 
 ## Known limitations
 
@@ -57,11 +58,13 @@ A service worker caches the app shell, so the app can open and be used offline a
 - A pitch with no approved syllable (for example a lowered Re) is shown by its letter name, with a notice.
 - Some MusicXML structures are rejected (see Importing scores).
 - Barlines inside a measure are named but not drawn at their place in the sol-fa layout.
-- The staff ignores the mixer selection and shows every part. Wide scores scroll sideways on phones.
+- The staff ignores the mixer selection and shows every part. On phones, each sol-fa line scrolls sideways inside itself.
 - In "both" mode only the sol-fa follows playback; the staff does not.
 - The staff has no tuplet brackets, grace notes, C or cut-time symbols or slanted beams. More than 2 voices on one staff can overlap.
-- The mobile file picker has not been tested on a real device. The Lacrimosa sample scrolls sideways in 20 of 32 measures at 360 px.
-- The organ sound has not been heard by a person. Fermatas are not played.
+- At 360 px every 4-measure sol-fa line scrolls sideways inside its own box (about one measure is visible at a time) while the page itself does not scroll sideways (Phase 0 audit, headless Chromium).
+- Mobile file picker: User-reported as tested on a real device, where it works. The device and browser were not stated, so this is not a claim for all phones or browsers.
+- A church choir pilot has started (User-reported). No numbers, feedback or results are recorded yet.
+- The organ sound has not been heard by a person in any recorded test. Fermatas are not played.
 - The melody recorder ignores the instrument choice.
 - Fourscoreandmore.org, musicxml.com and musescore.org were not reachable when the guide was written, so they are listed as not checked (D-056, U-023).
 
@@ -104,7 +107,7 @@ Hackathon submission materials (Kiroween, Resurrection category) are in `docs/ki
 
 ## Deployment
 
-The site is static: Cloudflare Workers Static Assets serves `./dist` (see `wrangler.jsonc`; Worker name `solfa-studio`, no Worker script). The build command is `pnpm run build`. Production is https://solfa-studio.oluwaseunsdr.workers.dev/ and is built by Cloudflare Workers Builds from the `main` branch, with preview builds for other branches. The footer shows `Clef2Do v<version> · <short commit>` so a deployed build can be identified. There are no secrets. Full steps, the current Git connection, rollback and the custom-domain plan are in `docs/DEPLOYMENT.md`; planned work is in `docs/ROADMAP.md`.
+The site is static: Cloudflare Workers Static Assets serves `./dist` (see `wrangler.jsonc`; Worker name `solfa-studio`, no Worker script). The build command is `pnpm run build`. Production is https://solfa-studio.oluwaseunsdr.workers.dev/ and is built by Cloudflare Workers Builds from the `main` branch, with preview builds for other branches. The footer shows `Clef2Do v<version> · <short commit>` so a deployed build can be identified. There are no secrets. Production deploys from `Dgreatsammy/Clef2Do` `main`. Verification, rollback, analytics, the role of the private legacy repository and the custom-domain plan are in `docs/DEPLOYMENT.md`; planned work is in `docs/ROADMAP.md`; the Phase 0 audit is in `docs/audit/PHASE0-AUDIT.md`.
 
 ## Privacy, analytics and import statistics
 

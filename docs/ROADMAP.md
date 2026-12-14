@@ -1,10 +1,11 @@
 # Roadmap
 
-Phase 1 (production foundation) is done, except for the owner actions listed in `docs/DEPLOYMENT.md`:
+Phase 1 (production foundation) is done. Production deploys from `Dgreatsammy/Clef2Do` `main` (see `docs/DEPLOYMENT.md`). Remaining owner actions:
 
-- Reconnect Workers Builds to Dgreatsammy/Clef2Do.
-- Create the Web Analytics site token.
-- Buy the domain.
+- Confirm in the Cloudflare dashboard that the latest Deployment has 100% of traffic.
+- Buy the domain `clef2do.app` (unregistered at the time of writing).
+
+The Phase 0 audit and the prioritised plan that follows from it are in [`docs/audit/PHASE0-AUDIT.md`](audit/PHASE0-AUDIT.md).
 
 Large new features wait until Phase 1 is verified and stable.
 
@@ -17,7 +18,7 @@ Large new features wait until Phase 1 is verified and stable.
 - Collect structured feedback through https://tally.so/r/4a7O8r
 - Fix musical accuracy and usability problems.
 
-No choir has tested Clef2Do yet. The kit for running the sessions is in [`docs/phase2/`](phase2/README.md):
+A church choir pilot has started (User-reported by the owner). There are no numbers, feedback or results recorded yet. The kit for running the sessions is in [`docs/phase2/`](phase2/README.md):
 
 - [Plan and roles](phase2/README.md)
 - [Choir testing checklist](phase2/choir-testing-checklist.md)
@@ -120,7 +121,7 @@ Validate demand before adding complex audio-generation infrastructure.
 
 Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md). In short:
 
-- Mobile file picker and organ sound untested on real devices.
+- Mobile file picker: user-reported as working on a real device (device and browser not stated). The organ sound has not been heard by a person in any recorded test.
 - Staff notation gaps (tuplets, grace notes, C and cut-time symbols, slanted beams, overlapping voices).
 - No fermata hold in playback; imported scores are not kept across reloads.
 - Only headless Chromium tested; Safari and Firefox untested.
