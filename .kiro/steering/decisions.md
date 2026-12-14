@@ -1076,7 +1076,7 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Date** | 2026-11-25 |
 | **Amended** | The package name is renamed to `clef2do` (D-099 item 4). Routes, storage keys, cache prefix, Worker name and URL stay unchanged. Status unchanged. |
 | **Status** | Accepted (owner instruction, MVP release step). |
-| **Decision** | The user-facing product name is Clef2Do. Page title, metadata, manifest, header, footer ("Clef2Do, formerly Solfa Studio."), in-app text and the README use it. The package name, routes, `solfa-studio.*` localStorage keys, service-worker cache keys, worker name and workers.dev URL are not renamed. |
+| **Decision** | The user-facing product name is Clef2Do. Page title, metadata, manifest, header, footer ("Clef2Do, formerly Solfa Studio."), in-app text and the README use it. The routes, `solfa-studio.*` localStorage keys, service-worker cache keys, worker name and workers.dev URL are not renamed. The package name was not renamed at the time of this decision (renamed to `clef2do` by D-099 item 4). |
 | **Rationale** | Renaming identifiers would lose users' saved preferences and break the deployed URL. Older decisions and sample provenance keep the former name as history. |
 | **Impact** | `index.html`, `public/manifest.webmanifest`, `src/App.tsx`, in-app strings and their tests, README, `product.md`. |
 | **Source** | Owner instruction, MVP release step. |

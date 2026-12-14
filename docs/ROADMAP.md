@@ -121,7 +121,7 @@ Validate demand before adding complex audio-generation infrastructure.
 
 Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md). In short:
 
-- Mobile file picker and organ sound untested on real devices.
+- Mobile file picker: user-reported as working on a real device (device and browser not stated). The organ sound has not been heard by a person in any recorded test.
 - Staff notation gaps (tuplets, grace notes, C and cut-time symbols, slanted beams, overlapping voices).
 - No fermata hold in playback; imported scores are not kept across reloads.
 - Only headless Chromium tested; Safari and Firefox untested.

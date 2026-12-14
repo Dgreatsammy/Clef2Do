@@ -46,7 +46,7 @@ Clef2Do is a lightweight, local-first PWA that converts MusicXML and MXL scores 
 
 - The legacy repository's last deploy was before the cutover (Build `ccbbc412`, Version `d17e9915`).
 - The legacy `main` is behind Clef2Do by the beacon-in-HTML fix (pull request #7) and `docs/ops/cloudflare-analytics-deployment.md`. Apart from that it differs only in files where private hymn names were replaced in the public history: six test files, `docs/real-hymns-licensing.md`, `decisions.md`, `music-library-sources.md`, `real-world-corpus.md`, and the Kiroween documents.
-- The legacy repository holds 52 branches, including private investigation branches. **They must never be copied to the public repository.** They are not described here.
+- The legacy repository holds many branches, including private investigation branches. **They must never be copied to the public repository.** They are not described here.
 - Two unmerged legacy branches were compared with Clef2Do `main`:
   - PDF conversion guidance (one version): the equivalent is already in `main` through a sibling branch (`readFile.ts` PDF check, `ImportErrorBox.tsx`, the Audiveris link, tests). The old branch still says two parts on one staff cannot be imported, which is no longer true. **Superseded.**
   - Import cursor error message: `<backup>` and `<forward>` are now supported by voice splitting (D-042), and neither old message exists in `main`. **Superseded.**
