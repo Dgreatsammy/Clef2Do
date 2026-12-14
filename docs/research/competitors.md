@@ -94,7 +94,7 @@ Source: [cori.music](https://cori.music/). **[M]** except figures noted.
 - **Catalogue/search**: choir's own library only; no public hymn catalogue stated [?].
 - **Mobile**: iOS and Android apps; Android Auto/Bluetooth mentioned in a user quote. [M]
 - **Popularity**: "4.8 average, 175+ ratings on the App Store and Google Play". [M]
-- **Strengths**: complete choir workflow; per-voice mixer; feedback on singing. 
+- **Strengths**: complete choir workflow; per-voice mixer; feedback on singing.
 - **Weaknesses (limits)**: subscription per member after 30 days; no stated sol-fa support [?]; cloud accounts.
 - **Opportunity**: cori solves *organising* a (mostly staff-notation) choir. Clef2Do can own *reading and learning from a tonic sol-fa score* for choirs that cannot or will not pay per member.
 
