@@ -109,6 +109,15 @@ describe('same number, told apart by name (D-103)', () => {
     const e = caught(() => parseMusicXml(score((i) => (i === 1 ? lyric('1', 'a', ' name="Verse"') + lyric('1', 'b', ' name="Verse"') : ''))));
     expect((e as Error).message).toBe('A note in part P1 (SOPRANO), measure 1, voice 1 has two lyrics for verse 1 with one name. Nothing was merged.');
   });
+
+  it('names that share their first 40 characters but differ later are two lines, not a duplicate', () => {
+    const prefix = 'A very long lyric line name that goes on';
+    const long = (i: number): string => lyric('1', `a${i}`, ` name="${prefix} one"`) + lyric('1', `b${i}`, ` name="${prefix} two"`);
+    expect(noteAt(score(long), 0)?.lyrics).toEqual([
+      { text: 'a0', syllabic: 'single', verse: 1, name: `${prefix} one` },
+      { text: 'b0', syllabic: 'single', verse: 1, line: 1, name: `${prefix} two` },
+    ]);
+  });
 });
 
 describe('a note with fewer lines than the rest (D-103)', () => {

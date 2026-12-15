@@ -593,7 +593,7 @@ function buildCell(
     // A cell held under a lyric syllable is a melisma; otherwise it is a long note.
     const underSyllable =
       origin !== undefined &&
-      origin.events.some((e) => e.kind === 'note' && extractLyrics(e).some((l) => l.verse === 1));
+      origin.events.some((e) => e.kind === 'note' && extractLyrics(e).some((l) => l.verse === 1 && (l.line ?? 0) === 0));
     const value = underSyllable ? conventions.melisma.value : conventions.continuation.value;
     return { beatIndex: cell.beatIndex, kind: heldCellKind(value), items: [], separator };
   }

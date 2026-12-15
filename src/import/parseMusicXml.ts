@@ -200,8 +200,9 @@ function readLyrics(note: Element, at: string): RawLyric[] {
     // D-103 (amends D-043 item 5): a second lyric with the same number is a distinct line of the same number (some
     // exporters number every extra verse "part1verse0"). It is kept, never merged: `line` is its place among the lyrics
     // of that number on this note, and `name` is the <lyric name> when present. The same number AND the same non-empty
-    // name twice on one note names one line twice, which has no reading, so that is still rejected.
-    const name = (lyric.getAttribute('name') ?? '').trim().slice(0, TOKEN_IN_MESSAGE);
+    // name twice on one note names one line twice, which has no reading, so that is still rejected. The name is compared
+    // whole: two names that share their first characters are two lines.
+    const name = (lyric.getAttribute('name') ?? '').trim();
     const same = out.filter((l) => l.verse === verse);
     if (name !== '' && same.some((l) => (l.name ?? '') === name)) {
       throw fail(

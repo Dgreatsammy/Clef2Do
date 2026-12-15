@@ -2,7 +2,7 @@
 // Staff view of real hymn files (P5 stage 2). The files are NOT in the repo; like realHymns.test.ts this skips unless the
 // directories are given: SOLFA_REAL_HYMNS_DIR (16 originals), SOLFA_REAL_HYMNS_NEW_DIR (the second "private test hymn P") and
 // SOLFA_REAL_HYMNS_CORRECTED_DIR (the two corrected copies). It checks what the drawing must always agree with the score on:
-// one notehead per pitch and one augmentation dot per dot of each head and rest (a double-dotted rest in private test hymn L
+// one notehead per pitch and one augmentation dot per dot of each head and rest (a double-dotted rest in a private test hymn
 // was drawn with one dot), plus the verification attributes. The pitch, rhythm and signature reading of the same files
 // was checked separately against the XML by a script that is not part of the repository (docs/TESTING.md).
 import { createElement, act } from 'react';

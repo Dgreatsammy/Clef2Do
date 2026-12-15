@@ -9,7 +9,7 @@
 // part and staff counts, staff labels and notices) or it fails with a named code and a message that names the
 // real cause. They cover: a hidden empty part (D-087), a pickup with a restated time signature (D-045
 // amendment 5), verse 0 (D-051), a chord note without <voice>, staff labels (D-085), and bars read as written
-// (D-090: private test hymn I, private test hymn L, Joyful, both "private test hymn P" files) and <senza-misura/> (private test hymn H).
+// (D-090: private test hymn I, private test hymn L, another private test hymn, both "private test hymn P" files) and <senza-misura/> (private test hymn H).
 import { describe, it, expect } from 'vitest';
 import { buildTimeline } from '../../audio/timeline.ts';
 import { solfaForScore } from '../../music/solfa/convert.ts';
