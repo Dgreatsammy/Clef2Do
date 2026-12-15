@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // Regression tests for non-numeric lyric `number` values. The MusicXML schema types lyric@number as
 // an NMTOKEN, and Sibelius writes "part<N>verse<M>" (for example "part1verse1"). That form is verse M;
-// any other non-numeric token is still rejected, never guessed at or dropped.
+// any other non-numeric token is still rejected, never guessed at or dropped. Two lyrics with one number on a
+// note are kept as separate lines (D-103).
 import { describe, it, expect } from 'vitest';
 import { caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
@@ -52,12 +53,13 @@ describe('Sibelius-style lyric numbers "part<N>verse<M>"', () => {
     expect(texts).not.toContain('two');
   });
 
-  it('still rejects two lyrics that resolve to one verse on a note (D-043 item 5)', () => {
-    for (const pair of [lyric('part1verse1', 'a') + lyric('part2verse1', 'b'), lyric('1', 'a') + lyric('part1verse1', 'b')]) {
-      const e = caught(() => buildScore(parseMusicXml(score(pair))));
-      expect((e as { code?: unknown }).code).toBe('UNSUPPORTED_NOTATION');
-      expect((e as Error).message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Nothing was merged; number each lyric line.');
-    }
+  it('keeps two lyrics that resolve to one verse on a note as two lines, never merged (D-103)', () => {
+    const lines = (xml: string): [number, number, string][] => {
+      const note = buildScore(parseMusicXml(xml)).parts[0]?.measures[0]?.beatCells[0]?.events[0];
+      return note?.kind === 'note' ? note.lyrics.map((l) => [l.verse, l.line ?? 0, l.text]) : [];
+    };
+    expect(lines(score(lyric('part1verse1', 'a') + lyric('part2verse1', 'b')))).toEqual([[1, 0, 'a'], [1, 1, 'b']]);
+    expect(lines(score(lyric('1', 'a') + lyric('part1verse1', 'b')))).toEqual([[1, 0, 'a'], [1, 1, 'b']]);
   });
 });
 
@@ -68,9 +70,9 @@ describe('verse 0 (owner approval, D-051 amendment)', () => {
     expect(lyricsOf(score(lyric('part1verse1', 'one') + lyric('part1verse0', 'zero')))).toEqual([[0, 'zero'], [1, 'one']]);
   });
 
-  it('rejects verse 0 twice on one note, naming verse 0', () => {
-    const e = caught(() => parseMusicXml(score(lyric('part1verse0', 'a') + lyric('0', 'b'))));
-    expect((e as Error).message).toContain('two lyrics for verse 0');
+  it('keeps verse 0 twice on one note as two lines (D-103)', () => {
+    const note = buildScore(parseMusicXml(score(lyric('part1verse0', 'a') + lyric('0', 'b')))).parts[0]?.measures[0]?.beatCells[0]?.events[0];
+    expect(note?.kind === 'note' ? note.lyrics.map((l) => [l.verse, l.line ?? 0, l.text]) : []).toEqual([[0, 0, 'a'], [0, 1, 'b']]);
   });
 
   it('shows verse 1 only and the "more verses" notice when verse 0 is present', () => {

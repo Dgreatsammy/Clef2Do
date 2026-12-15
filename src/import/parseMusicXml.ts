@@ -197,17 +197,74 @@ function readLyrics(note: Element, at: string): RawLyric[] {
       }
       verse = v;
     }
-    // D-043 item 5: two lyric lines with one verse number (for example a verse and a chorus told
-    // apart only by their name attribute) cannot be shown separately, so they are not merged.
-    if (out.some((l) => l.verse === verse)) {
+    // D-103 (amends D-043 item 5): a second lyric with the same number is a distinct line of the same number (some
+    // exporters number every extra verse "part1verse0"). It is kept, never merged: `line` is its place among the lyrics
+    // of that number on this note, and `name` is the <lyric name> when present. The same number AND the same non-empty
+    // name twice on one note names one line twice, which has no reading, so that is still rejected. The name is compared
+    // whole: two names that share their first characters are two lines.
+    const name = (lyric.getAttribute('name') ?? '').trim();
+    const same = out.filter((l) => l.verse === verse);
+    if (name !== '' && same.some((l) => (l.name ?? '') === name)) {
       throw fail(
         'UNSUPPORTED_NOTATION',
-        `A note in ${at} has two lyrics for verse ${verse}. Nothing was merged; number each lyric line.`,
+        `A note in ${at} has two lyrics for verse ${verse} with one name. Nothing was merged.`,
       );
     }
-    out.push({ syllabic, text, verse });
+    out.push({ syllabic, text, verse, ...(same.length > 0 ? { line: same.length } : {}), ...(name === '' ? {} : { name }) });
   }
   return out;
+}
+
+/**
+ * D-103: checks that the extra lyric lines of one number are the same lines on every note of a voice, so that line 2
+ * of a verse number is line 2 on every note. A note with fewer lines than the voice's fullest note is placed by the
+ * `name` of its lines when every one is named and found among them; otherwise it is ambiguous, and the import fails
+ * rather than guess which line it belongs to. Nothing is merged, dropped or renumbered.
+ */
+function resolveLyricLines(part: PartCtx, measures: TimedMeasure[]): void {
+  const groups = new Map<string, { number: string; lyrics: RawLyric[] }[]>();
+  for (const tm of measures) {
+    for (const t of tm.events) {
+      if (t.event.kind !== 'note' || t.event.lyrics.length === 0) continue;
+      const key = `${t.staff}:${t.event.voice}`;
+      const list = groups.get(key) ?? [];
+      list.push({ number: tm.measure.number, lyrics: t.event.lyrics });
+      groups.set(key, list);
+    }
+  }
+  for (const notes of groups.values()) {
+    const verses = new Set<number>();
+    for (const n of notes) for (const l of n.lyrics) if (l.line !== undefined) verses.add(l.verse);
+    for (const verse of verses) {
+      const names = (lyrics: RawLyric[]): string[] => lyrics.filter((l) => l.verse === verse).map((l) => l.name ?? '');
+      let full: string[] = [];
+      for (const n of notes) if (names(n.lyrics).length > full.length) full = names(n.lyrics);
+      for (const n of notes) {
+        const mine = n.lyrics.filter((l) => l.verse === verse);
+        if (mine.length === 0 || mine.length === full.length) {
+          if (mine.some((l, k) => (l.name ?? '') !== full[k])) {
+            throw fail(
+              'UNSUPPORTED_NOTATION',
+              `The lyric lines numbered ${verse} in ${where(part, n.number)} are named differently from the same lines on other notes, so which line is which cannot be told. Nothing was merged.`,
+            );
+          }
+          continue;
+        }
+        const placed = mine.map((l) => (l.name === undefined ? -1 : full.indexOf(l.name)));
+        if (placed.some((k) => k < 0) || new Set(placed).size !== placed.length) {
+          throw fail(
+            'UNSUPPORTED_NOTATION',
+            `A note in ${where(part, n.number)} has ${mine.length} lyric line${mine.length === 1 ? '' : 's'} numbered ${verse}, but other notes of the voice have ${full.length}. Which line it belongs to cannot be told. Nothing was merged.`,
+          );
+        }
+        mine.forEach((l, k) => {
+          const line = placed[k] as number;
+          if (line === 0) delete l.line;
+          else l.line = line;
+        });
+      }
+    }
+  }
 }
 
 /** The staves a part declares (D-049): null until a <staves> element is read, which means one staff. */
@@ -855,6 +912,7 @@ function readPart(
     });
     if (acc.divisions !== null) inForce = acc.divisions;
   }
+  resolveLyricLines(ctx, measures);
   const out = splitVoices(
     { id: ctx.id, name: ctx.name, abbreviation, index, staves: staves.declared ?? 1, at: (n) => where(ctx, n) },
     measures,

@@ -164,7 +164,7 @@ export interface ViewPart {
 export interface ViewNotice {
   /** 'warning' is shown by default; 'info' sits under "Read more" in the summary (D-061). */
   level: 'warning' | 'info';
-  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation' | 'irregularBars' | 'noFixedMetre';
+  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation' | 'irregularBars' | 'noFixedMetre' | 'meterChange';
   text: string;
 }
 
@@ -458,10 +458,11 @@ function separatorText(value: SolfaConventions['subBeatSeparator']['value']): st
   }
 }
 
-function verseShown(value: SolfaConventions['verses']['value'], verse: number): boolean {
+/** Verse 1 only (U-011): its first line. A further line that the file numbers 1 as well (D-103) is kept but not shown. */
+function verseShown(value: SolfaConventions['verses']['value'], lyric: { verse: number; line?: number }): boolean {
   switch (value) {
     case 'verse-1-only':
-      return verse === 1;
+      return lyric.verse === 1 && (lyric.line ?? 0) === 0;
   }
 }
 
@@ -592,7 +593,7 @@ function buildCell(
     // A cell held under a lyric syllable is a melisma; otherwise it is a long note.
     const underSyllable =
       origin !== undefined &&
-      origin.events.some((e) => e.kind === 'note' && extractLyrics(e).some((l) => l.verse === 1));
+      origin.events.some((e) => e.kind === 'note' && extractLyrics(e).some((l) => l.verse === 1 && (l.line ?? 0) === 0));
     const value = underSyllable ? conventions.melisma.value : conventions.continuation.value;
     return { beatIndex: cell.beatIndex, kind: heldCellKind(value), items: [], separator };
   }
@@ -654,7 +655,7 @@ function buildCell(
     });
     const shown = [formatted, ...tones];
     const lyric = extractLyrics(event)
-      .filter((l) => verseShown(conventions.verses.value, l.verse))
+      .filter((l) => verseShown(conventions.verses.value, l))
       .map((l) => l.text)
       .join(' ');
     const isTied = tiedLabelShown(conventions.tieDisplay.value, tied.has(event));
@@ -1095,6 +1096,7 @@ export function buildScoreView(
   let hasChromatic = false;
   let hasMicrotonal = false;
   let hasMoreVerses = false;
+  const sharedNumbers = new Set<number>();
   let irregularMeasures = 0;
 
   for (let m = 0; m < measureCount; m++) {
@@ -1114,10 +1116,11 @@ export function buildScoreView(
         for (const event of cell.events) {
           if (
             event.kind === 'note' &&
-            event.lyrics.some((l) => !verseShown(conventions.verses.value, l.verse))
+            event.lyrics.some((l) => !verseShown(conventions.verses.value, l))
           ) {
             hasMoreVerses = true;
           }
+          if (event.kind === 'note') for (const l of event.lyrics) if (l.line !== undefined) sharedNumbers.add(l.verse);
         }
       }
       for (const c of cells) {
@@ -1217,6 +1220,24 @@ export function buildScoreView(
     });
   }
   for (const text of keyChanges) notices.push({ level: 'info', kind: 'keyChange', text });
+  // A time signature the file states again later in the score (for example 9/8 to 6/8) is read as stated (D-090); the summary
+  // shows only the first, so this says where each change is. Read from the first part that states a time signature.
+  const meterPart = score.parts.find((p) => p.measures[0] !== undefined && p.measures[0].timeStated !== false);
+  if (meterPart !== undefined) {
+    const fmtTime = (t: { beats: number; beatType: number }): string => `${t.beats}/${t.beatType}`;
+    const changes: string[] = [];
+    for (let m = 1; m < meterPart.measures.length; m++) {
+      const a = meterPart.measures[m - 1];
+      const b = meterPart.measures[m];
+      if (a === undefined || b === undefined || b.senzaMisura === true || a.senzaMisura === true) continue;
+      if (fmtTime(a.timeSignature) !== fmtTime(b.timeSignature)) changes.push(`${fmtTime(a.timeSignature)} to ${fmtTime(b.timeSignature)} in measure ${b.number.slice(0, 20)}`);
+    }
+    if (changes.length > 0) {
+      const shown = changes.slice(0, 8).join('; ');
+      const rest = changes.length - 8;
+      notices.push({ level: 'info', kind: 'meterChange', text: `The time signature changes: ${shown}${rest > 0 ? ` and ${rest} more` : ''}. Each bar is read against the time signature in force there.` });
+    }
+  }
   if (hasChromatic) {
     notices.push({
       level: 'info', kind: 'chromatic',
@@ -1227,7 +1248,12 @@ export function buildScoreView(
     notices.push({ level: 'info', kind: 'microtonal', text: 'Notes with microtones are shown as letter names.' });
   }
   if (hasMoreVerses) {
-    notices.push({ level: 'info', kind: 'verses', text: moreVersesText(conventions.verses.value) });
+    // D-103: lyric lines that the file gives the same number are kept as separate lines, never merged.
+    const shared =
+      sharedNumbers.size === 0
+        ? ''
+        : ` The file gives more than one lyric line the same number (${[...sharedNumbers].sort((a, b) => a - b).map((v) => `verse ${v}`).join(', ')}); all of them were kept as separate lines, in file order, and none was merged.`;
+    notices.push({ level: 'info', kind: 'verses', text: moreVersesText(conventions.verses.value) + shared });
   }
   const splitParts = score.parts.filter((part) => part.split !== null);
   if (splitParts.length > 0) {

@@ -248,21 +248,31 @@ describe('O1: one written whole-measure rest on a shared staff (D-043 item 4)', 
   });
 });
 
-describe('S3: several lyrics for one verse on a note (D-043 item 5)', () => {
+describe('S3: several lyrics for one verse on a note (D-043 item 5, amended by D-103)', () => {
   const lyric = (text: string, attrs = ''): string => `<lyric${attrs}><syllabic>single</syllabic><text>${text}</text></lyric>`;
 
-  it('61g shape: verse and chorus lines told apart only by name are rejected, not merged', async () => {
+  it('61g shape: verse and chorus lines told apart only by name are both kept, in file order (D-103)', async () => {
     const note = n('1', 'C', 4, 16, lyric('Verse1A', ' number="1" name="Verse"') + lyric('Chorus1A', ' number="1" name="Chorus"'));
     const result = await runImportPipeline(new File([one('Soprano', note)], '61g.musicxml'));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('UNSUPPORTED_NOTATION');
-      expect(result.error.message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1. Nothing was merged; number each lyric line.');
-    }
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const ev = result.value.parts[0]?.measures[0]?.beatCells[0]?.events[0];
+    expect(ev?.kind === 'note' ? ev.lyrics : []).toEqual([
+      { text: 'Verse1A', syllabic: 'single', verse: 1, name: 'Verse' },
+      { text: 'Chorus1A', syllabic: 'single', verse: 1, line: 1, name: 'Chorus' },
+    ]);
   });
 
-  it('two lyrics without a number on one note are both verse 1 and are rejected', () => {
-    expect(reject(one('Soprano', n('1', 'C', 4, 16, lyric('a') + lyric('b')))).code).toBe('UNSUPPORTED_NOTATION');
+  it('the same number and the same name twice on one note is still rejected (one line given two texts)', () => {
+    const e = reject(one('Soprano', n('1', 'C', 4, 16, lyric('a', ' number="1" name="Verse"') + lyric('b', ' number="1" name="Verse"'))));
+    expect(e.code).toBe('UNSUPPORTED_NOTATION');
+    expect(e.message).toBe('A note in part P1 (Soprano), measure 1, voice 1 has two lyrics for verse 1 with one name. Nothing was merged.');
+  });
+
+  it('two lyrics without a number on one note are both verse 1: both are kept as separate lines (D-103)', () => {
+    const s = build(one('Soprano', n('1', 'C', 4, 16, lyric('a') + lyric('b'))));
+    const note = s.parts[0]?.measures[0]?.beatCells[0]?.events[0];
+    expect(note?.kind === 'note' ? note.lyrics.map((l) => [l.verse, l.line ?? 0, l.text]) : []).toEqual([[1, 0, 'a'], [1, 1, 'b']]);
   });
 
   it('different verse numbers on one note are kept, in verse order', () => {
@@ -279,7 +289,7 @@ describe('S3: several lyrics for one verse on a note (D-043 item 5)', () => {
 
   it('the message fits 200 characters with the longest part label', () => {
     const id = 'P'.repeat(30);
-    const xml = scoreXml({ list: scorePartXml(id, 'N'.repeat(30)), parts: partXml(id, measureXml('9'.repeat(20), ATTRS + n('1', 'C', 4, 16, lyric('a', ' number="12345678"') + lyric('b', ' number="12345678"')))) });
+    const xml = scoreXml({ list: scorePartXml(id, 'N'.repeat(30)), parts: partXml(id, measureXml('9'.repeat(20), ATTRS + n('1', 'C', 4, 16, lyric('a', ` number="12345678" name="${'v'.repeat(60)}"`) + lyric('b', ` number="12345678" name="${'v'.repeat(60)}"`)))) });
     const message = reject(xml).message;
     expect(message.length).toBeLessThanOrEqual(200);
     expect(message).not.toContain('…');

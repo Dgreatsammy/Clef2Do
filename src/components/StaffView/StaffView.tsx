@@ -47,6 +47,8 @@ interface StaffViewProps {
 }
 
 const DEFAULT_WIDTH = 720
+/** Distance between the dots of a double-dotted note or rest, in staff spaces (layoutPart reserves 0.8 per dot). */
+const DOT_SPACING = 0.8
 
 /** Enter or Space on the focused measure itself (not on something inside it) picks it, like a click. */
 function selectOnKey(e: React.KeyboardEvent, select: () => void): void {
@@ -87,6 +89,17 @@ function ClefGlyph({ clef, x, small }: { clef: StaffClef; x: number; small: bool
   )
 }
 
+/** The augmentation dots of a head or rest: one at (x, y), a second one DOT_SPACING to its right for a double dot. */
+function Dots({ x, y, count }: { x: number; y: number; count: number }): ReactElement {
+  return (
+    <>
+      {Array.from({ length: Math.max(1, count) }, (_, i) => (
+        <circle key={i} className="staff-dot" cx={x + i * DOT_SPACING} cy={y} r={0.2} fill="currentColor" />
+      ))}
+    </>
+  )
+}
+
 function Head({ kind }: { kind: 'filled' | 'half' | 'whole' }): ReactElement {
   return <Shapes shapes={[headShape(kind)]} />
 }
@@ -103,7 +116,10 @@ function NoteView({ note, active }: { note: PlacedNote; active: boolean }): Reac
       data-measure-index={note.measureIndex}
       data-beat-index={note.beatIndex}
       data-voice={note.voice}
+      data-part={note.partIndex}
+      data-onset={note.onset}
       data-duration={note.durationType}
+      data-dots={note.dotCount}
       aria-current={active ? 'true' : undefined}
     >
       {note.heads.map((h) => (
@@ -119,7 +135,7 @@ function NoteView({ note, active }: { note: PlacedNote; active: boolean }): Reac
               <Shapes shapes={accidentalShapes(h.accidental.kind)} />
             </g>
           )}
-          {h.dot === null ? null : <circle className="staff-dot" cx={note.x + h.dot.x} cy={h.dot.y} r={0.2} fill="currentColor" />}
+          {h.dot === null ? null : <Dots x={note.x + h.dot.x} y={h.dot.y} count={note.dotCount} />}
         </g>
       ))}
       {note.stem === null ? null : (
@@ -175,14 +191,17 @@ function RestView({ rest, active }: { rest: PlacedRest; active: boolean }): Reac
       data-measure-index={rest.measureIndex}
       data-beat-index={rest.beatIndex}
       data-voice={rest.voice}
+      data-part={rest.partIndex}
+      data-onset={rest.onset}
       data-duration={rest.durationType}
+      data-dots={rest.dotCount}
       data-measure-rest={rest.measureRest ? 'true' : undefined}
       aria-current={active ? 'true' : undefined}
     >
       <g transform={`translate(${rest.x},${rest.y})`}>
         <Shapes shapes={restShapes(kind, flags)} />
       </g>
-      {rest.dot === null ? null : <circle className="staff-dot" cx={rest.dot.x} cy={rest.dot.y} r={0.2} fill="currentColor" />}
+      {rest.dot === null ? null : <Dots x={rest.dot.x} y={rest.dot.y} count={rest.dotCount} />}
       {rest.fermata === undefined ? null : <FermataView x={rest.x} y={rest.fermataY ?? 0} side={rest.fermata} />}
     </g>
   )
@@ -195,6 +214,8 @@ function UnresolvedView({ item, active }: { item: PlacedUnresolved; active: bool
       data-measure-index={item.measureIndex}
       data-beat-index={item.beatIndex}
       data-voice={item.voice}
+      data-part={item.partIndex}
+      data-onset={item.onset}
       role="img"
       aria-label={UNRESOLVED_LABEL}
       aria-current={active ? 'true' : undefined}

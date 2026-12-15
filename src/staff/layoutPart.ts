@@ -95,7 +95,7 @@ export function defaultClefFor(part: Part): StaffClef {
 
 function lyricOf(event: ScoreEvent): string | null {
   if (event.kind !== 'note') return null;
-  const first = event.lyrics.filter((l) => l.verse === 1).map((l) => l.text).join(' ');
+  const first = event.lyrics.filter((l) => l.verse === 1 && (l.line ?? 0) === 0).map((l) => l.text).join(' ');
   return first === '' ? null : first;
 }
 
@@ -333,6 +333,8 @@ interface PlacedBase {
   heldBeats: number[];
   /** Voice number within the staff. */
   voice: number;
+  /** Index into score.parts of the voice's part (exposed as a data attribute for verification). */
+  partIndex: number;
   /** Absolute x of the note centre (rest or placeholder start). */
   x: number;
   onset: number;
@@ -416,6 +418,7 @@ export function placeVoiceMeasure(vm: VoiceMeasure, ctx: PlaceContext): PlacedVo
       beatIndex: info.beatIndex,
       heldBeats: info.heldBeats,
       voice: voice.number,
+      partIndex: voice.partIndex,
       onset: info.onset,
       durationType: e.durationType,
       dotCount: e.dotCount,

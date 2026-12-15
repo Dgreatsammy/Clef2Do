@@ -10,5 +10,7 @@ export function extractLyrics(note: NoteEvent): LyricSyllable[] {
     text: l.syllabic === 'begin' || l.syllabic === 'middle' ? `${l.text}-` : l.text,
     syllabic: l.syllabic,
     verse: l.verse,
+    ...(l.line === undefined ? {} : { line: l.line }),
+    ...(l.name === undefined ? {} : { name: l.name }),
   }));
 }

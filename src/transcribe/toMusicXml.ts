@@ -101,7 +101,7 @@ function keySpellings(fifths: number, minor: boolean): Map<number, readonly [Let
  * The written spelling of a MIDI note in a key (`fifths` sharps, flats when negative) and mode (absent while the key
  * is only suggested: read as major, like the engine does). The recorded pitch is never changed, only its name:
  *  1. a note of the key itself (its scale, plus the raised 6th and 7th in minor) gets the letter the key gives it;
- *  2. any other note takes the spelling with an approved sol-fa syllable (de ri fi se le, moh loh toh) over one
+ *  2. any other note takes the spelling with an approved sol-fa syllable (de ri me fi se le, moh loh toh) over one
  *     without, so a letter name appears only where no approved syllable exists in either spelling;
  *  3. when both or neither spelling has one, sharps in C major and the sharp keys, flats in the flat keys.
  * The score and the on-screen sol-fa both read this one function, so a note is named the same way in the list and

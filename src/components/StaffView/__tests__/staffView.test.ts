@@ -3,6 +3,9 @@ import { createElement, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseMusicXml } from '../../../import/parseMusicXml.ts';
+import { measureXml, partXml, scorePartXml, scoreXml } from '../../../import/__tests__/musicXmlBuilders.ts';
+import { buildScore } from '../../../music/buildScore.ts';
 import { loadSampleScore } from '../../../import/pipeline.ts';
 import type { Score } from '../../../music/types.ts';
 import StaffView from '../StaffView.tsx';
@@ -101,5 +104,55 @@ describe('StaffView keyboard and approximation notes (review follow-ups)', () =>
     const score = { ...(await alleluia()), skippedNotes: { graceNotes: 0, cueNotes: 0, tuplets: 3 } };
     show({ score, width: 900 });
     expect(container.querySelector('.staff-view__note')?.textContent).toContain('3 notes and rests are in a tuplet');
+  });
+});
+
+describe('StaffView augmentation dots (P5 stage 2)', () => {
+  const attrs = '<attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>';
+  const dotted = (n: number): string => '<dot/>'.repeat(n);
+  const pitched = (ticks: number, type: string, dots: number): string => `<note><pitch><step>C</step><octave>5</octave></pitch><duration>${ticks}</duration><type>${type}</type>${dotted(dots)}</note>`;
+  const rested = (ticks: number, type: string, dots: number): string => `<note><rest/><duration>${ticks}</duration><type>${type}</type>${dotted(dots)}</note>`;
+  function build(bars: string[]): Score {
+    const body = bars.map((m, i) => measureXml(String(i + 1), (i === 0 ? attrs : '') + m)).join('');
+    return buildScore(parseMusicXml(scoreXml({ list: scorePartXml('P1', 'Soprano'), parts: partXml('P1', body) })));
+  }
+  const dotsOf = (selector: string): { count: number; xs: number[] } => {
+    const dots = [...container.querySelectorAll(`${selector} .staff-dot`)];
+    return { count: dots.length, xs: dots.map((d) => Number(d.getAttribute('cx'))) };
+  };
+
+  it('draws one dot for a dotted note and rest and two, side by side, for a double-dotted note and rest', () => {
+    // bar 1: double-dotted half note (7/2 beats) + eighth rest; bar 2: double-dotted half rest + eighth note; bar 3: dotted half + quarter; bar 4: dotted half rest + quarter rest
+    const score = build([
+      pitched(14, 'half', 2) + rested(2, 'eighth', 0),
+      rested(14, 'half', 2) + pitched(2, 'eighth', 0),
+      pitched(12, 'half', 1) + pitched(4, 'quarter', 0),
+      rested(12, 'half', 1) + rested(4, 'quarter', 0),
+    ]);
+    show({ score, width: 900 });
+    const note2 = dotsOf('.staff-measure[data-measure-index="0"] .staff-note[data-dots="2"]');
+    expect(note2.count).toBe(2);
+    expect(note2.xs[1]! - note2.xs[0]!).toBeCloseTo(0.8, 5);
+    const rest2 = dotsOf('.staff-measure[data-measure-index="1"] .staff-rest[data-dots="2"]');
+    expect(rest2.count).toBe(2);
+    expect(rest2.xs[1]! - rest2.xs[0]!).toBeCloseTo(0.8, 5);
+    expect(dotsOf('.staff-measure[data-measure-index="2"] .staff-note[data-dots="1"]').count).toBe(1);
+    expect(dotsOf('.staff-measure[data-measure-index="3"] .staff-rest[data-dots="1"]').count).toBe(1);
+    expect(container.querySelectorAll('.staff-measure[data-measure-index="2"] .staff-note[data-dots="0"] .staff-dot')).toHaveLength(0);
+  });
+  it('draws one dot per notehead of a double-dotted chord', () => {
+    const chord = '<note><pitch><step>C</step><octave>5</octave></pitch><duration>14</duration><type>half</type><dot/><dot/></note><note><chord/><pitch><step>E</step><octave>5</octave></pitch><duration>14</duration><type>half</type><dot/><dot/></note>';
+    show({ score: build([chord + rested(2, 'eighth', 0)]), width: 900 });
+    expect(dotsOf('.staff-note[data-dots="2"]').count).toBe(4);
+  });
+  it('exposes part, voice, measure and onset on every drawn note and rest (verification hooks)', () => {
+    show({ score: build([pitched(8, 'half', 0) + rested(8, 'half', 0)]), width: 900 });
+    const n = container.querySelector('.staff-note')!;
+    expect(n.getAttribute('data-part')).toBe('0');
+    expect(n.getAttribute('data-onset')).toBe('0');
+    expect(n.getAttribute('data-voice')).toBe('1');
+    const r = container.querySelector('.staff-rest')!;
+    expect(r.getAttribute('data-onset')).toBe(String(2 * 27720));
+    expect(r.getAttribute('data-part')).toBe('0');
   });
 });

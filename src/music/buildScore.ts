@@ -74,8 +74,14 @@ function toClef(raw: RawClef): Clef {
 function sortedLyrics(lyrics: RawLyric[]): LyricSyllable[] {
   // Array.prototype.sort is stable, so equal verses keep their source order (Req 8.7).
   return lyrics
-    .map((l) => ({ text: l.text, syllabic: l.syllabic, verse: l.verse }))
-    .sort((a, b) => a.verse - b.verse);
+    .map((l) => ({
+      text: l.text,
+      syllabic: l.syllabic,
+      verse: l.verse,
+      ...(l.line === undefined ? {} : { line: l.line }),
+      ...(l.name === undefined ? {} : { name: l.name }),
+    }))
+    .sort((a, b) => a.verse - b.verse || (a.line ?? 0) - (b.line ?? 0));
 }
 
 /** Per-part mutable state; never shared between parts (C1). */
