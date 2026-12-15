@@ -38,6 +38,8 @@ export function useSavedScores(): SavedScoresApi {
   const [problem, setProblem] = useState<SavedScoresApi['problem']>(null)
   const [notice, setNotice] = useState<SaveNotice | null>(null)
   const alive = useRef(true)
+  // Bumped whenever a new import starts (clearNotice) and for each save; a save only reports while it is the latest.
+  const saveSeq = useRef(0)
 
   const apply = useCallback((result: Awaited<ReturnType<typeof listScores>>): void => {
     if (!alive.current) return
@@ -67,8 +69,14 @@ export function useSavedScores(): SavedScoresApi {
 
   const saveImported = useCallback(
     async (file: File): Promise<void> => {
+      const seq = ++saveSeq.current
       const result = await saveScore(file)
       if (!alive.current) return
+      if (seq !== saveSeq.current) {
+        // A newer import started, so this notice is stale. The list still changes.
+        await refresh()
+        return
+      }
       if (result.status === 'saved') setNotice({ kind: 'saved', id: result.id, name: result.name })
       else if (result.status === 'full') setNotice({ kind: 'failed', text: FULL_MESSAGE })
       else if (result.status === 'too-large') setNotice({ kind: 'failed', text: 'Not saved: the file is over the 20 MB limit' })
@@ -123,6 +131,7 @@ export function useSavedScores(): SavedScoresApi {
   }, [refresh])
 
   const clearNotice = useCallback((): void => {
+    saveSeq.current += 1
     setNotice(null)
     setProblem(null)
   }, [])

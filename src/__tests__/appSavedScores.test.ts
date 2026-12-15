@@ -3,11 +3,13 @@
 import { createElement, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.tsx';
 import { ATTRS, measureXml, noteXml, restXml, singlePart } from '../import/__tests__/musicXmlBuilders.ts';
 import { FakeIndexedDb } from '../state/__tests__/fakeIndexedDb.ts';
 import { DB_NAME, META_STORE } from '../state/savedScores.ts';
+import { clearCatalogueCache } from '../library/libraryClient.ts';
+import { IMPORT_STATS_STORAGE_KEY } from '../state/importStats.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,6 +36,8 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   localStorage.clear();
+  vi.unstubAllGlobals();
+  clearCatalogueCache();
   if (realIndexedDb) Object.defineProperty(globalThis, 'indexedDB', realIndexedDb);
   else delete (globalThis as { indexedDB?: unknown }).indexedDB;
 });
@@ -201,5 +205,42 @@ describe('saved scores in the app', () => {
     await render();
     expect(container.textContent).toContain('kept only in this browser’s storage');
     expect(container.textContent).toContain('clearing site data also removes them');
+  });
+
+  it('with crypto.subtle missing the list shows the not-available line and import still works', async () => {
+    vi.stubGlobal('crypto', {});
+    await render();
+    expect(container.textContent).toContain('Saving scores on this device is not available in this browser.');
+    await chooseFile(new File([GOOD_XML], 'Evening.musicxml'));
+    expect(container.querySelector('.measures')).not.toBeNull();
+    expect(container.querySelector('.saved__notice')).toBeNull();
+    // The database was never opened, so it does not exist.
+    expect(() => fake.records(DB_NAME, META_STORE)).toThrow('no such store');
+  });
+
+  it('does not save a library load, but still counts it in the import stats', async () => {
+    const bytes = new TextEncoder().encode(GOOD_XML);
+    const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const entry = {
+      id: 'evening', title: 'Evening', altTitles: [], composer: 'A', lyricist: null, arranger: null, translator: null, tune: null,
+      category: ['Hymn'], key: 'C', keyChanges: false, format: 'MusicXML', parts: 'Voice', partCount: 1,
+      file: 'evening.musicxml', bytes: bytes.length, sha256: sha, fileRights: 'CC0',
+      source: { name: 'Test', repoUrl: 'https://example.test/r', commit: 'a'.repeat(40), path: 'a.musicxml', permalink: 'https://example.test/p', licence: 'CC0 1.0', licenceUrl: 'https://example.test/c', attribution: 'Test.' },
+    };
+    const catalogue = JSON.stringify({ version: 1, generatedBy: 'test', count: 1, totalBytes: bytes.length, entries: [entry] });
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(url.endsWith('catalogue.json') ? new Response(catalogue) : new Response(bytes)));
+    await render();
+    await act(async () => container.querySelector('.guide__summary')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const details = container.querySelector<HTMLDetailsElement>('details.guide')!;
+    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle', { bubbles: true })); });
+    await settle();
+    await act(async () => container.querySelector<HTMLButtonElement>('button.library__load')!.click());
+    await settle();
+    expect(container.querySelector('.measures')).not.toBeNull();
+    expect(fake.records(DB_NAME, META_STORE).size).toBe(0);
+    expect(container.querySelector('.saved__notice')).toBeNull();
+    const stats = JSON.parse(localStorage.getItem(IMPORT_STATS_STORAGE_KEY) ?? '{}') as { totals?: { attempted: number; succeeded: number } };
+    expect(stats.totals).toMatchObject({ attempted: 1, succeeded: 1 });
   });
 });

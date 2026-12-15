@@ -27,6 +27,8 @@ A church choir pilot has started (User-reported by the owner). There are no numb
 - [Android phone checklist](phase2/android-phone-checklist.md)
 - [Feedback analysis template](phase2/feedback-analysis-template.md)
 
+Imported-score persistence is done (D-100): MusicXML and MXL files a singer imports are kept on that device in IndexedDB and can be reopened after a reload. Library scores are not stored there; they reopen offline from the service-worker cache.
+
 ### Choir validation checklist
 
 - [ ] Import: a singer opens one of their own scores and finds their part within a minute.

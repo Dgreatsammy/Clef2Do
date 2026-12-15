@@ -21,6 +21,8 @@ interface ImportPanelProps {
   /** The source of the score now on screen (not the one that failed). */
   shownSource?: ImportSource | null
   onImportFile: (file: File) => void
+  /** Library loads. They are not kept on this device (D-100). Defaults to onImportFile when absent. */
+  onImportLibraryFile?: (file: File) => void
   onImportSample: (name: string, displayName: string) => void
   /** Saved scores on this device (D-100). Absent in tests that do not use them. */
   saved?: SavedScoresApi
@@ -30,7 +32,7 @@ interface ImportPanelProps {
 }
 
 function ImportPanel(props: ImportPanelProps): ReactElement {
-  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportSample, onRegisterOpenImport, saved, onOpenSaved } = props
+  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportLibraryFile, onImportSample, onRegisterOpenImport, saved, onOpenSaved } = props
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [dropNote, setDropNote] = useState('')
@@ -268,7 +270,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         loadedSource={shownSource}
         onImportFile={(file) => {
           guideTouched.current = true
-          onImportFile(file)
+          ;(onImportLibraryFile ?? onImportFile)(file)
         }}
       />
     </section>

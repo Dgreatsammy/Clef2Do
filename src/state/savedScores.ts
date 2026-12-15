@@ -54,6 +54,15 @@ export type LoadResult =
 
 type Factory = IDBFactory | undefined
 
+/** True when the Web Crypto digest is present. It is missing in non-secure contexts (plain http). */
+function subtleAvailable(): boolean {
+  try {
+    return typeof globalThis.crypto?.subtle?.digest === 'function'
+  } catch {
+    return false
+  }
+}
+
 function defaultFactory(): Factory {
   try {
     return typeof indexedDB === 'undefined' ? undefined : indexedDB
@@ -75,6 +84,12 @@ function openDb(factory: Factory): Promise<IDBDatabase | null> {
       resolve(null)
       return
     }
+    // After onblocked resolves null the open can still succeed later; that database must then be closed.
+    let settled = false
+    const finish = (value: IDBDatabase | null): void => {
+      settled = true
+      resolve(value)
+    }
     try {
       const request = factory.open(DB_NAME, DB_VERSION)
       request.onupgradeneeded = () => {
@@ -90,22 +105,30 @@ function openDb(factory: Factory): Promise<IDBDatabase | null> {
       }
       request.onsuccess = () => {
         const db = request.result
+        if (settled) {
+          try {
+            db.close()
+          } catch {
+            // ignore
+          }
+          return
+        }
         try {
           db.onversionchange = () => db.close()
           if (!db.objectStoreNames.contains(META_STORE) || !db.objectStoreNames.contains(BYTES_STORE)) {
             db.close()
-            resolve(null)
+            finish(null)
             return
           }
         } catch {
           // Treat as usable; the first transaction reports any problem.
         }
-        resolve(db)
+        finish(db)
       }
-      request.onerror = () => resolve(null)
-      request.onblocked = () => resolve(null)
+      request.onerror = () => finish(null)
+      request.onblocked = () => finish(null)
     } catch {
-      resolve(null)
+      finish(null)
     }
   })
 }
@@ -177,9 +200,9 @@ export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** True when this browser appears to offer IndexedDB (a cheap check; opening may still fail). */
+/** True when this browser appears to offer IndexedDB and crypto.subtle (a cheap check; opening may still fail). */
 export function savedScoresSupported(factory: Factory = defaultFactory()): boolean {
-  return factory !== undefined
+  return factory !== undefined && subtleAvailable()
 }
 
 /**
@@ -188,7 +211,7 @@ export function savedScoresSupported(factory: Factory = defaultFactory()): boole
  */
 export async function saveScore(file: File, factory: Factory = defaultFactory(), now: () => number = Date.now): Promise<SaveResult> {
   try {
-    if (factory === undefined) return { status: 'unavailable' }
+    if (!savedScoresSupported(factory)) return { status: 'unavailable' }
     const extension = extensionOf(file.name)
     if (extension !== 'mxl' && extension !== 'musicxml' && extension !== 'xml') return { status: 'error' }
     if (file.size > MAX_FILE_SIZE_BYTES || file.size === 0) return { status: 'too-large' }
@@ -264,6 +287,7 @@ async function evictOldest(factory: Factory, keepId: string): Promise<void> {
 /** Lists saved scores, most recently opened first. Records that cannot be read are returned separately. */
 export async function listScores(factory: Factory = defaultFactory()): Promise<ListResult> {
   try {
+    if (!savedScoresSupported(factory)) return { status: 'unavailable' }
     const outcome = await withDb(factory, async (db) => {
       const tx = db.transaction([META_STORE, BYTES_STORE], 'readonly')
       const done = transactionDone(tx)
@@ -296,6 +320,7 @@ export async function listScores(factory: Factory = defaultFactory()): Promise<L
 /** Reads one saved score back as a File, after checking its bytes against the stored sha256. */
 export async function loadScore(id: string, factory: Factory = defaultFactory()): Promise<LoadResult> {
   try {
+    if (!savedScoresSupported(factory)) return { status: 'unavailable' }
     const outcome = await withDb(factory, async (db) => {
       const tx = db.transaction([META_STORE, BYTES_STORE], 'readonly')
       const done = transactionDone(tx)

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runImportPipeline } from '../../import/pipeline.ts';
 import { ATTRS, measureXml, noteXml, restXml, singlePart } from '../../import/__tests__/musicXmlBuilders.ts';
 import { buildZip, containerXml, enc } from '../../import/__tests__/zipFixtures.ts';
@@ -14,6 +14,7 @@ import {
   removeAllScores,
   removeScore,
   saveScore,
+  savedScoresSupported,
   sha256Hex,
   touchScore,
 } from '../savedScores.ts';
@@ -129,6 +130,44 @@ describe('removing', () => {
     list = await listScores(factory);
     expect(list).toEqual({ status: 'ok', entries: [], unreadable: [] });
     expect(db.records(DB_NAME, BYTES_STORE).size).toBe(0);
+  });
+});
+
+describe('crypto.subtle missing (non-secure context)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reports unavailable without opening the database, and import still works', async () => {
+    vi.stubGlobal('crypto', {});
+    const open = vi.fn();
+    const noOpen = { open } as unknown as IDBFactory;
+    expect(savedScoresSupported(noOpen)).toBe(false);
+    const file = xmlFile(GOOD_XML, 'a.musicxml');
+    expect(await saveScore(file, noOpen, now)).toEqual({ status: 'unavailable' });
+    expect(await listScores(noOpen)).toEqual({ status: 'unavailable' });
+    expect(await loadScore('x', noOpen)).toEqual({ status: 'unavailable' });
+    expect(open).not.toHaveBeenCalled();
+    expect((await runImportPipeline(file)).ok).toBe(true);
+  });
+
+  it('reports unavailable when crypto itself is missing', () => {
+    vi.stubGlobal('crypto', undefined);
+    expect(savedScoresSupported(factory)).toBe(false);
+  });
+});
+
+describe('a blocked open that succeeds later', () => {
+  it('closes the database when onsuccess arrives after onblocked', async () => {
+    const close = vi.fn();
+    const fakeDb = { close, objectStoreNames: { contains: () => true } } as unknown as IDBDatabase;
+    const request: Record<string, unknown> = { result: fakeDb };
+    const blockedFactory = { open: () => request } as unknown as IDBFactory;
+    const pending = listScores(blockedFactory);
+    await Promise.resolve();
+    (request.onblocked as () => void)();
+    expect(await pending).toEqual({ status: 'unavailable' });
+    expect(close).not.toHaveBeenCalled();
+    (request.onsuccess as () => void)();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });
 

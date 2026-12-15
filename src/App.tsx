@@ -128,7 +128,8 @@ function App(): ReactElement {
   )
 
   // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
-  // The microphone melody and library or sample loads are not.
+  // The microphone melody and library or sample loads are not: library scores reopen offline from the
+  // service-worker cache. Library loads use importFile, which runs the same import and the same D-097 counts.
   const importPickedFile = useCallback(
     (file: File): void => {
       void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
@@ -241,6 +242,7 @@ function App(): ReactElement {
           hasScore={state.view !== null}
           shownSource={state.loadedSource}
           onImportFile={importPickedFile}
+          onImportLibraryFile={importFile}
           onImportSample={importSample}
           saved={saved}
           onOpenSaved={openSaved}
