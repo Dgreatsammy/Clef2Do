@@ -39,6 +39,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Selectable themes (Appearance section): the standard theme plus Christmas, Halloween, Easter and Holiday, each with light and dark colours that follow the device. You choose the theme; it is saved on this device and never changes by date. Decorations are small inline graphics, and print stays black on white.
 - One sol-fa layout, the compact notation (the Standard layout and its style control were removed, D-089). It uses Tonic Sol-fa symbols, the chromatic syllables `de ri me fi se le moh loh toh`, rests, tie arcs, and fermata, barline, repeat, ending and navigation markings shown as annotations.
 - Transposition that keeps movable-do relationships.
+- Instrument choice for playback: Synth, Pipe Organ and **Choir Voice (prototype, D-105)**. Choir Voice is a formant synthesis that sings one vowel (Ah, Oo or Mm, chosen next to the instrument) on every note, with a voice range chosen per part. It is vowel-only (no lyrics are sung), loads as a separate small file the first time it is chosen, works offline, and its quality has not been validated by listening: no person has heard it yet, and Mm is our own model.
 - Playback with tempo, solo by voice name, Soprano, Alto, Tenor, Bass where the score has them (select several to hear them together; none selected plays all) and "My part" (D-063). Choosing a part with "My part" plays that part alone; a practice link with `part=` plays the others quieter (D-098).
 - A floating practice toolbar (Play, Pause, Stop, Import) at the bottom right, or centred above the transport bar on phones. It shares the playback state and the import panel and hides while a phone keyboard is open (D-059).
 - A Back to Top button at the bottom left appears after scrolling down (D-063).
@@ -65,7 +66,7 @@ A service worker caches the app shell, so the app can open and be used offline a
 - At 360 px every 4-measure sol-fa line scrolls sideways inside its own box (about one measure is visible at a time) while the page itself does not scroll sideways (Phase 0 audit, headless Chromium).
 - Mobile file picker: User-reported as tested on a real device, where it works. The device and browser were not stated, so this is not a claim for all phones or browsers.
 - A church choir pilot has started (User-reported). No numbers, feedback or results are recorded yet.
-- The organ sound has not been heard by a person in any recorded test. Fermatas are not played.
+- The organ sound and the Choir Voice prototype have not been heard by a person in any recorded test. Choir Voice sings vowels only, and its Mm sound is an unvalidated design. Fermatas are not played.
 - The melody recorder ignores the instrument choice.
 - Fourscoreandmore.org, musicxml.com and musescore.org were not reachable when the guide was written, so they are listed as not checked (D-056, U-023).
 
@@ -117,3 +118,7 @@ Scores are read on the device and never uploaded. Imported score files are kept 
 ## Licence
 
 Clef2Do is released under the MIT licence. See [LICENSE](LICENSE).
+
+## Credits and third-party data
+
+- Choir Voice formant values (bass, tenor, alto and soprano, vowels a and u): Csound manual, Appendix D "Formant Values" ([csound.com/docs/manual/MiscFormants.html](https://csound.com/docs/manual/MiscFormants.html)). The page states no licence; the values are measurements, credited here.

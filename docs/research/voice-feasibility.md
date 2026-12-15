@@ -39,9 +39,9 @@ Facts from the Clef2Do repository (branch `main`, last commit Dec 13, 2026, lice
   - Alto "a": 800 / 1150 / 2800; alto "o": 450 / 800 / 2830; alto "u": 325 / 700 / 2530.
   - Tenor "a": 650 / 1080 / 2650; tenor "o": 400 / 800 / 2600; tenor "u": 350 / 600 / 2700.
   - Bass "a": 600 / 1040 / 2250; bass "o": 400 / 750 / 2400; bass "u": 350 / 600 / 2400.
-  Mapping: "Ah" ↔ a, "Oo" ↔ u (or o for a rounder sound). **"Mm" has no entry** in that appendix [V], so it needs a nasal-murmur model (low formant near the oral-closed resonance plus a low-pass) that I have **no verified source for** [?]. The Csound manual page's licence is also not checked [?]; the values are measurements, but attribution and a licence check are needed.
+  Mapping: "Ah" ↔ a, "Oo" ↔ u (or o for a rounder sound). **"Mm" has no entry** in that appendix [V], so it needs a nasal-murmur model (low formant near the oral-closed resonance plus a low-pass) that I have **no verified source for** [?]. The Csound manual page states no licence (see §8.5); the values are measurements, so the prototype credits the source and keeps the question open.
 - **Supporting sources [V]**: sung vowels carry an extra "singing formant" around 2500–3000 Hz ([SFU handbook](https://www.sfu.ca/sonic-studio-webdav/cmns/Handbook5/handbook/Formant.html)); one study reports its centre near 2,384 Hz for basses, 2,705 Hz for tenors and 3,092 Hz for sopranos ([Voice Science](https://www.voicescience.org/lexicon/singers-formant/)). The Peterson & Barney vowel measurements are the classic spoken-vowel reference ([Hillenbrand et al. PDF](http://winnie.kuis.kyoto-u.ac.jp/members/okuno/Lecture/05/Hearing/Hillenbrand-JASA-97-5-3099-3111.pdf)).
-- **Cost**: licence none beyond attribution; download a few KB; offline yes; local yes; browser: `BiquadFilterNode` is core Web Audio (not separately verified here), and AudioWorklet is not required for this design. Where an AudioWorklet is wanted later it is supported from Chrome 66, Firefox 76, desktop Safari 14.1 and iOS Safari 14.5 ([caniuse](https://caniuse.com/mdn-api_audioworklet)). [V]
+- **Cost**: no licence fee; attribute the Csound manual (the page states no licence, §8.5); download a few KB; offline yes; local yes; browser: `BiquadFilterNode` is core Web Audio (not separately verified here), and AudioWorklet is not required for this design. Where an AudioWorklet is wanted later it is supported from Chrome 66, Firefox 76, desktop Safari 14.1 and iOS Safari 14.5 ([caniuse](https://caniuse.com/mdn-api_audioworklet)). [V]
 - **CPU**: five biquads per part, shared across all notes in that part, plus one oscillator per sounding note. My estimate is that 4 parts is cheap relative to the existing organ's additive partials, but I have **not measured** it [?]; it is an acceptance test below.
 - **Known weakness [?]**: a plain source-filter choir sounds synthetic. High soprano notes exceed the nominal F1 (800 Hz for "a"; C6 is about 1047 Hz), so intelligibility needs formant tracking, an engineering inference not a sourced fact.
 
@@ -94,7 +94,7 @@ Proprietary. A forum post quoting the Muse Sounds EULA says the products are lic
 
 | Candidate | Naturalness | SATB capability | Mobile CPU | Offline | Download size | Browser support | Local processing | Licence | Maintenance |
 |---|---|---|---|---|---|---|---|---|---|
-| **In-house formant synth** (Csound formant table) | Likely synthetic; untested [?] | Yes: bass/tenor/alto/soprano tables for a,e,i,o,u. "Mm" needs own model [?] | Low expected; test required | Yes | ~few KB code | Core Web Audio; no worklet needed | Yes | Own code; attribute Csound-manual data (licence of page [?]) | Ours |
+| **In-house formant synth** (Csound formant table) | Likely synthetic; untested [?] | Yes: bass/tenor/alto/soprano tables for a,e,i,o,u. "Mm" needs own model [?] | Low expected; test required | Yes | ~few KB code | Core Web Audio; no worklet needed | Yes | Own code; attribute Csound-manual data (the page states no licence, §8.5) | Ours |
 | **Cantor Digitalis** (original) | [?] | Voice presets for 4 types [V] | n/a (Max) | n/a | n/a | No web build | n/a | CeCILL | 13 stars, last push 2024-01 |
 | **Cantor Digitalis web port** | [?] | Vowel space + tract size control; per-instance one voice | [?] | Yes | small (npm lib, size [?]) | WebAudio | Yes | ISC; provenance vs CeCILL [?] | 0 stars, v0.0.6, pushed 2026-02 |
 | **Pink Trombone** | Characteristic "buzzy" tract sound [?] | One voice per instance; no tuned-vowel API | [?] | Yes | small | WebAudio | Yes | MIT (original, 2017); some forks GPL-3.0 | Original static; forks mixed |
@@ -176,5 +176,94 @@ Why:
 - DiffSinger model sizes, mobile speed and any Yoruba voicebank.
 - WebAssembly and `BiquadFilterNode` browser-support data were not separately checked (only AudioWorklet via caniuse).
 - What voice ranges the CAC scores actually use.
+
+## 8. Phase 7 decision update (Choir Voice prototype, D-105)
+
+Labels in this section: **[M]** measured here in headless Chromium (desktop-class CPU, no audio device, no person listening), **[J]** judged from the code or from general knowledge, **[R]** recorded in sections 1 to 7 from sources and not re-verified. Sections 1 to 7 are the Phase 0 text and are left as written; where they say that nothing was synthesised, that was true then and is no longer true for the formant route.
+
+### 8.1 What the code requires of a voice
+
+Read from `src/audio/`:
+
+- The scheduler hands the sink one note at a time, about 0.25 s before it sounds (`ScheduledNote`: part, frequency, start, duration on the audio clock). Tempo, loop, stop, transpose and highlight all happen in the scheduler, so a voice only has to turn one note into sound.
+- Each part has one gain node. Solo, My part and the practice-link mix (0.25) are gains on those nodes (`mix.ts`), so a voice must end in the part's node.
+- Ties are already merged, and a note followed by the same pitch is shortened by 70 ms (D-094). Fermatas are not held.
+- A voice returns a handle with `endTime` and `stop(when)`. Synth and Pipe Organ fade out past the written end so that legato notes cross over.
+
+A tool that renders a whole file to audio (the OddVoices command line and its WebAssembly page, neural singers) fits none of this: a tempo, loop or solo change would need a fresh render. **[J]**
+
+### 8.2 Comparison
+
+| Criterion | (1) In-house formant synthesis | (2) Open-source singing engines | (3) Small bundled samples (GeneralUser GS Choir Aahs / Voice Oohs) |
+|---|---|---|---|
+| Naturalness | Synthetic and probably buzzy; not yet heard by anyone **[J]** | OddVoices: lo-fi by its author's description **[R]**; Cantor Digitalis: unknown **[R]**; neural: highest **[R]** | Real recordings, but GM choir pads sound like a pad, not a choir part **[J]** |
+| Vowel clarity | Ah, Oo and Mm differ in every measure taken (below) **[M]**; whether a singer hears them as vowels is open **[J]** | English diphones; no Yoruba **[R]** | Ah and Oo only; no Mm in the GM set **[R]** |
+| Pitch accuracy | Mean error at most 1.5 cents on 12 sustained notes, vibrato averaged over 1.3 s (target 5) **[M]** | OddVoices PSOLA keeps pitch; not measured **[J]** | Depends on resampling and the loop points; not measured **[J]** |
+| Transitions | Legato join dips 2.2 to 2.3 dB (Synth: 0.3 to 1.1 dB) after the crossover change; it dipped 30 dB before **[M]** | Diphone joins are the engine's strength **[J]** | Each note restarts the sample; joins need a crossfade written by us **[J]** |
+| SATB polyphony | Four parts and a chord: peak 0.80, nothing clipped **[M]** | One voice per instance; four instances for SATB **[R]** | Four notes from one instrument; ranges limited by the sampled pitches **[R]** |
+| Mobile CPU | 25 ms of render per second of four-part audio (40 times real time), Synth 4 ms, Organ 12 ms, one core **[M]**; a phone is slower by an unmeasured factor **[J]** | Not measured; a real-time WASM voice is unproven **[R]** | Low, sample playback **[J]** |
+| Offline | Yes, no data to fetch **[M]** | Only with bundled WASM and voice data **[R]** | Yes once cached **[R]** |
+| Size and memory | Voice chunk 5,502 bytes (2,554 gzip); main bundle +1,437 bytes (+341 gzip) **[M]** | Voice data and CMUdict, size unknown; neural models tens of MB or more **[R]/[J]** | About 317 KB as WebAudioFont data, plus a sampler we would write **[R]** |
+| Licence | Own code (MIT). Formant values from the Csound manual, which states no licence on the page **[M]** | OddVoices Apache-2.0 and public-domain voices; Cantor Digitalis CeCILL, port ISC, relation unclear **[R]** | GeneralUser GS licence v2.0, permissive, sample provenance not guaranteed; GPL players ruled out **[R]** |
+| Complexity | One module of about 450 lines and no new dependency **[M]** | A C++/WASM build or a model runtime **[J]** | A sampler with looping, pitch shifting and an asset pipeline **[J]** |
+| Cost | None | None, but build and maintenance effort **[J]** | None, plus asset handling **[J]** |
+
+### 8.3 Decision
+
+**Select (1), the in-house formant synthesis.** Nothing in the code makes it impractical: the per-note sink, the per-part gain nodes and the lookahead scheduler suit a shared per-part filter bank, and the whole change needs no scheduler change. It is the only option that gives the three requested vowels, exact pitch, per-part mixing and offline use at a few kilobytes. (2) is ruled out for the prototype by its fit (whole-file rendering, no soprano or tenor, English only) and size; (3) stays the fallback if listening rejects the formant sound, and needs a legal read of the GeneralUser GS provenance first.
+
+What this section does not show: that the result sounds good. No one has listened. The decision rests on fit, size, cost and the objective checks below, and the next step is a listening test (section 9.6).
+
+### 8.4 Objective checks that were run **[M]**
+
+Method: the app's own voice code rendered in headless Chromium with an `OfflineAudioContext` at 22.05 kHz (analysis files) or 48 kHz (CPU timing), notes taken from the real scheduler; analysis in Python with the standard library. Scripts and WAV files are outside the repository.
+
+- Pitch: 12 sustained notes (bass C3, tenor G3, alto C4, soprano G4 times Ah, Oo, Mm): error between -1.5 and 0.0 cents.
+- Spectrum against the intended model: root-mean-square difference of 0.2 to 0.9 dB over harmonics up to 4 kHz, so the filter bank does what the table says. Spectral centroid: Ah 681 to 826 Hz, Oo 287 to 408 Hz, Mm 222 to 396 Hz. Energy below 500 Hz: Ah 2 to 15 %, Oo 94 to 97 %, Mm 99 to 100 %. Level at 1.0 to 1.4 kHz against the strongest harmonic: Ah -4 to -15 dB, Oo -25 to -31 dB, Mm -36 to -45 dB. Oo and Mm differ mostly in that last figure and in the low-frequency share, so they are close. The first formant read from the harmonic envelope matches the table within one harmonic spacing; for Oo and Mm on soprano and alto pitches the harmonics are too far apart to resolve f1.
+- Clicks: the largest sample-to-sample step in the first 105 ms and the last 200 ms of each note is at most 1.01 times the step in the steady part; the first sample is 0.
+- Level: RMS of the passage is 0.8 to 1.1 dB below Synth for a chord and 1.7 to 2.5 dB below for eight measures of a four-part hymn; peaks 0.64 to 0.82; no clipped sample.
+- Repeated notes: the gap before a repeat is silent (RMS 0.0003); a tied note is one note.
+- Cost: 405 audio nodes for 85 notes in four parts (Synth 260, Organ 855).
+
+An early version had a 30 dB dip at every legato join (release inside the note) and a 48-note cap that silently dropped notes when a whole piece was scheduled up front in an offline render. The first is fixed by the crossover rule in D-105; the second does not occur in live playback, where only the 0.25 s lookahead is scheduled, and the offline harness now hands notes over the same way.
+
+### 8.5 Source of the vowel data
+
+Csound manual, Appendix D, "Formant Values", tables D.1 to D.25 (https://csound.com/docs/manual/MiscFormants.html), fetched when the prototype was written. The 8 tables used (bass, tenor, alto, soprano, vowels a and u) were parsed from the page and compared with the values copied into `src/audio/choirVoice.ts`. The page carries no licence statement; the values are measurements, and the source file names the origin. Clef2Do is MIT; if a stricter reading of the manual's licence is wanted, the numbers can be replaced by our own measurement. **Mm** has no source: the nasal model (f1 270 Hz, damped upper formants, -18 dB anti-resonance at 1.2 kHz) is a design from general descriptions of nasal murmurs and is unvalidated.
+
+## 9. Path to lyric singing (not implemented)
+
+Goal: each note sounds the vowel of its syllable instead of one fixed vowel, so a part can be practised with the words. Everything below is a plan.
+
+### 9.1 Syllable to note
+
+Lyrics are already in the score model: `Note.lyrics: LyricSyllable[]` with `text`, `syllabic` (begin, middle, end, single), `verse`, and, since D-103, `line` and `name` (D-051 reads `part1verse1` as verse 1). Playback receives `ScheduledNote` without lyrics, so the timeline would carry, per note, the chosen verse line's syllable or none. The prototype keeps the part gain nodes and the filter banks and changes only what the bank is tuned to and when.
+
+### 9.2 Held vowel nucleus
+
+A syllable has one vowel (the nucleus). It is held for the whole note: the bank is set to that vowel and stays there. The model has no melisma element (`extend` is not stored), so a melisma would be inferred, as the notes without a syllable that follow a note with one, until the importer keeps `extend`. During a melisma the vowel continues and only the pitch changes, which the legato crossover already supports.
+
+### 9.3 Consonants
+
+Onsets and codas are short transitions around the vowel: a noise burst or a short band-passed noise for stops and fricatives, a brief voiced murmur (the Mm model) for m and n, and a formant glide of 30 to 80 ms into the vowel. They are placed **before the beat**: the consonant starts roughly 40 to 120 ms ahead of the note's start so the vowel lands on the beat, and a coda starts at the end of the vowel inside the note. This means the voice must be able to start sound before `startTime`; the scheduler's 0.25 s lookahead allows it, and the note handle needs a separate onset time. Release and the D-094 gap stay as they are.
+
+### 9.4 Text handling
+
+- **Verses.** The player needs a verse choice (and a line choice when D-103 gives two lines). Default: the verse the view shows; singing verse 2 changes only which syllable each note carries.
+- **Repeats.** Play order (D-062) already repeats measures; with repeats and endings the verse should advance per pass, which is a rule to agree (hymns normally repeat the same verse for a refrain).
+- **Parts.** Not every part carries lyrics; the others may sing the nearest lyric line of the same measure, or stay on a vowel (the current Ah, Oo or Mm).
+- **Syllable to phones.** English needs a pronunciation dictionary (CMUdict is BSD-2-Clause **[R]**) or letter rules; both are large for a phone and need a size check.
+
+### 9.5 Yoruba
+
+Yoruba orthography is much closer to its sounds than English, which helps: seven oral vowels (a, e, ẹ, i, o, ọ, u), nasal vowels written with a following n, and syllables that are mostly open (consonant plus vowel). Points to settle with Yoruba-speaking singers: the three tones (high, mid, low, marked with acute and grave accents and often omitted in hymnals) are in sung text overridden by the melody to a degree that varies from song to song **[J]**, so the voice should not try to apply tone contours without singers' guidance; the open vowels ẹ and ọ need formant sets that the Csound table does not contain (e and o are the nearest); the subdot and tone marks must survive import and must not be dropped by a letter-to-phone rule; syllabic nasals (written ń or ḿ) need the nasal model. None of this is checked against a native speaker. **[?]**
+
+### 9.6 Evaluation plan
+
+1. Listening test of the vowel prototype first: 3 to 5 choir members, same passage in Synth, Pipe Organ and each vowel, blind order; questions on whether it is easier to find their part, whether the vowels are recognisable, and whether it is tiring. Decision: continue with formant synthesis, switch to samples for vowels, or stop.
+2. If continued, a one-week spike on three English hymns: vowel nuclei only (no consonants), then with simple consonants. Measure with the same objective checks as 8.4 plus a word-recognition test (singers write down what they hear).
+3. A Yoruba spike on one hymn with native singers, scoring recognised syllables and tone confusion.
+4. Compare with an OddVoices WebAssembly render of one English hymn, as originally planned in section 6, for quality only.
+5. Stop criteria: fewer than half of the syllables recognised by listeners, or a phone that cannot run four parts at over twice real time.
 
 *Content was rephrased for compliance with licensing restrictions.*

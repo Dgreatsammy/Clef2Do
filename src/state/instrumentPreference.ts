@@ -1,16 +1,17 @@
 // The selectable playback instrument (D-068), stored like the theme (D-064): one localStorage key, a validated
 // value, reads and writes never throw. The default is the original synthesiser voice.
 import { useCallback, useState } from 'react';
-import type { InstrumentId } from '../audio/types.ts';
+import type { ChoirVowel, InstrumentId } from '../audio/types.ts';
 
 export const INSTRUMENT_STORAGE_KEY = 'solfa-studio.instrument';
 
-export const INSTRUMENT_IDS = ['default', 'pipe-organ'] as const satisfies readonly InstrumentId[];
+export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice'] as const satisfies readonly InstrumentId[];
 export const DEFAULT_INSTRUMENT: InstrumentId = 'default';
 
 export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
   default: 'Synth (triangle)',
   'pipe-organ': 'Pipe Organ',
+  'choir-voice': 'Choir Voice (prototype)',
 };
 
 export function isInstrumentId(value: unknown): value is InstrumentId {
@@ -52,4 +53,45 @@ export function useInstrument(): [InstrumentId, (instrument: InstrumentId) => vo
     writeInstrument(next);
   }, []);
   return [instrument, choose];
+}
+
+// Vowel of the Choir Voice instrument (D-105): same storage rules as the instrument, its own key.
+export const CHOIR_VOWEL_STORAGE_KEY = 'solfa-studio.choir-vowel';
+
+export const CHOIR_VOWEL_IDS = ['ah', 'oo', 'mm'] as const satisfies readonly ChoirVowel[];
+export const DEFAULT_CHOIR_VOWEL: ChoirVowel = 'ah';
+
+export const CHOIR_VOWEL_LABELS: Record<ChoirVowel, string> = { ah: 'Ah', oo: 'Oo', mm: 'Mm' };
+
+export function isChoirVowel(value: unknown): value is ChoirVowel {
+  return typeof value === 'string' && (CHOIR_VOWEL_IDS as readonly string[]).includes(value);
+}
+
+export function readChoirVowel(store: Storage | null = storage()): ChoirVowel {
+  try {
+    const value = store?.getItem(CHOIR_VOWEL_STORAGE_KEY);
+    return isChoirVowel(value) ? value : DEFAULT_CHOIR_VOWEL;
+  } catch {
+    return DEFAULT_CHOIR_VOWEL;
+  }
+}
+
+/** Returns false when the browser refused the write; the choice then lasts for this visit only. */
+export function writeChoirVowel(vowel: ChoirVowel, store: Storage | null = storage()): boolean {
+  try {
+    if (store === null) return false;
+    store.setItem(CHOIR_VOWEL_STORAGE_KEY, vowel);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function useChoirVowel(): [ChoirVowel, (vowel: ChoirVowel) => void] {
+  const [vowel, setVowel] = useState<ChoirVowel>(() => readChoirVowel());
+  const choose = useCallback((next: ChoirVowel): void => {
+    setVowel(next);
+    writeChoirVowel(next);
+  }, []);
+  return [vowel, choose];
 }

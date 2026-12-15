@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Dispatch, ReactElement } from 'react'
 // engine.ts and synthesiser.ts are reached solely through loadEngine (D-013); only types are imported here.
 import { createAudioContext } from '../../audio/context.ts'
@@ -6,7 +6,7 @@ import { buildTimeline } from '../../audio/timeline.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
-import { INSTRUMENT_IDS, INSTRUMENT_LABELS, isInstrumentId, useInstrument } from '../../state/instrumentPreference.ts'
+import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, INSTRUMENT_IDS, INSTRUMENT_LABELS, isChoirVowel, isInstrumentId, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
 import PartMixer from './PartMixer.tsx'
@@ -63,7 +63,9 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   const startId = `${ids}-start`
   const endId = `${ids}-end`
   const instrumentId = `${ids}-instrument`
+  const vowelId = `${ids}-vowel`
   const [instrument, chooseInstrument] = useInstrument()
+  const [vowel, chooseVowel] = useChoirVowel()
 
   const engineRef = useRef<PlaybackEngine | null>(null)
   /** Created synchronously in the first Play click (iOS user gesture) and handed to the engine. */
@@ -75,9 +77,12 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   const generationRef = useRef(0)
   const latestRef = useRef(state)
   const instrumentRef = useRef(instrument)
+  const vowelRef = useRef(vowel)
 
   const timeline = useMemo(() => buildTimeline(score), [score])
   const partCount = score.parts.length
+  const voices = useMemo(() => score.parts.map((part) => part.voice), [score])
+  const [voiceLoadFailed, setVoiceLoadFailed] = useState(false)
   const measureCount = timeline.measureStartBeats.length
 
   useEffect(() => {
@@ -85,8 +90,35 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   })
   useEffect(() => {
     instrumentRef.current = instrument
+    // The vowel is sent only for Choir Voice, so the other instruments see exactly the calls they always did.
+    if (instrument === 'choir-voice') engineRef.current?.setVowel(vowelRef.current)
     engineRef.current?.setInstrument(instrument)
   }, [instrument])
+  // Choosing Choir Voice fetches its chunk at once (a separate file, D-105), so it is cached for offline use
+  // and ready by the first Play. If the fetch fails the selection stays Choir Voice, that Play uses Synth, and
+  // the next Play tries the fetch again (see checkChoirChunk, called from startPlayback, and the engine).
+  const checkChoirChunk = useCallback((): (() => void) => {
+    let current = true
+    import('../../audio/choirVoice.ts').then(
+      () => {
+        if (current && mountedRef.current) setVoiceLoadFailed(false)
+      },
+      () => {
+        if (current && mountedRef.current) setVoiceLoadFailed(true)
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [])
+  useEffect(() => {
+    if (instrument !== 'choir-voice') return
+    return checkChoirChunk()
+  }, [instrument, checkChoirChunk])
+  useEffect(() => {
+    vowelRef.current = vowel
+    if (instrumentRef.current === 'choir-voice') engineRef.current?.setVowel(vowel)
+  }, [vowel])
 
   // Create and dispose with the component (StrictMode runs this twice; the engine is created later).
   useEffect(() => {
@@ -111,11 +143,11 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     generationRef.current += 1
     cancelRef.current += 1
     dispatch({ type: 'stopped' })
-    engineRef.current?.load(timeline, partCount)
+    engineRef.current?.load(timeline, partCount, voices)
     return () => {
       engineRef.current?.stop()
     }
-  }, [timeline, partCount, dispatch])
+  }, [timeline, partCount, voices, dispatch])
 
   const loopEnabled = state.loop.enabled
   const loopStart = state.loop.startMeasure
@@ -159,6 +191,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       resumed = settledWithin(resume, RESUME_TIMEOUT_MS)
     }
     if (engineRef.current === null || resumed !== null) dispatch({ type: 'engineLoading' })
+    // A Play with Choir Voice selected retries the chunk fetch if it failed (the engine does the same).
+    if (instrumentRef.current === 'choir-voice') checkChoirChunk()
 
     let engine = engineRef.current
     if (engine === null) {
@@ -179,13 +213,14 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       }
       created.onBeat((position) => dispatch({ type: 'position', position }))
       created.onEnd(() => dispatch({ type: 'stopped' }))
-      created.load(timeline, partCount)
+      created.load(timeline, partCount, voices)
       const current = latestRef.current
       created.setTempo(current.tempo)
       created.setLoop(
         current.loop.enabled ? { startMeasure: current.loop.startMeasure, endMeasure: current.loop.endMeasure } : null,
       )
       created.setMix(current.parts, current.myPart)
+      if (instrumentRef.current === 'choir-voice') created.setVowel(vowelRef.current)
       created.setInstrument(instrumentRef.current)
       engineRef.current = created
       engine = created
@@ -212,7 +247,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       return
     }
     dispatch({ type: 'playing' })
-  }, [dispatch, loadEngine, timeline, partCount])
+  }, [dispatch, loadEngine, timeline, partCount, voices, checkChoirChunk])
 
   // Pause keeps the engine's position; the next Play resumes from it (no position is passed).
   const pause = (): void => {
@@ -336,6 +371,31 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
             ))}
           </select>
         </div>
+
+        {instrument === 'choir-voice' ? (
+          <div className="pb-select">
+            <label htmlFor={vowelId}>Choir vowel</label>
+            <select
+              id={vowelId}
+              value={vowel}
+              onChange={(event) => {
+                const value = event.currentTarget.value
+                if (isChoirVowel(value)) chooseVowel(value)
+              }}
+            >
+              {CHOIR_VOWEL_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {CHOIR_VOWEL_LABELS[id]}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        {instrument === 'choir-voice' && voiceLoadFailed ? (
+          <p className="playback__error" role="status">
+            Choir Voice could not be loaded (it needs to be downloaded once). Playing with Synth this time; it will try again next time you press Play.
+          </p>
+        ) : null}
 
         <PartMixer
           names={names}
