@@ -117,11 +117,11 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     rebuildChoir();
   }
 
-  /** One formant bank per part, feeding that part's gain node. Rebuilt whenever the part nodes are. */
+  /** One formant bank per part, feeding that part's gain node, only while Choir Voice is the selected instrument. */
   function rebuildChoir(): void {
     choir?.dispose();
     choir = null;
-    if (choirModule === null || ctx === null || timeline === null) return;
+    if (requested !== 'choir-voice' || choirModule === null || ctx === null || timeline === null) return;
     const module = choirModule;
     const types = partNodes.map((_, index) =>
       module.chooseVoiceType(partVoices[index], timeline?.parts[index]?.notes.map((n) => n.frequency) ?? []),
@@ -129,20 +129,29 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     choir = module.createChoirVoice(ctx, partNodes, types, vowel);
   }
 
-  /** Loads the Choir Voice chunk once. If it cannot be fetched, the previous instrument stays in use. */
+  /**
+   * Loads the Choir Voice chunk once. If it cannot be fetched the selection stays Choir Voice (the user's
+   * choice is not changed) and the next call tries the import again; the caller decides what to play meanwhile.
+   */
   function ensureChoir(): Promise<void> {
     if (choirModule !== null) return Promise.resolve();
     choirLoading ??= loadChoirModule().then(
       (module) => {
         choirModule = module;
+        choirLoading = null;
         if (!disposed) rebuildChoir();
       },
       () => {
         choirLoading = null;
-        if (requested === 'choir-voice') requested = instrument;
       },
     );
     return choirLoading;
+  }
+
+  /** Switching away from Choir Voice drops its banks (and their vibrato oscillators), so no idle work remains. */
+  function releaseChoir(): void {
+    choir?.dispose();
+    choir = null;
   }
 
   return {
@@ -163,7 +172,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       if (requested === 'choir-voice') {
         await ensureChoir();
         if (disposed) return;
-        if (requested === 'choir-voice' && choir !== null) instrument = 'choir-voice';
+        if (requested === 'choir-voice') {
+          // Chunk missing: Synth for this play call only. `requested` stays, so the next Play retries the import.
+          instrument = choir !== null ? 'choir-voice' : 'default';
+        }
       }
       scheduler?.play(fromBeat);
     },
@@ -198,8 +210,11 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       requested = next;
       if (next !== 'choir-voice') {
         instrument = next;
+        releaseChoir();
         return;
       }
+      // Banks were dropped when another instrument was chosen: recreate them.
+      if (choir === null) rebuildChoir();
       // Notes already scheduled keep their voice; later ones switch as soon as the chunk is here.
       void ensureChoir().then(() => {
         if (!disposed && requested === 'choir-voice' && choir !== null) instrument = 'choir-voice';

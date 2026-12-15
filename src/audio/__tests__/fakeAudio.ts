@@ -9,27 +9,69 @@ export interface ParamEvent {
   curve?: Float32Array;
 }
 
+/** What a browser throws for an automation event that overlaps a value curve (DOMException NotSupportedError). */
+export class NotSupportedError extends Error {
+  override name = 'NotSupportedError';
+}
+
+const curveEnd = (e: ParamEvent): number => e.time + (e.duration ?? 0);
+
+/**
+ * Follows the Web Audio rules for value curves (AudioParam, setValueCurveAtTime), so a test fails where a real
+ * browser would throw:
+ * - a curve over [T, T+D) may not contain any other event strictly inside it (T < time < T+D), whatever the order;
+ * - an event added after the curve with a time in [T, T+D) is rejected too (Chromium rejects one exactly at T);
+ * - two curves may not overlap. An event exactly at T+D, or a second curve starting at T+D, is allowed.
+ * An event at exactly T that is added before the curve is accepted (Chromium does too), which is the order the
+ * choir envelope uses: setValueAtTime(0, T) then setValueCurveAtTime(.., T, D).
+ *
+ * cancelScheduledValues(t) follows the spec: it removes every event whose time is >= t, and also an active
+ * automation that began before t (a curve with T < t < T+D), restoring the earlier value at once. Chrome
+ * implements the first part; a probe in headless Chromium also accepted a new curve after cancelling in the
+ * middle of an old one, so it drops that curve as well. This matters only for a curve in progress at t, which
+ * the choir code never cancels (its release always starts after its attack has ended).
+ */
 export class FakeParam {
   value = 0;
   events: ParamEvent[] = [];
+  private insert(event: ParamEvent): void {
+    const end = event.kind === 'curve' ? curveEnd(event) : event.time;
+    for (const other of this.events) {
+      if (other.kind === 'curve') {
+        // Existing curve over [T, T+D): a later event or curve may not start inside it (T <= time < T+D, as in the
+        // spec and in Chromium), nor may a new curve reach into it from before.
+        if (event.time >= other.time && event.time < curveEnd(other)) {
+          throw new NotSupportedError(`event at ${event.time} is inside the value curve ${other.time}..${curveEnd(other)}`);
+        }
+        if (event.kind === 'curve' && other.time > event.time && other.time < end) {
+          throw new NotSupportedError(`value curve ${event.time}..${end} overlaps the curve at ${other.time}`);
+        }
+      }
+      if (event.kind === 'curve' && other.time > event.time && other.time < end) {
+        throw new NotSupportedError(`value curve ${event.time}..${end} contains the event at ${other.time}`);
+      }
+    }
+    this.events.push(event);
+  }
   setValueAtTime(value: number, time: number): this {
-    this.events.push({ kind: 'set', time, value });
+    this.insert({ kind: 'set', time, value });
     return this;
   }
   linearRampToValueAtTime(value: number, time: number): this {
-    this.events.push({ kind: 'ramp', time, value });
+    this.insert({ kind: 'ramp', time, value });
     return this;
   }
   setValueCurveAtTime(curve: Float32Array, time: number, duration: number): this {
-    this.events.push({ kind: 'curve', time, value: 0, duration, curve });
+    if (!(duration > 0) || curve.length < 2) throw new NotSupportedError('a value curve needs a positive duration and 2+ points');
+    this.insert({ kind: 'curve', time, value: 0, duration, curve });
     return this;
   }
   setTargetAtTime(value: number, time: number): this {
-    this.events.push({ kind: 'target', time, value });
+    this.insert({ kind: 'target', time, value });
     return this;
   }
   cancelScheduledValues(time: number): this {
-    this.events = this.events.filter((e) => e.time < time);
+    this.events = this.events.filter((e) => e.time < time && !(e.kind === 'curve' && curveEnd(e) > time));
     return this;
   }
   /** Gain at `t` for automation made of set and curve events (what the choir envelope uses). */

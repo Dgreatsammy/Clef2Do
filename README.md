@@ -118,3 +118,7 @@ Scores are read on the device and never uploaded. Imported score files are kept 
 ## Licence
 
 Clef2Do is released under the MIT licence. See [LICENSE](LICENSE).
+
+## Credits and third-party data
+
+- Choir Voice formant values (bass, tenor, alto and soprano, vowels a and u): Csound manual, Appendix D "Formant Values" ([csound.com/docs/manual/MiscFormants.html](https://csound.com/docs/manual/MiscFormants.html)). The page states no licence; the values are measurements, credited here.

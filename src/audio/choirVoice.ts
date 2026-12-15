@@ -399,7 +399,8 @@ export function createChoirVoice(
       oscillator.start(startTime);
       oscillator.stop(entry.end);
       live.push(entry);
-      here.push({ end, releaseAt: end - release, envelope, oscillator, live: entry });
+      const record: PendingNote = { end, releaseAt: end - release, envelope, oscillator, live: entry };
+      here.push(record);
       oscillator.onended = (): void => {
         try {
           bank.lfoOut.disconnect(depth);
@@ -417,6 +418,9 @@ export function createChoirVoice(
           return entry.end;
         },
         stop(when: number): void {
+          // A stopped note must not be joined to later: its envelope is left alone from now on.
+          const at = here.indexOf(record);
+          if (at >= 0) here.splice(at, 1);
           killer.gain.setTargetAtTime(0, when, STOP_FADE);
           try {
             oscillator.stop(Math.min(entry.end, when + 0.1));

@@ -95,22 +95,26 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     engineRef.current?.setInstrument(instrument)
   }, [instrument])
   // Choosing Choir Voice fetches its chunk at once (a separate file, D-105), so it is cached for offline use
-  // and ready by the first Play. If the fetch fails the engine keeps the previous instrument.
-  useEffect(() => {
-    if (instrument !== 'choir-voice') return
+  // and ready by the first Play. If the fetch fails the selection stays Choir Voice, that Play uses Synth, and
+  // the next Play tries the fetch again (see checkChoirChunk, called from startPlayback, and the engine).
+  const checkChoirChunk = useCallback((): (() => void) => {
     let current = true
     import('../../audio/choirVoice.ts').then(
       () => {
-        if (current) setVoiceLoadFailed(false)
+        if (current && mountedRef.current) setVoiceLoadFailed(false)
       },
       () => {
-        if (current) setVoiceLoadFailed(true)
+        if (current && mountedRef.current) setVoiceLoadFailed(true)
       },
     )
     return () => {
       current = false
     }
-  }, [instrument])
+  }, [])
+  useEffect(() => {
+    if (instrument !== 'choir-voice') return
+    return checkChoirChunk()
+  }, [instrument, checkChoirChunk])
   useEffect(() => {
     vowelRef.current = vowel
     if (instrumentRef.current === 'choir-voice') engineRef.current?.setVowel(vowel)
@@ -187,6 +191,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       resumed = settledWithin(resume, RESUME_TIMEOUT_MS)
     }
     if (engineRef.current === null || resumed !== null) dispatch({ type: 'engineLoading' })
+    // A Play with Choir Voice selected retries the chunk fetch if it failed (the engine does the same).
+    if (instrumentRef.current === 'choir-voice') checkChoirChunk()
 
     let engine = engineRef.current
     if (engine === null) {
@@ -241,7 +247,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       return
     }
     dispatch({ type: 'playing' })
-  }, [dispatch, loadEngine, timeline, partCount, voices])
+  }, [dispatch, loadEngine, timeline, partCount, voices, checkChoirChunk])
 
   // Pause keeps the engine's position; the next Play resumes from it (no position is passed).
   const pause = (): void => {
@@ -387,7 +393,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
         ) : null}
         {instrument === 'choir-voice' && voiceLoadFailed ? (
           <p className="playback__error" role="status">
-            Choir Voice could not be loaded, so playback keeps the previous instrument. Try again when online.
+            Choir Voice could not be loaded (it needs to be downloaded once). Playing with Synth this time; it will try again next time you press Play.
           </p>
         ) : null}
 
