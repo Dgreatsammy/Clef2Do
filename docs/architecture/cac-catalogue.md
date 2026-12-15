@@ -222,7 +222,7 @@ Rights are per subject, because one hymn page mixes several works: the text, the
 
 ## 10. Storage
 
-Option A from Phase 0 (static JSON shipped with the app) is used. `public/catalogue/cac-catalogue.json` is fetched when the Find music guide opens the catalogue section, and the service worker caches it as it does the library. Shards or IndexedDB are a later step if a real catalogue grows past a few hundred KB (Unknown until real data exists). A server-side catalogue would change D-001 and needs an owner decision.
+Option A from Phase 0 (static JSON shipped with the app) is used. `public/catalogue/cac-catalogue.json` is fetched when the Find music guide opens, and the build precaches it with the app shell (only library score files are cached at run time), so the catalogue works offline after a first visit. Shards or IndexedDB are a later step if a real catalogue grows past a few hundred KB (Unknown until real data exists). A server-side catalogue would change D-001 and needs an owner decision.
 
 ## 11. Checks
 
