@@ -119,12 +119,21 @@ export interface Scheduler {
   isPlaying(): boolean;
 }
 
-/** Playback voice: the original triangle synthesiser or the additive Pipe Organ (D-068). */
-export type InstrumentId = 'default' | 'pipe-organ';
+/** Playback voice: the original triangle synthesiser, the additive Pipe Organ (D-068) or the Choir Voice prototype (D-105). */
+export type InstrumentId = 'default' | 'pipe-organ' | 'choir-voice';
+
+/** Vowel of the Choir Voice instrument: Ah, Oo or a nasal Mm (D-105). */
+export type ChoirVowel = 'ah' | 'oo' | 'mm';
+
+/** Identified SATB voice of a part (D-043), or null when the file does not say. */
+export type PartVoice = 'Soprano' | 'Alto' | 'Tenor' | 'Bass' | null;
 
 export interface PlaybackEngine {
-  /** Replaces the score. Stops anything that is playing. */
-  load(timeline: Timeline, partCount: number): void;
+  /**
+   * Replaces the score. Stops anything that is playing. `voices` (one per part) lets Choir Voice pick a voice
+   * range from the part identification; without it the part's median pitch decides.
+   */
+  load(timeline: Timeline, partCount: number, voices?: readonly PartVoice[]): void;
   /** Starts playing. The caller has already resumed the AudioContext inside the user gesture. */
   play(fromBeat?: number): Promise<void>;
   pause(): void;
@@ -134,6 +143,8 @@ export interface PlaybackEngine {
   setMix(states: PartMixState[], myPart: number | null): void;
   /** Voice for notes scheduled from now on. Notes already sounding finish in their own voice. */
   setInstrument(instrument: InstrumentId): void;
+  /** Vowel for Choir Voice; ignored by the other instruments. */
+  setVowel(vowel: ChoirVowel): void;
   /** Called when the beat cell changes, and with null on stop. Returns an unsubscribe function. */
   onBeat(listener: (position: BeatPosition | null) => void): () => void;
   /** Called when playback reaches the end of the score. Returns an unsubscribe function. */

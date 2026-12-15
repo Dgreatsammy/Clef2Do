@@ -7,7 +7,12 @@ import { createScheduler } from './scheduler.ts';
 import { playOrganNote } from './organ.ts';
 import { playNote } from './synthesiser.ts';
 import type { NoteHandle } from './synthesiser.ts';
-import type { BeatPosition, InstrumentId, LoopRange, PartMixState, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
+import type { ChoirVoice } from './choirVoice.ts';
+import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
+
+/** Choir Voice (D-105) is a separate chunk: it is fetched the first time that instrument is chosen. */
+type ChoirModule = typeof import('./choirVoice.ts');
+const loadChoirModule = (): Promise<ChoirModule> => import('./choirVoice.ts');
 
 const MASTER_GAIN = 0.8;
 /** Time constant of the gain ramp when the mix changes. */
@@ -33,7 +38,14 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   let tempo = 80;
   let loop: LoopRange | null = null;
   let mix: { states: PartMixState[]; myPart: number | null } = { states: [], myPart: null };
+  /** The voice used for notes scheduled now. Choir Voice is adopted only once its chunk has loaded. */
   let instrument: InstrumentId = 'default';
+  let requested: InstrumentId = 'default';
+  let vowel: ChoirVowel = 'ah';
+  let partVoices: readonly PartVoice[] = [];
+  let choirModule: ChoirModule | null = null;
+  let choirLoading: Promise<void> | null = null;
+  let choir: ChoirVoice | null = null;
   let handles: NoteHandle[] = [];
   let disposed = false;
   const beatListeners = new Set<(position: BeatPosition | null) => void>();
@@ -61,6 +73,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     if (ctx === null || node === undefined) return;
     const now = ctx.currentTime;
     handles = handles.filter((h) => h.endTime > now);
+    if (instrument === 'choir-voice' && choir !== null) {
+      handles.push(choir.play(note.partIndex, note.frequency, note.startTime, note.duration));
+      return;
+    }
     const voice = instrument === 'pipe-organ' ? playOrganNote : playNote;
     handles.push(voice(ctx, node, note.frequency, note.startTime, note.duration));
   }
@@ -98,14 +114,44 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     }
     nodesFresh = true;
     applyMix(true);
+    rebuildChoir();
+  }
+
+  /** One formant bank per part, feeding that part's gain node. Rebuilt whenever the part nodes are. */
+  function rebuildChoir(): void {
+    choir?.dispose();
+    choir = null;
+    if (choirModule === null || ctx === null || timeline === null) return;
+    const module = choirModule;
+    const types = partNodes.map((_, index) =>
+      module.chooseVoiceType(partVoices[index], timeline?.parts[index]?.notes.map((n) => n.frequency) ?? []),
+    );
+    choir = module.createChoirVoice(ctx, partNodes, types, vowel);
+  }
+
+  /** Loads the Choir Voice chunk once. If it cannot be fetched, the previous instrument stays in use. */
+  function ensureChoir(): Promise<void> {
+    if (choirModule !== null) return Promise.resolve();
+    choirLoading ??= loadChoirModule().then(
+      (module) => {
+        choirModule = module;
+        if (!disposed) rebuildChoir();
+      },
+      () => {
+        choirLoading = null;
+        if (requested === 'choir-voice') requested = instrument;
+      },
+    );
+    return choirLoading;
   }
 
   return {
-    load(next: Timeline, count: number): void {
+    load(next: Timeline, count: number, voices?: readonly PartVoice[]): void {
       scheduler?.stop();
       cancelAll();
       timeline = next;
       partCount = count;
+      partVoices = voices ?? [];
       buildNodes();
       buildScheduler();
     },
@@ -114,6 +160,11 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       if (disposed) return;
       // The caller has already called resume() in the gesture; a suspended context just holds the
       // audio clock still until it runs, and the scheduler follows that clock.
+      if (requested === 'choir-voice') {
+        await ensureChoir();
+        if (disposed) return;
+        if (requested === 'choir-voice' && choir !== null) instrument = 'choir-voice';
+      }
       scheduler?.play(fromBeat);
     },
 
@@ -144,7 +195,20 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     },
 
     setInstrument(next: InstrumentId): void {
-      instrument = next;
+      requested = next;
+      if (next !== 'choir-voice') {
+        instrument = next;
+        return;
+      }
+      // Notes already scheduled keep their voice; later ones switch as soon as the chunk is here.
+      void ensureChoir().then(() => {
+        if (!disposed && requested === 'choir-voice' && choir !== null) instrument = 'choir-voice';
+      });
+    },
+
+    setVowel(next: ChoirVowel): void {
+      vowel = next;
+      choir?.setVowel(next);
     },
 
     onBeat(listener: (position: BeatPosition | null) => void): () => void {
@@ -169,6 +233,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       beatListeners.clear();
       endListeners.clear();
       scheduler = null;
+      choir?.dispose();
+      choir = null;
       const closing = ctx;
       ctx = null;
       master = null;
