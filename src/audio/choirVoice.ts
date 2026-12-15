@@ -75,10 +75,60 @@ export function vowelModel(voice: VoiceType, vowel: ChoirVowel): VowelModel {
 }
 
 /**
- * Input level of a bank per vowel, chosen so that a sustained note has about the loudness of the Synth voice
- * (RMS about 0.14 before the master gain), measured in headless Chromium (see docs/TESTING.md, audio checks).
+ * Loudness. A sawtooth through a formant bank is louder or quieter depending on where its harmonics fall
+ * relative to the formants, so a fixed gain would make some pitches several dB off. predictedRms() sums the
+ * harmonics of the sawtooth (amplitude 2/(pi k)) through the bank's analogue response and each note is scaled
+ * to TARGET_RMS. Measured in Chromium (OfflineAudioContext, sustained notes) the result is about 1.4 dB below the
+ * Synth voice (RMS 0.144 before the master gain), which leaves headroom for four parts and chords. The scale is
+ * capped, so a note far above the formants is not boosted without limit.
  */
-export const VOWEL_LEVEL: Record<ChoirVowel, number> = { ah: 0.2, oo: 0.2, mm: 0.2 };
+export const TARGET_RMS = 0.15;
+export const MAX_SCALE = 8;
+
+type Complex = [number, number];
+const cmul = (a: Complex, b: Complex): Complex => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cdiv = (a: Complex, b: Complex): Complex => {
+  const d = b[0] * b[0] + b[1] * b[1];
+  return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
+};
+
+/** Complex gain of the whole bank (zero filter, then the five weighted band-passes added) at `hz`. */
+export function bankResponse(model: VowelModel, hz: number): Complex {
+  let zero: Complex = [1, 0];
+  if (model.zero.db !== 0) {
+    // Analogue peaking filter: (s^2 + s A/Q + 1) / (s^2 + s/(A Q) + 1), A = 10^(dB/40), s = j w / w0.
+    const a = Math.pow(10, model.zero.db / 40);
+    const w = hz / model.zero.freq;
+    zero = cdiv([1 - w * w, (w * a) / model.zero.q], [1 - w * w, w / (a * model.zero.q)]);
+  }
+  let sumRe = 0;
+  let sumIm = 0;
+  model.freq.forEach((f0, i) => {
+    const q = f0 / (model.bw[i] ?? 100);
+    const w = hz / f0;
+    const band = cdiv([0, w / q], [1 - w * w, w / q]);
+    const g = Math.pow(10, (model.db[i] ?? -60) / 20);
+    sumRe += g * band[0];
+    sumIm += g * band[1];
+  });
+  return cmul(zero, [sumRe, sumIm]);
+}
+
+/** RMS of a unit sawtooth at `f0` through the bank, harmonics up to `limit` Hz. */
+export function predictedRms(model: VowelModel, f0: number, limit: number): number {
+  let power = 0;
+  for (let k = 1; k * f0 < limit; k++) {
+    const [re, im] = bankResponse(model, k * f0);
+    const amp = 2 / (Math.PI * k);
+    power += (amp * amp * (re * re + im * im)) / 2;
+  }
+  return Math.sqrt(power);
+}
+
+export function noteScale(model: VowelModel, f0: number, sampleRate: number): number {
+  const rms = predictedRms(model, f0, sampleRate * 0.45);
+  return rms > 0 ? Math.min(MAX_SCALE, TARGET_RMS / rms) : MAX_SCALE;
+}
 
 // ---- voice type of a part -------------------------------------------------------------------------------
 
@@ -123,6 +173,14 @@ export function chooseVoiceType(satb: SatbName | null | undefined, frequencies: 
 export const ATTACK = 0.05;
 /** The release ends at the written end of the note (so the D-094 gap before a repeated note stays silent). */
 export const RELEASE = 0.08;
+/**
+ * Where a note starts at the written end of the previous note of the same part (a legato join), that note is
+ * not released inside its own length: its fade is moved to start with the new note's attack and equal to it, so
+ * the two cross over at a constant summed level, as in the Synth and Pipe Organ voices. Without this every
+ * legato join dipped about 30 dB (measured). A rest or a repeated-note gap (D-094) keeps the release ending
+ * at the written end. Notes that start within this many seconds of each other's end count as joined.
+ */
+export const JOIN_TOLERANCE = 0.002;
 /** The attack and release share at most this fraction of a note each, so short notes still have a shape. */
 const MAX_SHARE = 0.45;
 const CURVE_POINTS = 32;
@@ -160,6 +218,8 @@ export const MAX_VOICES = 48;
 const RETUNE = 0.03;
 /** Time constant of the quick fade used when a note is stopped early. */
 const STOP_FADE = 0.012;
+/** The oscillator runs this long after the point where its envelope is silent. */
+const STOP_PAD = 0.02;
 
 /** Deterministic value in [0, 1) from three numbers, so a given note always gets the same variation. */
 export function noteHash(partIndex: number, startTime: number, frequency: number): number {
@@ -176,7 +236,6 @@ export function noteHash(partIndex: number, startTime: number, frequency: number
 
 interface Bank {
   input: GainNode;
-  level: GainNode;
   zero: BiquadFilterNode;
   bands: BiquadFilterNode[];
   bandGains: GainNode[];
@@ -184,6 +243,16 @@ interface Bank {
   lfo: OscillatorNode;
   lfoOut: GainNode;
   voiceType: VoiceType;
+}
+
+interface PendingNote {
+  /** Written end of the note. */
+  end: number;
+  /** Time its own release would start. */
+  releaseAt: number;
+  envelope: GainNode;
+  oscillator: OscillatorNode;
+  live: { end: number };
 }
 
 export interface ChoirVoice {
@@ -210,6 +279,8 @@ export function createChoirVoice(
   let skipped = 0;
   let nodes = 0;
   let live: { end: number }[] = [];
+  /** Notes whose release has not started yet, per part, so a legato join can still move it. */
+  const pending: PendingNote[][] = destinations.map(() => []);
   const banks: Bank[] = [];
   const make = <T extends AudioNode>(node: T): T => {
     nodes += 1;
@@ -223,7 +294,6 @@ export function createChoirVoice(
       if (immediate) param.value = value;
       else param.setTargetAtTime(value, at, RETUNE);
     };
-    set(bank.level.gain, VOWEL_LEVEL[vowel]);
     set(bank.zero.frequency, model.zero.freq);
     set(bank.zero.gain, model.zero.db);
     bank.bands.forEach((band, i) => {
@@ -237,20 +307,18 @@ export function createChoirVoice(
   destinations.forEach((destination, index) => {
     const voiceType = voiceTypes[index] ?? 'alto';
     const input = make(ctx.createGain());
-    const level = make(ctx.createGain());
     const zero = make(ctx.createBiquadFilter());
     zero.type = 'peaking';
     zero.Q.value = NO_ZERO.q;
     const output = make(ctx.createGain());
     input.connect(zero);
-    zero.connect(level);
     const bands: BiquadFilterNode[] = [];
     const bandGains: GainNode[] = [];
     for (let i = 0; i < 5; i++) {
       const band = make(ctx.createBiquadFilter());
       band.type = 'bandpass';
       const gain = make(ctx.createGain());
-      level.connect(band);
+      zero.connect(band);
       band.connect(gain);
       gain.connect(output);
       bands.push(band);
@@ -265,7 +333,7 @@ export function createChoirVoice(
     lfoOut.gain.value = 1;
     lfo.connect(lfoOut);
     lfo.start();
-    const bank: Bank = { input, level, zero, bands, bandGains, output, lfo, lfoOut, voiceType };
+    const bank: Bank = { input, zero, bands, bandGains, output, lfo, lfoOut, voiceType };
     tune(bank, true);
     banks.push(bank);
   });
@@ -277,6 +345,10 @@ export function createChoirVoice(
       if (bank === undefined || duration < MIN_DURATION) return none;
       const now = ctx.currentTime;
       live = live.filter((n) => n.end > now);
+      const here = pending[partIndex] ?? [];
+      const kept = here.filter((n) => n.releaseAt > now);
+      here.length = 0;
+      here.push(...kept);
       if (live.length >= MAX_VOICES) {
         skipped += 1;
         return none;
@@ -299,20 +371,35 @@ export function createChoirVoice(
 
       const envelope = make(ctx.createGain());
       const killer = make(ctx.createGain());
+      killer.gain.value = noteScale(vowelModel(bank.voiceType, vowel), frequency, ctx.sampleRate);
       envelope.gain.setValueAtTime(0, startTime);
       envelope.gain.setValueCurveAtTime(ATTACK_CURVE, startTime, attack);
       envelope.gain.setValueAtTime(1, startTime + attack);
+      // Previous notes of the part that end here fade out over this note's attack instead of before it.
+      for (let i = here.length - 1; i >= 0; i--) {
+        const before = here[i];
+        if (before === undefined || Math.abs(before.end - startTime) > JOIN_TOLERANCE) continue;
+        before.envelope.gain.cancelScheduledValues(before.releaseAt);
+        before.envelope.gain.setValueCurveAtTime(RELEASE_CURVE, startTime, attack);
+        before.live.end = startTime + attack + STOP_PAD;
+        try {
+          before.oscillator.stop(before.live.end);
+        } catch {
+          // Already stopped; its release has finished.
+        }
+        here.splice(i, 1);
+      }
       envelope.gain.setValueCurveAtTime(RELEASE_CURVE, end - release, release);
 
       oscillator.connect(envelope);
       envelope.connect(killer);
       killer.connect(bank.input);
 
-      const stopAt = end + 0.02;
+      const entry = { end: end + STOP_PAD };
       oscillator.start(startTime);
-      oscillator.stop(stopAt);
-      const entry = { end: stopAt };
+      oscillator.stop(entry.end);
       live.push(entry);
+      here.push({ end, releaseAt: end - release, envelope, oscillator, live: entry });
       oscillator.onended = (): void => {
         try {
           bank.lfoOut.disconnect(depth);
@@ -326,11 +413,13 @@ export function createChoirVoice(
       };
 
       return {
-        endTime: stopAt,
+        get endTime(): number {
+          return entry.end;
+        },
         stop(when: number): void {
           killer.gain.setTargetAtTime(0, when, STOP_FADE);
           try {
-            oscillator.stop(Math.min(stopAt, when + 0.1));
+            oscillator.stop(Math.min(entry.end, when + 0.1));
           } catch {
             // Already stopped.
           }
