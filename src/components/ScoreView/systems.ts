@@ -15,8 +15,9 @@ export function groupIntoSystems(count: number, size: number = MEASURES_PER_SYST
   return systems
 }
 
-/** The screens on which a system holds as many measures as fit (D-095 amendment); the same query as the phone CSS. */
-export const PHONE_QUERY = '(max-width: 39.99rem)'
+/** The screens on which a system holds as many measures as fit (D-095 amendment); the same width as the phone CSS. `screen and` keeps a print
+ * media evaluation from ever selecting the phone path (print always uses four per line). */
+export const PHONE_QUERY = 'screen and (max-width: 39.99rem)'
 
 /**
  * Phone layout (D-095 amendment): the sizes of consecutive systems, filling each system with measures while their
