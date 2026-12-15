@@ -14,7 +14,15 @@ import BackToTop from './components/BackToTop.tsx'
 import SuggestFeature from './components/SuggestFeature.tsx'
 import ShareControls from './components/ShareControls.tsx'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
-import { parsePracticeLink, practiceLinkPart } from './share/practiceLink.ts'
+import {
+  findLinkedPart,
+  libraryLinkPart,
+  LINK_UNKNOWN_PART_NOTICE,
+  LINK_UNKNOWN_SCORE_NOTICE,
+  parseAnyPracticeLink,
+  practiceLinkPart,
+} from './share/practiceLink.ts'
+import { fetchScoreFile, LibraryError, loadCatalogue, LOAD_FAILED_MESSAGE } from './library/libraryClient.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
@@ -58,6 +66,9 @@ function App(): ReactElement {
   const [recorderOpen, setRecorderOpen] = useState(false)
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
+  // A short, non-blocking line about a practice link that could not be followed completely (D-101).
+  // It belongs to the import count at the time it was set, so the next import hides it.
+  const [linkNotice, setLinkNotice] = useState<{ text: string; requestId: number } | null>(null)
   // The import panel registers its file chooser opener here; the floating toolbar calls it (D-059).
   const openImport = useRef<(() => void) | null>(null)
   const registerOpenImport = useCallback((open: (() => void) | null): void => {
@@ -127,6 +138,15 @@ function App(): ReactElement {
     [run],
   )
 
+  // A library score loaded from the music library: the same import as a file, plus its catalogue id so a
+  // practice link can name it. It is not saved on this device (D-100, D-101).
+  const importLibraryFile = useCallback(
+    (file: File, libraryId: string): void => {
+      void run({ kind: 'file', label: file.name, file, libraryId }, () => runImportPipeline(file))
+    },
+    [run],
+  )
+
   // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
   // The microphone melody and library or sample loads are not: library scores reopen offline from the
   // service-worker cache. Library loads use importFile, which runs the same import and the same D-097 counts.
@@ -173,19 +193,41 @@ function App(): ReactElement {
     [loadSample],
   )
 
-  // A practice link (#sample=...&shift=...&part=...) loads that sample on start. Invalid values are ignored.
+  // A practice link loads a sample (#sample=...) or a library score (#library=...) on start, with a key and a part.
+  // A link can only name a sample or a catalogue entry, never a local score (D-039, D-101). Invalid values are
+  // ignored; an unknown library id or part shows a short notice and the app opens normally.
   useEffect(() => {
     if (linkChecked.current) return
     linkChecked.current = true
-    const settings = parsePracticeLink(window.location.hash, {
+    const link = parseAnyPracticeLink(window.location.hash, {
       samples: SAMPLE_CATALOGUE.map((entry) => entry.name),
       partNames: Object.values(SatbVoice),
     })
-    const entry = settings === null ? undefined : SAMPLE_CATALOGUE.find((candidate) => candidate.name === settings.sample)
-    if (settings === null || entry === undefined) return
-    // The settings travel with this import only, so a later or failed import cannot pick them up.
-    void loadSample(entry.name, entry.displayName, { shift: settings.shift, part: settings.part })
-  }, [loadSample])
+    if (link === null) return
+    if (link.kind === 'sample') {
+      const entry = SAMPLE_CATALOGUE.find((candidate) => candidate.name === link.sample)
+      if (entry === undefined) return
+      // The settings travel with this import only, so a later or failed import cannot pick them up.
+      void loadSample(entry.name, entry.displayName, { shift: link.shift, part: link.part })
+      return
+    }
+    void (async () => {
+      try {
+        const entry = (await loadCatalogue()).entries.find((candidate) => candidate.id === link.library)
+        if (entry === undefined) {
+          setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
+          return
+        }
+        const file = await fetchScoreFile(entry)
+        await run(
+          { kind: 'file', label: file.name, file, libraryId: entry.id, practice: { shift: link.shift, part: link.part } },
+          () => runImportPipeline(file),
+        )
+      } catch (error) {
+        setLinkNotice({ text: error instanceof LibraryError ? error.message : LOAD_FAILED_MESSAGE, requestId: lastRequestId.current })
+      }
+    })()
+  }, [loadSample, run])
 
   // Practice-link settings belong to the import that carried them (D-039). "My part" is applied by the
   // playback reset itself, so a repeated reset (StrictMode) cannot lose it; the shift is set once per
@@ -194,13 +236,24 @@ function App(): ReactElement {
   const practice = loadedSource?.practice
   const initialMyPart = useMemo(() => {
     if (source === null || practice === undefined || practice.part === null) return null
-    const index = source.parts.findIndex((part) => part.voice === practice.part)
+    // A library link may name a source part, which must match exactly one part; a sample link names a voice.
+    const index =
+      loadedSource?.libraryId === undefined
+        ? source.parts.findIndex((part) => part.voice === practice.part)
+        : findLinkedPart(source.parts, practice.part)
     return index >= 0 ? index : null
-  }, [source, practice])
+  }, [source, practice, loadedSource])
+  // A library link whose part is not in the score (or not unique) shows a notice and plays all parts.
+  const partNotice =
+    source !== null && practice !== undefined && practice.part !== null && loadedSource?.libraryId !== undefined && initialMyPart === null
+      ? LINK_UNKNOWN_PART_NOTICE
+      : null
   useEffect(() => {
     if (source === null || practice === undefined) return
     transposeDispatch({ type: 'set', score: source, shift: practice.shift })
   }, [source, practice])
+
+  const shownNotice = linkNotice !== null && linkNotice.requestId === state.requestId ? linkNotice.text : partNotice
 
   const focus = pick !== null && pick.score === source ? { index: pick.index, from: pick.from } : null
   const pickFromStaff = useCallback((index: number): void => {
@@ -214,7 +267,10 @@ function App(): ReactElement {
   const staffFollows = viewMode === 'staff'
 
   const chosenPart = source === null || playback.myPart === null ? null : (source.parts[playback.myPart] ?? null)
-  const linkPart = practiceLinkPart(chosenPart)
+  const linkPart =
+    loadedSource?.libraryId !== undefined && source !== null
+      ? libraryLinkPart(source.parts, playback.myPart)
+      : practiceLinkPart(chosenPart)
 
   return (
     <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
@@ -242,12 +298,17 @@ function App(): ReactElement {
           hasScore={state.view !== null}
           shownSource={state.loadedSource}
           onImportFile={importPickedFile}
-          onImportLibraryFile={importFile}
+          onImportLibraryFile={importLibraryFile}
           onImportSample={importSample}
           saved={saved}
           onOpenSaved={openSaved}
           onRegisterOpenImport={registerOpenImport}
         />
+        {shownNotice !== null ? (
+          <p className="import__hint link-notice no-print" role="status">
+            {shownNotice}
+          </p>
+        ) : null}
         <section className="melody-entry no-print" aria-label="Melody from microphone">
           <button
             type="button"

@@ -34,7 +34,7 @@ I developed Clef2Do on a Windows 10 laptop with a Celeron N3060, 8 GB of RAM and
 
 The repository holds the evidence:
 
-- `.kiro/steering/` has product, tech, structure and sol-fa rules, plus an implementation manifesto and `decisions.md`, a log of 117 headed entries (100 D-entries and 17 U-entries) with owner approvals.
+- `.kiro/steering/` has product, tech, structure and sol-fa rules, plus an implementation manifesto and `decisions.md`, a log of 118 headed entries (101 D-entries and 17 U-entries) with owner approvals.
 - `.kiro/specs/` has requirements, design and task files, such as the score-model import spec, which follows a requirements-first workflow.
 - Agents did the implementation through planner, coder and reviewer subagents, with one pull request per change and corpus regression tests.
 

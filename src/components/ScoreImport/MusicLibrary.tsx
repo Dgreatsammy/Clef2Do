@@ -9,7 +9,7 @@ export const PAGE_SIZE = 8
 const INTERNET_NOTE = '(opens a website; needs internet)'
 
 interface MusicLibraryProps {
-  onImportFile: (file: File) => void
+  onImportFile: (file: File, libraryId?: string) => void
   /** True while the results are folded into the "Loaded: ..." line, so the guide can stay short. */
   onCompactChange?: (compact: boolean) => void
   /**
@@ -117,7 +117,7 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
         setAction(`Loaded ${entry.title}.`)
         setLoadedTitle(entry.title)
         setFolded(true)
-        onImportFile(file)
+        onImportFile(file, entry.id)
       },
       (error: unknown) => {
         setBusyId(null)
