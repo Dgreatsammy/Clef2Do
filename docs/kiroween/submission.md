@@ -49,7 +49,7 @@ The owner's own account is in the README section "How Kiro Powered Development".
 Artefacts in the repository you can inspect:
 
 - `.kiro/steering/`: `product.md`, `tech.md`, `structure.md`, `solfa-rules.md`, `implementation-manifesto.md` and `decisions.md`.
-- `.kiro/steering/decisions.md`: 117 headed entries (100 numbered D-entries and 17 U-entries, counted from the headings), recording choices, reasons and owner approvals.
+- `.kiro/steering/decisions.md`: 118 headed entries (101 numbered D-entries and 17 U-entries, counted from the headings), recording choices, reasons and owner approvals.
 - `.kiro/specs/`: 16 files across `score-model-import` (requirements, design, tasks, compatibility matrix, real-world corpus record), `score-presentation`, `playback`, `offline-share`, `transpose-print` and `melody-transcription`. The score-model import spec follows a requirements-first workflow.
 - Agent-driven implementation with planner, coder and reviewer subagents, one pull request per change, and corpus regression tests.
 

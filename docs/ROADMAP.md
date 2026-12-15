@@ -90,7 +90,7 @@ No costly recognition backend without evidence of need.
 
 Target: a director picks a hymn and a part (Soprano, Alto, Tenor or Bass) and shares a WhatsApp link. The recipient opens straight into the music and practice controls.
 
-Current fact: practice links work only for the two built-in samples.
+Current fact: practice links work for the two built-in samples (`#sample=`) and for every Music Practice Library score (`#library=<entry id>`, D-101). A score the singer imported has no link.
 
 Investigate:
 

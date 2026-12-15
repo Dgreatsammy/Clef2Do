@@ -2,7 +2,13 @@ import { useId, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { loadSampleXml } from '../import/pipeline.ts'
 import type { ImportSource } from '../state/importState.ts'
-import { buildPracticeLink, linkCopiedMessage, manualCopyMessage } from '../share/practiceLink.ts'
+import {
+  buildLibraryLink,
+  buildPracticeLink,
+  LIBRARY_PART_OMITTED_NOTE,
+  linkCopiedMessage,
+  manualCopyMessage,
+} from '../share/practiceLink.ts'
 import { shareExtension } from '../share/shareExtension.ts'
 import { browserShareDeps, shareOrDownload } from '../share/shareScore.ts'
 
@@ -27,6 +33,10 @@ function ShareControls({ source, shift, part, partOmitted }: ShareControlsProps)
   const busy = useRef(false)
   const extension = shareExtension(source)
   const sampleName = source.kind === 'sample' ? source.sampleName : undefined
+  // Only a score from the music library has a link besides a sample; a file the user chose has none (D-101).
+  const libraryId = source.kind === 'file' ? source.libraryId : undefined
+  const hasLink = sampleName !== undefined || libraryId !== undefined
+  const omittedNote = libraryId === undefined ? undefined : LIBRARY_PART_OMITTED_NOTE
 
   const share = async (): Promise<void> => {
     if (busy.current) return
@@ -52,15 +62,21 @@ function ShareControls({ source, shift, part, partOmitted }: ShareControlsProps)
   }
 
   const copyLink = async (): Promise<void> => {
-    if (sampleName === undefined) return
-    const url = buildPracticeLink(window.location.origin + window.location.pathname, { sample: sampleName, shift, part })
+    const base = window.location.origin + window.location.pathname
+    const url =
+      libraryId !== undefined
+        ? buildLibraryLink(base, { library: libraryId, shift, part })
+        : sampleName !== undefined
+          ? buildPracticeLink(base, { sample: sampleName, shift, part })
+          : null
+    if (url === null) return
     try {
       await navigator.clipboard.writeText(url)
       setManualLink(null)
-      setMessage(linkCopiedMessage(partOmitted))
+      setMessage(linkCopiedMessage(partOmitted, omittedNote))
     } catch {
       setManualLink(url)
-      setMessage(manualCopyMessage(partOmitted))
+      setMessage(manualCopyMessage(partOmitted, omittedNote))
     }
   }
 
@@ -69,14 +85,14 @@ function ShareControls({ source, shift, part, partOmitted }: ShareControlsProps)
       <button type="button" className="pb-button" onClick={() => void share()}>
         {`Share score (${extension ?? 'MusicXML'})`}
       </button>
-      {sampleName !== undefined ? (
+      {hasLink ? (
         <button type="button" className="pb-button" onClick={() => void copyLink()}>
           Copy link
         </button>
       ) : null}
       <p className="tool__hint">
         Shares the score file itself.
-        {sampleName !== undefined ? ' The link opens this sample with your key and part.' : ''}
+        {hasLink ? ` The link opens this ${libraryId === undefined ? 'sample' : 'library score'} with your key and part.` : ''}
       </p>
       <p className="share-controls__message" role="status" aria-live="polite">
         {message}

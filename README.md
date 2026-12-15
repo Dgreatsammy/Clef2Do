@@ -45,7 +45,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Sing or hum a melody (button above the score): record one voice from the microphone, see the detected notes, correct pitch and length, listen to the recording and to the notes, then open the melody in the normal score view or download it as MusicXML (D-065, D-066). The recording never leaves the device and the feature works offline. Sensitivity and tempo can be changed and the notes found again.
 - Staff notation view (View control: Sol-fa, Staff and sol-fa, Staff). Drawn from the same transposed score, loaded only when chosen, works offline and prints (D-071).
 - Print layout.
-- Practice links for the built-in samples (`#sample=…`, with optional key and part). An imported score has no link, because nothing is uploaded.
+- Practice links for the built-in samples (`#sample=…`) and for Music Practice Library scores (`#library=<entry id>`), each with optional key (`shift=`) and part (`part=`, a voice such as `Tenor`, or a source part name that is unique in the score) (D-101). An imported or saved score has no link, because nothing is uploaded.
 - "Feature Requests & Feedback" link (formerly "Suggest a Feature") in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
 
 ## Offline behaviour

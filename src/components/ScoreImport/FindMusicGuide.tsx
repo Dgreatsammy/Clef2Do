@@ -15,7 +15,7 @@ interface FindMusicGuideProps {
   onUserToggle: () => void
   onGoToImport: () => void
   /** Receives a score chosen from the library, exactly as if the user had picked the file. */
-  onImportFile: (file: File) => void
+  onImportFile: (file: File, libraryId?: string) => void
   /** The source of the score now on screen; lets the library drop a failure that a later load made obsolete. */
   loadedSource?: ImportSource | null
 }

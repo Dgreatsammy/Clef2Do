@@ -1369,6 +1369,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-101 — Practice links can name a Music Practice Library score
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-16 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | (1) **Form.** `#library=<entryId>&shift=<n>&part=<name>`, in addition to `#sample=<name>&shift=<n>&part=<voice>` (D-039), which is unchanged. A link can name only a sample or a library entry; there is no way to name an imported or saved score. (2) **Precedence and parsing.** A known `sample` wins when both keys are present; an unknown `sample` falls back to `library`. A repeated `shift` or `part` key counts as absent; unknown keys are ignored. The id must match `[a-z0-9][a-z0-9-]{0,79}`, the part is at most 80 characters with no control characters, the whole library fragment at most 400 characters, and `shift` is an integer from -6 to +6. (3) **Loading.** On start the app reads the catalogue, looks the id up, fetches the file through the library client (SHA-256 checked) and imports it through the same pipeline as the Load button, without saving it on this device (D-100). The shift is applied once the score is shown. "My part" is applied by the playback reset, so the chosen part plays at 1.0 and the others at 0.25 with no solo pressed (D-098); pressing My part by hand still isolates. (4) **Part name.** A part with an SATB voice is named by it (`Tenor`). Any other part is named by its source part name, URL-encoded, and only when exactly one non-split part in the score has that name. A split part (D-042), an empty name or a name shared by two parts (for example two parts named "Piano") is never put in a link and is never guessed: the link is made without `part=` and the copy message says so. The same rule resolves `part=` on opening. (5) **Bad input.** Unknown or malformed id: the app opens normally with the notice "This practice link refers to a score that isn't in the library." A part that is not found or not unique: the score opens with all parts and the notice "This practice link names a part that was not found; showing all parts." A bad `shift` is ignored. A fetch failure shows the existing "needs internet the first time" message. The notice is hidden by the next import. (6) **Creating links.** "Copy link" is offered for a score loaded from the library, using its id, the current My part and the current key shift; it is not offered for any file the user chose (that keeps "Share score"). |
+| **Rationale** | A choir director can share a hymn from the library and a part in one message. |
+| **Impact** | `src/share/practiceLink.ts`, `src/App.tsx`, `src/components/ShareControls.tsx`, `src/state/importState.ts` (`ImportSource.libraryId`), the library and guide components (they pass the entry id). Tests: `src/share/__tests__/libraryPracticeLink.test.ts`, `src/__tests__/appLibraryPracticeLink.test.ts`. No new dependency, no new network destination. |
+| **Source** | Owner instruction. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1571,9 +1584,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 83 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-100) |
+| Accepted | 84 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-101) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **117** |
+| **Total entries** | **118** |

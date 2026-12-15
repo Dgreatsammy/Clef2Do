@@ -46,11 +46,11 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 - [ ] **Sol-fa:** four measures per line; rows S, A, T, B where the score has them; syllables, octave marks, rests and ties look right against the notation.
 - [ ] **Staff:** the staff view and the "Staff and sol-fa" view draw the same music.
 - [ ] **Playback:** Play, Pause and Stop work; playback reaches the end; the highlight follows.
-- [ ] **Solo / My part:** pressing Solo Alto makes the other voices silent. Choosing a part with "My part" does the same (the other voices are muted, D-098). A practice link (`#sample=…&part=…`) plays the other voices quieter, at 0.25.
+- [ ] **Solo / My part:** pressing Solo Alto makes the other voices silent. Choosing a part with "My part" does the same (the other voices are muted, D-098). A practice link (`#sample=…&part=…` or `#library=…&part=…`) plays the other voices quieter, at 0.25.
 - [ ] **Tempo:** changing BPM changes the speed.
 - [ ] **Transpose:** the key label changes and the syllables stay the same.
 - [ ] **Print:** the print preview is black on white with controls hidden.
-- [ ] **Share:** a practice link opens the same sample, key and part.
+- [ ] **Share:** a practice link opens the same sample, key and part. For a library score, "Copy link" gives `#library=<entry id>&shift=…&part=…`; opening it in a fresh browser loads that score (needs internet the first time), applies the key and plays the chosen part at full level and the others at 0.25. An unknown id or part shows a short notice and the app still works. A score imported from a file shows no "Copy link" (D-101).
 - [ ] **Offline:** after one visit, turn the network off and reload; the app opens and a library score you opened before still opens.
 - [ ] **Mobile:** buttons are reachable, the floating toolbar does not hide content, and the footer build marker and "Import statistics on this device" panel are readable.
 - [ ] **Footer:** it shows `Clef2Do v<version> · <short commit>`. Opening "Import statistics on this device" shows counts, says they stay on the device, and Clear empties them.

@@ -12,8 +12,10 @@ export interface ImportSource {
   savedId?: string;
   /** The catalogue name for a sample, used for practice links. */
   sampleName?: string;
+  /** The catalogue id of a library score loaded from the music library or a library practice link (D-101). Absent for any file the user chose. */
+  libraryId?: string;
   /** Settings from a practice link that loaded this sample (D-039): applied once the score is shown. */
-  practice?: { shift: number; /** A validated voice name such as 'Alto', or null for all parts. */ part: string | null };
+  practice?: { shift: number; /** A validated voice name such as 'Alto', or null for all parts. A library link may carry a source part name (checked after loading). */ part: string | null };
 }
 
 export interface ImportFailure {

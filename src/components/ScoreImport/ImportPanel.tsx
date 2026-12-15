@@ -22,7 +22,7 @@ interface ImportPanelProps {
   shownSource?: ImportSource | null
   onImportFile: (file: File) => void
   /** Library loads. They are not kept on this device (D-100). Defaults to onImportFile when absent. */
-  onImportLibraryFile?: (file: File) => void
+  onImportLibraryFile?: (file: File, libraryId: string) => void
   onImportSample: (name: string, displayName: string) => void
   /** Saved scores on this device (D-100). Absent in tests that do not use them. */
   saved?: SavedScoresApi
@@ -268,9 +268,10 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         }}
         onGoToImport={goToImport}
         loadedSource={shownSource}
-        onImportFile={(file) => {
+        onImportFile={(file, libraryId) => {
           guideTouched.current = true
-          ;(onImportLibraryFile ?? onImportFile)(file)
+          if (libraryId !== undefined && onImportLibraryFile !== undefined) onImportLibraryFile(file, libraryId)
+          else onImportFile(file)
         }}
       />
     </section>
