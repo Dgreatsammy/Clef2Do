@@ -24,7 +24,7 @@ These point at local collections that are not in the repository. Each is optiona
 | `SOLFA_MAIALIB_DIR` | Importer compatibility over a Maialib example set |
 | `SOLFA_COMPACT_CORPUS_DIR` | Compact notation and marking checks over a folder of scores |
 | `SOLFA_W3C_SUITE_DIR` | Markings checked against the W3C MusicXML test suite |
-| `SOLFA_REAL_HYMNS_DIR`, `SOLFA_REAL_HYMNS_NEW_DIR` | Real-hymn regression tests (see below) |
+| `SOLFA_REAL_HYMNS_DIR`, `SOLFA_REAL_HYMNS_NEW_DIR`, `SOLFA_REAL_HYMNS_CORRECTED_DIR` | Real-hymn regression tests (see below). The third holds the corrected copies (`private-hymn-P-corrected.xml`, `private-hymn-Q-corrected.mxl`) |
 | `SOLFA_LIBRARY_SRC_DIR`, `SOLFA_LIBRARY_WRITE` | Library maintenance scripts, not normal runs |
 
 Example:
@@ -36,7 +36,7 @@ SOLFA_COMPACT_CORPUS_DIR=/path/to/compact SOLFA_W3C_SUITE_DIR=/path/to/w3c pnpm 
 
 ## Private real-hymn fixtures
 
-The real-hymn tests (`src/import/__tests__/realHymns.test.ts`) read hymn files that belong to the project owner. They are **not in this repository** and must never be committed. They skip unless `SOLFA_REAL_HYMNS_DIR` (and `SOLFA_REAL_HYMNS_NEW_DIR`) is set. In this public repository the tests refer to the files by neutral names (`private-hymn-A` and so on), so they will not match the original files by name. Running them against the originals needs the private repository's version of the test files, or a renamed copy of the files. This is known and left as is.
+The real-hymn tests (`src/import/__tests__/realHymns.test.ts`) read hymn files that belong to the project owner. They are **not in this repository** and must never be committed. They skip unless `SOLFA_REAL_HYMNS_DIR` (and `SOLFA_REAL_HYMNS_NEW_DIR`, `SOLFA_REAL_HYMNS_CORRECTED_DIR`) is set. In this public repository the tests refer to the files by neutral names (`private-hymn-A` and so on), so they will not match the original files by name. Running them against the originals needs the private repository's version of the test files, or a renamed copy of the files. This is known and left as is.
 
 ## Manual checklist
 
