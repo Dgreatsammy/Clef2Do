@@ -119,6 +119,32 @@ Validate demand before adding complex audio-generation infrastructure.
 - Choir-director tools and rehearsal set lists.
 - Other notation systems, only when supported by demand.
 
+## P5 follow-ups (open)
+
+Carried over from the notation-correctness work (P5). None is done.
+
+- [ ] Joy to the World: display of the second verse-zero line.
+- [ ] I Am Happy in Him, measures 2, 6 and 8.
+- [ ] I Am Happy in Him, measure 9: the tie over a chord.
+- [ ] Human listening and visual verification of the real hymns (no person has checked sol-fa, staff or playback of them).
+- [ ] Real-device and browser verification (only headless Chromium has been used; no real phone, Safari or Firefox).
+
+## P6: CAC hymn catalogue
+
+**Foundation done (D-104).** A static, rights-gated catalogue model (hymn, tune, edition, edition entry, score, rights and verification records), a validator, a loader with a migration hook, client-side search, local-only community requests and a "Hymn catalogue (preview)" section in the Find music guide. See [`docs/architecture/cac-catalogue.md`](architecture/cac-catalogue.md) and [`docs/architecture/cac-catalogue-prototype-data.md`](architecture/cac-catalogue-prototype-data.md).
+
+The shipped data is a prototype: the 9 library hymns plus two demonstration editions with invented numbers, all labelled "Demonstration data". It contains **no real CAC edition, number or title**.
+
+**Next step: real CAC content.** It cannot start until the owner provides all of these:
+
+1. **Edition details:** which CAC hymn book or books come first, with title, publisher, year or version and language.
+2. **A source** for each edition's numbers, titles, first lines and tune names that may be used: a book the owner holds, an owner-supplied scan or index, or a published listing with a stable link. Store listings and marketing claims (for example "1100 hymns") are not enough.
+3. **Permission evidence** from the rights holder for each kind of content to be shown: the listing (numbers and titles), first lines, full lyrics if lyric search is wanted, and each score to be published. The evidence stays private; the catalogue holds only a reference id.
+4. A decision on who verifies sol-fa and tune associations.
+
+Until then, no CAC number, title or tune is added.
+
+
 ## Known technical gaps
 
 Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md). In short:

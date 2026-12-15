@@ -46,6 +46,7 @@ Some tests read real-world score collections that are not part of this repositor
 - Staff notation view (View control: Sol-fa, Staff and sol-fa, Staff). Drawn from the same transposed score, loaded only when chosen, works offline and prints (D-071).
 - Print layout.
 - Practice links for the built-in samples (`#sample=…`) and for Music Practice Library scores (`#library=<entry id>`), each with optional key (`shift=`) and part (`part=`, a voice such as `Tenor`, or a source part name that is unique in the score) (D-101). An imported or saved score has no link, because nothing is uploaded.
+- Hymn catalogue (preview), inside the "Find music to practise" guide (D-104). It searches by edition and number, title, first line, tune, metre, topic and language, shows each hymn's tunes (primary or alternative), rights in plain words and edition-local numbers, and opens a playable score through the Music Practice Library. **The numbers and editions are demonstration data, not a real hymnbook, and no real CAC edition is included yet.** A request form saves requests on your device only; you copy the text into the feedback form to send it. Model and sources: `docs/architecture/cac-catalogue.md` and `docs/architecture/cac-catalogue-prototype-data.md`.
 - "Feature Requests & Feedback" link (formerly "Suggest a Feature") in the footer to [https://tally.so/r/4a7O8r](https://tally.so/r/4a7O8r). It opens in a new tab and needs internet. The form itself was not opened from the development sandbox.
 
 ## Offline behaviour

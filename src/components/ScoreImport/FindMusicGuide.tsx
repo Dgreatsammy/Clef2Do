@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactElement, Ref } from 'react'
 import { IMPORT_LABEL, IMPORT_STEPS, OTHER_PLACES, OTHER_PLACES_NOTE, SUPPORTED_EXTENSIONS } from './musicSources.ts'
 import type { ImportSource } from '../../state/importState.ts'
+import HymnCatalogue from './HymnCatalogue.tsx'
 import MusicLibrary from './MusicLibrary.tsx'
 
 export const GUIDE_TITLE = 'Find music to practise'
@@ -67,6 +68,11 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
             offline after that.
           </p>
           {open ? <MusicLibrary onImportFile={onImportFile} onCompactChange={setCompact} loadedSource={loadedSource} /> : null}
+        </section>
+
+        <section aria-labelledby="guide-catalogue" hidden={helpHidden}>
+          <h3 id="guide-catalogue">Hymn catalogue (preview)</h3>
+          {open ? <HymnCatalogue onImportFile={onImportFile} /> : null}
         </section>
 
         <section aria-labelledby="guide-licences" hidden={helpHidden}>

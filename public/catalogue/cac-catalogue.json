@@ -1,0 +1,1113 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026-12-15",
+  "editions": [
+    {
+      "id": "demo-edition",
+      "shortName": "Sample A",
+      "title": "Sample edition — demonstration data, not a real hymnbook",
+      "publisher": null,
+      "year": null,
+      "version": null,
+      "language": "en",
+      "sourceEvidence": "Invented for the prototype to show edition-local numbering. Not a real book; the numbers carry no meaning.",
+      "rightsStatus": "licensed",
+      "demo": true
+    },
+    {
+      "id": "demo-edition-b",
+      "shortName": "Sample B",
+      "title": "Second sample edition — demonstration data, not a real hymnbook",
+      "publisher": null,
+      "year": null,
+      "version": null,
+      "language": "en",
+      "sourceEvidence": "Invented for the prototype to show edition-local numbering. Not a real book; the numbers carry no meaning.",
+      "rightsStatus": "licensed",
+      "demo": true
+    }
+  ],
+  "editionEntries": [
+    {
+      "editionId": "demo-edition",
+      "number": "3",
+      "hymnId": "deck-the-halls",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "5",
+      "hymnId": "amazing-grace",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "7",
+      "hymnId": "at-calvary",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "9",
+      "hymnId": "we-wish-you-a-merry-christmas",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "12",
+      "hymnId": "silent-night",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "12a",
+      "hymnId": "good-king-wenceslas",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "14",
+      "hymnId": "where-you-lead",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "21",
+      "hymnId": "lift-every-voice-and-sing",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "30",
+      "hymnId": "for-a-thousand-tongues",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "40",
+      "hymnId": "demo-hymn-rights-unknown",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition",
+      "number": "41",
+      "hymnId": "demo-hymn-restricted",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition-b",
+      "number": "2",
+      "hymnId": "deck-the-halls",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition-b",
+      "number": "5",
+      "hymnId": "silent-night",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition-b",
+      "number": "17",
+      "hymnId": "good-king-wenceslas",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition-b",
+      "number": "22",
+      "hymnId": "at-calvary",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition-b",
+      "number": "105",
+      "hymnId": "amazing-grace",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    },
+    {
+      "editionId": "demo-edition-b",
+      "number": "118",
+      "hymnId": "lift-every-voice-and-sing",
+      "printedTitle": null,
+      "printedFirstLine": null,
+      "tuneRefs": [],
+      "demo": true
+    }
+  ],
+  "hymns": [
+    {
+      "id": "amazing-grace",
+      "title": "Amazing Grace",
+      "altTitles": [],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [],
+      "metre": "8.6.8.6",
+      "notes": "Metre from an indirect statement in a secondary source (see its verification record). No first line is shown: the library file has no lyrics and the text rights were not assessed."
+    },
+    {
+      "id": "silent-night",
+      "title": "Silent Night",
+      "altTitles": [
+        "Stille Nacht"
+      ],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [
+        "christmas"
+      ],
+      "metre": null
+    },
+    {
+      "id": "good-king-wenceslas",
+      "title": "Good King Wenceslas",
+      "altTitles": [],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [
+        "christmas"
+      ],
+      "metre": null
+    },
+    {
+      "id": "deck-the-halls",
+      "title": "Deck the Halls",
+      "altTitles": [
+        "Deck the hall"
+      ],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [
+        "christmas"
+      ],
+      "metre": null
+    },
+    {
+      "id": "we-wish-you-a-merry-christmas",
+      "title": "We Wish You a Merry Christmas",
+      "altTitles": [],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [
+        "christmas"
+      ],
+      "metre": null
+    },
+    {
+      "id": "lift-every-voice-and-sing",
+      "title": "Lift Every Voice and Sing",
+      "altTitles": [
+        "Black national anthem"
+      ],
+      "firstLine": "Lift every voice and sing",
+      "language": "en",
+      "author": "James Weldon Johnson",
+      "topics": [],
+      "metre": null
+    },
+    {
+      "id": "at-calvary",
+      "title": "At Calvary",
+      "altTitles": [
+        "Mercy there was great and grace was free"
+      ],
+      "firstLine": "Years I spent in vanity and pride",
+      "language": "en",
+      "author": null,
+      "topics": [],
+      "metre": null
+    },
+    {
+      "id": "where-you-lead",
+      "title": "Where You Lead",
+      "altTitles": [],
+      "firstLine": "Father, hear the prayer we offer",
+      "language": "en",
+      "author": null,
+      "topics": [],
+      "metre": null
+    },
+    {
+      "id": "for-a-thousand-tongues",
+      "title": "For a Thousand Tongues",
+      "altTitles": [
+        "O for a thousand tongues to sing"
+      ],
+      "firstLine": "All-gracious Master, glorious God",
+      "language": "en",
+      "author": null,
+      "topics": [],
+      "metre": null,
+      "notes": "The underlay in the library file begins \"All-gracious Master, glorious God\" (syllables All-gra-cious), not \"O for a thousand tongues to sing\". The alternative title is the one recorded by the library catalogue."
+    },
+    {
+      "id": "demo-hymn-rights-unknown",
+      "title": "Demonstration hymn, rights unknown",
+      "altTitles": [],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [],
+      "metre": null,
+      "demo": true
+    },
+    {
+      "id": "demo-hymn-restricted",
+      "title": "Demonstration hymn, restricted",
+      "altTitles": [],
+      "firstLine": null,
+      "language": "en",
+      "author": null,
+      "topics": [],
+      "metre": null,
+      "demo": true
+    }
+  ],
+  "tunes": [
+    {
+      "id": "new-britain",
+      "name": "New Britain",
+      "altNames": [],
+      "composer": null,
+      "metre": null
+    },
+    {
+      "id": "hephzibah",
+      "name": "Hephzibah",
+      "altNames": [],
+      "composer": "John Jenkins Husband",
+      "metre": null
+    },
+    {
+      "id": "arlington",
+      "name": "Arlington",
+      "altNames": [],
+      "composer": null,
+      "metre": null
+    },
+    {
+      "id": "tempus-adest-floridum",
+      "name": "Tempus adest floridum",
+      "altNames": [],
+      "composer": null,
+      "metre": null
+    },
+    {
+      "id": "stille-nacht",
+      "name": "Stille Nacht",
+      "altNames": [],
+      "composer": "Franz Xaver Gruber",
+      "metre": null
+    },
+    {
+      "id": "nos-galan",
+      "name": "Nos Galan",
+      "altNames": [],
+      "composer": null,
+      "metre": null
+    }
+  ],
+  "associations": [
+    {
+      "id": "amazing-grace-new-britain",
+      "hymnId": "amazing-grace",
+      "tuneId": "new-britain",
+      "role": "primary",
+      "verses": null,
+      "editionId": null,
+      "source": {
+        "name": "Wikipedia, \"Amazing Grace\" (revision 1391404051), a secondary source",
+        "url": "https://en.wikipedia.org/w/index.php?title=Amazing_Grace&oldid=1391404051",
+        "note": "Says that in 1835 the words were joined to the tune \"New Britain\", the tune it is most frequently sung to today.",
+        "kind": "secondary"
+      },
+      "verification": "source-stated",
+      "notes": "The library score for this hymn is on this tune (OpenTiles provenance names it)."
+    },
+    {
+      "id": "amazing-grace-hephzibah",
+      "hymnId": "amazing-grace",
+      "tuneId": "hephzibah",
+      "role": "alternative",
+      "verses": null,
+      "editionId": null,
+      "source": {
+        "name": "Wikipedia, \"Amazing Grace\" (revision 1391404051), a secondary source",
+        "url": "https://en.wikipedia.org/w/index.php?title=Amazing_Grace&oldid=1391404051",
+        "note": "Says the first known setting of the words to music (1808) used the tune \"Hephzibah\" by John Jenkins Husband.",
+        "kind": "secondary"
+      },
+      "verification": "source-stated",
+      "notes": null
+    },
+    {
+      "id": "amazing-grace-arlington",
+      "hymnId": "amazing-grace",
+      "tuneId": "arlington",
+      "role": "alternative",
+      "verses": null,
+      "editionId": null,
+      "source": {
+        "name": "Wikipedia, \"Amazing Grace\" (revision 1391404051), a secondary source",
+        "url": "https://en.wikipedia.org/w/index.php?title=Amazing_Grace&oldid=1391404051",
+        "note": "Says that in the late 19th century the verses were sung to \"Arlington\" about as often as to \"New Britain\".",
+        "kind": "secondary"
+      },
+      "verification": "source-stated",
+      "notes": null
+    },
+    {
+      "id": "silent-night-stille-nacht",
+      "hymnId": "silent-night",
+      "tuneId": "stille-nacht",
+      "role": "primary",
+      "verses": null,
+      "editionId": null,
+      "source": {
+        "name": "OpenTiles provenance.json at the pinned commit (the library source)",
+        "url": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/silent-night/provenance.json",
+        "note": "The library catalogue records the tune name \"STILLE NACHT\"; the provenance file credits Gruber (1818).",
+        "kind": "library-provenance"
+      },
+      "verification": "source-stated",
+      "notes": null
+    },
+    {
+      "id": "good-king-wenceslas-tempus-adest-floridum",
+      "hymnId": "good-king-wenceslas",
+      "tuneId": "tempus-adest-floridum",
+      "role": "primary",
+      "verses": null,
+      "editionId": null,
+      "source": {
+        "name": "OpenTiles provenance.json at the pinned commit (the library source)",
+        "url": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/good-king-wenceslas/provenance.json",
+        "note": "The provenance file names the melody \"Tempus adest floridum\", from Piae Cantiones (1582).",
+        "kind": "library-provenance"
+      },
+      "verification": "source-stated",
+      "notes": null
+    },
+    {
+      "id": "deck-the-halls-nos-galan",
+      "hymnId": "deck-the-halls",
+      "tuneId": "nos-galan",
+      "role": "primary",
+      "verses": null,
+      "editionId": null,
+      "source": {
+        "name": "OpenTiles provenance.json at the pinned commit (the library source)",
+        "url": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/deck-the-halls/provenance.json",
+        "note": "The provenance file names the Welsh carol \"Nos Galan\".",
+        "kind": "library-provenance"
+      },
+      "verification": "source-stated",
+      "notes": null
+    }
+  ],
+  "scores": [
+    {
+      "id": "lift-every-voice-and-sing-library-score",
+      "hymnId": "lift-every-voice-and-sing",
+      "tuneId": null,
+      "arrangement": "Soprano, Alto, Tenor, Bass",
+      "key": "A♭ major",
+      "version": "library-7606a3f0",
+      "format": "MXL",
+      "libraryEntryId": "lift-every-voice-and-sing",
+      "file": "lift-every-voice-and-sing-7606a3f0.mxl",
+      "sha256": "7606a3f0797dc1c3917627411146af82fd1a161dae7ae5c1616bdc5615a600fb",
+      "playable": true
+    },
+    {
+      "id": "at-calvary-library-score",
+      "hymnId": "at-calvary",
+      "tuneId": null,
+      "arrangement": "Piano x2",
+      "key": "2 flats",
+      "version": "library-0a1954a2",
+      "format": "MusicXML",
+      "libraryEntryId": "at-calvary",
+      "file": "at-calvary-0a1954a2.musicxml",
+      "sha256": "0a1954a2174be8cb2917410e5a0c3882f02bf1e667ad8c67b241a81166812978",
+      "playable": true
+    },
+    {
+      "id": "for-a-thousand-tongues-library-score",
+      "hymnId": "for-a-thousand-tongues",
+      "tuneId": null,
+      "arrangement": "Piano x2",
+      "key": "2 flats",
+      "version": "library-2c60d5e3",
+      "format": "MusicXML",
+      "libraryEntryId": "for-a-thousand-tongues",
+      "file": "for-a-thousand-tongues-2c60d5e3.musicxml",
+      "sha256": "2c60d5e37e113d156e524cb441025486b7f9cfb872da658e2b4239043f2d38da",
+      "playable": true
+    },
+    {
+      "id": "where-you-lead-library-score",
+      "hymnId": "where-you-lead",
+      "tuneId": null,
+      "arrangement": "Piano",
+      "key": "1 sharp",
+      "version": "library-8f016518",
+      "format": "MusicXML",
+      "libraryEntryId": "where-you-lead",
+      "file": "where-you-lead-8f016518.musicxml",
+      "sha256": "8f0165180ede84b10b7f158314539aff30937b582f78246b260e0b24c77e530e",
+      "playable": true
+    },
+    {
+      "id": "amazing-grace-library-score",
+      "hymnId": "amazing-grace",
+      "tuneId": "new-britain",
+      "arrangement": "Piano x2",
+      "key": "F major",
+      "version": "library-bb9eb274",
+      "format": "MusicXML",
+      "libraryEntryId": "amazing-grace",
+      "file": "amazing-grace-bb9eb274.musicxml",
+      "sha256": "bb9eb27407e608a067701045c9bd7cd1c43b8c36da55c93ae59cc0a9069cd240",
+      "playable": true
+    },
+    {
+      "id": "silent-night-library-score",
+      "hymnId": "silent-night",
+      "tuneId": "stille-nacht",
+      "arrangement": "Piano x2",
+      "key": "C major",
+      "version": "library-8d818d66",
+      "format": "MusicXML",
+      "libraryEntryId": "silent-night",
+      "file": "silent-night-8d818d66.musicxml",
+      "sha256": "8d818d66ef33ab36baee49203a2ab98aab47b960318787d68795d87ce2df3508",
+      "playable": true
+    },
+    {
+      "id": "good-king-wenceslas-library-score",
+      "hymnId": "good-king-wenceslas",
+      "tuneId": "tempus-adest-floridum",
+      "arrangement": "Piano x2",
+      "key": "G major",
+      "version": "library-dfc9c0d0",
+      "format": "MusicXML",
+      "libraryEntryId": "good-king-wenceslas",
+      "file": "good-king-wenceslas-dfc9c0d0.musicxml",
+      "sha256": "dfc9c0d0020264ec852c64c46433c7b43ecb27054092b3d8b2a2854a016ded14",
+      "playable": true
+    },
+    {
+      "id": "deck-the-halls-library-score",
+      "hymnId": "deck-the-halls",
+      "tuneId": "nos-galan",
+      "arrangement": "Piano x2",
+      "key": "C major",
+      "version": "library-ffad11ea",
+      "format": "MusicXML",
+      "libraryEntryId": "deck-the-halls",
+      "file": "deck-the-halls-ffad11ea.musicxml",
+      "sha256": "ffad11eae61efe79ed4f0f9930563f0bd9764d35bc67e97fa2430b92d629b327",
+      "playable": true
+    },
+    {
+      "id": "we-wish-you-a-merry-christmas-library-score",
+      "hymnId": "we-wish-you-a-merry-christmas",
+      "tuneId": null,
+      "arrangement": "Piano x2",
+      "key": "C major",
+      "version": "library-93cb6c61",
+      "format": "MusicXML",
+      "libraryEntryId": "we-wish-you-a-merry-christmas",
+      "file": "we-wish-you-a-merry-christmas-93cb6c61.musicxml",
+      "sha256": "93cb6c610f45014e17a09fc5c059bac4541a9b2fbe9a96fe2dd7856dd73cc5ae",
+      "playable": true
+    }
+  ],
+  "topics": [
+    {
+      "id": "christmas",
+      "name": "Christmas",
+      "source": "Category \"Christmas\" in the Music Practice Library catalogue (public/library/catalogue.json)"
+    }
+  ],
+  "rights": [
+    {
+      "id": "rights-text-lift-every-voice-and-sing",
+      "subjectType": "hymn-text",
+      "subjectId": "lift-every-voice-and-sing",
+      "status": "public-domain-verified",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"lift-every-voice-and-sing\": file rights text \"Public Domain (Encoding by MSAC: CC0)\"; recorded licence \"Public domain (encoding CC0 1.0)\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": true,
+        "showFullLyrics": false,
+        "publishScore": false
+      },
+      "sourceStatedOnly": true
+    },
+    {
+      "id": "rights-text-at-calvary",
+      "subjectType": "hymn-text",
+      "subjectId": "at-calvary",
+      "status": "public-domain-verified",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"at-calvary\": file rights text \"Public Domain\"; recorded licence \"Public domain\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": true,
+        "showFullLyrics": false,
+        "publishScore": false
+      },
+      "sourceStatedOnly": true
+    },
+    {
+      "id": "rights-text-where-you-lead",
+      "subjectType": "hymn-text",
+      "subjectId": "where-you-lead",
+      "status": "public-domain-verified",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"where-you-lead\": file rights text \"Public Domain\"; recorded licence \"Public domain\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": true,
+        "showFullLyrics": false,
+        "publishScore": false
+      },
+      "sourceStatedOnly": true
+    },
+    {
+      "id": "rights-text-for-a-thousand-tongues",
+      "subjectType": "hymn-text",
+      "subjectId": "for-a-thousand-tongues",
+      "status": "licensed",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "evidenceRef": null,
+      "notice": "© 2020 C. Michael Pilato. License: CC-BY-3.0",
+      "source": "Music Practice Library entry \"for-a-thousand-tongues\": file rights text \"© 2020 C. Michael Pilato. License: CC-BY-3.0\"; recorded licence \"CC BY 3.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": true,
+        "showFullLyrics": false,
+        "publishScore": false
+      },
+      "sourceStatedOnly": true
+    },
+    {
+      "id": "rights-text-amazing-grace",
+      "subjectType": "hymn-text",
+      "subjectId": "amazing-grace",
+      "status": "unknown",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Not assessed. The library file contains music only, with no lyrics, so the rights of the hymn text were not assessed. The CC0 licence of the library entry covers the arrangement file only.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-text-silent-night",
+      "subjectType": "hymn-text",
+      "subjectId": "silent-night",
+      "status": "unknown",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Not assessed. The library file contains music only, with no lyrics, so the rights of the hymn text were not assessed. The CC0 licence of the library entry covers the arrangement file only.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-text-good-king-wenceslas",
+      "subjectType": "hymn-text",
+      "subjectId": "good-king-wenceslas",
+      "status": "unknown",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Not assessed. The library file contains music only, with no lyrics, so the rights of the hymn text were not assessed. The CC0 licence of the library entry covers the arrangement file only.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-text-deck-the-halls",
+      "subjectType": "hymn-text",
+      "subjectId": "deck-the-halls",
+      "status": "unknown",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Not assessed. The library file contains music only, with no lyrics, so the rights of the hymn text were not assessed. The CC0 licence of the library entry covers the arrangement file only.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-text-we-wish-you-a-merry-christmas",
+      "subjectType": "hymn-text",
+      "subjectId": "we-wish-you-a-merry-christmas",
+      "status": "unknown",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Not assessed. The library file contains music only, with no lyrics, so the rights of the hymn text were not assessed. The CC0 licence of the library entry covers the arrangement file only.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-text-demo-hymn-rights-unknown",
+      "subjectType": "hymn-text",
+      "subjectId": "demo-hymn-rights-unknown",
+      "status": "unknown",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Demonstration record: rights are deliberately unknown.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-text-demo-hymn-restricted",
+      "subjectType": "hymn-text",
+      "subjectId": "demo-hymn-restricted",
+      "status": "restricted",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Demonstration record: deliberately restricted.",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-score-lift-every-voice-and-sing",
+      "subjectType": "score",
+      "subjectId": "lift-every-voice-and-sing-library-score",
+      "status": "public-domain-verified",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"lift-every-voice-and-sing\": file rights text \"Public Domain (Encoding by MSAC: CC0)\"; recorded licence \"Public domain (encoding CC0 1.0)\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-at-calvary",
+      "subjectType": "score",
+      "subjectId": "at-calvary-library-score",
+      "status": "public-domain-verified",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"at-calvary\": file rights text \"Public Domain\"; recorded licence \"Public domain\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-for-a-thousand-tongues",
+      "subjectType": "score",
+      "subjectId": "for-a-thousand-tongues-library-score",
+      "status": "licensed",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "evidenceRef": null,
+      "notice": "© 2020 C. Michael Pilato. License: CC-BY-3.0",
+      "source": "Music Practice Library entry \"for-a-thousand-tongues\": file rights text \"© 2020 C. Michael Pilato. License: CC-BY-3.0\"; recorded licence \"CC BY 3.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-where-you-lead",
+      "subjectType": "score",
+      "subjectId": "where-you-lead-library-score",
+      "status": "public-domain-verified",
+      "licence": null,
+      "licenceUrl": null,
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"where-you-lead\": file rights text \"Public Domain\"; recorded licence \"Public domain\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-amazing-grace",
+      "subjectType": "score",
+      "subjectId": "amazing-grace-library-score",
+      "status": "licensed",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"amazing-grace\": file rights text \"CC0 1.0: no rights reserved\"; recorded licence \"CC0 1.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-silent-night",
+      "subjectType": "score",
+      "subjectId": "silent-night-library-score",
+      "status": "licensed",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"silent-night\": file rights text \"CC0 1.0: no rights reserved\"; recorded licence \"CC0 1.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-good-king-wenceslas",
+      "subjectType": "score",
+      "subjectId": "good-king-wenceslas-library-score",
+      "status": "licensed",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"good-king-wenceslas\": file rights text \"CC0 1.0: no rights reserved\"; recorded licence \"CC0 1.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-deck-the-halls",
+      "subjectType": "score",
+      "subjectId": "deck-the-halls-library-score",
+      "status": "licensed",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"deck-the-halls\": file rights text \"CC0 1.0: no rights reserved\"; recorded licence \"CC0 1.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-score-we-wish-you-a-merry-christmas",
+      "subjectType": "score",
+      "subjectId": "we-wish-you-a-merry-christmas-library-score",
+      "status": "licensed",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Music Practice Library entry \"we-wish-you-a-merry-christmas\": file rights text \"CC0 1.0: no rights reserved\"; recorded licence \"CC0 1.0\" (public/library/catalogue.json).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": true
+      }
+    },
+    {
+      "id": "rights-edition-demo-edition",
+      "subjectType": "edition-listing",
+      "subjectId": "demo-edition",
+      "status": "licensed",
+      "licence": "MIT (this repository)",
+      "licenceUrl": "https://github.com/Dgreatsammy/Clef2Do/blob/main/LICENSE",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Demonstration data written for this project and covered by the repository licence (MIT).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    },
+    {
+      "id": "rights-edition-demo-edition-b",
+      "subjectType": "edition-listing",
+      "subjectId": "demo-edition-b",
+      "status": "licensed",
+      "licence": "MIT (this repository)",
+      "licenceUrl": "https://github.com/Dgreatsammy/Clef2Do/blob/main/LICENSE",
+      "evidenceRef": null,
+      "notice": null,
+      "source": "Demonstration data written for this project and covered by the repository licence (MIT).",
+      "uses": {
+        "listMetadata": true,
+        "showFirstLine": false,
+        "showFullLyrics": false,
+        "publishScore": false
+      }
+    }
+  ],
+  "verifications": [
+    {
+      "subjectType": "score",
+      "subjectId": "lift-every-voice-and-sing-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "at-calvary-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "for-a-thousand-tongues-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "where-you-lead-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "amazing-grace-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "silent-night-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "good-king-wenceslas-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "deck-the-halls-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "score",
+      "subjectId": "we-wish-you-a-merry-christmas-library-score",
+      "field": "score",
+      "checker": "Clef2Do library tests (src/library/__tests__/catalogue.test.ts): the file is the catalogued one, matches its sha256 and imports",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Automated check only. No human listening or sol-fa check is recorded here (see docs/ROADMAP.md, P5 follow-ups)."
+    },
+    {
+      "subjectType": "association",
+      "subjectId": "amazing-grace-new-britain",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "partial",
+      "notes": "Secondary source only; not checked against a hymnal."
+    },
+    {
+      "subjectType": "association",
+      "subjectId": "amazing-grace-hephzibah",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "partial",
+      "notes": "Secondary source only; not checked against a hymnal."
+    },
+    {
+      "subjectType": "association",
+      "subjectId": "amazing-grace-arlington",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "partial",
+      "notes": "Secondary source only; not checked against a hymnal."
+    },
+    {
+      "subjectType": "association",
+      "subjectId": "silent-night-stille-nacht",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Pairing as stated by the cited source; not checked against any hymnbook."
+    },
+    {
+      "subjectType": "association",
+      "subjectId": "good-king-wenceslas-tempus-adest-floridum",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Pairing as stated by the cited source; not checked against any hymnbook."
+    },
+    {
+      "subjectType": "association",
+      "subjectId": "deck-the-halls-nos-galan",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "pass",
+      "notes": "Pairing as stated by the cited source; not checked against any hymnbook."
+    },
+    {
+      "subjectType": "hymn",
+      "subjectId": "amazing-grace",
+      "field": "metadata",
+      "checker": "P6 prototype data author, against the cited source",
+      "date": "2026-12-15",
+      "result": "partial",
+      "notes": "Metre 8.6.8.6 is implied, not stated for this text: the Wikipedia article (revision 1391404051) says common-metre (8.6.8.6) texts took many tunes and lists tunes Amazing Grace was sung to as common metre."
+    }
+  ]
+}

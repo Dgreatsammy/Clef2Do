@@ -1411,6 +1411,17 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Impact** | `src/import/parseMusicXml.ts` (`readLyrics`, `resolveLyricLines`), `src/import/types.ts`, `src/music/types.ts`, `buildScore.ts` (`sortedLyrics`, by verse then line), `lyrics.ts`, `src/presentation/scoreViewModel.ts` (`verseShown`, notice), `src/staff/layoutPart.ts` (first line only). Tests: `src/import/__tests__/lyricLines.test.ts`, `compatFollowup.test.ts`, `lyricVerseIds.test.ts`, `realHymns.test.ts` (real file, env var). |
 | **Source** | Owner instruction. |
 
+### D-104 — Hymn catalogue data model and rights gating (P6 foundation)
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-15 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | (1) **Separate entities.** The catalogue is static JSON (`public/catalogue/cac-catalogue.json`, `schemaVersion` 1) with Hymn (text identity), Tune, HymnTuneAssociation (many-to-many; `primary` or `alternative`; verses; source and verification on every row), Edition, EditionEntry (edition-local number as a string, so `123a` is valid), Score, RightsRecord, VerificationRecord and Topic. CommunityRequest is a type only: requests are never part of the file. (2) **Numbers.** A hymn number is only meaningful inside one edition and is never an id. Every key is a lower-case slug; a purely numeric id is rejected. Numbers are unique per edition. (3) **Rights gate the data.** Every hymn has a hymn-text RightsRecord with four permitted uses (`listMetadata`, `showFirstLine`, `showFullLyrics`, `publishScore`). A first line, a printed first line or full lyrics may be stored only if the matching use is allowed; `unknown` and `restricted` allow listing only. `permission-granted` keeps its evidence privately and holds a reference id only; a file with an evidence field is rejected. A Score is `playable` only if its rights allow `publishScore`, its `libraryEntryId` names an existing library entry with the same `sha256`, and it has a passing score VerificationRecord. The search re-applies the same gates, so a snippet never shows text the rights do not allow. (4) **Loading.** `loadHymnCatalogue` runs a migration hook (`MIGRATIONS`, version 1 is current), then the validator. A bad, missing or too-new file gives a plain message and the rest of the app is unaffected. (5) **Requests.** Saved in `localStorage` (`solfa-studio.catalogue-requests`) only, with `submitted` / `not-reviewed`; copied text goes to the existing Tally form. No backend. (6) **Prototype data is honest.** No CAC edition, number, title or association is invented; no verified CAC source or permission exists yet. The file holds the 9 library hymns and scores, tune names only where a recorded source states them, and two demonstration editions ("not a real hymnbook") whose records all carry `demo: true`. The UI says "Demonstration data". (6a) **Basis shown, not hidden.** Tune pairings taken from a secondary source (Wikipedia) are `source-stated`, have `source.kind` "secondary", `partial` verification records ("Secondary source only; not checked against a hymnal"), and the card says "per a secondary source"; the one metre implied by that source shows "(not confirmed)". The four text rights that rest only on the score file's own statement carry `sourceStatedOnly` and are described as "as stated by the score file's source; not independently verified", with the same gating. A `licenceUrl` is shown with its notice. The validator also checks a score's format and hymn against its library entry, and limits `altTitles` to 80 characters and `notes` to 500 so hymn text cannot be stored there. (7) **Unchanged.** The Music Practice Library, saved scores (D-100) and practice links (D-101) are untouched; a catalogue result opens through the same `onImportFile(file, libraryId)` path. |
+| **Rationale** | The owner asked for the catalogue foundation before any real CAC content, with rights as a hard gate and no invented data. Keeping hymn, tune, edition number and score apart is what lets the same hymn have different numbers in different books and several tunes, without a global "CAC number". |
+| **Impact** | `src/catalogue/` (types, validate, loader, search, requests), `public/catalogue/cac-catalogue.json`, `src/components/ScoreImport/HymnCatalogue.tsx`, `FindMusicGuide.tsx`, `App.css`; `docs/architecture/cac-catalogue.md`, `docs/architecture/cac-catalogue-prototype-data.md`. Tests: `src/catalogue/__tests__/`, `src/components/ScoreImport/__tests__/hymnCatalogue.test.ts`. |
+| **Source** | Owner instruction. |
+
 ---
 
 ### U-002 — Lowered chromatic syllable set
@@ -1615,9 +1626,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 86 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-103) |
+| Accepted | 87 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-104) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **120** |
+| **Total entries** | **121** |

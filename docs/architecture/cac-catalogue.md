@@ -1,323 +1,236 @@
-# CAC hymn catalogue: architecture (design only)
+# CAC hymn catalogue: implemented design (P6 foundation)
 
-**Status:** proposal for owner review. No data, no code and no schema file are added by this document. Nothing here is a decision until recorded in `.kiro/steering/decisions.md`.
+**Status:** implemented as a preview with demonstration data. Recorded as D-104 in `.kiro/steering/decisions.md`. The phase 0 design this replaces is in the git history (commit 3350405 and earlier).
 
 **Evidence labels** follow the Phase 0 audit: Verified by source code, Competitor marketing claim, User-reported, Documented but not tested, Unknown.
 
 ## 1. Goal and constraints
 
-Let a singer find a hymn in the Christ Apostolic Church (CAC) hymn book by number, title, topic, tune or first line, and open a sol-fa score with SATB playback. The design must fit what Clef2Do already is:
+Let a singer find a hymn by edition and number, title, first line, tune, metre, topic or language, and open a playable score when one exists. The catalogue must fit what Clef2Do already is:
 
-- Local-first and offline-capable. No backend, no account, no upload (D-001, D-097). Verified by source code.
-- Lightweight on phones. The built app is about 1.3 MB; the current library is 9 scores, about 0.7 MB (`public/library/`). Verified by source code.
-- Every musical fact and every rights statement is recorded with its source. Nothing is invented. A score that is not musically verified is not published as verified.
+- Local-first and offline-capable. No backend, no account, no upload (D-001, D-097). Data is a static JSON file searched in the browser, like `public/library/catalogue.json`.
+- Light on phones. The catalogue file is metadata only. Scores stay in `public/library/` and are fetched one at a time through the existing library path.
+- Every musical fact and every rights statement records its source. Nothing is invented. A field that the rights do not allow is never stored in the shipped file.
 
-This document does not decide which scores can be legally distributed. That is a rights question for the owner (section 8).
+**No real CAC edition is in the catalogue yet.** No verified CAC edition source or permission exists. The prototype uses the 9 existing library scores and two clearly labelled demonstration editions (section 8). The next step needs owner input (`docs/ROADMAP.md`, P6 next step).
 
 ## 2. Edition numbering: do not assume one catalogue
 
-Different CAC listings report different sizes and numbering. The ViroSoft Play Store listing claims 1100 hymns including 50 newly added; an older mirror and another Play listing say 1,000 plus 50 "various"; an iOS listing is for a different book title ("Songs of Praise", Yoruba) (see [competitors.md](../research/competitors.md), section 4; Competitor marketing claim).
+Different CAC listings report different sizes and numbering. A ViroSoft Play Store listing claims 1100 hymns including 50 newly added; an older mirror and another Play listing say 1,000 plus 50 "various"; an iOS listing is for a different book title ("Songs of Praise", Yoruba) (see [competitors.md](../research/competitors.md), section 4; Competitor marketing claim).
 
 Rules:
 
-1. A hymn number only has meaning inside one **edition**. The pair (edition, number) is the key. There is no global "CAC number".
-2. Every number records its **source** (book, app listing, owner-supplied scan, and so on) and a **verification status**.
-3. The catalogue never assumes that "1,000+ hymns" is one authoritative list. Editions can disagree, and the same hymn can have different numbers in different editions.
-4. A claim such as "1100 hymns" stays labelled as a marketing claim until an edition record with a source backs it.
+1. A hymn number only has meaning inside one **edition**. The pair (edition, number) is the key. There is no global "CAC number", and a number is never an id.
+2. A number is an edition-local **string**, so `123a` is valid. A number is 1 to 4 digits and an optional lower-case letter. Numbers are unique within an edition.
+3. The same hymn can have different numbers in different editions. The same number in two editions can name two different hymns. Searching a bare number lists the matches per edition, each labelled with its edition.
+4. A claim such as "1100 hymns" stays a marketing claim until an edition record with a source backs it.
 
 ## 3. Entities
 
-All identifiers are stable slugs or short ids, never row positions. Fields marked (req) are required; others may be null.
-
-### HymnEdition
-A specific printed or published hymn book or listing.
-
-| Field | Notes |
-|---|---|
-| `editionId` (req, key) | e.g. a slug of publisher, title and year |
-| `title` (req) | name of the book |
-| `language` (req) | `en`, `yo`, `tw`, and so on |
-| `publisher`, `year`, `editorNote` | as known |
-| `declaredSize` | the number of hymns the source says it has, with `declaredSizeSource` (Competitor marketing claim if from a store listing) |
-| `sourceUrl` or `sourceNote` | where the edition is described |
-| `status` | `identified`, `partly-indexed`, `fully-indexed` |
+All keys are stable lower-case slugs (`^[a-z0-9]+(-[a-z0-9]+)*$`) or UUIDs. Fields marked "null" may be null; nothing is filled in to avoid a null.
 
 ### Hymn
-The text (a lyric work), independent of any book number.
+The text identity, independent of any book number or tune.
 
 | Field | Notes |
 |---|---|
-| `hymnId` (req, key) | |
-| `title` (req), `altTitles[]` | |
-| `firstLine` (req), `refrainFirstLine` | for search |
-| `language` (req) | one record per language version; translations link by `translationOf` |
-| `verses[]` | verse number, text id and a pointer to the text's rights record; the lyric text itself is only stored when the rights record allows it |
-| `author`, `authorDates` | |
-| `topics[]` | links to Topic |
-| `metre` | e.g. `8.6.8.6` (the text's metre, see section 6) |
-| `translationOf` | optional `hymnId` |
+| `id` | stable slug; not purely digits |
+| `title`, `altTitles[]` | |
+| `firstLine` | null unless the hymn-text RightsRecord allows `showFirstLine` |
+| `lyrics` | optional full text; allowed only if the RightsRecord allows `showFullLyrics`. The shipped file has none |
+| `language` | BCP 47 style code: `en`, `yo`, `tw` |
+| `author` | null when unknown |
+| `topics[]` | Topic ids |
+| `metre` | text metre as `8.6.8.6` (with an optional ` D` suffix), null when unknown |
+| `demo` | `true` on demonstration records |
 
 ### Tune
-A melody, independent of any text.
-
-| Field | Notes |
-|---|---|
-| `tuneId` (req, key) | |
-| `name` (req), `altNames[]` | e.g. a tune name such as the ones used in common hymnals |
-| `composer`, `composerDates` | |
-| `metre` | counted from the melody, not copied from a text |
-| `incipit` | first notes as scale degrees (see section 5), generated from a verified score |
-| `keyDo` | the key in which the stored arrangement is written |
+The melody, independent of any text. Fields: `id`, `name`, `altNames[]`, `composer` (null), `metre` (null, counted from the melody, never copied from a text), `demo`.
 
 ### HymnTuneAssociation
-Links a Hymn, a Tune and an Edition. This is the central relation. See section 4.
-
-### Arrangement
-A concrete score (SATB or other) of a tune, possibly with a text underlay.
+Many-to-many link between a hymn and a tune.
 
 | Field | Notes |
 |---|---|
-| `arrangementId` (req, key) | |
-| `tuneId` (req), `hymnId` | the hymn whose words are underlaid, if any |
-| `arranger` | |
-| `format` | `MXL`, `MusicXML` |
-| `file`, `bytes`, `sha256` | same integrity fields the library already uses (Verified by source code: `catalogue.json` carries `sha256`) |
-| `key`, `timeSignature`, `parts[]`, `partCount` | |
-| `verification` | see section 4 |
-| `rightsId` (req) | link to AssetRights |
+| `id`, `hymnId`, `tuneId` | |
+| `role` | `primary` or `alternative`. At most one `primary` per hymn and edition scope |
+| `verses` | verses the pairing applies to, for example `all` or `1,2,4`; null means "not stated" |
+| `editionId` | null when the pairing is not tied to an edition |
+| `source` | required: `name`, `url` (null) and `note` |
+| `verification` | `unverified`, `source-stated`, `musically-verified`, `disputed` |
+| `notes` | |
+
+### Edition
+`id`, `shortName` (used in queries such as "Demo A 5"), `title`, `publisher` (null), `year` (null), `version` (null), `language`, `sourceEvidence` (text: where the edition is described), `rightsStatus` (mirrors the edition-listing RightsRecord), `demo`.
+
+### EditionEntry
+One printed number in one edition: `editionId`, `number` (string), `hymnId`, `printedTitle` (null, only if it differs), `printedFirstLine` (null; gated like `firstLine`), `tuneRefs[]` (tune names as printed, free text, never used to create an association), `demo`.
+
+### Score
+A playable or listed score: `id`, `hymnId`, `tuneId` (null), `arrangement` (text, null), `key`, `version`, `format` (`MXL` or `MusicXML`), `libraryEntryId` (id in `public/library/catalogue.json`, null), `file` (null; the library file name), `sha256`, `playable` (boolean).
+
+A score is `playable` only if all of these hold: its RightsRecord permits `publishScore`; `libraryEntryId` names an existing library entry whose `sha256` equals the score's `sha256`; and a VerificationRecord with field `score` and result `pass` exists for it.
+
+### RightsRecord
+`id`, `subjectType` (`hymn-text`, `tune`, `arrangement`, `score`, `edition-listing`), `subjectId`, `status`, `licence` and `licenceUrl` (required when `licensed`), `evidenceRef` (required when `permission-granted`), `source` (text or URL stating the rights), `uses`.
+
+| `status` | Meaning |
+|---|---|
+| `public-domain-verified` | public domain, checked against a recorded source |
+| `licensed` | a named licence with a URL (for example CC0 1.0, CC BY 3.0) |
+| `permission-granted` | the holder gave permission. The evidence is kept **privately**; the record holds only a reference id (`evidenceRef`) |
+| `unknown` | not assessed |
+| `restricted` | not to be shown or published |
+
+`uses` has four flags: `listMetadata`, `showFirstLine`, `showFullLyrics`, `publishScore`. Rules the validator enforces: `unknown` and `restricted` allow only `listMetadata`; `showFullLyrics` implies `showFirstLine`; no key named `evidence`, `privateEvidence` or similar may appear anywhere in the file.
+
+### VerificationRecord
+`subjectType` (`hymn`, `tune`, `association`, `score`, `edition`), `subjectId`, `field` (`metadata`, `lyrics`, `score`, `notation`), `checker`, `date` (`YYYY-MM-DD`), `result` (`pass`, `fail`, `partial`), `notes`.
 
 ### Topic
-A subject or occasion (for example Christmas, Communion, Praise). Fields: `topicId`, `name`, `parentTopicId`, `language`. Hymn and topic is many-to-many. Topics come from a named source (an edition's own index or an owner-approved list), recorded in `topicSource`.
+`id`, `name`, `source` (where the topic list comes from).
 
-### CommunityRequest
-A request from a singer or director to add or fix something. See section 7.
+### CommunityRequest (never part of the catalogue file)
+`id`, `requestedTitle`, `requestedNumber` (string, null), `editionId` (null), `tuneOrFirstLine` (null), `requesterSource` (where the requester saw it: book, page, app), `createdAt`, `moderationStatus` (`submitted` by default; later `triaged`, `accepted`, `rejected`), `rightsReviewStatus` (`not-reviewed` by default; later `in-review`, `cleared`, `blocked`). Stored in this browser only (section 7).
 
-| Field | Notes |
-|---|---|
-| `requestId` (req, key) | |
-| `kind` | `add-hymn`, `add-score`, `correct-association`, `correct-score` |
-| `editionId`, `number`, `title`, `firstLine` | what is wanted; any may be unknown |
-| `submittedNote` | free text |
-| `state` | see section 7 |
-| `stateHistory[]` | state, date, reviewer, note |
-| `resolution` | `published`, `rejected`, with a reason |
-
-No personal data is required. No contact details are stored unless the owner later approves a mechanism.
-
-### AssetRights
-A rights record for one asset. See section 8.
-
-| Field | Notes |
-|---|---|
-| `rightsId` (req, key) | |
-| `assetKind` | `lyrics`, `tune`, `arrangement`, `encoding`, `compilation` |
-| `assetRef` | the hymn, tune, arrangement or edition it covers |
-| `holder` | rights holder, or `unknown` |
-| `status` | `public-domain`, `licensed`, `permission-granted`, `permission-pending`, `unknown`, `restricted` |
-| `licence`, `noticeText` | the exact notice that must travel with the asset |
-| `evidence[]` | links or document references |
-| `checkedOn`, `checkedBy` | |
-
-## 4. HymnTuneAssociation
-
-Fields:
-
-| Field | Notes |
-|---|---|
-| `associationId` (req, key) | |
-| `hymnId` (req), `tuneId` (req), `editionId` (req) | |
-| `numberInEdition` | the hymn's number in that edition |
-| `role` (req) | `primary` or `alternative` |
-| `verses` | which verses the association applies to, e.g. `all`, `[1,2,4]`, or a range; null means "not stated" |
-| `source` (req) | where the pairing is stated: page, scan, listing |
-| `verification` (req) | `unverified`, `source-stated`, `musically-verified`, `disputed` |
-| `editorNotes` | free text |
-| `metre` | the metre stated for the pairing in that edition, if any |
-| `arrangementIds[]` | arrangements usable for this pairing, with the arrangement's `key` visible so alternatives in other keys can be offered |
-| `supersedes` | earlier association replaced by a correction |
-
-Required behaviours:
-
-- **Many-to-many.** A hymn can have several tunes (across editions, or across verses). A tune can carry several hymns.
-- **Primary and alternative.** Within one edition and hymn, at most one association is `primary`. Others are `alternative`.
-- **Applicable verses.** Some editions give different tunes for different verses, or one tune for the refrain. The `verses` field expresses this. Where the source does not say, it stays null; it is not filled in.
-- **Edition and source on every row.** The same hymn may be paired with different tunes in different books. Each pairing keeps its own provenance.
-- **Verification status.** Only `source-stated` or `musically-verified` pairings are shown without a warning. `unverified` pairings are labelled in the UI.
-- **Arrangement and key.** An association lists the arrangements available; the UI shows each arrangement's written key, and the app's existing transposition handles the rest (movable-do keeps the syllables).
+## 4. ER diagram
 
 ```mermaid
 erDiagram
-    HymnEdition ||--o{ HymnTuneAssociation : "numbers"
+    Edition ||--o{ EditionEntry : "numbers"
+    Hymn ||--o{ EditionEntry : "printed as"
     Hymn ||--o{ HymnTuneAssociation : "sung to"
     Tune ||--o{ HymnTuneAssociation : "carries"
-    Tune ||--o{ Arrangement : "arranged as"
-    Hymn }o--o{ Arrangement : "words underlaid"
-    HymnTuneAssociation }o--o{ Arrangement : "usable arrangements"
+    Edition |o--o{ HymnTuneAssociation : "pairing stated in"
+    Hymn ||--o{ Score : "words of"
+    Tune |o--o{ Score : "melody of"
     Hymn }o--o{ Topic : "about"
-    Topic ||--o{ Topic : "parent of"
-    Hymn ||--o{ Hymn : "translationOf"
-    CommunityRequest }o--o| HymnEdition : "asks about"
-    CommunityRequest }o--o| Hymn : "may become"
-    AssetRights ||--o{ Hymn : "lyrics rights"
-    AssetRights ||--o{ Tune : "tune rights"
-    AssetRights ||--o{ Arrangement : "arrangement, encoding rights"
-    AssetRights ||--o{ HymnEdition : "compilation rights"
+    RightsRecord }o--|| Hymn : "hymn-text"
+    RightsRecord }o--|| Tune : "tune"
+    RightsRecord }o--|| Score : "score"
+    RightsRecord }o--|| Edition : "edition-listing"
+    VerificationRecord }o--|| Score : "checks"
+    VerificationRecord }o--|| HymnTuneAssociation : "checks"
+    Score }o--o| LibraryEntry : "libraryEntryId + sha256"
+    CommunityRequest }o--o| Edition : "asks about (local only)"
 
-    HymnEdition {
-        string editionId PK
+    Edition {
+        string id PK
+        string shortName
         string title
-        string language
-        int declaredSize
-        string declaredSizeSource
-        string status
+        string rightsStatus
+        bool demo
+    }
+    EditionEntry {
+        string editionId FK
+        string number "edition-local string, e.g. 123a"
+        string hymnId FK
+        string printedTitle
     }
     Hymn {
-        string hymnId PK
+        string id PK
         string title
-        string firstLine
+        string firstLine "only if showFirstLine"
         string language
         string metre
-        string translationOf FK
     }
     Tune {
-        string tuneId PK
+        string id PK
         string name
         string composer
         string metre
-        string incipit
     }
     HymnTuneAssociation {
-        string associationId PK
+        string id PK
         string hymnId FK
         string tuneId FK
-        string editionId FK
-        int numberInEdition
-        string role
+        string role "primary or alternative"
         string verses
-        string source
+        string editionId FK
         string verification
-        string editorNotes
     }
-    Arrangement {
-        string arrangementId PK
-        string tuneId FK
+    Score {
+        string id PK
         string hymnId FK
-        string file
+        string tuneId FK
+        string libraryEntryId
         string sha256
-        string key
-        string verification
-        string rightsId FK
+        bool playable
     }
-    Topic {
-        string topicId PK
-        string name
-        string parentTopicId FK
+    RightsRecord {
+        string id PK
+        string subjectType
+        string subjectId
+        string status
+        string evidenceRef "reference id only"
+    }
+    VerificationRecord {
+        string subjectType
+        string subjectId
+        string field
+        string result
     }
     CommunityRequest {
-        string requestId PK
-        string kind
-        string state
-        string editionId FK
-    }
-    AssetRights {
-        string rightsId PK
-        string assetKind
-        string holder
-        string status
-        string licence
-        string noticeText
+        string id PK
+        string moderationStatus
+        string rightsReviewStatus
     }
 ```
 
-## 5. Search
+## 5. Id rules, versioning and migration
 
-The client searches a small index shipped with the catalogue, in the browser, as the current library search does (Verified by source code: `src/library/` filters `catalogue.json` on the device).
+- Every key is a stable slug or UUID. A hymn number is never a key, and a purely numeric id is rejected. Ids never change once published; a correction adds a new record and marks the old association `disputed`.
+- The file carries `schemaVersion` (integer, now `1`) and `dataVersion` (a `YYYY-MM-DD` string for the content). `schemaVersion` changes only when the shape changes.
+- The loader runs `migrate(json)` first. Version 1 is the identity. A later version adds one function `from N to N+1` to a table and bumps `CURRENT_SCHEMA_VERSION`. A file with a newer version than the app knows, or with no version, fails with a clear message instead of being guessed at.
+- A new release must read an older file through the migration table. Data files are regenerated by maintainers, not by the app.
 
-| Search by | Index source | Notes |
-|---|---|---|
-| Number | `HymnTuneAssociation.numberInEdition` within a chosen edition | The edition is part of the query. Without an edition, show matches grouped by edition. |
-| Topic | Hymn to Topic | |
-| Tune name | `Tune.name` and `altNames` | normalised for case, accents and punctuation |
-| Metre | `Hymn.metre`, `Tune.metre`, association `metre` | filter, not proof (see below) |
-| Title | `Hymn.title` and `altTitles` | |
-| First line, refrain first line | `Hymn.firstLine` | |
-| Lyric phrase | n-gram index over lyric text | only for lyrics whose rights record allows storing the text on the device |
-| Language | `Hymn.language` | |
-| Edition | `HymnEdition` | |
-| Other hymns with the same tune | associations by `tuneId` | |
-| Melody start | scale-degree incipit | see below |
+## 6. Search
 
-**Scale-degree incipit.** The Hymn Tune Index codes the first notes of a tune as scale degrees, ignoring rhythm and accidentals, and Hymnary uses the same idea (see [competitors.md](../research/competitors.md), sections 6.2 and 6.3; both Verified from the Index's own pages, Hymnary only from search snippets). Clef2Do already derives scale degrees for every note, so an incipit could be generated at catalogue build time from a verified arrangement and a singer could search by typing `d d s s l l s` or by tapping. This is a suggestion for a later increment. Scale-degree search needs a real-user check before it is built (Unknown).
+Client-side, over metadata, accent-insensitive like the library search (`normalise` is reused).
 
-## 6. Metre
-
-Metre is a search aid. **Metre compatibility is never proof that a text belongs with a tune.** Many texts and tunes share a metre, and a pairing in a printed book is an editorial decision. The catalogue therefore:
-
-- never creates an association from a metre match;
-- may list "other tunes with the same metre" in a separate, clearly named panel ("same metre, not an association");
-- computes a tune's metre from its melody when possible and stores it as a fact about the tune, separate from the text's metre.
-
-## 7. Community request workflow
-
-States, in order: `requested` → `triaged` → `sourcing` → `rights review` → `musical verification` → `published` or `rejected`.
-
-| State | Meaning | Who |
-|---|---|---|
-| requested | A singer or director asked for a hymn, score or correction. | any user |
-| triaged | A maintainer checked it is in scope and not a duplicate, and assigned an edition and number if known. | maintainer |
-| sourcing | Looking for a legitimate source of the score or text (owner-supplied file, public-domain source, or a rights holder's offer). | maintainer |
-| rights review | Each asset (lyrics, tune, arrangement, encoding, compilation) has an AssetRights record with evidence. | owner or delegate |
-| musical verification | A sol-fa reader checks the import: key, time signature, parts, syllables, lyrics, and the hymn-tune association against the edition. | named verifier |
-| published | The records and the file are added to the catalogue with their rights notice. | maintainer |
-| rejected | Not published, with a reason (out of scope, no rights, cannot be verified). | maintainer |
-
-Rules:
-
-- **A request never auto-publishes.** Every move from `rights review` to `published` is a human decision recorded in `stateHistory`.
-- A request can go back a state (for example from `musical verification` to `sourcing`).
-- Because Clef2Do has no backend, requests are collected through the existing external feedback form and entered into the catalogue repository by a maintainer. A request counter or voting feature would need a backend and is out of scope for now (Unknown whether demand justifies it).
-
-## 8. Rights
-
-Rights are tracked per asset, not per hymn, because one hymn page mixes several works:
-
-| Asset | Example question |
+| Query | Behaviour |
 |---|---|
-| Lyrics | Is the text public domain, in copyright, or a translation with its own rights? |
-| Tune | Who composed it, and are they out of copyright? |
-| Arrangement | Who harmonised it, and under what licence? |
-| Transcription or encoding | Who typed the MusicXML? A person who encodes a public-domain melody can still hold rights in their encoding. |
-| Compilation | A hymn book as a whole (selection, numbering, editorial text) can carry its own rights. |
+| edition + number | pick an edition in the selector, or type its short name and the number ("Demo A 5", "Demo A no. 12a"). Matches that edition only |
+| number only ("5", "number 5") | lists every edition's entry with that number, each labelled with its edition |
+| title, alt title | words all appear |
+| first line | only the first line that the rights allow |
+| lyric phrase | only for hymns whose RightsRecord allows `showFullLyrics` and which store `lyrics`. Other hymns are not searched by phrase, and no snippet is built from them |
+| tune name | tune `name` and `altNames` |
+| metre | normalised to digits: `8.7.8.7`, `87 87` and `8787` are the same query; a `D` suffix narrows it |
+| topic, language | topic name; language code or name |
 
-Each asset has an AssetRights record with the holder, status, licence and exact notice text, and the evidence (a link or a document reference) and the date it was checked. The existing library already follows a similar pattern with a rights field per file (Verified by source code: `fileRights` in `catalogue.json`, and `docs/music-library-sources.md`). The Open Hymnal project keeps per-item notices in the same spirit (see [competitors.md](../research/competitors.md), section 6.5).
+A result is **one hymn**, with its edition entries listed separately ("Sample edition A, No. 5"), so the hymn identity and the printed number are distinct. Each result also lists "Other hymns to this tune" for each of its tunes. A metre match is a search aid only and never creates an association (the Phase 0 rule stays).
 
-Rules:
+## 7. Community requests
 
-- No scraping and no redistribution of hymn books, scores or lyrics without permission from the rights holder, recorded as evidence.
-- An asset with status `unknown`, `permission-pending` or `restricted` is not published.
-- Who owns the CAC hymn book's texts, tunes, sol-fa editions and arrangements is Unknown (see [competitors.md](../research/competitors.md), section 10). This must be settled before any CAC content ships.
-- The notice text travels with the asset into the app and is shown where the score is shown.
+- The form stores requests in `localStorage` under `solfa-studio.catalogue-requests`. They are never merged into search results or the catalogue file, never sent anywhere, and never publish themselves.
+- Each request starts as `submitted` / `not-reviewed`.
+- To send one, the user copies the request text (or exports it as a text file) and submits it through the existing Tally form (<https://tally.so/r/4a7O8r>). There is no backend.
+- A maintainer triages the request, finds a legitimate source, reviews rights, checks the music, and only then adds records by pull request. The validator rejects a catalogue file that contains a `requests` key.
 
-## 9. Storage options that fit local-first
+## 8. Prototype data
 
-| Option | Fits when | Cost | Verdict |
-|---|---|---|---|
-| **A. Static JSON catalogue shipped with the app**, like `public/library/catalogue.json`, with scores as separate files fetched on demand and cached by the service worker | up to a few hundred scores and a few MB of index | no backend, works offline for opened scores, simple to review in a pull request | **Start here.** Matches the current pattern (Verified by source code: catalogue, SHA-256 check, runtime cache `solfa-library-v1`). |
-| B. Static JSON split into shards (index file plus per-edition files) | the index passes roughly a few hundred KB gzip, which would slow first load on slow mobile data | still no backend | Next step when A gets too large. The threshold needs measuring on a real device (Unknown). |
-| C. Local database (IndexedDB) filled from the static files | search over lyric text needs faster lookup than scanning JSON, or users need to keep their own notes | more code; the app currently has no IndexedDB (Verified by source code) | Only when a measured problem appears. |
-| D. Server-side catalogue and search | community requests with voting, accounts, sync across devices, very large corpora | backend, privacy review, hosting cost | Not now. Requires an owner decision, because it changes D-001. |
+Facts and sources are listed in `docs/architecture/cac-catalogue-prototype-data.md`. In short: 9 hymns and 9 scores from the Music Practice Library, tune names only where a recorded source states them, and two demonstration editions ("Sample edition A/B, demonstration data, not a real hymnbook") with invented numbers. Every demonstration record has `demo: true` and the UI says "Demonstration data".
 
-Starting size: the catalogue index for a few hundred hymns (ids, titles, first lines, numbers, tune names, metre, rights status) is small compared with the scores. The scores dominate: the current library is about 0.7 MB for 9 scores, so scores are fetched one at a time and cached on first use, as now. A number for the hymn index size is Unknown until real data exists.
+## 9. Rights
 
-## 10. Build and quality checks (when implementation starts)
+Rights are per subject, because one hymn page mixes several works: the text, the tune, an arrangement or encoding, the score file, and the edition listing (selection and numbering). The shipped file holds only the status, licence, URL and permitted uses. Evidence for `permission-granted` stays outside the repository; the file holds a reference id.
 
-- A generator script, like the existing catalogue generator, writes the JSON from a source-of-truth file set and fails on: an association without an edition, source and verification; two `primary` associations for one hymn in one edition; an arrangement without a rights record; a published asset whose rights status is not publishable.
-- Every arrangement passes the importer and a sol-fa check by a named reader before `musically-verified`.
-- The app shows verification and rights status next to each result, never hides them.
+- Full lyrics are stored only where `showFullLyrics` is permitted. The first line only where `showFirstLine` is permitted. Titles and numbers where `listMetadata` is permitted.
+- A score opens only when it is `playable` (section 3). `unknown` and `restricted` items are listed and cannot be opened.
+- Who owns the CAC hymn book's texts, tunes, sol-fa editions and arrangements is Unknown (see [competitors.md](../research/competitors.md), section 10). No CAC content ships until that is settled.
 
-## 11. Open decisions for the owner
+## 10. Storage
 
-1. Which CAC edition or editions are in scope first, and who holds rights to each (section 8).
-2. Whether lyric text may be stored on the device (this decides lyric-phrase search).
-3. Who verifies sol-fa and associations (named reviewers).
-4. Whether community requests stay on the external form or later move to a service (decision on D-001).
+Option A from Phase 0 (static JSON shipped with the app) is used. `public/catalogue/cac-catalogue.json` is fetched when the Find music guide opens, and the build precaches it with the app shell (only library score files are cached at run time), so the catalogue works offline after a first visit. Shards or IndexedDB are a later step if a real catalogue grows past a few hundred KB (Unknown until real data exists). A server-side catalogue would change D-001 and needs an owner decision.
+
+## 11. Checks
+
+The validator (`src/catalogue/validate.ts`) and the drift test in `src/catalogue/__tests__/` fail on: a dangling reference; two entries with the same number in one edition; a hymn without a hymn-text RightsRecord; an association without a source; two primaries in one scope; a first line, printed first line or lyrics that the rights do not allow; a playable score that fails any of its three conditions; a score whose `format` or `hymnId` differs from its library entry when the entry gives one; an alternative title over 80 characters or notes over 500 characters (those fields are for short labels and caveats, never hymn text); a numeric id; an evidence field; a `requests` key; a demonstration edition entry not marked `demo`.
+
+## 12. Open decisions for the owner
+
+1. Which CAC edition or editions come first, and who holds rights to each.
+2. Whether lyric text may be stored on the device (this decides lyric-phrase search for real hymns).
+3. Who verifies sol-fa and associations.
+4. Whether community requests stay on the external form or later move to a service (a decision on D-001).
