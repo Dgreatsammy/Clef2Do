@@ -21,7 +21,7 @@ Different CAC listings report different sizes and numbering. A ViroSoft Play Sto
 Rules:
 
 1. A hymn number only has meaning inside one **edition**. The pair (edition, number) is the key. There is no global "CAC number", and a number is never an id.
-2. A number is an edition-local **string**, so `123a` is valid. Numbers are unique within an edition (compared case-insensitively).
+2. A number is an edition-local **string**, so `123a` is valid. A number is 1 to 4 digits and an optional lower-case letter. Numbers are unique within an edition.
 3. The same hymn can have different numbers in different editions. The same number in two editions can name two different hymns. Searching a bare number lists the matches per edition, each labelled with its edition.
 4. A claim such as "1100 hymns" stays a marketing claim until an edition record with a source backs it.
 
