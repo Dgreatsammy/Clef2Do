@@ -145,11 +145,22 @@ The shipped data is a prototype: the 9 library hymns plus two demonstration edit
 Until then, no CAC number, title or tune is added.
 
 
+## P7: Choir Voice
+
+**Prototype done (D-105).** A third playback instrument, formant-synthesised, that sings Ah, Oo or Mm on every note, with the voice range chosen per part. It loads on demand, works offline and adds no dependency. Objective checks pass (pitch, level, clicks, polyphony; see `docs/TESTING.md`).
+
+**Not done, in this order:**
+
+- [ ] **Listening tests with choir members** (3 to 5 people, blind, against Synth and Pipe Organ). No person has heard it yet; Mm is an unvalidated design. The result decides between tuning the formant voice, switching to a small sampled choir, or stopping.
+- [ ] Real-phone check of CPU and battery (only emulated throttling so far).
+- [ ] Mm, formant shift for notes above f1, breath noise and ensemble detune, if listening asks for them.
+- [ ] **Lyric singing path** (a plan only, in `docs/research/voice-feasibility.md` section 9): syllable-to-note mapping from the lyric model, held vowel nuclei, consonants as short transitions before the beat, verse choice, Yoruba orthography and tone, and an evaluation plan.
+
 ## Known technical gaps
 
 Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md). In short:
 
-- Mobile file picker: user-reported as working on a real device (device and browser not stated). The organ sound has not been heard by a person in any recorded test.
+- Mobile file picker: user-reported as working on a real device (device and browser not stated). The organ sound and the Choir Voice prototype have not been heard by a person in any recorded test.
 - Staff notation gaps (tuplets, grace notes, C and cut-time symbols, slanted beams, overlapping voices).
 - No fermata hold in playback.
 - Only headless Chromium tested; Safari and Firefox untested.

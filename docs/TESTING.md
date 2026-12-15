@@ -71,6 +71,31 @@ Defect found by the staff check: a double-dotted note or rest was drawn with one
 
 Not verified: the owner's private WAV renders of I Am Happy in Him were not used as a reference. Only their length agrees with the scheduler (43 beats at 80 BPM is 32.25 s; the files are 33.3 s). A coarse spectral probe of the note frequencies was inconclusive in four-voice polyphony, so no note-level claim is made.
 
+## Audio checks (Choir Voice prototype, D-105)
+
+No person has listened to the Choir Voice sound. Everything below is objective, and the automated parts run in `pnpm test`.
+
+**Automated (vitest, no sound):**
+
+- `src/audio/__tests__/choirVoice.test.ts`: the vowel tables against the Csound values, the Mm model, voice-range selection, the loudness model, the envelope (no step, silent at both ends, ends at the written end, legato crossover sums to one), the bank per part, vibrato, the voice cap.
+- `src/audio/__tests__/choirVoiceEvents.test.ts`: the real engine and scheduler drive a recording fake of the audio graph (`fakeAudio.ts`). For Lift Every Voice and Sing (`public/library`) and both built-in samples, Choir Voice starts exactly the notes Synth starts (pitch, onset within 1 ms, end), ties are one note, rests and repeated-note gaps are silent, chords start together, Solo and My part set the part gains, and Synth and Pipe Organ build no filters.
+- `src/state/__tests__/choirVowelPreference.test.ts` and `src/components/PlaybackControls/__tests__/choirVowelControl.test.ts`: the stored vowel, and the select that appears only for Choir Voice.
+
+**Rendered audio (manual, headless Chromium, not part of `pnpm test`):** the voice code is rendered with an `OfflineAudioContext` (22.05 kHz mono for analysis files) from notes taken from the real scheduler, and analysed with Python's standard library. Checks and last results (D-105, section 8.4 of `docs/research/voice-feasibility.md`):
+
+| Check | Result |
+|---|---|
+| Fundamental error, 12 sustained notes (target within 5 cents, vibrato averaged) | -1.5 to 0.0 cents |
+| Spectrum against the intended formants | 0.2 to 0.9 dB RMS difference; Ah, Oo and Mm differ in centroid, low-frequency share and 1.0 to 1.4 kHz level |
+| Clicks (largest sample step at attack and release against steady state) | at most 1.01 times |
+| Peak level, four parts and a chord | at most 0.82, no clipped sample |
+| RMS against Synth | 0.8 to 1.1 dB lower (chord), 1.7 to 2.5 dB lower (hymn passage) |
+| Render speed, four parts, 48 kHz | 40 times real time (Synth 235, Organ 80), one desktop-class core |
+
+Browser checks at 360 and 1280 px (production build, `vite preview`): the instrument and vowel selects are 44 px high, labelled and inside the viewport with no sideways page scroll; the AudioContext is created only inside the Play click; Alleluia plays to the end at 240 BPM and the highlight visits all 128 beat cells; with the service worker active, after one visit and then going offline and reloading, choosing Choir Voice is served from the service worker cache (the `choirVoice-*.js` chunk is in the precache list) and playback runs to the end. Main-thread task time while playing four parts is 16 ms per second at normal speed and 56 ms per second with the CPU throttled 4 times (Synth: 54), measured with the Chrome DevTools Protocol. That is emulation of the page's main thread only, not a real phone, and it does not slow the audio render thread.
+
+Not done: any listening test, a real phone, Safari or Firefox. The manual checklist above should be extended with a listening step once choir members can judge the sound.
+
 ## Manual checklist
 
 Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop width (1280 px) and phone width (360 px).
@@ -78,7 +103,7 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 - [ ] **Import:** a `.mxl`, a `.musicxml` and a `.xml` file open. A `.txt` file shows a clear error and the previous score stays.
 - [ ] **Sol-fa:** four measures per line; rows S, A, T, B where the score has them; syllables, octave marks, rests and ties look right against the notation.
 - [ ] **Staff:** the staff view and the "Staff and sol-fa" view draw the same music.
-- [ ] **Playback:** Play, Pause and Stop work; playback reaches the end; the highlight follows.
+- [ ] **Playback:** Play, Pause and Stop work; playback reaches the end; the highlight follows. Try each instrument; with Choir Voice try Ah, Oo and Mm, and listen for clicks, wrong notes, pumping at note joins and a harsh or buzzy sound (not yet listened to by anyone).
 - [ ] **Solo / My part:** pressing Solo Alto makes the other voices silent. Choosing a part with "My part" does the same (the other voices are muted, D-098). A practice link (`#sample=…&part=…` or `#library=…&part=…`) plays the other voices quieter, at 0.25.
 - [ ] **Tempo:** changing BPM changes the speed.
 - [ ] **Transpose:** the key label changes and the syllables stay the same.
