@@ -458,10 +458,11 @@ function separatorText(value: SolfaConventions['subBeatSeparator']['value']): st
   }
 }
 
-function verseShown(value: SolfaConventions['verses']['value'], verse: number): boolean {
+/** Verse 1 only (U-011): its first line. A further line that the file numbers 1 as well (D-103) is kept but not shown. */
+function verseShown(value: SolfaConventions['verses']['value'], lyric: { verse: number; line?: number }): boolean {
   switch (value) {
     case 'verse-1-only':
-      return verse === 1;
+      return lyric.verse === 1 && (lyric.line ?? 0) === 0;
   }
 }
 
@@ -654,7 +655,7 @@ function buildCell(
     });
     const shown = [formatted, ...tones];
     const lyric = extractLyrics(event)
-      .filter((l) => verseShown(conventions.verses.value, l.verse))
+      .filter((l) => verseShown(conventions.verses.value, l))
       .map((l) => l.text)
       .join(' ');
     const isTied = tiedLabelShown(conventions.tieDisplay.value, tied.has(event));
@@ -1095,6 +1096,7 @@ export function buildScoreView(
   let hasChromatic = false;
   let hasMicrotonal = false;
   let hasMoreVerses = false;
+  const sharedNumbers = new Set<number>();
   let irregularMeasures = 0;
 
   for (let m = 0; m < measureCount; m++) {
@@ -1114,10 +1116,11 @@ export function buildScoreView(
         for (const event of cell.events) {
           if (
             event.kind === 'note' &&
-            event.lyrics.some((l) => !verseShown(conventions.verses.value, l.verse))
+            event.lyrics.some((l) => !verseShown(conventions.verses.value, l))
           ) {
             hasMoreVerses = true;
           }
+          if (event.kind === 'note') for (const l of event.lyrics) if (l.line !== undefined) sharedNumbers.add(l.verse);
         }
       }
       for (const c of cells) {
@@ -1227,7 +1230,12 @@ export function buildScoreView(
     notices.push({ level: 'info', kind: 'microtonal', text: 'Notes with microtones are shown as letter names.' });
   }
   if (hasMoreVerses) {
-    notices.push({ level: 'info', kind: 'verses', text: moreVersesText(conventions.verses.value) });
+    // D-103: lyric lines that the file gives the same number are kept as separate lines, never merged.
+    const shared =
+      sharedNumbers.size === 0
+        ? ''
+        : ` The file gives more than one lyric line the same number (${[...sharedNumbers].sort((a, b) => a - b).map((v) => `verse ${v}`).join(', ')}); all of them were kept as separate lines, in file order, and none was merged.`;
+    notices.push({ level: 'info', kind: 'verses', text: moreVersesText(conventions.verses.value) + shared });
   }
   const splitParts = score.parts.filter((part) => part.split !== null);
   if (splitParts.length > 0) {

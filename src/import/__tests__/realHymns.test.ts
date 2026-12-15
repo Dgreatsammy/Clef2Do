@@ -100,6 +100,8 @@ const WORKS: Works[] = [
   { file: 'private-hymn-I.mxl', key: 'C major · Do = C', time: '4/4', measures: 20, parts: 7, staffLabels: ['Sop.', 'Ten.'], notices: ['irregularBars', 'inferredPickup'], irregular: ['7'] },
   // D-090: 64 bars of the 15-part brass and handbell arrangement are not 4/4; all are listed.
   { file: 'private-hymn-L.mxl', key: 'F major · Do = F', time: '4/4', measures: 671, parts: 27, staffLabels: ['Sop.', 'Ten.', 'Han.', 'Han.', 'You.', 'Org.', 'Org.', 'Org.', 'Tru.', 'Tru.', 'Tru.', 'Hor.', 'Tro.', 'Tuba', 'Tim.'], notices: ['irregularBars', 'repeats', 'keyChange'], irregular: ['23', '32', '48', '57', '84', '109', '159', '185', '189', '197', '220', '221', '223', '224', '246', '250', '258', '281', '282', '284', '285', '307', '311', '319', '342', '343', '345', '346', '368', '372', '380', '403', '404', '406', '407', '429', '433', '441', '464', '465', '467', '468', '477', '490', '494', '502', '525', '526', '528', '551', '555', '563', '586', '587', '589', '590', '612', '616', '624', '643', '647', '648', '650', '651'] },
+  // D-103: every note carries four lyric lines, two of them both numbered "part<N>verse0"; all four are kept.
+  { file: 'private-hymn-G.mxl', key: 'G major · Do = G', time: '2/2', measures: 26, parts: 5, staffLabels: ['S', 'ALTO', 'T', 'B'], notices: ['verses'], irregular: [] },
   // D-090: the hidden placeholder P1 is left out; measure 12 has 3 beats and measure 16 has 5 (one beat moved across two barlines).
   { file: 'private-hymn-N.mxl', key: 'G major · Do = G', time: '4/4', measures: 16, parts: 4, staffLabels: ['S/A', 'T/B'], notices: ['irregularBars', 'hiddenEmptyPart'], irregular: ['12', '16'] },
   // D-090: 9/8 is stated once in measure 1. Measure 1 is one eighth; measures 10 to 16 hold 6 eighths and measure 17 five; staff 2 measures 2, 6 and 8 hold 12 eighths (staff 1 holds 9).
@@ -115,12 +117,8 @@ interface Fails {
   message: string[];
 }
 
-const FAILS: Fails[] = [
-  // Two lyric lines on one note are both numbered "part1verse0" (the words "No" and "He"); D-043 item 5 refuses to merge them.
-  // D-090 decision: left failing. Giving them verse numbers 3 and 4 would invent numbers the file does not state, and the app
-  // shows one verse at a time, so "both visible" would not hold. See decisions.md D-090.
-  { file: 'private-hymn-G.mxl', code: 'UNSUPPORTED_NOTATION', message: ['part P1 (SOPRANO), measure 1', 'two lyrics for verse 0'] },
-];
+// No file is expected to fail at present: private test hymn G (two lyric lines both numbered verse 0) imports since D-103.
+const FAILS: Fails[] = [];
 
 describe('real hymn files (17 uploaded: 16 in SOLFA_REAL_HYMNS_DIR, 1 in SOLFA_REAL_HYMNS_NEW_DIR)', () => {
   // Needs no files: checks the lists above.
@@ -509,6 +507,40 @@ describe('real hymn files (17 uploaded: 16 in SOLFA_REAL_HYMNS_DIR, 1 in SOLFA_R
       if (missing('private-hymn-K.mxl')) return;
       const r = await load('private-hymn-K.mxl');
       expect(r.ok).toBe(true);
+    });
+  });
+
+  describe('two lyric lines numbered the same (D-103)', () => {
+    const notesOf = (score: { parts: { measures: { beatCells: { events: { kind: string }[] }[] }[] }[] }) =>
+      score.parts.map((p) => p.measures.flatMap((m) => m.beatCells.flatMap((c) => c.events)));
+
+    it('private test hymn G: every note keeps all its lines, "part<N>verse0" twice as verse 0 lines 0 and 1, in file order', { timeout: 60000 }, async () => {
+      if (missing('private-hymn-G.mxl')) return;
+      const { score, view } = await imported('private-hymn-G.mxl');
+      const first = score.parts[0]?.measures[0]?.beatCells.flatMap((c) => c.events).find((e) => e.kind === 'note');
+      expect(first?.kind === 'note' ? first.lyrics.map((l) => [l.verse, l.line ?? 0, l.text]) : []).toEqual([[0, 0, 'No'], [0, 1, 'He'], [1, 0, 'Joy'], [2, 0, 'Joy']]);
+      for (const part of score.parts) {
+        const lines = part.measures.flatMap((m) => m.beatCells.flatMap((c) => c.events)).flatMap((e) => (e.kind === 'note' ? e.lyrics : []));
+        const count = (verse: number, line: number): number => lines.filter((l) => l.verse === verse && (l.line ?? 0) === line).length;
+        expect(count(0, 1)).toBe(count(0, 0));
+        expect(count(0, 0)).toBeGreaterThan(0);
+      }
+      const notice = view.notices.find((n) => n.kind === 'verses');
+      expect(notice?.text).toContain('more than one lyric line the same number (verse 0)');
+      expect(notice?.text).toContain('all of them were kept');
+    });
+
+    it('private test hymn G: the notes and durations are identical with and without the lyrics', { timeout: 60000 }, async () => {
+      if (missing('private-hymn-G.mxl')) return;
+      const bytes = readFileSync(`${DIR}/private-hymn-G.mxl`);
+      const xml = await decompressMxl(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+      const bare = await runImportPipeline(new File([xml.replace(/<lyric(?=[\s>])[\s\S]*?<\/lyric>/g, '')], 'bare.musicxml'));
+      expect(bare.ok ? 'ok' : bare.error.message).toBe('ok');
+      if (!bare.ok) return;
+      const { score } = await imported('private-hymn-G.mxl');
+      const strip = (s: typeof score): string => JSON.stringify(notesOf(s).map((es) => es.map((e) => ({ ...e, lyrics: undefined }))));
+      expect(strip(score)).toBe(strip(bare.value));
+      expect(JSON.stringify(notesOf(score))).toContain('"lyrics":[{');
     });
   });
 

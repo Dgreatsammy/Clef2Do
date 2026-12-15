@@ -95,7 +95,7 @@ export function defaultClefFor(part: Part): StaffClef {
 
 function lyricOf(event: ScoreEvent): string | null {
   if (event.kind !== 'note') return null;
-  const first = event.lyrics.filter((l) => l.verse === 1).map((l) => l.text).join(' ');
+  const first = event.lyrics.filter((l) => l.verse === 1 && (l.line ?? 0) === 0).map((l) => l.text).join(' ');
   return first === '' ? null : first;
 }
 

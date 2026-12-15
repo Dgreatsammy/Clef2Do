@@ -1,18 +1,15 @@
 // @vitest-environment happy-dom
 // Synthetic tests, with no score files, for behaviours first found on real hymn files (realHymns.test.ts runs
 // those files only when SOLFA_REAL_HYMNS_DIR is set). The hidden empty part, the pickup with a restated time,
-// verse 0 and the chord note without <voice> are covered in hiddenEmptyPart, unmarkedPickup*, pickupSections
+// verse 0 (and two lines with one number, lyricLines.test.ts) and the chord note without <voice> are covered in hiddenEmptyPart, unmarkedPickup*, pickupSections
 // and lyricVerseIds tests; this file covers the rest: the <senza-misura/> reading (D-090), a shared-staff label
-// drawn once (D-085), and the duplicate verse 0 message.
+// drawn once (D-085).
 import { describe, it, expect } from 'vitest';
 import { runImportPipeline } from '../pipeline.ts';
 import { groupStaves } from '../../staff/layoutScore.ts';
 import { ATTRS, measureXml, noteXml, partXml, scorePartXml, scoreXml } from './musicXmlBuilders.ts';
 
 const run = (xml: string) => runImportPipeline(new File([xml], 'x.musicxml'));
-
-const lyric = (number: string, text: string): string =>
-  `<lyric number="${number}"><syllabic>single</syllabic><text>${text}</text></lyric>`;
 
 describe('<senza-misura/> (no fixed metre)', () => {
   it('D-090, was a rejection (TIME_SIG_INVALID): is read as written, with no time signature stated and a 4/4 beat grid', async () => {
@@ -46,16 +43,5 @@ describe('a staff label shared by several voices (D-085)', () => {
     const staves = groupStaves(r.value);
     expect(staves).toHaveLength(1);
     expect(staves[0]?.label).toBe('Mus.');
-  });
-});
-
-describe('two lyrics both numbered verse 0 on one note', () => {
-  it('are rejected, naming the part, the measure and verse 0, and saying nothing was merged', async () => {
-    const body = noteXml(lyric('part1verse0', 'No') + lyric('part1verse0', 'He')) + noteXml() + noteXml() + noteXml();
-    const r = await run(scoreXml({ list: scorePartXml('P1', 'SOPRANO'), parts: partXml('P1', measureXml('1', ATTRS + body)) }));
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.error.code).toBe('UNSUPPORTED_NOTATION');
-    for (const piece of ['part P1 (SOPRANO), measure 1', 'two lyrics for verse 0', 'Nothing was merged']) expect(r.error.message).toContain(piece);
   });
 });

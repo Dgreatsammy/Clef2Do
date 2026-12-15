@@ -37,8 +37,12 @@ export interface LyricSyllable {
   /** Syllable text (hyphen appended by the lyric extractor for begin/middle) */
   text: string;
   syllabic: 'begin' | 'middle' | 'end' | 'single';
-  /** 1-based verse number */
+  /** Verse number as the file states it (0 or more; 1 when absent) */
   verse: number;
+  /** Place among the lyrics that share this verse number (D-103). Absent (never 0) for the first line. */
+  line?: number;
+  /** The `name` attribute of the lyric, when present (D-103). */
+  name?: string;
 }
 
 export type DurationType = 'whole' | 'half' | 'quarter' | 'eighth' | '16th' | '32nd';
