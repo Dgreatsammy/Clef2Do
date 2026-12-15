@@ -1162,6 +1162,53 @@ h3 {
   outline-offset: 2px;
 }
 
+/* ---------- Theme selector: a compact dropdown on phones only ---------- */
+
+/* The radio group above is unchanged on tablet and desktop. The select is display:none there, so it is neither
+   focusable nor announced. At the phone breakpoint it swaps places with the radio group. */
+.theme-select {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .tools--appearance {
+    display: none;
+  }
+
+  .theme-select {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    max-width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .theme-select__label {
+    font-weight: 600;
+  }
+
+  .theme-select__select {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0 0.5rem;
+  }
+
+  .theme-select__select:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
 /* ---------- Share and offline status ---------- */
 
 .share-controls__message {
