@@ -36,6 +36,8 @@ export function shortSyllableForDegree(degree: ScaleDegree): string {
  * Compact-style chromatic vocabulary (D-054, approved by the owner). Spelling is exact:
  * de = raised Do, ri = raised Re, fi = raised Fa, se = raised Sol, le = RAISED La,
  * moh = lowered Mi, loh = LOWERED La, toh = lowered Ti.
+ * D-102 (owner instruction) adds me = raised Mi: a note SPELLED as raised Mi (scale degree 3, alteration +1,
+ * for example E♯ in C major) reads `me`. A natural Fa (degree 4) stays `f`.
  * Keys are `${degree},${alteration}`, read against the major reference as in majorDegree().
  * Lowered Re, lowered Sol, any double alteration and every other combination have no approved
  * syllable and are deliberately absent: nothing is invented for them.
@@ -43,6 +45,7 @@ export function shortSyllableForDegree(degree: ScaleDegree): string {
 export const COMPACT_CHROMATIC_SYLLABLES: Readonly<Record<string, string>> = {
   '1,1': 'de',
   '2,1': 'ri',
+  '3,1': 'me',
   '4,1': 'fi',
   '5,1': 'se',
   '6,1': 'le',
@@ -52,14 +55,14 @@ export const COMPACT_CHROMATIC_SYLLABLES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Spellings that land on another diatonic pitch (same as the standard style, solfa-rules section 3):
- * degree 3 raised = Fa, 7 raised = Do, 4 lowered = Mi, 1 lowered = Ti.
+ * Spellings that land on another diatonic pitch (solfa-rules section 3):
+ * degree 7 raised = Do, 4 lowered = Mi, 1 lowered = Ti. Raised Mi is no longer one of them (D-102): it reads `me`.
  */
-const COMPACT_ENHARMONIC: Readonly<Record<string, ScaleDegree>> = { '3,1': 4, '7,1': 1, '4,-1': 3, '1,-1': 7 };
+const COMPACT_ENHARMONIC: Readonly<Record<string, ScaleDegree>> = { '7,1': 1, '4,-1': 3, '1,-1': 7 };
 
 /** Every syllable the compact style can show, longest spelling first (the parser reads them in this order). */
 export const COMPACT_SYLLABLES: readonly string[] = [
-  'moh', 'loh', 'toh', 'de', 'ri', 'fi', 'se', 'le', 'd', 'r', 'm', 'f', 's', 'l', 't',
+  'moh', 'loh', 'toh', 'de', 'ri', 'me', 'fi', 'se', 'le', 'd', 'r', 'm', 'f', 's', 'l', 't',
 ];
 
 /** The compact syllable for a degree and alteration, or null when none is approved. */
@@ -75,6 +78,7 @@ export function compactSyllableFor(degree: ScaleDegree, alteration: number): str
 export const COMPACT_SYLLABLE_MEANING: Readonly<Record<string, string>> = {
   de: 'raised Do',
   ri: 'raised Re',
+  me: 'raised Mi',
   fi: 'raised Fa',
   se: 'raised Sol',
   le: 'raised La',
