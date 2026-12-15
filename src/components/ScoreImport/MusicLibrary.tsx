@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { fetchScoreFile, loadCatalogue } from '../../library/libraryClient.ts'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
 import { searchCatalogue } from '../../library/search.ts'
+import type { ImportSource } from '../../state/importState.ts'
 
 export const PAGE_SIZE = 8
 const INTERNET_NOTE = '(opens a website; needs internet)'
@@ -11,6 +12,11 @@ interface MusicLibraryProps {
   onImportFile: (file: File) => void
   /** True while the results are folded into the "Loaded: ..." line, so the guide can stay short. */
   onCompactChange?: (compact: boolean) => void
+  /**
+   * The source of the score now on screen. A library failure is about the score shown when it
+   * happened; once a different score loads (from a sample, a file or the library) the failure is obsolete.
+   */
+  loadedSource?: ImportSource | null
 }
 
 type Loaded =
@@ -61,7 +67,7 @@ function ScoreDetails({ entry }: { entry: LibraryEntry }): ReactElement {
   )
 }
 
-function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): ReactElement {
+function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: MusicLibraryProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
@@ -70,7 +76,7 @@ function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): Rea
   const [shown, setShown] = useState(PAGE_SIZE)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [action, setAction] = useState('')
-  const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
+  const [failure, setFailure] = useState<{ id: string; message: string; during: ImportSource | null } | null>(null)
   // After a library score loads, the results fold into one line so the score and the playback
   // controls stay close to the top. The search box stays; typing or "Show results" unfolds them.
   const [loadedTitle, setLoadedTitle] = useState<string | null>(null)
@@ -96,6 +102,8 @@ function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): Rea
     return () => onCompactChange?.(false)
   }, [folded, onCompactChange])
 
+  // The failure message is relevant only while the score on screen is the one that was shown when it failed.
+  const visibleFailure = failure !== null && failure.during === loadedSource ? failure : null
   const entries = loaded.state === 'ready' ? loaded.entries : null
   const results = useMemo(() => (entries === null ? [] : searchCatalogue(entries, query)), [entries, query])
 
@@ -114,7 +122,7 @@ function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): Rea
       (error: unknown) => {
         setBusyId(null)
         setAction('')
-        setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
+        setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.', during: loadedSource })
       },
     )
   }
@@ -196,9 +204,9 @@ function MusicLibrary({ onImportFile, onCompactChange }: MusicLibraryProps): Rea
             >
               {busyId === entry.id ? 'Loading…' : 'Load into Clef2Do'}
             </button>
-            {failure !== null && failure.id === entry.id ? (
+            {visibleFailure !== null && visibleFailure.id === entry.id ? (
               <p role="alert" className="library__error">
-                {failure.message}
+                {visibleFailure.message}
               </p>
             ) : null}
             <ScoreDetails entry={entry} />
