@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReactElement, Ref } from 'react'
 import { IMPORT_LABEL, IMPORT_STEPS, OTHER_PLACES, OTHER_PLACES_NOTE, SUPPORTED_EXTENSIONS } from './musicSources.ts'
+import type { ImportSource } from '../../state/importState.ts'
 import MusicLibrary from './MusicLibrary.tsx'
 
 export const GUIDE_TITLE = 'Find music to practise'
@@ -15,10 +16,12 @@ interface FindMusicGuideProps {
   onGoToImport: () => void
   /** Receives a score chosen from the library, exactly as if the user had picked the file. */
   onImportFile: (file: File) => void
+  /** The source of the score now on screen; lets the library drop a failure that a later load made obsolete. */
+  loadedSource?: ImportSource | null
 }
 
 function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
-  const { open, detailsRef, onToggle, onUserToggle, onGoToImport, onImportFile } = props
+  const { open, detailsRef, onToggle, onUserToggle, onGoToImport, onImportFile, loadedSource = null } = props
   const extensions = SUPPORTED_EXTENSIONS.join(', ')
   // After a library score loads, the long help sections fold away so the guide stays short.
   const [compact, setCompact] = useState(false)
@@ -63,7 +66,7 @@ function FindMusicGuide(props: FindMusicGuideProps): ReactElement {
             Pick a score and Clef2Do loads it for you. The score is fetched only when you choose it, and it works
             offline after that.
           </p>
-          {open ? <MusicLibrary onImportFile={onImportFile} onCompactChange={setCompact} /> : null}
+          {open ? <MusicLibrary onImportFile={onImportFile} onCompactChange={setCompact} loadedSource={loadedSource} /> : null}
         </section>
 
         <section aria-labelledby="guide-licences" hidden={helpHidden}>

@@ -226,6 +226,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           guideTouched.current = true
         }}
         onGoToImport={goToImport}
+        loadedSource={shownSource}
         onImportFile={(file) => {
           guideTouched.current = true
           onImportFile(file)

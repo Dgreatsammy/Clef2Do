@@ -63,6 +63,10 @@
 }
 
 .import-stats summary {
+  box-sizing: border-box;
+  /* 44 px tall tap target; padding keeps the text and its disclosure marker where they were. */
+  min-height: 44px;
+  padding: 0.75rem 0;
   cursor: pointer;
   text-align: center;
 }
