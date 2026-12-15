@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
 import { MINOR_COMPACT_NOTICE, LETTER_NAME_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
-import { groupIntoSystems, systemOverflows } from './systems.ts'
+import { PHONE_QUERY, fitSystemSizes, groupBySizes, groupIntoSystems, systemOverflows } from './systems.ts'
 import MeasureBlock from './MeasureBlock.tsx'
 import ScoreSummary from './ScoreSummary.tsx'
 
@@ -46,17 +47,119 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
     () => ({ ...view, notices: view.notices.filter((n) => !LETTER_NAME_NOTICE_KINDS.includes(n.kind)) }),
     [view],
   )
-  // D-095: four measures to a system, fixed by measure index.
-  const systems = useMemo(() => (grouped ? groupIntoSystems(view.measures.length) : []), [grouped, view.measures.length])
+  // D-095: four measures to a system, fixed by measure index. On phones (D-095 amendment) a system holds as many
+  // consecutive measures, at most four, as fit its width; `phoneSizes` is null everywhere else.
+  const [phoneSizes, setPhoneSizes] = useState<number[] | null>(null)
+  const systems = useMemo(() => {
+    if (!grouped) return []
+    const count = view.measures.length
+    if (phoneSizes !== null && phoneSizes.reduce((a, b) => a + b, 0) === count) return groupBySizes(phoneSizes)
+    return groupIntoSystems(count)
+  }, [grouped, view.measures.length, phoneSizes])
+  // Measures the natural width of every measure (the container's data-measuring switches off flex-grow) and re-cuts the
+  // systems before paint. Notation is untouched: same measures, same order, same content.
+  //
+  // Print always uses the fixed groups of four by index, phones included (D-095): beforeprint, the print media query
+  // changing, and the app's own print button (triggerPrint dispatches beforeprint) all reset the cut synchronously,
+  // before the browser lays the page out; afterprint, the media query leaving print, or the next pointer/key press
+  // (for a print that never reports its end) refit.
+  //
+  // Hysteresis: our own re-cut can change the container width (a classic scrollbar appears or goes away). A width
+  // change of under 20px within 100ms of our last re-cut is therefore ignored, so the cut cannot oscillate. Real
+  // resizes (rotation, window drag) are larger or later, and refits from fonts or print do not pass this filter.
+  useLayoutEffect(() => {
+    const root = sectionRef.current
+    const container = root?.querySelector<HTMLElement>('.measures--systems') ?? null
+    if (!grouped || !showMeasures || container === null || typeof ResizeObserver === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const phone = window.matchMedia(PHONE_QUERY)
+    const printQuery = window.matchMedia('print')
+    let printing = false
+    let disposed = false
+    let lastWidth = -1
+    let lastCutAt = Number.NEGATIVE_INFINITY
+    const refit = (): void => {
+      if (printing || printQuery.matches || !phone.matches) {
+        setPhoneSizes(null)
+        return
+      }
+      container.setAttribute('data-measuring', '')
+      const widths = [...container.querySelectorAll<HTMLElement>('.system > .measure')].map((li) => li.getBoundingClientRect().width)
+      const firstSystem = container.querySelector('.system')
+      const gap = firstSystem === null ? 0 : Number.parseFloat(window.getComputedStyle(firstSystem).columnGap) || 0
+      container.removeAttribute('data-measuring')
+      lastWidth = container.clientWidth
+      const next = fitSystemSizes(widths, lastWidth, gap)
+      setPhoneSizes((prev) => {
+        if (prev !== null && prev.length === next.length && prev.every((n, i) => n === next[i])) return prev
+        lastCutAt = performance.now()
+        return next
+      })
+    }
+    const onResize = (): void => {
+      if (!printing && Math.abs(container.clientWidth - lastWidth) < 20 && performance.now() - lastCutAt < 100) return
+      refit()
+    }
+    // The one exit: always clears `printing` and refits (refit itself bails out for non-phones).
+    const finishPrint = (): void => {
+      window.removeEventListener('pointerdown', leavePrint, true)
+      window.removeEventListener('keydown', leavePrint, true)
+      printing = false
+      refit()
+    }
+    // afterprint and the key/pointer fallback. While the print query still matches, the browser has not left print
+    // layout, so defer to the query's change event (which always finishes) instead of clearing `printing` early.
+    const leavePrint = (): void => {
+      if (!printing || printQuery.matches) return
+      finishPrint()
+    }
+    const enterPrint = (): void => {
+      if (!printing) {
+        window.addEventListener('pointerdown', leavePrint, true)
+        window.addEventListener('keydown', leavePrint, true)
+      }
+      printing = true
+      flushSync(() => setPhoneSizes(null))
+    }
+    const onPrintQuery = (): void => {
+      if (printQuery.matches) enterPrint()
+      else finishPrint()
+    }
+    refit()
+    const observer = new ResizeObserver(onResize)
+    observer.observe(container)
+    window.addEventListener('beforeprint', enterPrint)
+    window.addEventListener('afterprint', leavePrint)
+    printQuery.addEventListener('change', onPrintQuery)
+    void document.fonts?.ready.then(() => {
+      if (!disposed && !printing) refit()
+    })
+    return () => {
+      disposed = true
+      observer.disconnect()
+      window.removeEventListener('beforeprint', enterPrint)
+      window.removeEventListener('afterprint', leavePrint)
+      window.removeEventListener('pointerdown', leavePrint, true)
+      window.removeEventListener('keydown', leavePrint, true)
+      printQuery.removeEventListener('change', onPrintQuery)
+    }
+  }, [grouped, showMeasures, view.measures])
   // A system that scrolls sideways keeps the row labels in every measure (D-095). Set on the DOM, not in state, so a
   // resize does not re-render the score.
   useEffect(() => {
     const root = sectionRef.current
     if (!grouped || !showMeasures || root === null || typeof ResizeObserver === 'undefined') return
+    const phone = typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY) : null
+    const clear = (system: HTMLElement): void => {
+      system.removeAttribute('data-overflow')
+      system.removeAttribute('tabindex')
+      system.removeAttribute('aria-label')
+    }
     const update = (): void => {
       const rem = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16
+      const onPhone = phone?.matches === true
       for (const system of root.querySelectorAll<HTMLElement>('.system')) {
-        const labelled = system.hasAttribute('data-overflow')
+        // On phones every measure always has its labels, so the measured width already includes them.
+        const labelled = !onPhone && system.hasAttribute('data-overflow')
         const count = system.children.length
         if (systemOverflows(system.scrollWidth, system.clientWidth, count, labelled, rem)) {
           system.setAttribute('data-overflow', '')
@@ -65,14 +168,15 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
           const first = view.measures[start]?.number
           const last = view.measures[start + count - 1]?.number
           system.setAttribute('tabindex', '0')
-          system.setAttribute('aria-label', `Measures ${first ?? ''} to ${last ?? ''}, scrolls sideways`)
+          system.setAttribute('aria-label', count === 1 ? `Measure ${first ?? ''}, scrolls sideways` : `Measures ${first ?? ''} to ${last ?? ''}, scrolls sideways`)
         } else {
-          system.removeAttribute('data-overflow')
-          system.removeAttribute('tabindex')
-          system.removeAttribute('aria-label')
+          clear(system)
         }
       }
     }
+    // A re-cut keeps some system elements with new content (same key), so their old marks are dropped before measuring
+    // instead of being trusted. Nothing paints between this and update().
+    for (const system of root.querySelectorAll<HTMLElement>('.system')) clear(system)
     update()
     const observer = new ResizeObserver(update)
     for (const system of root.querySelectorAll('.system')) observer.observe(system)

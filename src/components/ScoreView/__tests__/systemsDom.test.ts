@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // DOM of the four-measures-per-system layout of the compact view (D-095).
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_CATALOGUE } from '../../../import/samples/catalogue.ts';
 import { loadSampleScore } from '../../../import/pipeline.ts';
@@ -124,5 +125,138 @@ describe('data-overflow follows the measured width of a system (D-095)', () => {
     const m = mountScoreView(viewOf(r.value));
     expect(observed.some((el) => el.classList.contains('system'))).toBe(false);
     m.unmount();
+  });
+});
+
+describe('print always uses four per line, also on a phone (D-095)', () => {
+  const original = { client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'), rect: HTMLElement.prototype.getBoundingClientRect };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (original.client === undefined) delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    else Object.defineProperty(HTMLElement.prototype, 'clientWidth', original.client);
+    HTMLElement.prototype.getBoundingClientRect = original.rect;
+  });
+
+  /** A phone: the phone query matches, the print query can be flipped; measured widths cut the systems as 1,1,2,1,1,... */
+  async function mountPhone(): Promise<{ starts: () => number[]; printQuery: { matches: boolean; fire: () => void }; unmount: () => void }> {
+    const printQuery = { matches: false, listeners: new Set<() => void>(), fire(): void { for (const l of this.listeners) l(); } };
+    vi.stubGlobal('matchMedia', (query: string) => {
+      if (query === 'print') {
+        return { get matches() { return printQuery.matches; }, addEventListener: (_: string, l: () => void) => printQuery.listeners.add(l), removeEventListener: (_: string, l: () => void) => printQuery.listeners.delete(l) };
+      }
+      return { matches: query.startsWith('screen and (max-width'), addEventListener: () => {}, removeEventListener: () => {} };
+    });
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 300 });
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
+      const all = [...document.querySelectorAll('.system > .measure')];
+      const i = all.indexOf(this);
+      const width = i === 2 || i === 3 ? 140 : 200;
+      return { width } as DOMRect;
+    };
+    const r = await loadSampleScore('alleluia');
+    if (!r.ok) throw new Error(r.error.message);
+    const m = mountScoreView(viewOf(r.value), null, { systems: true });
+    return { starts: () => [...m.container.querySelectorAll('.system')].map((s) => Number(s.getAttribute('data-system-start'))), printQuery, unmount: m.unmount };
+  }
+
+  it('beforeprint regroups to 0,4,8,... and afterprint restores the phone cut', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    expect(phoneCut.slice(0, 4)).toEqual([0, 1, 2, 4]);
+    act(() => { window.dispatchEvent(new Event('beforeprint')); });
+    const printed = m.starts();
+    expect(printed.every((start, i) => start === i * 4)).toBe(true);
+    act(() => { window.dispatchEvent(new Event('afterprint')); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('beforeprint takes effect synchronously, inside the event dispatch', async () => {
+    const m = await mountPhone();
+    let during: number[] = [];
+    window.addEventListener('beforeprint', () => { during = m.starts(); }, { once: true });
+    // Registered after ScoreView's listener, so it sees the DOM after the reset, with no act() flush in between.
+    act(() => { window.dispatchEvent(new Event('beforeprint')); });
+    expect(during.every((start, i) => start === i * 4)).toBe(true);
+    m.unmount();
+  });
+
+  it('the print media query changing does the same', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; m.printQuery.fire(); });
+    expect(m.starts().every((start, i) => start === i * 4)).toBe(true);
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('afterprint while the print query still matches waits for the query to flip false', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { window.dispatchEvent(new Event('afterprint')); });
+    expect(m.starts().every((start, i) => start === i * 4)).toBe(true);
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('the query flipping false before afterprint restores the phone cut and afterprint is harmless', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    act(() => { window.dispatchEvent(new Event('afterprint')); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('a key press while the print query still matches does not leave print early', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { window.dispatchEvent(new Event('keydown')); });
+    expect(m.starts().every((start, i) => start === i * 4)).toBe(true);
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('a print that never reports its end is left at the next key press', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { window.dispatchEvent(new Event('keydown')); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+});
+
+describe('scrolling system labels (D-095)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('names a one-measure system "Measure X, scrolls sideways"', async () => {
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+    const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 1000 });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 300 });
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} });
+    try {
+      const events = [['C4:2', 'D4:2', 'E4:2', 'F4:2'], ['C4:2', 'D4:2', 'E4:2', 'F4:2'], ['C4:2', 'D4:2', 'E4:2', 'F4:2'], ['C4:2', 'D4:2', 'E4:2', 'F4:2'], ['C4:2', 'D4:2', 'E4:2', 'F4:2']];
+      const view = fixtureView([events]);
+      const m = mountScoreView(view, null, { systems: true });
+      const systems = [...m.container.querySelectorAll('.system')];
+      expect(systems).toHaveLength(2);
+      expect(systems[1]?.getAttribute('aria-label')).toBe(`Measure ${view.measures[4]?.number}, scrolls sideways`);
+      expect(systems[0]?.getAttribute('aria-label')).toMatch(/^Measures \d+ to \d+, scrolls sideways$/);
+      m.unmount();
+    } finally {
+      for (const [name, d] of [['scrollWidth', scroll], ['clientWidth', client]] as const) {
+        if (d === undefined) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+        else Object.defineProperty(HTMLElement.prototype, name, d);
+      }
+    }
   });
 });

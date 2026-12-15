@@ -35,7 +35,13 @@ const SAFETY_EVENTS = ['pointerdown', 'keydown'];
 function browserEnvironment(): PrintEnvironment {
   return {
     root: document,
-    print: () => window.print(),
+    // beforeprint is dispatched first so the sol-fa view regroups to four per line before the browser lays out the
+    // page, even where window.print() does not fire it (or is stubbed). Browsers that do fire it simply repeat it,
+    // which is harmless. The listener in ScoreView is the real mechanism; this call only covers the app's own button.
+    print: () => {
+      window.dispatchEvent(new Event('beforeprint'))
+      window.print()
+    },
     addListener: (type, listener) => window.addEventListener(type, listener),
     removeListener: (type, listener) => window.removeEventListener(type, listener),
   };

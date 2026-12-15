@@ -56,6 +56,7 @@ A shorter session (60 minutes) can skip the Android section and review only one 
 - [Sol-fa accuracy review](solfa-accuracy-review.md)
 - [Playback testing checklist](playback-testing-checklist.md)
 - [Android phone checklist](android-phone-checklist.md)
+- [Physical device checklist (Android and iPhone)](physical-device-checklist.md)
 - [Feedback analysis template](feedback-analysis-template.md)
 - [Roadmap, Phase 2](../ROADMAP.md)
 - [Known limitations](../TESTING.md)

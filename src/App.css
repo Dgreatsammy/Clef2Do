@@ -561,6 +561,11 @@ h3 {
   max-width: none;
 }
 
+/* Set briefly by ScoreView while it measures each measure's natural width (D-095 amendment); never painted. */
+.measures--systems[data-measuring] .system > .measure {
+  flex-grow: 0;
+}
+
 .system > .measure > .measure__scroll {
   flex: 1 1 auto;
   max-width: 100%;
