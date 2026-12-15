@@ -50,7 +50,7 @@ Some tests read real-world score collections that are not part of this repositor
 
 ## Offline behaviour
 
-A service worker caches the app shell, so the app can open and be used offline after a first visit. An imported score is processed in the browser, is never uploaded, and the original file is never modified. A score you import from your device is not kept after a page reload (nothing is stored in IndexedDB or elsewhere), so import it again after reloading. Library scores you have opened before open offline again, because the service worker keeps them in a runtime cache; a library score you never opened needs internet the first time. External links (the Tally form, source sites, Audiveris) need internet.
+A service worker caches the app shell, so the app can open and be used offline after a first visit. An imported score is processed in the browser, is never uploaded, and the original file is never modified. A score file you import from your device is kept, as the original file, in this browser's own storage (IndexedDB) so you can open it again after a reload. It is listed under "Saved scores on this device" in the import panel, where you can remove one file or all of them; clearing the site's data in your browser also removes them. At most 20 files are kept (the least recently opened go first), and nothing is saved if the device's storage is full or the browser has no IndexedDB (the score still opens). Nothing opens by itself after a reload. Library scores you have opened before open offline again, because the service worker keeps them in a runtime cache; a library score you never opened needs internet the first time. External links (the Tally form, source sites, Audiveris) need internet.
 
 ## Known limitations
 
@@ -111,7 +111,7 @@ The site is static: Cloudflare Workers Static Assets serves `./dist` (see `wrang
 
 ## Privacy, analytics and import statistics
 
-Scores are read on the device and never uploaded. The app records no analytics by default. A Cloudflare Web Analytics page-view beacon is added only if the site is built with `VITE_CF_BEACON_TOKEN` set. The footer's "Import statistics on this device" panel shows anonymous counts (files tried, opened and failed, by format and by error code) kept in this browser's `localStorage` under `solfa-studio.import-stats`. They hold no file names or contents, are never sent anywhere and can be cleared there (D-097).
+Scores are read on the device and never uploaded. Imported score files are kept only in this browser's storage (IndexedDB database `clef2do-scores`, D-100): they never leave the device, you can remove them in the import panel, and clearing site data also removes them. The app records no analytics by default. A Cloudflare Web Analytics page-view beacon is added only if the site is built with `VITE_CF_BEACON_TOKEN` set. The footer's "Import statistics on this device" panel shows anonymous counts (files tried, opened and failed, by format and by error code) kept in this browser's `localStorage` under `solfa-studio.import-stats`. They hold no file names or contents, are never sent anywhere and can be cleared there (D-097).
 
 ## Licence
 

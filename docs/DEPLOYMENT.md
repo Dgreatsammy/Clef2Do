@@ -103,7 +103,7 @@ With non-production branch builds enabled, each pushed branch gets a build and a
 - **Cloudflare:** Workers & Pages, **solfa-studio**, **Deployments**. Open the earlier good deployment and choose **Roll back to this version**. This takes effect at once and needs no Git change.
 - **Git:** `git revert <bad-commit>` on `main` (or revert the merge commit with `-m 1`), push, and let Workers Builds deploy the result. Use this to make the fix permanent after a dashboard rollback, otherwise the next push redeploys the bad code.
 
-Import statistics live in each user's browser, and imported scores are not stored at all, so a rollback never touches user data. The service worker cache name is derived from the build content, so users get the rolled-back version after the next load and reload.
+Import statistics live in each user's browser, and imported score files are kept only in each user's browser IndexedDB (`clef2do-scores`, D-100, never on the server), so a rollback never touches user data. A later version that changes the database version must keep reading version 1. The service worker cache name is derived from the build content, so users get the rolled-back version after the next load and reload.
 
 ## Analytics (optional, off by default)
 

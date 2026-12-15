@@ -123,5 +123,5 @@ Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md
 
 - Mobile file picker: user-reported as working on a real device (device and browser not stated). The organ sound has not been heard by a person in any recorded test.
 - Staff notation gaps (tuplets, grace notes, C and cut-time symbols, slanted beams, overlapping voices).
-- No fermata hold in playback; imported scores are not kept across reloads.
+- No fermata hold in playback.
 - Only headless Chromium tested; Safari and Firefox untested.
