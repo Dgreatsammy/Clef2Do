@@ -192,6 +192,39 @@ describe('print always uses four per line, also on a phone (D-095)', () => {
     m.unmount();
   });
 
+  it('afterprint while the print query still matches waits for the query to flip false', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { window.dispatchEvent(new Event('afterprint')); });
+    expect(m.starts().every((start, i) => start === i * 4)).toBe(true);
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('the query flipping false before afterprint restores the phone cut and afterprint is harmless', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    act(() => { window.dispatchEvent(new Event('afterprint')); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
+  it('a key press while the print query still matches does not leave print early', async () => {
+    const m = await mountPhone();
+    const phoneCut = m.starts();
+    act(() => { m.printQuery.matches = true; window.dispatchEvent(new Event('beforeprint')); });
+    act(() => { window.dispatchEvent(new Event('keydown')); });
+    expect(m.starts().every((start, i) => start === i * 4)).toBe(true);
+    act(() => { m.printQuery.matches = false; m.printQuery.fire(); });
+    expect(m.starts()).toEqual(phoneCut);
+    m.unmount();
+  });
+
   it('a print that never reports its end is left at the next key press', async () => {
     const m = await mountPhone();
     const phoneCut = m.starts();

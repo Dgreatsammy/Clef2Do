@@ -99,12 +99,18 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
       if (!printing && Math.abs(container.clientWidth - lastWidth) < 20 && performance.now() - lastCutAt < 100) return
       refit()
     }
-    const leavePrint = (): void => {
+    // The one exit: always clears `printing` and refits (refit itself bails out for non-phones).
+    const finishPrint = (): void => {
       window.removeEventListener('pointerdown', leavePrint, true)
       window.removeEventListener('keydown', leavePrint, true)
-      if (!printing && !printQuery.matches) return
       printing = false
-      if (!printQuery.matches) refit()
+      refit()
+    }
+    // afterprint and the key/pointer fallback. While the print query still matches, the browser has not left print
+    // layout, so defer to the query's change event (which always finishes) instead of clearing `printing` early.
+    const leavePrint = (): void => {
+      if (!printing || printQuery.matches) return
+      finishPrint()
     }
     const enterPrint = (): void => {
       if (!printing) {
@@ -116,7 +122,7 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
     }
     const onPrintQuery = (): void => {
       if (printQuery.matches) enterPrint()
-      else leavePrint()
+      else finishPrint()
     }
     refit()
     const observer = new ResizeObserver(onResize)
