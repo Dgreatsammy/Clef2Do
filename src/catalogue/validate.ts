@@ -31,6 +31,9 @@ const TOP_LEVEL = [
   'rights',
   'verifications',
 ];
+/** Hymn.altTitles and Hymn.notes are for short labels and caveats. Anything longer could be hymn text, which only lyrics (rights-gated) may hold. */
+export const MAX_ALT_TITLE_LENGTH = 80;
+export const MAX_NOTES_LENGTH = 500;
 const FORBIDDEN_KEY = /^(private)?evidence(text|file|url|document)?$/i;
 
 function isObj(v: unknown): v is Obj {
@@ -111,6 +114,7 @@ function rightsErrors(rights: Obj[], errors: string[]): void {
     if (!text(r, 'subjectId')) errors.push(`${at}.subjectId is missing`);
     if (r.status === 'licensed' && !(text(r, 'licence') && text(r, 'licenceUrl'))) errors.push(`${at}: licensed needs licence and licenceUrl`);
     if (r.status === 'permission-granted' && !text(r, 'evidenceRef')) errors.push(`${at}: permission-granted needs an evidenceRef (a reference id)`);
+    if (r.sourceStatedOnly !== undefined && typeof r.sourceStatedOnly !== 'boolean') errors.push(`${at}.sourceStatedOnly must be true or false when present`);
     if (!textOrNull(r, 'notice')) errors.push(`${at}.notice must be text or null`);
     if (!textOrNull(r, 'licence') || !textOrNull(r, 'licenceUrl') || !textOrNull(r, 'evidenceRef')) errors.push(`${at}: licence, licenceUrl and evidenceRef must be text or null`);
     usesOk(r, at, errors);
@@ -197,6 +201,16 @@ export function validateCatalogue(json: unknown, options: ValidateOptions): Vali
     if (!textList(h, 'altTitles') || !textList(h, 'topics')) errors.push(`${at}.altTitles and topics must be lists of text`);
     if (!textOrNull(h, 'firstLine') || !textOrNull(h, 'author') || !textOrNull(h, 'metre')) errors.push(`${at}.firstLine, author and metre must be text or null`);
     if (h.notes !== undefined && !text(h, 'notes')) errors.push(`${at}.notes must be text when present`);
+    if (typeof h.notes === 'string' && h.notes.length > MAX_NOTES_LENGTH) {
+      errors.push(`${at}.notes is longer than ${MAX_NOTES_LENGTH} characters; notes are for short caveats, not hymn text`);
+    }
+    if (Array.isArray(h.altTitles)) {
+      for (const t of h.altTitles) {
+        if (typeof t === 'string' && t.length > MAX_ALT_TITLE_LENGTH) {
+          errors.push(`${at}.altTitles has an entry longer than ${MAX_ALT_TITLE_LENGTH} characters; alternative titles are not for hymn text`);
+        }
+      }
+    }
     if (h.lyrics !== undefined && !text(h, 'lyrics')) errors.push(`${at}.lyrics must be text when present`);
     if (Array.isArray(h.topics)) {
       for (const t of h.topics) if (!topicIds.has(String(t))) errors.push(`${at}: unknown topic ${String(t)}`);
@@ -253,6 +267,7 @@ export function validateCatalogue(json: unknown, options: ValidateOptions): Vali
     if (!textOrNull(a, 'notes')) errors.push(`${at}.notes must be text or null`);
     const s = a.source;
     if (!isObj(s) || !text(s, 'name') || !text(s, 'note') || !textOrNull(s, 'url')) errors.push(`${at}: every association needs a source with a name and a note`);
+    else if (s.kind !== undefined && !['primary', 'secondary', 'library-provenance'].includes(String(s.kind))) errors.push(`${at}.source.kind must be primary, secondary or library-provenance when present`);
     if (a.role === 'primary') {
       const scope = `${String(a.hymnId)}@${String(a.editionId)}`;
       if (primaries.has(scope)) errors.push(`${at}: a second primary tune for hymn ${String(a.hymnId)} in the same edition scope`);
@@ -262,7 +277,7 @@ export function validateCatalogue(json: unknown, options: ValidateOptions): Vali
     if (edition?.demo === true && a.demo !== true) errors.push(`${at}: an association in a demonstration edition must be marked demo`);
   });
 
-  const library = new Map(options.library.map((l) => [l.id, l.sha256]));
+  const library = new Map(options.library.map((l) => [l.id, l]));
   const verified = new Set(
     verifications.filter((v) => v.subjectType === 'score' && v.field === 'score' && v.result === 'pass').map((v) => String(v.subjectId)),
   );
@@ -275,13 +290,16 @@ export function validateCatalogue(json: unknown, options: ValidateOptions): Vali
     if (s.format !== 'MXL' && s.format !== 'MusicXML') errors.push(`${at}.format must be MXL or MusicXML`);
     if (typeof s.sha256 !== 'string' || !SHA.test(s.sha256)) errors.push(`${at}.sha256 is invalid`);
     if (typeof s.playable !== 'boolean') errors.push(`${at}.playable must be true or false`);
+    const linked = typeof s.libraryEntryId === 'string' ? library.get(s.libraryEntryId) : undefined;
+    if (linked?.format !== undefined && linked.format !== s.format) errors.push(`${at}.format ${String(s.format)} differs from the library entry's ${linked.format}`);
+    if (linked?.hymnId !== undefined && linked.hymnId !== s.hymnId) errors.push(`${at}.hymnId ${String(s.hymnId)} differs from the library entry's hymn ${linked.hymnId}`);
     const r = typeof s.id === 'string' ? rightsOf('score', s.id) : undefined;
     if (r === undefined) errors.push(`${at}: no score RightsRecord`);
     if (s.playable === true) {
       if (r === undefined || !r.uses.publishScore) errors.push(`${at}: playable, but the rights do not allow publishScore`);
-      const libSha = typeof s.libraryEntryId === 'string' ? library.get(s.libraryEntryId) : undefined;
-      if (libSha === undefined) errors.push(`${at}: playable, but libraryEntryId is not an existing library entry`);
-      else if (libSha !== s.sha256) errors.push(`${at}: playable, but its sha256 differs from the library entry`);
+      const lib = typeof s.libraryEntryId === 'string' ? library.get(s.libraryEntryId) : undefined;
+      if (lib === undefined) errors.push(`${at}: playable, but libraryEntryId is not an existing library entry`);
+      else if (lib.sha256 !== s.sha256) errors.push(`${at}: playable, but its sha256 differs from the library entry`);
       if (!verified.has(String(s.id))) errors.push(`${at}: playable, but it has no passing score VerificationRecord`);
     }
   });

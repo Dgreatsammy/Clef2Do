@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import SuggestFeature, { SUGGEST_FEATURE_URL, SUGGEST_OFFLINE_TEXT } from '../SuggestFeature.tsx';
+import SuggestFeature, { SUGGEST_OFFLINE_TEXT } from '../SuggestFeature.tsx';
+import { SUGGEST_FEATURE_URL } from '../../share/externalLinks.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

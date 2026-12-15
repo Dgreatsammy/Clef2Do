@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { MouseEvent, ReactElement } from 'react'
+import { SUGGEST_FEATURE_URL } from '../share/externalLinks.ts'
 
-export const SUGGEST_FEATURE_URL = 'https://tally.so/r/4a7O8r'
 export const SUGGEST_OFFLINE_TEXT =
   "You're offline. Reconnect to the internet to send a suggestion or feedback. Nothing has been sent."
 

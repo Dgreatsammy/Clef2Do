@@ -117,8 +117,8 @@ describe('HymnCatalogue (preview)', () => {
     await choose('');
     await type('Amazing Grace');
     const card = container.querySelector('.catalogue__card') as HTMLElement;
-    expect(card.textContent).toContain('Metre: 8.6.8.6');
-    expect(card.textContent).toContain('New Britain (primary)');
+    expect(card.textContent).toContain('Metre: 8.6.8.6 (not confirmed)');
+    expect(card.textContent).toContain('New Britain (primary, per a secondary source)');
     expect(card.textContent).toContain('Hephzibah (alternative');
     expect(card.textContent).toContain('Text rights: Rights not yet established');
     expect(card.textContent).toContain('Score rights: Shared under CC0 1.0');
@@ -130,6 +130,10 @@ describe('HymnCatalogue (preview)', () => {
     const card = container.querySelector('.catalogue__card') as HTMLElement;
     expect(card.textContent).toContain('First line: All-gracious Master, glorious God');
     expect(card.textContent).toContain('© 2020 C. Michael Pilato. License: CC-BY-3.0');
+    const link = card.querySelector('a[href="https://creativecommons.org/licenses/by/3.0/"]');
+    expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(card.textContent).toContain('as stated by the score file’s source; not independently verified');
     await type('Silent Night');
     expect(container.querySelector('.catalogue__card')?.textContent).not.toContain('First line');
   });

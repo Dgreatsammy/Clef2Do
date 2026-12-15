@@ -9,7 +9,7 @@ function libraryJson(): unknown {
     key: 'C major', keyChanges: false, format: 'MXL', parts: 'Piano', partCount: 1, file: 'a-aaaaaaaa.mxl', bytes: 1, sha256: SHA_A, fileRights: 'CC0',
     source: { name: 'n', repoUrl: 'https://e.test', commit: 'a'.repeat(40), path: 'p', permalink: 'https://e.test/p', licence: 'CC0 1.0', licenceUrl: 'https://e.test/l', attribution: 'a' },
   };
-  const lib2 = { ...entry, id: 'lib-b', sha256: 'b'.repeat(64), file: 'b-bbbbbbbb.mxl' };
+  const lib2 = { ...entry, format: 'MusicXML', id: 'lib-b', sha256: 'b'.repeat(64), file: 'b-bbbbbbbb.mxl' };
   return { version: 1, generatedBy: 't', count: 2, totalBytes: 2, entries: [entry, lib2] };
 }
 

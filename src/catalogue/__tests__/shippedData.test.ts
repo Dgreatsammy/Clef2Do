@@ -12,11 +12,11 @@ const fs = (await import(/* @vite-ignore */ fsSpec)) as NodeFs;
 const root = `${(import.meta as ImportMeta & { dirname: string }).dirname}/../../..`;
 const raw = fs.readFileSync(`${root}/public/catalogue/cac-catalogue.json`, 'utf8');
 const json = JSON.parse(raw) as HymnCatalogue;
-const library = (JSON.parse(fs.readFileSync(`${root}/public/library/catalogue.json`, 'utf8')) as { entries: { id: string; sha256: string; source: { licence: string } }[] }).entries;
+const library = (JSON.parse(fs.readFileSync(`${root}/public/library/catalogue.json`, 'utf8')) as { entries: { id: string; sha256: string; format: 'MXL' | 'MusicXML'; source: { licence: string } }[] }).entries;
 
 describe('shipped hymn catalogue', () => {
   it('passes the validator against the shipped library catalogue', () => {
-    const r = validateCatalogue(json, { library });
+    const r = validateCatalogue(json, { library: library.map((l) => ({ id: l.id, sha256: l.sha256, format: l.format, hymnId: l.id })) });
     expect(r.ok ? [] : r.errors).toEqual([]);
   });
 
@@ -124,5 +124,24 @@ describe('shipped hymn catalogue', () => {
 
   it('is small enough to ship with the app', () => {
     expect(raw.length).toBeLessThan(60_000);
+  });
+
+  it('does not present the Wikipedia-sourced tune pairings or the implied metre as confirmed', () => {
+    const grace = json.associations.filter((a) => a.hymnId === 'amazing-grace' && a.source.kind === 'secondary');
+    expect(grace.length).toBeGreaterThan(0);
+    for (const a of grace) {
+      const v = json.verifications.find((x) => x.subjectType === 'association' && x.subjectId === a.id);
+      expect(v?.result).toBe('partial');
+      expect(v?.notes).toBe('Secondary source only; not checked against a hymnal.');
+    }
+    const metre = json.verifications.find((x) => x.subjectType === 'hymn' && x.subjectId === 'amazing-grace');
+    expect(metre?.result).toBe('partial');
+  });
+
+  it('marks the four text rights that rest on the score file\'s own statement', () => {
+    const marked = json.rights.filter((r) => r.sourceStatedOnly === true).map((r) => r.subjectId).sort();
+    expect(marked).toEqual(['at-calvary', 'for-a-thousand-tongues', 'lift-every-voice-and-sing', 'where-you-lead']);
+    const cc = json.rights.find((r) => r.subjectId === 'for-a-thousand-tongues' && r.subjectType === 'hymn-text');
+    expect(cc?.licenceUrl).toMatch(/^https:\/\/creativecommons\.org\//);
   });
 });

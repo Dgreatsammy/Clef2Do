@@ -155,5 +155,11 @@ describe('catalogue search (synthetic fixtures)', () => {
       expect(describeRights(cat().rights[3])).toMatch(/restricted/i);
       expect(describeRights(undefined)).toMatch(/not recorded/i);
     });
+    it('says so when the only basis is the score file\'s own rights statement', () => {
+      const pd = { ...cat().rights[0]!, sourceStatedOnly: true };
+      expect(describeRights(pd)).toBe('Public domain as stated by the score file’s source; not independently verified');
+      const cc = { ...cat().rights[1]!, sourceStatedOnly: true };
+      expect(describeRights(cc)).toBe('Shared under CC BY 3.0, as stated by the score file’s source; not independently verified');
+    });
   });
 });

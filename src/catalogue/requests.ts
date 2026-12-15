@@ -2,7 +2,7 @@
 // anywhere and a request never becomes catalogue data by itself: the catalogue file is built by maintainers, and
 // its validator rejects a file that carries requests. To send a request, the user copies its text into the
 // project's feedback form.
-import { SUGGEST_FEATURE_URL } from '../components/SuggestFeature.tsx';
+import { SUGGEST_FEATURE_URL } from '../share/externalLinks.ts';
 import type { CommunityRequest } from './types.ts';
 
 export const REQUESTS_STORAGE_KEY = 'solfa-studio.catalogue-requests';

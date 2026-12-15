@@ -226,7 +226,7 @@ Option A from Phase 0 (static JSON shipped with the app) is used. `public/catalo
 
 ## 11. Checks
 
-The validator (`src/catalogue/validate.ts`) and the drift test in `src/catalogue/__tests__/` fail on: a dangling reference; two entries with the same number in one edition; a hymn without a hymn-text RightsRecord; an association without a source; two primaries in one scope; a first line, printed first line or lyrics that the rights do not allow; a playable score that fails any of its three conditions; a numeric id; an evidence field; a `requests` key; a demonstration edition entry not marked `demo`.
+The validator (`src/catalogue/validate.ts`) and the drift test in `src/catalogue/__tests__/` fail on: a dangling reference; two entries with the same number in one edition; a hymn without a hymn-text RightsRecord; an association without a source; two primaries in one scope; a first line, printed first line or lyrics that the rights do not allow; a playable score that fails any of its three conditions; a score whose `format` or `hymnId` differs from its library entry when the entry gives one; an alternative title over 80 characters or notes over 500 characters (those fields are for short labels and caveats, never hymn text); a numeric id; an evidence field; a `requests` key; a demonstration edition entry not marked `demo`.
 
 ## 12. Open decisions for the owner
 

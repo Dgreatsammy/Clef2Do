@@ -3,9 +3,9 @@ import type { ReactElement } from 'react'
 import { loadHymnCatalogue } from '../../catalogue/loader.ts'
 import type { CatalogueLoad } from '../../catalogue/loader.ts'
 import { REQUEST_FORM_URL, addRequest, loadRequests, removeRequest, requestText } from '../../catalogue/requests.ts'
-import { describeRights, searchHymns } from '../../catalogue/search.ts'
+import { describeRights, describeTuneBasis, searchHymns } from '../../catalogue/search.ts'
 import type { SearchResult } from '../../catalogue/search.ts'
-import type { HymnCatalogue as Catalogue } from '../../catalogue/types.ts'
+import type { HymnCatalogue as Catalogue, RightsRecord } from '../../catalogue/types.ts'
 import { fetchScoreFile } from '../../library/libraryClient.ts'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
 import type { CommunityRequest } from '../../catalogue/types.ts'
@@ -44,7 +44,10 @@ function ResultCard(props: {
   const { hymn } = result
   const entry = openableEntry(result, library)
   const scoreRights = result.playableScore === null ? undefined : catalogue.rights.find((r) => r.subjectType === 'score' && r.subjectId === result.playableScore?.id)
-  const notices = [result.textRights.notice, scoreRights?.notice ?? null].filter((n): n is string => n !== null)
+  const notices = [result.textRights, scoreRights].filter((r): r is RightsRecord => r !== undefined && r.notice !== null)
+  const metreUnconfirmed = catalogue.verifications.some(
+    (v) => v.subjectType === 'hymn' && v.subjectId === hymn.id && v.field === 'metadata' && v.result !== 'pass',
+  )
   const sources = catalogue.associations.filter((a) => a.hymnId === hymn.id)
   return (
     <li className="catalogue__card">
@@ -69,14 +72,14 @@ function ResultCard(props: {
       )}
       {result.firstLine !== null ? <p className="library__meta">First line: {result.firstLine}</p> : null}
       {result.lyricSnippet !== null ? <p className="library__meta">Lyrics: {result.lyricSnippet}</p> : null}
-      <p className="library__meta">Metre: {hymn.metre ?? 'unknown'}</p>
+      <p className="library__meta">Metre: {hymn.metre ?? 'unknown'}{hymn.metre !== null && metreUnconfirmed ? ' (not confirmed)' : ''}</p>
       {result.tunes.length > 0 ? (
         <ul className="catalogue__list" role="list">
           {result.tunes.map((t) => (
             <li key={`${t.tune.id}-${t.editionId ?? 'any'}`}>
               Tune: {t.tune.name} ({t.role}
               {t.verses !== null && t.verses !== 'all' ? `, verses ${t.verses}` : ''}
-              {t.verification === 'unverified' ? ', unverified' : ''}).{' '}
+              {describeTuneBasis(t)}).{' '}
               {t.otherHymns.length > 0
                 ? `Other hymns to this tune: ${t.otherHymns.map((h) => h.title).join(', ')}.`
                 : 'No other hymn in this catalogue uses this tune.'}
@@ -88,8 +91,18 @@ function ResultCard(props: {
       )}
       <p className="library__meta">Text rights: {describeRights(result.textRights)}.</p>
       {result.playableScore !== null ? <p className="library__meta">Score rights: {describeRights(scoreRights)}.</p> : null}
-      {notices.map((n) => (
-        <p key={n} className="library__meta">{n}</p>
+      {notices.map((r) => (
+        <p key={r.id} className="library__meta">
+          {r.notice}
+          {r.licenceUrl !== null ? (
+            <>
+              {' '}
+              <a href={r.licenceUrl} target="_blank" rel="noopener noreferrer">
+                {r.licence ?? 'Licence'} licence
+              </a>
+            </>
+          ) : null}
+        </p>
       ))}
       {entry !== null ? (
         <p className="catalogue__open">

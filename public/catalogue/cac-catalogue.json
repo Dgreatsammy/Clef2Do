@@ -371,7 +371,8 @@
       "source": {
         "name": "Wikipedia, \"Amazing Grace\" (revision 1391404051), a secondary source",
         "url": "https://en.wikipedia.org/w/index.php?title=Amazing_Grace&oldid=1391404051",
-        "note": "Says that in 1835 the words were joined to the tune \"New Britain\", the tune it is most frequently sung to today."
+        "note": "Says that in 1835 the words were joined to the tune \"New Britain\", the tune it is most frequently sung to today.",
+        "kind": "secondary"
       },
       "verification": "source-stated",
       "notes": "The library score for this hymn is on this tune (OpenTiles provenance names it)."
@@ -386,7 +387,8 @@
       "source": {
         "name": "Wikipedia, \"Amazing Grace\" (revision 1391404051), a secondary source",
         "url": "https://en.wikipedia.org/w/index.php?title=Amazing_Grace&oldid=1391404051",
-        "note": "Says the first known setting of the words to music (1808) used the tune \"Hephzibah\" by John Jenkins Husband."
+        "note": "Says the first known setting of the words to music (1808) used the tune \"Hephzibah\" by John Jenkins Husband.",
+        "kind": "secondary"
       },
       "verification": "source-stated",
       "notes": null
@@ -401,7 +403,8 @@
       "source": {
         "name": "Wikipedia, \"Amazing Grace\" (revision 1391404051), a secondary source",
         "url": "https://en.wikipedia.org/w/index.php?title=Amazing_Grace&oldid=1391404051",
-        "note": "Says that in the late 19th century the verses were sung to \"Arlington\" about as often as to \"New Britain\"."
+        "note": "Says that in the late 19th century the verses were sung to \"Arlington\" about as often as to \"New Britain\".",
+        "kind": "secondary"
       },
       "verification": "source-stated",
       "notes": null
@@ -416,7 +419,8 @@
       "source": {
         "name": "OpenTiles provenance.json at the pinned commit (the library source)",
         "url": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/silent-night/provenance.json",
-        "note": "The library catalogue records the tune name \"STILLE NACHT\"; the provenance file credits Gruber (1818)."
+        "note": "The library catalogue records the tune name \"STILLE NACHT\"; the provenance file credits Gruber (1818).",
+        "kind": "library-provenance"
       },
       "verification": "source-stated",
       "notes": null
@@ -431,7 +435,8 @@
       "source": {
         "name": "OpenTiles provenance.json at the pinned commit (the library source)",
         "url": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/good-king-wenceslas/provenance.json",
-        "note": "The provenance file names the melody \"Tempus adest floridum\", from Piae Cantiones (1582)."
+        "note": "The provenance file names the melody \"Tempus adest floridum\", from Piae Cantiones (1582).",
+        "kind": "library-provenance"
       },
       "verification": "source-stated",
       "notes": null
@@ -446,7 +451,8 @@
       "source": {
         "name": "OpenTiles provenance.json at the pinned commit (the library source)",
         "url": "https://github.com/KunalGehlot/OpenTiles/blob/29c35d29d8edd6bcc0406af753fe93acfd341f79/catalogue/pieces/deck-the-halls/provenance.json",
-        "note": "The provenance file names the Welsh carol \"Nos Galan\"."
+        "note": "The provenance file names the Welsh carol \"Nos Galan\".",
+        "kind": "library-provenance"
       },
       "verification": "source-stated",
       "notes": null
@@ -594,7 +600,8 @@
         "showFirstLine": true,
         "showFullLyrics": false,
         "publishScore": false
-      }
+      },
+      "sourceStatedOnly": true
     },
     {
       "id": "rights-text-at-calvary",
@@ -611,7 +618,8 @@
         "showFirstLine": true,
         "showFullLyrics": false,
         "publishScore": false
-      }
+      },
+      "sourceStatedOnly": true
     },
     {
       "id": "rights-text-where-you-lead",
@@ -628,7 +636,8 @@
         "showFirstLine": true,
         "showFullLyrics": false,
         "publishScore": false
-      }
+      },
+      "sourceStatedOnly": true
     },
     {
       "id": "rights-text-for-a-thousand-tongues",
@@ -645,7 +654,8 @@
         "showFirstLine": true,
         "showFullLyrics": false,
         "publishScore": false
-      }
+      },
+      "sourceStatedOnly": true
     },
     {
       "id": "rights-text-amazing-grace",
@@ -1042,8 +1052,8 @@
       "field": "metadata",
       "checker": "P6 prototype data author, against the cited source",
       "date": "2026-12-15",
-      "result": "pass",
-      "notes": "Pairing as stated by the cited source; not checked against any hymnbook."
+      "result": "partial",
+      "notes": "Secondary source only; not checked against a hymnal."
     },
     {
       "subjectType": "association",
@@ -1051,8 +1061,8 @@
       "field": "metadata",
       "checker": "P6 prototype data author, against the cited source",
       "date": "2026-12-15",
-      "result": "pass",
-      "notes": "Pairing as stated by the cited source; not checked against any hymnbook."
+      "result": "partial",
+      "notes": "Secondary source only; not checked against a hymnal."
     },
     {
       "subjectType": "association",
@@ -1060,8 +1070,8 @@
       "field": "metadata",
       "checker": "P6 prototype data author, against the cited source",
       "date": "2026-12-15",
-      "result": "pass",
-      "notes": "Pairing as stated by the cited source; not checked against any hymnbook."
+      "result": "partial",
+      "notes": "Secondary source only; not checked against a hymnal."
     },
     {
       "subjectType": "association",

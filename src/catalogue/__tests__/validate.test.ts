@@ -146,9 +146,34 @@ describe('validateCatalogue (synthetic fixtures)', () => {
       expect(has(errorsOf((c) => { c.verifications = []; }), 'no passing score VerificationRecord')).toBe(true);
       expect(has(errorsOf((c) => { c.verifications[0]!.result = 'partial'; }), 'no passing score VerificationRecord')).toBe(true);
     });
+    it('rejects a score whose format or hymn differs from its library entry, when the entry says', () => {
+      const lib = [{ id: 'lib-a', sha256: SHA_A, format: 'MXL' as const, hymnId: 'syn-alpha' }, LIBRARY[1]!];
+      expect(errorsOf(() => {}, lib)).toEqual([]);
+      expect(has(errorsOf((c) => { c.scores[0]!.format = 'MusicXML'; }, lib), 'differs from the library entry\'s MXL')).toBe(true);
+      expect(has(errorsOf((c) => { c.scores[0]!.hymnId = 'syn-beta'; }, lib), 'differs from the library entry\'s hymn syn-alpha')).toBe(true);
+    });
     it('lists a non-playable score without any of that', () => {
       expect(SHA_A).toHaveLength(64);
       expect(errorsOf((c) => { c.scores[1]!.libraryEntryId = null; })).toEqual([]);
+    });
+  });
+
+  describe('hymn text length (no hymn text in notes or alternative titles)', () => {
+    it('accepts alternative titles up to 80 characters and notes up to 500', () => {
+      expect(errorsOf((c) => { c.hymns[0]!.altTitles = ['x'.repeat(80)]; c.hymns[0]!.notes = 'n'.repeat(500); })).toEqual([]);
+    });
+    it('rejects an alternative title over 80 characters', () => {
+      expect(has(errorsOf((c) => { c.hymns[0]!.altTitles = ['x'.repeat(81)]; }), 'altTitles has an entry longer than 80')).toBe(true);
+    });
+    it('rejects notes over 500 characters', () => {
+      expect(has(errorsOf((c) => { c.hymns[0]!.notes = 'n'.repeat(501); }), 'notes is longer than 500')).toBe(true);
+    });
+  });
+
+  describe('basis fields', () => {
+    it('rejects a sourceStatedOnly that is not true or false, and an unknown source kind', () => {
+      expect(has(errorsOf((c) => { (c.rights[0] as unknown as Record<string, unknown>).sourceStatedOnly = 'yes'; }), 'sourceStatedOnly must be true or false')).toBe(true);
+      expect(has(errorsOf((c) => { (c.associations[0]!.source as unknown as Record<string, unknown>).kind = 'blog'; }), 'source.kind must be')).toBe(true);
     });
   });
 

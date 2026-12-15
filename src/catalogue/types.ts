@@ -29,6 +29,11 @@ export interface RightsRecord {
   /** Where the rights statement comes from: a text or a URL. */
   source: string;
   uses: PermittedUses;
+  /**
+   * True when the only basis for this status is the rights statement in the score file's own source, with no
+   * independent check. The status and the permitted uses are unchanged; the wording shown to the reader says so.
+   */
+  sourceStatedOnly?: boolean;
 }
 
 export interface Topic {
@@ -68,8 +73,13 @@ export interface Tune {
 export type AssociationRole = 'primary' | 'alternative';
 export type AssociationVerification = 'unverified' | 'source-stated' | 'musically-verified' | 'disputed';
 
+/** What kind of source states an association: a primary one (a hymnal), a secondary one (an article), or the library's own provenance record. */
+export type AssociationSourceKind = 'primary' | 'secondary' | 'library-provenance';
+
 export interface AssociationSource {
   name: string;
+  /** Absent means the kind is not recorded. */
+  kind?: AssociationSourceKind;
   url: string | null;
   note: string;
 }
@@ -174,4 +184,8 @@ export interface CommunityRequest {
 export interface LibraryRef {
   id: string;
   sha256: string;
+  /** When given, a score that points to this entry must use the same format. */
+  format?: 'MXL' | 'MusicXML';
+  /** When given, a score that points to this entry must belong to this hymn. */
+  hymnId?: string;
 }

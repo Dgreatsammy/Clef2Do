@@ -13,12 +13,14 @@ Titles, composers, keys, formats, sha256 values and licences come from `public/l
 | Good King Wenceslas | licensed, CC0 1.0 | unknown, same reason |
 | Deck the Halls | licensed, CC0 1.0 | unknown, same reason |
 | We Wish You a Merry Christmas | licensed, CC0 1.0 | unknown, same reason |
-| Lift Every Voice and Sing | public domain (the file says "Public Domain (Encoding by MSAC: CC0)") | public domain. First line "Lift every voice and sing" is verse 1 of the file's own lyric underlay |
-| At Calvary | public domain (the file says "Public Domain") | public domain. First line "Years I spent in vanity and pride" is verse 1 of the file's own underlay |
-| Where You Lead | public domain (the file says "Public Domain") | public domain. First line "Father, hear the prayer we offer" is verse 1 of the file's own underlay |
-| For a Thousand Tongues | licensed, CC BY 3.0 | licensed, CC BY 3.0. First line "All-gracious Master, glorious God" is verse 1 of the file's own underlay; the notice "© 2020 C. Michael Pilato. License: CC-BY-3.0" is shown with it |
+| Lift Every Voice and Sing | public domain (the file says "Public Domain (Encoding by MSAC: CC0)") | public domain as stated by the score file's source; not independently verified. First line "Lift every voice and sing" is verse 1 of the file's own lyric underlay |
+| At Calvary | public domain (the file says "Public Domain") | public domain as stated by the score file's source; not independently verified. First line "Years I spent in vanity and pride" is verse 1 of the file's own underlay |
+| Where You Lead | public domain (the file says "Public Domain") | public domain as stated by the score file's source; not independently verified. First line "Father, hear the prayer we offer" is verse 1 of the file's own underlay |
+| For a Thousand Tongues | licensed, CC BY 3.0 | licensed, CC BY 3.0, as stated by the score file's source; not independently verified. First line "All-gracious Master, glorious God" is verse 1 of the file's own underlay; the notice "© 2020 C. Michael Pilato. License: CC-BY-3.0" is shown with it |
 
 Full lyrics are stored for none of them (`showFullLyrics` is false everywhere).
+
+**Source-stated rights.** For the four hymns with a public domain or CC BY text status, the only basis is the rights statement inside the library file itself, as recorded in the library catalogue. Nobody has checked the hymn text against an independent source. Their records keep their status and permitted uses (a first line may be shown) and carry `sourceStatedOnly: true`. The card says "as stated by the score file's source; not independently verified". A licence link (`licenceUrl`) is shown next to the notice wherever a record has one.
 
 Ambiguity to flag: the library catalogue lists "O for a thousand tongues to sing" as an alternative title of *For a Thousand Tongues*, but the underlay in the file begins "All-gracious Master, glorious God" (syllables All-gra-cious). The record keeps both and says so in its note. The owner may want to check which text this score is meant to carry.
 
@@ -37,7 +39,7 @@ The `author` of a hymn is set only for *Lift Every Voice and Sing* (the library 
 
 The OpenTiles provenance files are at <https://github.com/KunalGehlot/OpenTiles> at the commit pinned in the library catalogue (29c35d29d8edd6bcc0406af753fe93acfd341f79), under `catalogue/pieces/<piece>/provenance.json`.
 
-Wikipedia is a secondary source. These pairings are therefore `source-stated`, not `musically-verified`, and none is checked against a hymnbook.
+Wikipedia is a secondary source. These pairings are therefore `source-stated`, not `musically-verified`, and none is checked against a hymnbook. Their association sources carry `kind: "secondary"` and their verification records are `partial` with the note "Secondary source only; not checked against a hymnal." The card shows the basis on the tune line, for example "Tune: New Britain (primary, per a secondary source)". The three other pairings carry `kind: "library-provenance"` and show "per its source".
 
 **Many-to-many.** Hymn to tune is many-to-many in the real data: *Amazing Grace* has three tunes with different roles. Tune to hymn is one-to-one in the shipped data. No cited source in the repository or the reachable sources shows a second hymn on one of these tunes, so none was invented. The tune-to-hymn direction ("Other hymns to this tune") is tested with synthetic fixtures in `src/catalogue/__tests__/fixtures.ts`, which are labelled synthetic.
 
@@ -45,7 +47,7 @@ Not recorded for lack of a source: the tune names, composers and metres of *At C
 
 ## 3. Metre
 
-Only one metre is recorded: *Amazing Grace*, `8.6.8.6`. The same Wikipedia revision says that hymns of Newton's time were commonly written in common metre (8.6.8.6) and that the tunes Amazing Grace was sung to can all be sung in common metre. That implies the text's metre; it does not state it. The verification record is therefore `partial`. All other metres are null.
+Only one metre is recorded: *Amazing Grace*, `8.6.8.6`. The same Wikipedia revision says that hymns of Newton's time were commonly written in common metre (8.6.8.6) and that the tunes Amazing Grace was sung to can all be sung in common metre. That implies the text's metre; it does not state it. The verification record is therefore `partial`, and the card shows "Metre: 8.6.8.6 (not confirmed)". All other metres are null.
 
 ## 4. Topics
 

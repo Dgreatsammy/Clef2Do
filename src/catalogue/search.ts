@@ -4,6 +4,7 @@
 import { normalise } from '../library/search.ts';
 import type {
   AssociationRole,
+  AssociationSourceKind,
   AssociationVerification,
   Edition,
   EditionEntry,
@@ -41,6 +42,8 @@ export interface TuneRef {
   role: AssociationRole;
   verses: string | null;
   verification: AssociationVerification;
+  /** What kind of source states the pairing, when recorded. */
+  sourceKind: AssociationSourceKind | null;
   editionId: string | null;
   /** Other hymns that share this tune in the catalogue. */
   otherHymns: { id: string; title: string }[];
@@ -100,17 +103,36 @@ function numberOrder(a: string, b: string): number {
 /** Plain-words rights status, for the result card. */
 export function describeRights(record: RightsRecord | undefined): string {
   if (record === undefined) return 'Rights not recorded';
+  const stated = record.sourceStatedOnly === true;
   switch (record.status) {
     case 'public-domain-verified':
-      return 'Public domain (checked against a recorded source)';
+      return stated
+        ? 'Public domain as stated by the score file’s source; not independently verified'
+        : 'Public domain (checked against a recorded source)';
     case 'licensed':
-      return `Shared under ${record.licence ?? 'a licence'}`;
+      return stated
+        ? `Shared under ${record.licence ?? 'a licence'}, as stated by the score file’s source; not independently verified`
+        : `Shared under ${record.licence ?? 'a licence'}`;
     case 'permission-granted':
       return 'Shown with the rights holder’s permission';
     case 'restricted':
       return 'Restricted: details only, nothing else is shown';
     default:
       return 'Rights not yet established: details only';
+  }
+}
+
+/** How the pairing is known, from its verification and the kind of its source: never more certain than the source. */
+export function describeTuneBasis(t: TuneRef): string {
+  switch (t.verification) {
+    case 'musically-verified':
+      return '';
+    case 'disputed':
+      return ', disputed';
+    case 'unverified':
+      return ', unverified';
+    default:
+      return t.sourceKind === 'secondary' ? ', per a secondary source' : ', per its source';
   }
 }
 
@@ -223,6 +245,7 @@ export function searchHymns(catalogue: HymnCatalogue, query: string, options: Se
         role: a.role,
         verses: a.verses,
         verification: a.verification,
+        sourceKind: a.source.kind ?? null,
         editionId: a.editionId,
         otherHymns: [...others].map(([id, title]) => ({ id, title })),
       });
