@@ -756,6 +756,7 @@ These entries are reasonable working assumptions but have not been verified agai
 | **Rationale** | The owner approved the vocabulary and the Do-based minor reading, and asked that ties, rests and SATB rows be shown clearly. One engine (`majorDegree`) with a different reference for minor keeps a single conversion path; the standard style needs no change. Showing the pitch name and an exact status text for the unmapped alterations never loses or replaces musical information. |
 | **Impact** | `src/music/solfa/majorKey.ts` (`minorTonic`), `syllables.ts` (vocabulary and mapping table), `convert.ts` (`compactSolfaForPitch`, used only by the compact path); additive fields on `ViewItem` (`tieNext`, `compactLetter`, `compactStatus`, `compactTones`, `compactAriaLabel`, `compactTitle`); `compactNotation.ts` (parser reads the new syllables longest first, notices, widths); `BeatCell`, `ScoreView`, `App.css`, `printStyles.css` (compact branch only). `solfaForPitch`, `formatNote` output and the standard DOM are unchanged. |
 | **Source** | Owner instruction of 2026-11-18. |
+| **Amendment (2026-12-16)** | D-102 (owner instruction) adds `me` = raised Mi: (3, +1) reads `me` and no longer `f`, and `me` is no longer rejected. The rest of this entry is unchanged. |
 | **Note (2026-11-18)** | D-058: a compact token is now syllable + register marks + duration, for example `d':`, `s,:-`, `moh,.`. The parser accepts a run of one mark kind straight after a syllable and before the duration. Everything else in this entry is unchanged; the supplied exact string `s:.f.m.f.s.m.f:...d:-d:-` is written in octave 4 in C major, so it stays unmarked. |
 
 ### D-055 — Compact style: fermatas, barlines, repeats, endings and navigation markings (annotations only; playback of repeats and navigation superseded by D-062)
@@ -1383,6 +1384,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-102 — Compact style: a note spelled as raised Mi reads `me` (amends D-054)
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-16 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | (1) **Syllable.** `me` = raised Mi. The raised set is now `de ri me fi se le`, the lowered set is `moh loh toh`, and `le` stays RAISED La. (2) **Mapping.** (degree 3, alteration +1) reads `me`, relative to the key's Do (the minor tonic in a minor key, D-054). Examples: E♯ in C major, A♯ in F major, B♯ in G major. The mapping is by spelling: a natural F is degree 4, alteration 0, and stays `f`. In a Do-based minor key the plain third (C♯ in A minor) is still `m`; raised Mi is the double-sharp spelling. (3) **Unchanged.** The other enharmonic readings stay: raised Ti = `d`, lowered Fa = `m`, lowered Do = `t`. Lowered Re, lowered Sol and every double alteration still have no approved syllable and nothing is substituted for them. (4) **Register.** A note's octave mark comes from its written letter, as for every other spelling, so `me` takes exactly the register `m` has for the same letter and octave (E♯4 and E4 share an octave). (5) **Parser.** The compact notation parser reads `me` longest-first, so `me:` is a raised-Mi note with a duration, never `m` followed by an unknown `e`; `m:e:` is still an error at the `e`. Tooltip and screen-reader text read "me (raised Mi), written as E♯". |
+| **Rationale** | The owner's convention includes raised fi, de, se, ri, me, le and lowered moh, loh, toh. D-054 had left `me` out and read raised Mi as `f`, which silently substituted another syllable for a note the score spells as raised Mi. |
+| **Impact** | `src/music/solfa/syllables.ts` (table, enharmonic list, parser list, meaning), `src/presentation/compactNotation.ts` (comments), `src/transcribe/toMusicXml.ts` (comment); `.kiro/steering/solfa-rules.md` section 3. Tests: `src/music/__tests__/compactSolfa.test.ts`, `src/presentation/__tests__/compactChromatic.test.ts`, `compactParserSyllables.test.ts`, and the independent oracle `registerOracle.ts`. Playback and pitches are untouched; only the label of a spelled raised-Mi note changes. Amends D-054 (the vocabulary and the enharmonic list) and the register note of D-058 (E♯ keeps its letter's register, now shown as `me`). |
+| **Source** | Owner instruction. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1585,9 +1599,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 84 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-101) |
+| Accepted | 85 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-102) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **118** |
+| **Total entries** | **119** |

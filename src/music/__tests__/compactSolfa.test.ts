@@ -44,24 +44,25 @@ describe('minorTonic', () => {
 });
 
 describe('approved vocabulary', () => {
-  it('has exactly the eight approved chromatic syllables, spelled exactly', () => {
+  it('has exactly the nine approved chromatic syllables (D-054, plus me from D-102), spelled exactly', () => {
     expect(COMPACT_CHROMATIC_SYLLABLES).toEqual({
-      '1,1': 'de', '2,1': 'ri', '4,1': 'fi', '5,1': 'se', '6,1': 'le', '3,-1': 'moh', '6,-1': 'loh', '7,-1': 'toh',
+      '1,1': 'de', '2,1': 'ri', '3,1': 'me', '4,1': 'fi', '5,1': 'se', '6,1': 'le', '3,-1': 'moh', '6,-1': 'loh', '7,-1': 'toh',
     });
-    expect([...COMPACT_SYLLABLES].sort()).toEqual(['d', 'de', 'f', 'fi', 'l', 'le', 'loh', 'm', 'moh', 'r', 'ri', 's', 'se', 't', 'toh']);
+    expect([...COMPACT_SYLLABLES].sort()).toEqual(['d', 'de', 'f', 'fi', 'l', 'le', 'loh', 'm', 'me', 'moh', 'r', 'ri', 's', 'se', 't', 'toh']);
   });
 
   it('maps each (degree, alteration) as approved, and nothing else', () => {
     expect(compactSyllableFor(1, 1)).toBe('de');
     expect(compactSyllableFor(2, 1)).toBe('ri');
+    expect(compactSyllableFor(3, 1)).toBe('me'); // D-102: raised Mi, by spelling
+    expect(compactSyllableFor(4, 0)).toBe('f'); // a natural Fa stays f
     expect(compactSyllableFor(4, 1)).toBe('fi');
     expect(compactSyllableFor(5, 1)).toBe('se');
     expect(compactSyllableFor(6, 1)).toBe('le');
     expect(compactSyllableFor(3, -1)).toBe('moh');
     expect(compactSyllableFor(6, -1)).toBe('loh');
     expect(compactSyllableFor(7, -1)).toBe('toh');
-    // existing enharmonic readings stay
-    expect(compactSyllableFor(3, 1)).toBe('f');
+    // the other enharmonic readings stay
     expect(compactSyllableFor(7, 1)).toBe('d');
     expect(compactSyllableFor(4, -1)).toBe('m');
     expect(compactSyllableFor(1, -1)).toBe('t');
@@ -71,7 +72,7 @@ describe('approved vocabulary', () => {
     for (const degree of [1, 2, 3, 4, 5, 6, 7] as const) {
       for (const alteration of [-2, 2, 3, -3]) expect(compactSyllableFor(degree, alteration)).toBeNull();
     }
-    for (const bad of ['re', 'ra', 'me', 'tah', 'so', 'tah', 'di', 'si', 'li']) {
+    for (const bad of ['re', 'ra', 'tah', 'so', 'tah', 'di', 'si', 'li']) {
       expect(COMPACT_SYLLABLES).not.toContain(bad);
     }
   });
@@ -89,12 +90,37 @@ describe('compactSolfaForPitch: major keys', () => {
     expect(show(p('B', -1), major(0))).toBe('toh');
   });
 
-  it('C major: diatonic and enharmonic readings are unchanged', () => {
+  it('C major: diatonic readings are unchanged; raised Mi reads me (D-102); the other enharmonic readings stay', () => {
     expect(['C', 'D', 'E', 'F', 'G', 'A', 'B'].map((s) => show(p(s as Pitch['step']), major(0)))).toEqual(['d', 'r', 'm', 'f', 's', 'l', 't']);
-    expect(show(p('E', 1), major(0))).toBe('f');
+    expect(show(p('E', 1), major(0))).toBe('me'); // D-102: a note spelled as raised Mi
+    expect(show(p('F', 0), major(0))).toBe('f'); // a natural F is still f
     expect(show(p('B', 1), major(0))).toBe('d');
     expect(show(p('F', -1), major(0))).toBe('m');
     expect(show(p('C', -1), major(0))).toBe('t');
+  });
+
+  it('D-102: raised Mi is read against the key, in any key, with the register of the letter E (as m)', () => {
+    // F major (Do = F): A♯ is raised Mi; A natural is plain m.
+    expect(show(p('A', 1), major(-1))).toBe('me');
+    expect(show(p('A', 0), major(-1))).toBe('m');
+    // G major (Do = G): B♯ is raised Mi; C♯... is fi, C natural is f.
+    expect(show(p('B', 1), major(1))).toBe('me');
+    expect(show(p('C', 0), major(1))).toBe('f');
+    // E♭ major (Do = E♭): G♯ is raised Mi; A♭ is f.
+    expect(show(p('G', 1), major(-3))).toBe('me');
+    expect(show(p('A', -1), major(-3))).toBe('f');
+    // Do-based minor (A minor, Do = A): the plain third is C♯ (m), C natural is moh, and raised Mi is C double sharp.
+    expect(show(p('C', 1), { fifths: 0, mode: 'minor' })).toBe('m');
+    expect(show(p('C', 0), { fifths: 0, mode: 'minor' })).toBe('moh');
+    expect(show(p('C', 2), { fifths: 0, mode: 'minor' })).toBe('me');
+    // The register is that of the written letter, so me sits exactly where m would (E♯4 and E4 share an octave).
+    const reg = (pitch: Pitch) => {
+      const r = compactSolfaForPitch(pitch, major(0), { referenceMedian: 60 });
+      return r.kind === 'syllable' ? r.register : null;
+    };
+    expect(reg({ step: 'E', alter: 1, octave: 4 })).toBe(reg({ step: 'E', alter: 0, octave: 4 }));
+    expect(reg({ step: 'E', alter: 1, octave: 5 })).toBe(reg({ step: 'E', alter: 0, octave: 5 }));
+    expect(reg({ step: 'E', alter: 1, octave: 3 })).toBe(reg({ step: 'E', alter: 0, octave: 3 }));
   });
 
   it('C major: no approved mapping is not invented or replaced by a neighbour', () => {

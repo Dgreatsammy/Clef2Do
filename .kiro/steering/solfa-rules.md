@@ -60,11 +60,12 @@ When a note is chromatically altered (raised or lowered by a semitone from the d
 |---|---|---|
 | Do | ♯ | **de** |
 | Re | ♯ | **ri** |
+| Mi | ♯ | **me** (D-102) |
 | Fa | ♯ | **fi** |
 | Sol | ♯ | **se** |
 | La | ♯ | **le** |
 
-> Raised Mi and raised Ti are enharmonic equivalents of Fa and Do respectively; they are read as `f` and `d`. **`me` is not a syllable in the app:** raised Mi reads as `f`, and `me:` is a parse error in the compact parser.
+> Raised Ti is the enharmonic equivalent of Do and is read as `d`. **Raised Mi reads `me` (D-102, owner instruction):** a note spelled as raised Mi (degree 3 with alteration +1 against the key's Do, for example E♯ in C major or A♯ in F major) is `me`. A natural F is degree 4 and stays `f`. `me:` is valid in the compact parser.
 
 ### Lowered (flattened) chromatic syllables
 
@@ -78,7 +79,7 @@ When a note is chromatically altered (raised or lowered by a semitone from the d
 
 > Lowered Fa and lowered Do are enharmonic with Mi and Ti and are read as `m` and `t`. Double alterations have no approved syllable.
 
-The earlier open question about the lowered set (Me/Ma, Te/Ta) is settled by D-054: spelling is exact (`toh` not `tah`, `moh` not `me`, `loh` not `le`).
+The earlier open question about the lowered set (Me/Ma, Te/Ta) is settled by D-054: spelling is exact (`toh` not `tah`, `moh` not `me`, `loh` not `le`); `me` is raised Mi (D-102), not lowered Mi.
 
 ### Accidentals in MusicXML
 
@@ -93,6 +94,7 @@ The earlier open question about the lowered set (Me/Ma, Te/Ta) is settled by D-0
 |---|---|---|
 | `de` | raised Do | (1, +1) |
 | `ri` | raised Re | (2, +1) |
+| `me` | raised Mi (D-102) | (3, +1) |
 | `fi` | raised Fa | (4, +1) |
 | `se` | raised Sol | (5, +1) |
 | `le` | **raised** La | (6, +1) |
@@ -100,9 +102,10 @@ The earlier open question about the lowered set (Me/Ma, Te/Ta) is settled by D-0
 | `loh` | **lowered** La | (6, −1) |
 | `toh` | lowered Ti | (7, −1) |
 
-- Spelling is exact: `toh` not `tah`, `moh` not `me`, `loh` not `le`.
-- Neither `me` nor `ra` nor `re` is a syllable. `le` is raised La (not raised Sol, which is `se`).
-- Enharmonic readings stay: raised Mi = `f`, raised Ti = `d`, lowered Fa = `m`, lowered Do = `t`.
+- Spelling is exact: `toh` not `tah`, `moh` not `me`, `loh` not `le`. `me` is raised Mi (D-102); lowered Mi is `moh`.
+- Neither `ra` nor `re` is a syllable. `le` is raised La (not raised Sol, which is `se`).
+- Raised Mi is read by spelling: (3, +1) is `me`, and a natural F (degree 4) stays `f`. The register of `me` is that of `m` for the same letter and octave.
+- The other enharmonic readings stay: raised Ti = `d`, lowered Fa = `m`, lowered Do = `t`.
 - **No approved syllable** for lowered Re, lowered Sol, double sharps and double flats, or any other alteration. They are shown by pitch name with the exact status text "Not yet supported — under consideration"; nothing is invented or substituted.
 - **Minor keys are Do-based on the minor tonic.** Natural minor is `d r moh f s loh toh d` (A minor: A B C D E F G A). The raised seventh is `t` and the raised sixth is `l`. The same syllables apply in major and minor, decided from the actual pitch against the major scale on Do.
 
@@ -157,7 +160,7 @@ Both conventions are used in English-speaking choral traditions. **Do not implem
 - **Register of a note** = `floor((diatonicIndex(note) − diatonicIndex(Do_k)) / 7)`, with `diatonicIndex = 7 × octave + letter (C = 0 … B = 6)` and Do_k the reference Do above. This is the same letter distance that gives the degree, so degree and register never disagree. A melody whose median lies within 6 semitones of a Do (below or above it) shows the notes around that Do unmarked.
 - The register depends only on the note's own pitch (step, alteration, `<octave>`), the key in force at that note and the part's median. It is **never** inferred from melodic direction, note order or staff position, and a key change inside a score is respected.
 - **Short and degenerate parts:** a single note is the median: it is unmarked when it lies at most 6 semitones above its nearest lower Do (C4 to F♯4 in C major) and otherwise reads one octave below the next Do (G4 alone in C major is `s,`); two notes an octave apart (C4, C5, median 66, the tie) read `d d'`; equal-median candidates are decided by the mean, never by order of appearance; a part of only rests has nothing to mark.
-- **Enharmonic readings keep the sounding register** (§3): B♯4 in C major sounds C5, so it is `d'` when the part's Do is C4 and unmarked `d` when its Do is C5; C♭4 sounds B3, so it is `t,` against C4 (`t,,` against C5); E♯ as Fa and F♭ as Mi keep their letter's register. A note shown as a letter name is marked by its own letter. Chromatic syllables are marked the same way: `toh,` below Do, `de'` above Do'.
+- **Enharmonic readings keep the sounding register** (§3): B♯4 in C major sounds C5, so it is `d'` when the part's Do is C4 and unmarked `d` when its Do is C5; C♭4 sounds B3, so it is `t,` against C4 (`t,,` against C5); E♯ (now `me`, D-102) and F♭ as Mi keep their letter's register. A note shown as a letter name is marked by its own letter. Chromatic syllables are marked the same way: `toh,` below Do, `de'` above Do'.
 - **Sounding pitch.** For a transposing part (`<transpose>`, D-050) the degree stays in the written frame, but the register is taken from the SOUNDING pitch against the SOUNDING tonic: a horn in F with written C5 sounds F4 in F, so it is unmarked `d`; a tenor written an octave up with `<octave-change>` −1 and written G4 sounds G3, so it is `s,`.
 - **Clefs and octave lines are display-only.** `<clef-octave-change>` (for example the tenor's treble-8vb clef) and `<octave-shift>` (8va, 8vb) do not alter `<pitch>`: MusicXML says the pitch data is the true pitch. The importer applies no adjustment for them.
 - **Key shifts** (D-037) keep the degrees, and with the part-relative reference they also keep the marks: a shift moves every pitch and the median by the same interval and the tonic with them, so the same music in another key reads identically, even when the tonic crosses the B/C boundary (C major `d r m d` is `d r m d` in B major too). The fixed octave-4 reference of 2026-11-18 did not have this property.

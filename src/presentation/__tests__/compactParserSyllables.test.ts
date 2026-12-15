@@ -20,6 +20,15 @@ describe('chromatic syllables', () => {
     expect(parse('moh:-')).toEqual([['moh', 2, false]]);
   });
 
+  it('me: is raised Mi with its duration, not m followed by e (D-102)', () => {
+    expect(parse('me:')).toEqual([['me', 1, false]]);
+    expect(parse('me,:-')).toEqual([['me', 2, false]]);
+    expect(parse("m:me.f:me':")).toEqual([['m', 1, false], ['me', 0.5, false], ['f', 1, false], ['me', 1, false]]);
+    expect(parse('de:ri:me:fi:se:le:')).toEqual(['de', 'ri', 'me', 'fi', 'se', 'le'].map((s) => [s, 1, false]));
+    // 'm' then a stray 'e' is still an error at the 'e'
+    expect(parseCompactNotation('m:e:')).toMatchObject({ ok: false, at: 2 });
+  });
+
   it('le: is le, not l followed by e', () => {
     expect(parse('le:')).toEqual([['le', 1, false]]);
     expect(parse('l:')).toEqual([['l', 1, false]]);
@@ -41,7 +50,7 @@ describe('chromatic syllables', () => {
   });
 
   it('unknown or unapproved syllables are rejected at their index, never skipped', () => {
-    for (const [text, at] of [['ta:', 1], ['me:', 1], ['ra:', 1], ['so:', 1], ['re:', 1], ['tah:', 1], ['di:', 1], ['d:ta:', 3]] as const) {
+    for (const [text, at] of [['ta:', 1], ['ra:', 1], ['so:', 1], ['re:', 1], ['tah:', 1], ['di:', 1], ['d:ta:', 3]] as const) {
       const r = parseCompactNotation(text);
       expect(r.ok, text).toBe(false);
       if (!r.ok) expect(r.at, text).toBe(at);

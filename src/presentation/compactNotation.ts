@@ -229,7 +229,7 @@ const DURATION_TABLE: readonly (readonly [string, Crotchets])[] = [
 ];
 
 /**
- * Reads a note-duration sequence such as `s:.f.m:-` or `d':s,:-`. Each token is a syllable (d r m f s l t, or de ri fi se le moh loh toh)
+ * Reads a note-duration sequence such as `s:.f.m:-` or `d':s,:-`. Each token is a syllable (d r m f s l t, or de ri me fi se le moh loh toh)
  * with optional register marks (a run of ' for octaves up or of , for octaves down, never mixed; D-058) or the
  * rest mark '_', then exactly one duration group, matched longest first: ':-:-' (4), ':-:' (3),
  * ':-' (2), ':.' (3/2), ':' (1), '.' (1/2), or a bracket fallback such as (5) or (5/2) for a length
@@ -244,7 +244,7 @@ export function parseCompactNotation(text: string): ParseResult {
   let i = 0;
   while (i < text.length) {
     const isRest = text.charAt(i) === REST_MARK;
-    // Longest syllable first (COMPACT_SYLLABLES is ordered): 'moh' is never 'm' + 'oh', 'le' never 'l' + 'e'.
+    // Longest syllable first (COMPACT_SYLLABLES is ordered): 'moh' is never 'm' + 'oh', 'me' never 'm' + 'e', 'le' never 'l' + 'e'.
     const syllable = isRest ? REST_MARK : (COMPACT_SYLLABLES.find((x) => text.startsWith(x, i)) ?? '');
     const ch = syllable === '' ? text.charAt(i) : syllable;
     if (syllable === '') {

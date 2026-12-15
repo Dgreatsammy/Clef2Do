@@ -80,13 +80,22 @@ describe('every approved syllable through the real path', () => {
     expect(rowTexts(f)).toEqual(['d:f:fi:d:']);
   });
 
-  it('enharmonic readings stay: E♯ = f, B♯ = d, F♭ = m, C♭ = t in C major', () => {
+  it('E♯ = me (D-102); the other enharmonic readings stay: B♯ = d, F♭ = m, C♭ = t in C major', () => {
     const view = fixtureView([[['E#4:2', 'B#4:2', 'Fb4:2', 'Cb5:2']]]);
-    // Sounding 65 72 64 71: median 68 (C5 is 4 away, C4 is 8 away), so Do = C5. E#4 is f, and F♭4 is m, (one octave below),
+    // Sounding 65 72 64 71: median 68 (C5 is 4 away, C4 is 8 away), so Do = C5. E#4 is me (raised Mi), and F♭4 is m, (one octave below),
     // B#4 sounds C5 so it is d (D-058), and Cb5 sounds B4 so it is t, (the octave below C5).
-    expect(rowTexts(view)).toEqual(['f,:d:m,:t,:']);
-    expect(itemsOf(view)[0]?.compactTitle).toBe('Fa,, written as E♯'); // the syllable carries its mark: Fa, (lower octave), then ", written as"
+    expect(rowTexts(view)).toEqual(['me,:d:m,:t,:']);
+    expect(itemsOf(view)[0]?.compactTitle).toBe('me, (raised Mi), written as E♯');
+    expect(itemsOf(view)[0]?.compactAriaLabel).toBe('me, raised Mi, lower octave, written as E sharp');
     expect(itemsOf(view).every((i) => !i.compactLetter && i.compactStatus === undefined)).toBe(true);
+  });
+
+  it('D-102: raised Mi reads me in another key (A♯ in F major) and a natural Fa stays f', () => {
+    const view = fixtureView([[['A#4:2', 'A4:2', 'B4:2', 'Bb4:2']]], { fifths: -1 });
+    // F major, Do = F: A♯ is raised Mi (me), A is Mi (m), B natural is raised Fa (fi), B♭ is Fa (f). Nothing else changes.
+    expect(rowTexts(view)).toEqual(['me:m:fi:f:']);
+    expect(itemsOf(view)[0]?.compactTitle).toMatch(/^me,? \(raised Mi\), written as A♯$/);
+    expect(itemsOf(view)[3]?.compactLetter).toBe(false);
   });
 
   it('an unknown mode is read as major, and the standard notice about it stays', () => {

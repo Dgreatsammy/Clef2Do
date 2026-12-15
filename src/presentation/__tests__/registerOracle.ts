@@ -21,7 +21,7 @@ export const MAJOR_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
 /** (degree, alteration) -> compact syllable, from the approved table plus the enharmonic readings. */
 export const APPROVED: Record<string, string> = {
   '1,1': 'de', '2,1': 'ri', '4,1': 'fi', '5,1': 'se', '6,1': 'le', '3,-1': 'moh', '6,-1': 'loh', '7,-1': 'toh',
-  '3,1': 'f', '7,1': 'd', '4,-1': 'm', '1,-1': 't',
+  '3,1': 'me', '7,1': 'd', '4,-1': 'm', '1,-1': 't',
 };
 export const ACCIDENTAL: Record<number, string> = { [-2]: '𝄫', [-1]: '♭', 0: '', 1: '♯', 2: '𝄪' };
 /** Letter steps of the usual interval for 0..11 semitones (used only when <diatonic> is absent). */
