@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Regression tests on 17 real hymn files uploaded by the owner: 16 originals (SOLFA_REAL_HYMNS_DIR) and the second
-// "private test hymn P" file, a MuseScore 3.2.3 export (SOLFA_REAL_HYMNS_NEW_DIR). The files are NOT in the repo (their
+// "private test hymn P" file, a MuseScore 3.2.3 export (SOLFA_REAL_HYMNS_NEW_DIR), and corrected copies of both "P" files
+// (SOLFA_REAL_HYMNS_CORRECTED_DIR). The files are NOT in the repo (their
 // licensing is unclear); point the variables at directories holding byte-for-byte copies to run them.
 // Without the variable, or for any file missing from the directory, the matching tests are skipped. The
 // behaviours these files exercise are also covered by synthetic tests that always run (hiddenEmptyPart,
@@ -27,9 +28,12 @@ const fsSpec = 'node:fs';
 const { readFileSync, existsSync } = (await import(/* @vite-ignore */ fsSpec)) as NodeFs;
 const DIR = (import.meta.env as Record<string, string | undefined>).SOLFA_REAL_HYMNS_DIR ?? '';
 const NEW_DIR = (import.meta.env as Record<string, string | undefined>).SOLFA_REAL_HYMNS_NEW_DIR ?? '';
+/** Corrected copies of two files (a stated 6/8 added at measure 10 and nothing else), kept in the owner's private repository. */
+const CORRECTED_DIR = (import.meta.env as Record<string, string | undefined>).SOLFA_REAL_HYMNS_CORRECTED_DIR ?? '';
+const CORRECTED_FILES = new Set(['private-hymn-P-corrected.xml', 'private-hymn-Q-corrected.mxl']);
 /** The second "private test hymn P" file lives in its own directory. */
 const NEW_FILES = new Set(['private-hymn-Q.mxl']);
-const dirOf = (name: string): string => (NEW_FILES.has(name) ? NEW_DIR : DIR);
+const dirOf = (name: string): string => (CORRECTED_FILES.has(name) ? CORRECTED_DIR : NEW_FILES.has(name) ? NEW_DIR : DIR);
 const missing = (name: string): boolean => dirOf(name) === '' || !existsSync(`${dirOf(name)}/${name}`);
 
 /**
@@ -507,6 +511,46 @@ describe('real hymn files (17 uploaded: 16 in SOLFA_REAL_HYMNS_DIR, 1 in SOLFA_R
       if (missing('private-hymn-K.mxl')) return;
       const r = await load('private-hymn-K.mxl');
       expect(r.ok).toBe(true);
+    });
+  });
+
+  describe('private test hymn P, corrected copies: 6/8 stated at measure 10 (D-045 amendment 6, D-090)', () => {
+    const PAIRS = [
+      ['private-hymn-P.xml', 'private-hymn-P-corrected.xml'],
+      ['private-hymn-Q.mxl', 'private-hymn-Q-corrected.mxl'],
+    ] as const;
+    /** Every note as shown, per measure and part: syllable and its screen-reader text (which carries the lyric). Cell grouping is left out. */
+    const shown = (view: Awaited<ReturnType<typeof imported>>['view']): string[][] =>
+      view.measures.map((m) => m.rows.map((r) => r.cells.flatMap((c) => c.items.map((i) => `${i.compact}|${i.ariaLabel}`)).join(' ')));
+    const allLyrics = (score: Awaited<ReturnType<typeof imported>>['score']): string =>
+      JSON.stringify(score.parts.map((p) => p.measures.flatMap((m) => m.beatCells.flatMap((c) => c.events.map((e) => (e.kind === 'note' ? e.lyrics : null))))));
+
+    it.each(PAIRS)('%s -> %s: 9/8 to measure 9, 6/8 from measure 10, pickup completed by the final bar, only measures 2, 6 and 8 irregular', { timeout: 60000 }, async (original, corrected) => {
+      if (missing(original) || missing(corrected)) return;
+      const { score, view } = await imported(corrected);
+      for (const p of score.parts) {
+        expect(p.measures.slice(0, 9).every((m) => m.timeSignature.beats === 9 && m.timeSignature.beatType === 8)).toBe(true);
+        expect(p.measures.slice(9).map((m) => `${m.number}:${m.timeSignature.beats}/${m.timeSignature.beatType}`)).toEqual(['10:6/8', '11:6/8', '12:6/8', '13:6/8', '14:6/8', '15:6/8', '16:6/8', '17:6/8']);
+        expect(p.measures[0]).toMatchObject({ inferredPickup: true, inferredPickupBasis: 'completes-meter-change' });
+      }
+      // Measures 2, 6 and 8 hold 12 eighths in a part: not a pure encoding error, so still read as written.
+      expect(view.measures.filter((m) => m.length !== undefined).map((m) => m.number)).toEqual(['2', '6', '8']);
+      expect(view.summary.timeSignature).toBe('9/8');
+      const kinds = view.notices.map((n) => n.kind);
+      expect(kinds).toContain('meterChange');
+      expect(kinds).toContain('inferredPickup');
+      expect(view.notices.find((n) => n.kind === 'meterChange')?.text).toContain('9/8 to 6/8 in measure 10');
+    });
+
+    it.each(PAIRS)('%s -> %s: the sol-fa of every note and the lyrics are unchanged by the stated 6/8', { timeout: 60000 }, async (original, corrected) => {
+      if (missing(original) || missing(corrected)) return;
+      const a = await imported(original);
+      const b = await imported(corrected);
+      expect(shown(b.view)).toEqual(shown(a.view));
+      expect(allLyrics(b.score)).toBe(allLyrics(a.score));
+      expect(shown(b.view).flat().join('').length).toBeGreaterThan(1000);
+      // The "Refrain" direction sits at the start of measure 10 of part 1; it is not navigation.
+      expect(b.view.notices.some((n) => n.kind === 'navigation')).toBe(a.view.notices.some((n) => n.kind === 'navigation'));
     });
   });
 

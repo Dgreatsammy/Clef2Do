@@ -164,7 +164,7 @@ export interface ViewPart {
 export interface ViewNotice {
   /** 'warning' is shown by default; 'info' sits under "Read more" in the summary (D-061). */
   level: 'warning' | 'info';
-  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation' | 'irregularBars' | 'noFixedMetre';
+  kind: 'modeAssumed' | 'partKeyMissing' | 'minor' | 'keyChange' | 'chromatic' | 'microtonal' | 'verses' | 'sharedStaff' | 'sharedStaffRest' | 'repeats' | 'impliedVoiceRest' | 'unresolvedVoiceTime' | 'skippedNotes' | 'partsSelected' | 'hiddenEmptyPart' | 'inferredPickup' | 'fermatas' | 'navigation' | 'irregularBars' | 'noFixedMetre' | 'meterChange';
   text: string;
 }
 
@@ -1220,6 +1220,24 @@ export function buildScoreView(
     });
   }
   for (const text of keyChanges) notices.push({ level: 'info', kind: 'keyChange', text });
+  // A time signature the file states again later in the score (for example 9/8 to 6/8) is read as stated (D-090); the summary
+  // shows only the first, so this says where each change is. Read from the first part that states a time signature.
+  const meterPart = score.parts.find((p) => p.measures[0] !== undefined && p.measures[0].timeStated !== false);
+  if (meterPart !== undefined) {
+    const fmtTime = (t: { beats: number; beatType: number }): string => `${t.beats}/${t.beatType}`;
+    const changes: string[] = [];
+    for (let m = 1; m < meterPart.measures.length; m++) {
+      const a = meterPart.measures[m - 1];
+      const b = meterPart.measures[m];
+      if (a === undefined || b === undefined || b.senzaMisura === true || a.senzaMisura === true) continue;
+      if (fmtTime(a.timeSignature) !== fmtTime(b.timeSignature)) changes.push(`${fmtTime(a.timeSignature)} to ${fmtTime(b.timeSignature)} in measure ${b.number.slice(0, 20)}`);
+    }
+    if (changes.length > 0) {
+      const shown = changes.slice(0, 8).join('; ');
+      const rest = changes.length - 8;
+      notices.push({ level: 'info', kind: 'meterChange', text: `The time signature changes: ${shown}${rest > 0 ? ` and ${rest} more` : ''}. Each bar is read against the time signature in force there.` });
+    }
+  }
   if (hasChromatic) {
     notices.push({
       level: 'info', kind: 'chromatic',
