@@ -69,7 +69,7 @@ What the stage 2 numbers mean: for all 20 files, every XML notehead was found in
 
 Defect found by the staff check: a double-dotted note or rest was drawn with one dot (found on 224 rests of the large Hark! arrangement). Fixed, with synthetic and real-hymn tests.
 
-Not verified: the audio-review WAV renders of I Am Happy in Him were not used as a reference. Only their length agrees with the scheduler (43 beats at 80 BPM is 32.25 s; the files are 33.3 s). A coarse spectral probe of the note frequencies was inconclusive in four-voice polyphony, so no note-level claim is made.
+Not verified: the owner's private WAV renders of I Am Happy in Him were not used as a reference. Only their length agrees with the scheduler (43 beats at 80 BPM is 32.25 s; the files are 33.3 s). A coarse spectral probe of the note frequencies was inconclusive in four-voice polyphony, so no note-level claim is made.
 
 ## Manual checklist
 
