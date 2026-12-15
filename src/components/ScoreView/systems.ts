@@ -15,6 +15,43 @@ export function groupIntoSystems(count: number, size: number = MEASURES_PER_SYST
   return systems
 }
 
+/** The screens on which a system holds as many measures as fit (D-095 amendment); the same query as the phone CSS. */
+export const PHONE_QUERY = '(max-width: 39.99rem)'
+
+/**
+ * Phone layout (D-095 amendment): the sizes of consecutive systems, filling each system with measures while their
+ * natural widths plus the gaps fit in `available`, at most `max` per system and at least one (a measure is never split;
+ * one that is wider than the box scrolls sideways inside its own system). Widths and `available` use the same unit.
+ */
+export function fitSystemSizes(widths: readonly number[], available: number, gap: number, max: number = MEASURES_PER_SYSTEM): number[] {
+  const sizes: number[] = []
+  let count = 0
+  let used = 0
+  for (const width of widths) {
+    const next = used + (count === 0 ? 0 : gap) + width
+    if (count > 0 && (count >= max || next > available + 0.5)) {
+      sizes.push(count)
+      count = 0
+      used = 0
+    }
+    used = used + (count === 0 ? 0 : gap) + width
+    count += 1
+  }
+  if (count > 0) sizes.push(count)
+  return sizes
+}
+
+/** Consecutive measure indices cut into systems of the given sizes. */
+export function groupBySizes(sizes: readonly number[]): number[][] {
+  const systems: number[][] = []
+  let start = 0
+  for (const size of sizes) {
+    systems.push(Array.from({ length: size }, (_, i) => start + i))
+    start += size
+  }
+  return systems
+}
+
 /** Width of the row labels a measure gains when its labels are shown (2rem, D-095), in rem. */
 export const LABEL_WIDTH_REM = 2
 

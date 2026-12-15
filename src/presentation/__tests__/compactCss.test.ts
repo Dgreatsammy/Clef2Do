@@ -60,6 +60,10 @@ describe('compact style: responsive CSS contract', () => {
     expect(rule(appCss, '.measure')).toMatch(/max-width:\s*100%/);
   });
 
+  it('lets ScoreView read each measure at its natural width while it fits phone systems (D-095 amendment)', () => {
+    expect(rule(appCss, '.measures--systems[data-measuring] .system > .measure')).toMatch(/flex-grow:\s*0/);
+  });
+
   it('prints a system whole and unclipped (D-095)', () => {
     const system = rule(printCss, '.system');
     expect(system).toContain('break-inside: avoid');

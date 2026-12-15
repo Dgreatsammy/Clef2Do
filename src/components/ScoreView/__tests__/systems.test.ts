@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupIntoSystems, MEASURES_PER_SYSTEM, systemOverflows } from '../systems.ts';
+import { fitSystemSizes, groupBySizes, groupIntoSystems, MEASURES_PER_SYSTEM, systemOverflows } from '../systems.ts';
 
 describe('groupIntoSystems (D-095)', () => {
   it('is four measures per system', () => {
@@ -34,5 +34,31 @@ describe('systemOverflows (D-095)', () => {
     expect(systemOverflows(800 + 96, 800, 4, true, 16)).toBe(false);
     expect(systemOverflows(900 + 96, 800, 4, true, 16)).toBe(true);
     expect(systemOverflows(900, 800, 1, true, 16)).toBe(true);
+  });
+});
+
+describe('fitSystemSizes: measures per system on phones (D-095 amendment)', () => {
+  it('puts every measure in exactly one system, in order, never splitting one', () => {
+    const widths = [157, 215, 178, 206, 90, 90, 90, 90, 90, 300, 40];
+    const sizes = fitSystemSizes(widths, 306, 4);
+    expect(sizes.reduce((a, b) => a + b, 0)).toBe(widths.length);
+    expect(groupBySizes(sizes).flat()).toEqual(widths.map((_, i) => i));
+  });
+
+  it('adds a measure only while the widths and gaps fit, to at most four', () => {
+    expect(fitSystemSizes([100, 100, 100, 100, 100], 1000, 4)).toEqual([4, 1]);
+    expect(fitSystemSizes([100, 100, 100], 308, 4)).toEqual([3]);
+    expect(fitSystemSizes([100, 100, 100], 307, 4)).toEqual([2, 1]);
+    expect(fitSystemSizes([150, 150, 150], 306, 4)).toEqual([2, 1]);
+    expect(fitSystemSizes([200, 200], 306, 4)).toEqual([1, 1]);
+  });
+
+  it('keeps a measure wider than the box alone in its system (it scrolls inside)', () => {
+    expect(fitSystemSizes([80, 802, 80, 80], 306, 4)).toEqual([1, 1, 2]);
+  });
+
+  it('handles no measures', () => {
+    expect(fitSystemSizes([], 306, 4)).toEqual([]);
+    expect(groupBySizes([])).toEqual([]);
   });
 });

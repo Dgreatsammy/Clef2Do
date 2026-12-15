@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
 import { MINOR_COMPACT_NOTICE, LETTER_NAME_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
-import { groupIntoSystems, systemOverflows } from './systems.ts'
+import { PHONE_QUERY, fitSystemSizes, groupBySizes, groupIntoSystems, systemOverflows } from './systems.ts'
 import MeasureBlock from './MeasureBlock.tsx'
 import ScoreSummary from './ScoreSummary.tsx'
 
@@ -46,8 +46,40 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
     () => ({ ...view, notices: view.notices.filter((n) => !LETTER_NAME_NOTICE_KINDS.includes(n.kind)) }),
     [view],
   )
-  // D-095: four measures to a system, fixed by measure index.
-  const systems = useMemo(() => (grouped ? groupIntoSystems(view.measures.length) : []), [grouped, view.measures.length])
+  // D-095: four measures to a system, fixed by measure index. On phones (D-095 amendment) a system holds as many
+  // consecutive measures, at most four, as fit its width; `phoneSizes` is null everywhere else.
+  const [phoneSizes, setPhoneSizes] = useState<number[] | null>(null)
+  const systems = useMemo(() => {
+    if (!grouped) return []
+    const count = view.measures.length
+    if (phoneSizes !== null && phoneSizes.reduce((a, b) => a + b, 0) === count) return groupBySizes(phoneSizes)
+    return groupIntoSystems(count)
+  }, [grouped, view.measures.length, phoneSizes])
+  // Measures the natural width of every measure (the container's data-measuring switches off flex-grow) and re-cuts the
+  // systems before paint. Notation is untouched: same measures, same order, same content.
+  useLayoutEffect(() => {
+    const root = sectionRef.current
+    const container = root?.querySelector<HTMLElement>('.measures--systems') ?? null
+    if (!grouped || !showMeasures || container === null || typeof ResizeObserver === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const phone = window.matchMedia(PHONE_QUERY)
+    const refit = (): void => {
+      if (!phone.matches) {
+        setPhoneSizes(null)
+        return
+      }
+      container.setAttribute('data-measuring', '')
+      const widths = [...container.querySelectorAll<HTMLElement>('.system > .measure')].map((li) => li.getBoundingClientRect().width)
+      const firstSystem = container.querySelector('.system')
+      const gap = firstSystem === null ? 0 : Number.parseFloat(window.getComputedStyle(firstSystem).columnGap) || 0
+      container.removeAttribute('data-measuring')
+      const next = fitSystemSizes(widths, container.clientWidth, gap)
+      setPhoneSizes((prev) => (prev !== null && prev.length === next.length && prev.every((n, i) => n === next[i]) ? prev : next))
+    }
+    refit()
+    const observer = new ResizeObserver(refit)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [grouped, showMeasures, view.measures])
   // A system that scrolls sideways keeps the row labels in every measure (D-095). Set on the DOM, not in state, so a
   // resize does not re-render the score.
   useEffect(() => {
