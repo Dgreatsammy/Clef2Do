@@ -8,6 +8,8 @@ export interface ImportSource {
   label: string;
   /** The original file for a file import, kept so "Share score" can share it unchanged (D-039). */
   file?: File;
+  /** Set when the file was opened from the saved list (D-100), so a failed import can offer to remove that record. */
+  savedId?: string;
   /** The catalogue name for a sample, used for practice links. */
   sampleName?: string;
   /** Settings from a practice link that loaded this sample (D-039): applied once the score is shown. */

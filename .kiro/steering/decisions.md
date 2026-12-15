@@ -1356,6 +1356,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-100 — Imported score files are kept on this device in IndexedDB and listed for reopening
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-15 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | (1) **What is stored.** After a successful import of a file the user chose (file picker, drag and drop, folder list), the original file bytes are stored in the browser's IndexedDB database `clef2do-scores`, version 1, with the name, extension, MIME type, size, `addedAt`, `lastOpenedAt` and a SHA-256 of the bytes. Metadata is in object store `scores` (key `id` = the SHA-256) and the bytes are in object store `scoreBytes` (same key), so the list is read without loading file bytes. The parsed model is never stored: the importer stays the single reader of a score. Library loads, sample loads and microphone melodies are not stored. Nothing is sent over the network. (2) **Limits.** Files over the 20 MB import limit are refused. At most 20 files are kept; after a save the least recently opened beyond 20 are deleted, never the file just saved. Files with identical bytes share one record (the name and `lastOpenedAt` are updated). (3) **What the user sees.** A status line "Saved on this device. Remove" (`aria-live="polite"`) after a save, and a list "Saved scores on this device" in the import panel with Open and Remove buttons whose accessible names include the file name, and "Remove all". Nothing opens by itself on load; the list is only shown. Opening a saved score wraps the bytes in a `File` and runs the same import path as a fresh file; a failure is the normal error box naming the file, with a button to remove the record. (4) **Failure handling.** Every IndexedDB call is wrapped and none can throw into an import. No IndexedDB, or an open that fails or throws: the feature is hidden and the list area shows one line saying so. `QuotaExceededError`: the score still opens and the message "Not saved: this device's storage is full" is shown. A record with missing bytes, a bad SHA-256 or malformed metadata is not opened and is offered for removal. The open handler `onupgradeneeded` creates the stores; later versions extend it by `oldVersion`. (5) **Privacy text.** The README, `docs/TESTING.md` and the import panel say that imported scores are kept only in this browser's storage and can be removed, and that clearing site data also removes them. (6) **Service worker** unchanged: IndexedDB is not fetched, so the worker neither sees nor caches it. "Reopen last score" is not built; the list's Open buttons cover it. |
+| **Rationale** | Singers lost their imported score on every reload. Storing the original bytes keeps the importer as the single source of truth for what a score means (no second, stale model), and keeps everything on the device (D-004 permits browser storage). |
+| **Impact** | New `src/state/savedScores.ts`, `src/state/useSavedScores.ts`, `src/components/ScoreImport/SavedScores.tsx`; `ImportPanel.tsx`, `App.tsx`, `importState.ts` (`ImportSource.savedId`), `App.css`. Tests: `src/state/__tests__/savedScores.test.ts`, `src/__tests__/appSavedScores.test.ts` with an in-memory IndexedDB in `src/state/__tests__/fakeIndexedDb.ts`. Amends the README, `docs/TESTING.md`, `docs/DEPLOYMENT.md` and `docs/ROADMAP.md` statements that imported scores are not kept. Import statistics (D-097) are unchanged; reopening a saved file counts as a file import there. |
+| **Source** | Owner instruction. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1549,6 +1562,7 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+
 ---
 
 ## Decision Count Summary
@@ -1557,9 +1571,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 82 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-099) |
+| Accepted | 83 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-100) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
 | Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **116** |
+| **Total entries** | **117** |

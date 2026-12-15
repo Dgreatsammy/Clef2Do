@@ -27,6 +27,8 @@ A church choir pilot has started (User-reported by the owner). There are no numb
 - [Android phone checklist](phase2/android-phone-checklist.md)
 - [Feedback analysis template](phase2/feedback-analysis-template.md)
 
+Imported-score persistence is done (D-100): MusicXML and MXL files a singer imports are kept on that device in IndexedDB and can be reopened after a reload. Library scores are not stored there; they reopen offline from the service-worker cache.
+
 ### Choir validation checklist
 
 - [ ] Import: a singer opens one of their own scores and finds their part within a minute.
@@ -123,5 +125,5 @@ Details are in the "Known limitations" section of [`docs/TESTING.md`](TESTING.md
 
 - Mobile file picker: user-reported as working on a real device (device and browser not stated). The organ sound has not been heard by a person in any recorded test.
 - Staff notation gaps (tuplets, grace notes, C and cut-time symbols, slanted beams, overlapping voices).
-- No fermata hold in playback; imported scores are not kept across reloads.
+- No fermata hold in playback.
 - Only headless Chromium tested; Safari and Firefox untested.

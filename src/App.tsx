@@ -23,6 +23,7 @@ import { useTheme } from './state/themePreference.ts'
 import { initialPlaybackState, playbackReducer } from './state/playbackState.ts'
 import { importReducer, initialImportState } from './state/importState.ts'
 import { recordFileImport } from './state/importStats.ts'
+import { useSavedScores } from './state/useSavedScores.ts'
 import ImportStats from './components/ImportStats.tsx'
 import { BUILD_MARKER } from './buildInfo.ts'
 import { initialTransposeState, shiftFor, transposeReducer } from './state/transposeState.ts'
@@ -79,10 +80,15 @@ function App(): ReactElement {
   const playScore = shown?.score ?? source
   const playView = shown?.view ?? state.view
 
+  // Saved scores on this device (D-100).
+  const saved = useSavedScores()
+  const { saveImported, open: openSavedFile, markOpened, clearNotice } = saved
+
   const run = useCallback(
     async (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
       lastRequestId.current += 1
       const requestId = lastRequestId.current
+      clearNotice() // a "Saved" or "Not saved" line belongs to the import before this one
       dispatch({ type: 'start', requestId, source })
       try {
         const result = await start()
@@ -111,7 +117,7 @@ function App(): ReactElement {
         return false
       }
     },
-    [],
+    [clearNotice],
   )
 
   const importFile = useCallback(
@@ -119,6 +125,33 @@ function App(): ReactElement {
       void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file))
     },
     [run],
+  )
+
+  // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
+  // The microphone melody and library or sample loads are not: library scores reopen offline from the
+  // service-worker cache. Library loads use importFile, which runs the same import and the same D-097 counts.
+  const importPickedFile = useCallback(
+    (file: File): void => {
+      void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
+        if (ok) void saveImported(file)
+      })
+    },
+    [run, saveImported],
+  )
+
+  // A saved score goes through the same import path as a fresh file; only the bytes come from storage.
+  const openSaved = useCallback(
+    (id: string): void => {
+      clearNotice()
+      void openSavedFile(id).then((found) => {
+        if (found === null) return
+        const { file, meta } = found
+        void run({ kind: 'file', label: file.name, file, savedId: id }, () => runImportPipeline(file)).then((ok) => {
+          if (ok) markOpened(meta)
+        })
+      })
+    },
+    [run, openSavedFile, markOpened, clearNotice],
   )
 
   const loadSample = useCallback(
@@ -208,8 +241,11 @@ function App(): ReactElement {
           error={state.error}
           hasScore={state.view !== null}
           shownSource={state.loadedSource}
-          onImportFile={importFile}
+          onImportFile={importPickedFile}
+          onImportLibraryFile={importFile}
           onImportSample={importSample}
+          saved={saved}
+          onOpenSaved={openSaved}
           onRegisterOpenImport={registerOpenImport}
         />
         <section className="melody-entry no-print" aria-label="Melody from microphone">

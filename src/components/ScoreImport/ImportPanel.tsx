@@ -7,6 +7,8 @@ import ImportErrorBox from './ImportErrorBox.tsx'
 import FindMusicGuide from './FindMusicGuide.tsx'
 import { ACCEPT } from './importAccept.ts'
 import FolderChooser from './FolderChooser.tsx'
+import SavedScores, { SAVED_PRIVACY_TEXT } from './SavedScores.tsx'
+import type { SavedScoresApi } from '../../state/useSavedScores.ts'
 import { IMPORT_LABEL, SUPPORTED_EXTENSIONS } from './musicSources.ts'
 
 const SUPPORTED_LIST = SUPPORTED_EXTENSIONS.join(', ').replace(/, ([^,]*)$/, ' or $1')
@@ -19,13 +21,18 @@ interface ImportPanelProps {
   /** The source of the score now on screen (not the one that failed). */
   shownSource?: ImportSource | null
   onImportFile: (file: File) => void
+  /** Library loads. They are not kept on this device (D-100). Defaults to onImportFile when absent. */
+  onImportLibraryFile?: (file: File) => void
   onImportSample: (name: string, displayName: string) => void
+  /** Saved scores on this device (D-100). Absent in tests that do not use them. */
+  saved?: SavedScoresApi
+  onOpenSaved?: (id: string) => void
   /** Hands the owner a function that opens this panel's file chooser (the floating toolbar, D-059). */
   onRegisterOpenImport?: (open: (() => void) | null) => void
 }
 
 function ImportPanel(props: ImportPanelProps): ReactElement {
-  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportSample, onRegisterOpenImport } = props
+  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportLibraryFile, onImportSample, onRegisterOpenImport, saved, onOpenSaved } = props
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [dropNote, setDropNote] = useState('')
@@ -182,6 +189,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         />
         <FolderChooser busy={busy} onImportFile={onImportFile} />
         <p className="import__hint">Or drop one file here. Your file stays on this device.</p>
+        {saved !== undefined ? <p className="import__hint">{SAVED_PRIVACY_TEXT}</p> : null}
       </div>
 
       <div className="import__samples">
@@ -202,9 +210,27 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         </ul>
       </div>
 
+      {saved !== undefined && onOpenSaved !== undefined ? <SavedScores saved={saved} busy={busy} onOpen={onOpenSaved} /> : null}
+
       <div ref={statusRef} className="import__status" aria-live="polite">
         <p>{liveStatusText(status, source)}</p>
         {dropNote !== '' ? <p>{dropNote}</p> : null}
+        {saved?.notice?.kind === 'saved' ? (
+          <p className="saved__notice">
+            Saved on this device.{' '}
+            <button
+              type="button"
+              className="saved__link"
+              aria-label={`Remove saved score ${saved.notice.name}`}
+              onClick={() => {
+                if (saved.notice?.kind === 'saved') void saved.remove(saved.notice.id)
+              }}
+            >
+              Remove
+            </button>
+          </p>
+        ) : null}
+        {saved?.notice?.kind === 'failed' ? <p className="saved__notice">{saved.notice.text}</p> : null}
       </div>
 
       {error !== null && status === 'error' ? (
@@ -216,6 +242,21 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           shown={shownSource}
           onOpenGuide={openGuide}
         />
+      ) : null}
+      {error !== null && status === 'error' && saved !== undefined && source?.savedId !== undefined ? (
+        <p className="import__hint">
+          This file was opened from the saved list.{' '}
+          <button
+            type="button"
+            className="import__button"
+            aria-label={`Remove saved score ${source.label}`}
+            onClick={() => {
+              if (source.savedId !== undefined) void saved.remove(source.savedId)
+            }}
+          >
+            Remove it from this device
+          </button>
+        </p>
       ) : null}
 
       <FindMusicGuide
@@ -229,7 +270,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         loadedSource={shownSource}
         onImportFile={(file) => {
           guideTouched.current = true
-          onImportFile(file)
+          ;(onImportLibraryFile ?? onImportFile)(file)
         }}
       />
     </section>
