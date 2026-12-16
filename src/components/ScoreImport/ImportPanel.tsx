@@ -4,7 +4,6 @@ import { SAMPLE_CATALOGUE } from '../../import/samples/catalogue.ts'
 import { liveStatusText } from '../../state/importState.ts'
 import type { ImportSource, ImportState } from '../../state/importState.ts'
 import ImportErrorBox from './ImportErrorBox.tsx'
-import FindMusicGuide from './FindMusicGuide.tsx'
 import { ACCEPT } from './importAccept.ts'
 import FolderChooser from './FolderChooser.tsx'
 import SavedScores, { SAVED_PRIVACY_TEXT } from './SavedScores.tsx'
@@ -21,8 +20,6 @@ interface ImportPanelProps {
   /** The source of the score now on screen (not the one that failed). */
   shownSource?: ImportSource | null
   onImportFile: (file: File) => void
-  /** Library loads. They are not kept on this device (D-100). Defaults to onImportFile when absent. */
-  onImportLibraryFile?: (file: File, libraryId: string) => void
   onImportSample: (name: string, displayName: string) => void
   /** Saved scores on this device (D-100). Absent in tests that do not use them. */
   saved?: SavedScoresApi
@@ -32,7 +29,7 @@ interface ImportPanelProps {
 }
 
 function ImportPanel(props: ImportPanelProps): ReactElement {
-  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportLibraryFile, onImportSample, onRegisterOpenImport, saved, onOpenSaved } = props
+  const { status, source, error, hasScore, shownSource = null, onImportFile, onImportSample, onRegisterOpenImport, saved, onOpenSaved } = props
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [dropNote, setDropNote] = useState('')
@@ -41,16 +38,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const browseButton = useRef<HTMLButtonElement>(null)
-  const guideRef = useRef<HTMLDetailsElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
-  // Open for a first-time visitor with no score; closed once a score is loaded from a file or sample.
-  // A score loaded from the library keeps it open (D-088), so the user can keep searching. After the
-  // user opens or closes it themselves, it is never changed automatically again in this visit.
-  const [guideOpen, setGuideOpen] = useState(!hasScore)
-  const guideTouched = useRef(false)
-  useEffect(() => {
-    if (hasScore && !guideTouched.current) setGuideOpen(false)
-  }, [hasScore])
   const busy = status === 'loading'
 
   // Controls use aria-disabled, not disabled, so keyboard focus is not lost while loading.
@@ -75,13 +63,6 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
     }
   }
 
-  function goToImport(): void {
-    const button = browseButton.current
-    if (button === null) return
-    button.scrollIntoView?.({ block: 'center' })
-    button.focus()
-  }
-
   // Opens the one existing file input from the toolbar click, so the native chooser is allowed.
   // No second input and no second import path: the chosen file reaches handleChange.
   const busyRef = useRef(busy)
@@ -102,12 +83,6 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
     })
     return () => onRegisterOpenImport(null)
   }, [onRegisterOpenImport])
-
-  function openGuide(): void {
-    guideTouched.current = true
-    setGuideOpen(true)
-    guideRef.current?.scrollIntoView?.({ block: 'start' })
-  }
 
   function handleSampleClick(name: string, displayName: string): void {
     if (busy) return
@@ -240,7 +215,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
           hasScore={hasScore}
           failed={source}
           shown={shownSource}
-          onOpenGuide={openGuide}
+          onRetry={onImportFile}
         />
       ) : null}
       {error !== null && status === 'error' && saved !== undefined && source?.savedId !== undefined ? (
@@ -259,21 +234,9 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
         </p>
       ) : null}
 
-      <FindMusicGuide
-        open={guideOpen}
-        detailsRef={guideRef}
-        onToggle={setGuideOpen}
-        onUserToggle={() => {
-          guideTouched.current = true
-        }}
-        onGoToImport={goToImport}
-        loadedSource={shownSource}
-        onImportFile={(file, libraryId) => {
-          guideTouched.current = true
-          if (libraryId !== undefined && onImportLibraryFile !== undefined) onImportLibraryFile(file, libraryId)
-          else onImportFile(file)
-        }}
-      />
+      <p className="import__hint no-print">
+        No file yet? <a href="#/find">Find a Score</a>, browse <a href="#/hymns">Hymns</a>, or read <a href="#/help">Help</a>.
+      </p>
     </section>
   )
 }

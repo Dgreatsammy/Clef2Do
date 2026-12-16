@@ -29,7 +29,7 @@ function BackToTop(): ReactElement | null {
         pauseFollowScroll()
         window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
         // The control disappears at the top; move focus to the page start so keyboard users keep their place.
-        const h1 = document.querySelector<HTMLElement>('h1')
+        const h1 = Array.from(document.querySelectorAll<HTMLElement>('h1')).find((el) => el.closest('[hidden]') === null) ?? null
         if (h1 !== null) {
           h1.tabIndex = -1
           h1.focus({ preventScroll: true })

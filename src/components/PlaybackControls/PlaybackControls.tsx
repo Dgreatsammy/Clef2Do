@@ -31,6 +31,8 @@ interface PlaybackControlsProps {
   onImport?: () => void
   /** True while an import is running. */
   importBusy?: boolean
+  /** True while the Practise page is not on screen (D-106). Playback pauses, so no sound plays behind hidden controls. */
+  suspended?: boolean
 }
 
 const LOAD_FAILED_MESSAGE =
@@ -57,7 +59,7 @@ function settledWithin(resume: Promise<void>, ms: number): Promise<boolean> {
   })
 }
 
-function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMyPart, loadEngine, onImport, importBusy = false }: PlaybackControlsProps): ReactElement {
+function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMyPart, loadEngine, onImport, importBusy = false, suspended = false }: PlaybackControlsProps): ReactElement {
   const ids = useId()
   const tempoId = `${ids}-tempo`
   const startId = `${ids}-start`
@@ -269,6 +271,21 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     engineRef.current?.stop()
     dispatch({ type: 'stopped' })
   }
+
+  // Leaving the Practise page pauses playback (a Play still waiting for the engine is cancelled). The position is
+  // kept, so Play on return continues from there.
+  useEffect(() => {
+    if (!suspended) return
+    const status = latestRef.current.status
+    if (status === 'playing') {
+      cancelRef.current += 1
+      engineRef.current?.pause()
+      dispatch({ type: 'paused' })
+    } else if (status === 'loading-engine') {
+      cancelRef.current += 1
+      dispatch({ type: 'stopped' })
+    }
+  }, [suspended, dispatch])
 
   const loading = state.status === 'loading-engine'
   const active = state.status === 'playing' || state.status === 'paused'

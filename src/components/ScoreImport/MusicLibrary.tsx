@@ -3,20 +3,28 @@ import type { ReactElement } from 'react'
 import { fetchScoreFile, loadCatalogue } from '../../library/libraryClient.ts'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
 import { searchCatalogue } from '../../library/search.ts'
-import type { ImportSource } from '../../state/importState.ts'
 
 export const PAGE_SIZE = 8
 const INTERNET_NOTE = '(opens a website; needs internet)'
 
+/** A library load that reached the importer and was refused, so the file itself is the problem (D-106). */
+export interface LibraryImportFailure {
+  libraryId: string
+  fileLabel: string
+  message: string
+  guidance: string
+}
+
 interface MusicLibraryProps {
-  onImportFile: (file: File, libraryId?: string) => void
-  /** True while the results are folded into the "Loaded: ..." line, so the guide can stay short. */
-  onCompactChange?: (compact: boolean) => void
   /**
-   * The source of the score now on screen. A library failure is about the score shown when it
-   * happened; once a different score loads (from a sample, a file or the library) the failure is obsolete.
+   * Called when the user presses "Load into Clef2Do". It imports the file as before (not saved on this device,
+   * D-100) and resolves true when the score is now on screen. Showing the Practise page is the caller's job.
    */
-  loadedSource?: ImportSource | null
+  onLoad: (file: File, libraryId: string) => Promise<boolean>
+  /** The name of the score on screen, or null. A load replaces it, so the page says so. */
+  currentLabel?: string | null
+  /** Set when the last library load was refused by the importer. The score on screen is still the previous one. */
+  importFailure?: LibraryImportFailure | null
 }
 
 type Loaded =
@@ -28,11 +36,11 @@ function countText(n: number): string {
   return n === 1 ? '1 score found' : `${n} scores found`
 }
 
-function ScoreDetails({ entry }: { entry: LibraryEntry }): ReactElement {
+function SourceDetails({ entry }: { entry: LibraryEntry }): ReactElement {
   const { source } = entry
   return (
-    <details className="library__details">
-      <summary>About this score</summary>
+    <li className="library__source">
+      <h4 className="library__title">{entry.title}</h4>
       <dl className="library__facts">
         <dt>Credits in the file</dt>
         <dd>{entry.composer}</dd>
@@ -63,11 +71,11 @@ function ScoreDetails({ entry }: { entry: LibraryEntry }): ReactElement {
         </a>{' '}
         <span className="guide__hint">{INTERNET_NOTE}</span>
       </p>
-    </details>
+    </li>
   )
 }
 
-function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: MusicLibraryProps): ReactElement {
+function MusicLibrary({ onLoad, currentLabel = null, importFailure = null }: MusicLibraryProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
@@ -76,11 +84,7 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
   const [shown, setShown] = useState(PAGE_SIZE)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [action, setAction] = useState('')
-  const [failure, setFailure] = useState<{ id: string; message: string; during: ImportSource | null } | null>(null)
-  // After a library score loads, the results fold into one line so the score and the playback
-  // controls stay close to the top. The search box stays; typing or "Show results" unfolds them.
-  const [loadedTitle, setLoadedTitle] = useState<string | null>(null)
-  const [folded, setFolded] = useState(false)
+  const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -97,13 +101,6 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
     }
   }, [attempt])
 
-  useEffect(() => {
-    onCompactChange?.(folded)
-    return () => onCompactChange?.(false)
-  }, [folded, onCompactChange])
-
-  // The failure message is relevant only while the score on screen is the one that was shown when it failed.
-  const visibleFailure = failure !== null && failure.during === loadedSource ? failure : null
   const entries = loaded.state === 'ready' ? loaded.entries : null
   const results = useMemo(() => (entries === null ? [] : searchCatalogue(entries, query)), [entries, query])
 
@@ -113,16 +110,22 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
     setAction(`Loading ${entry.title}…`)
     fetchScoreFile(entry).then(
       (file) => {
-        setBusyId(null)
-        setAction(`Loaded ${entry.title}.`)
-        setLoadedTitle(entry.title)
-        setFolded(true)
-        onImportFile(file, entry.id)
+        // The importer decides: a refused file leaves the previous score on screen and is reported by the app.
+        onLoad(file, entry.id).then(
+          (ok) => {
+            setBusyId(null)
+            setAction(ok ? `Loaded ${entry.title}.` : '')
+          },
+          () => {
+            setBusyId(null)
+            setAction('')
+          },
+        )
       },
       (error: unknown) => {
         setBusyId(null)
         setAction('')
-        setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.', during: loadedSource })
+        setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
     )
   }
@@ -131,11 +134,14 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
     return (
       <div className="library">
         <p className="library__empty">
-          No scores are in the library right now. Use “Browse files” above to open a MusicXML or MXL file from your device.
+          No scores are in the library right now. Use “Browse files” on the Practise page to open a MusicXML or MXL file from your device.
         </p>
       </div>
     )
   }
+
+  const failedEntry =
+    importFailure === null || entries === null ? undefined : entries.find((candidate) => candidate.id === importFailure.libraryId)
 
   return (
     <div className="library">
@@ -152,12 +158,16 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
         onChange={(event) => {
           setQuery(event.target.value)
           setShown(PAGE_SIZE)
-          setFolded(false)
         }}
       />
-      <p id={helpId} className={folded ? 'guide__hint sr-only' : 'guide__hint'}>
+      <p id={helpId} className="guide__hint">
         Search by title, alternative title, composer, words, tune name or category. Searching happens on this device.
       </p>
+      {currentLabel !== null ? (
+        <p className="library__hint" data-testid="replace-hint">
+          Loading a score replaces the one on screen (“{currentLabel}”). Nothing is loaded until you press a button.
+        </p>
+      ) : null}
       {loaded.state === 'failed' ? (
         <div role="alert" className="library__error">
           <p>{loaded.message}</p>
@@ -169,32 +179,42 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
           </button>
         </div>
       ) : null}
-      <p role="status" className={folded ? 'library__count sr-only' : 'library__count'}>
+      {importFailure !== null ? (
+        <div role="alert" className="library__error" data-testid="library-import-failure">
+          <p>
+            “{importFailure.fileLabel}” was not loaded. {importFailure.message}
+          </p>
+          <p>{importFailure.guidance}</p>
+          <p>
+            {currentLabel !== null
+              ? `The score still loaded is “${currentLabel}”. It was not changed.`
+              : 'No score is loaded.'}
+          </p>
+          {failedEntry !== undefined ? (
+            <button
+              type="button"
+              className="import__button"
+              disabled={busyId !== null}
+              onClick={() => choose(failedEntry)}
+            >
+              Try again
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <p role="status" className="library__count">
         {loaded.state === 'loading' ? 'Loading the library…' : loaded.state === 'ready' ? countText(results.length) : ''}
       </p>
-      <p role="status" className={folded ? 'library__action sr-only' : 'library__action'}>
+      <p role="status" className="library__action">
         {action}
       </p>
-      {folded && loadedTitle !== null ? (
-        <p className="library__loaded">
-          Loaded: {loadedTitle} ·{' '}
-          <button type="button" className="import__button library__show" onClick={() => setFolded(false)}>
-            Show results
-          </button>
-        </p>
-      ) : null}
-      {loaded.state === 'ready' && results.length === 0 && !folded ? (
+      {loaded.state === 'ready' && results.length === 0 ? (
         <p className="library__empty">No scores match “{query.trim()}”. Try a shorter word, or a composer or category.</p>
       ) : null}
-      <ul className="library__results" role="list" hidden={folded}>
+      <ul className="library__results" role="list">
         {results.slice(0, shown).map((entry) => (
           <li key={entry.id} className="library__card">
-            <h4 className="library__title">{entry.title}</h4>
-            <p className="library__meta">{entry.composer}</p>
-            <p className="library__meta">
-              Key: {entry.key}. Format: {entry.format}. Category: {entry.category.join(', ')}.
-            </p>
-            <p className="library__meta">Source: {entry.source.name}, {entry.source.licence.replace(/ 1\.0$/, '')}</p>
+            <span className="library__title">{entry.title}</span>
             <button
               type="button"
               className="import__button library__load"
@@ -204,19 +224,34 @@ function MusicLibrary({ onImportFile, onCompactChange, loadedSource = null }: Mu
             >
               {busyId === entry.id ? 'Loading…' : 'Load into Clef2Do'}
             </button>
-            {visibleFailure !== null && visibleFailure.id === entry.id ? (
+            {failure !== null && failure.id === entry.id ? (
               <p role="alert" className="library__error">
-                {visibleFailure.message}
+                {failure.message}
               </p>
             ) : null}
-            <ScoreDetails entry={entry} />
           </li>
         ))}
       </ul>
-      {results.length > shown && !folded ? (
+      {results.length > shown ? (
         <button type="button" className="import__button" onClick={() => setShown((n) => n + PAGE_SIZE)}>
           Show more ({results.length - shown} left)
         </button>
+      ) : null}
+      {entries !== null ? (
+        <details className="library__sources">
+          <summary>Sources and licences</summary>
+          <p>
+            The library holds a small set of hymns and carols that are in the public domain or shared under CC0 or CC BY
+            3.0, which allow copying and sharing. Each one was checked to open and play in Clef2Do. Some are simple
+            piano arrangements, not four-part choir scores. Scores are fetched only when you choose them and work
+            offline after that.
+          </p>
+          <ul className="library__sources-list" role="list">
+            {entries.map((entry) => (
+              <SourceDetails key={entry.id} entry={entry} />
+            ))}
+          </ul>
+        </details>
       ) : null}
     </div>
   )

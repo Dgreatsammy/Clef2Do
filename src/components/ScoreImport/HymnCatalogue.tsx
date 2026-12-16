@@ -12,10 +12,22 @@ import type { CommunityRequest } from '../../catalogue/types.ts'
 
 export const CATALOGUE_PAGE_SIZE = 6
 export const DEMO_LABEL = 'Demonstration data'
+export const SATB_LABEL = 'SATB score (4 parts)'
+export const NOT_SATB_LABEL = 'Playable score — piano/other arrangement, not SATB'
+export const NO_SCORE_LABEL = 'No score available'
+
+/** What the catalogue may say about a hymn's score. SATB comes only from the entry's own data-derived fact (D-106). */
+export function scoreLabel(entry: LibraryEntry | null): string {
+  if (entry === null) return NO_SCORE_LABEL
+  return entry.satb ? SATB_LABEL : NOT_SATB_LABEL
+}
 
 interface HymnCatalogueProps {
-  /** Receives a score exactly as the Music Practice Library does, so it is not saved and a practice link works. */
-  onImportFile: (file: File, libraryId?: string) => void
+  /** Receives a score exactly as the Music Practice Library does, so it is not saved and a practice link works. Resolves true when the score is on screen. */
+  onLoad: (file: File, libraryId: string) => Promise<boolean>
+  /** Set when the importer refused the last hymn score; the previous score is still loaded. */
+  importFailure?: { libraryId: string; fileLabel: string; message: string; guidance: string } | null
+  currentLabel?: string | null
 }
 
 type Loaded = { state: 'loading' } | { state: 'ready'; catalogue: Catalogue; library: LibraryEntry[] } | { state: 'failed'; message: string }
@@ -104,17 +116,19 @@ function ResultCard(props: {
           ) : null}
         </p>
       ))}
+      <p className="catalogue__score-status" data-satb={entry === null ? 'none' : entry.satb ? 'yes' : 'no'}>
+        <strong>{scoreLabel(entry)}</strong>
+      </p>
       {entry !== null ? (
         <p className="catalogue__open">
-          <span>Playable score available</span>{' '}
           <button
             type="button"
             className="import__button library__load"
-            aria-label={`Open ${hymn.title} in Clef2Do`}
+            aria-label={entry.satb ? `Practise SATB: ${hymn.title}` : `Open score: ${hymn.title}`}
             disabled={busy}
             onClick={() => onOpen(entry)}
           >
-            {busy ? 'Opening…' : 'Open'}
+            {busy ? 'Opening…' : entry.satb ? 'Practise SATB' : 'Open score'}
           </button>
         </p>
       ) : (
@@ -258,7 +272,7 @@ function RequestForm(): ReactElement {
   )
 }
 
-function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
+function HymnCatalogue({ onLoad, importFailure = null, currentLabel = null }: HymnCatalogueProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const editionId = useId()
@@ -289,8 +303,11 @@ function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
     setFailure(null)
     fetchScoreFile(entry).then(
       (file) => {
-        setBusyId(null)
-        onImportFile(file, entry.id)
+        // A refused file leaves the previous score on screen; the app reports it (D-106).
+        onLoad(file, entry.id).then(
+          () => setBusyId(null),
+          () => setBusyId(null),
+        )
       },
       (error: unknown) => {
         setBusyId(null)
@@ -367,6 +384,22 @@ function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
       </p>
       {loaded.state === 'ready' && results.length === 0 ? (
         <p className="library__empty">No hymns match “{query.trim()}”. Try a title, a number or a tune name.</p>
+      ) : null}
+      {importFailure !== null ? (
+        <div role="alert" className="library__error" data-testid="hymn-import-failure">
+          <p>
+            “{importFailure.fileLabel}” was not loaded. {importFailure.message}
+          </p>
+          <p>{importFailure.guidance}</p>
+          <p>
+            {currentLabel !== null ? `The score still loaded is “${currentLabel}”. It was not changed.` : 'No score is loaded.'}
+          </p>
+        </div>
+      ) : null}
+      {currentLabel !== null && loaded.state === 'ready' ? (
+        <p className="library__hint" data-testid="replace-hint">
+          Opening a score replaces the one on screen (“{currentLabel}”). Nothing is opened until you press a button.
+        </p>
       ) : null}
       {loaded.state === 'ready' ? (
         <ul className="catalogue__results" role="list">

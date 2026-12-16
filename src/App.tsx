@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
 import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
@@ -13,6 +13,15 @@ import OfflineStatus from './components/OfflineStatus.tsx'
 import BackToTop from './components/BackToTop.tsx'
 import SuggestFeature from './components/SuggestFeature.tsx'
 import ShareControls from './components/ShareControls.tsx'
+import SiteNav from './components/SiteNav.tsx'
+import OnboardingCard from './components/OnboardingCard.tsx'
+import HomePage from './pages/HomePage.tsx'
+import FindPage from './pages/FindPage.tsx'
+import HymnsPage from './pages/HymnsPage.tsx'
+import HelpPage from './pages/HelpPage.tsx'
+import { routeFor } from './routing/routes.ts'
+import { useRoute } from './routing/useRoute.ts'
+import { useOnboarding } from './state/onboardingPreference.ts'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
 import {
   findLinkedPart,
@@ -64,6 +73,14 @@ function App(): ReactElement {
   const [pick, setPick] = useState<{ score: Score; index: number; from: 'staff' | 'solfa' } | null>(null)
   const [theme, setTheme] = useTheme()
   const [recorderOpen, setRecorderOpen] = useState(false)
+  const [page, navigate] = useRoute()
+  const onboarding = useOnboarding()
+  // The Practise page stays mounted once it has been shown, so leaving it keeps its panels and scroll (D-106).
+  const [practiseSeen, setPractiseSeen] = useState(page === 'practise')
+  if (page === 'practise' && !practiseSeen) setPractiseSeen(true)
+  const pageRef = useRef(page)
+  const practiseScroll = useRef(0)
+  const firstPage = useRef(true)
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
   // A short, non-blocking line about a practice link that could not be followed completely (D-101).
@@ -138,13 +155,17 @@ function App(): ReactElement {
     [run],
   )
 
-  // A library score loaded from the music library: the same import as a file, plus its catalogue id so a
-  // practice link can name it. It is not saved on this device (D-100, D-101).
-  const importLibraryFile = useCallback(
-    (file: File, libraryId: string): void => {
-      void run({ kind: 'file', label: file.name, file, libraryId }, () => runImportPipeline(file))
+  // A library score loaded from Find a Score or Hymns: the same import as a file, plus its catalogue id so a practice
+  // link can name it. It is not saved on this device (D-100, D-101). The score on screen is replaced only when this
+  // import passes validation; then Practise opens. A failure leaves the page and the previous score as they were.
+  const loadLibraryFile = useCallback(
+    async (file: File, libraryId: string): Promise<boolean> => {
+      const ok = await run({ kind: 'file', label: file.name, file, libraryId }, () => runImportPipeline(file))
+      // Only if the user is still on the page they pressed the button on.
+      if (ok && (pageRef.current === 'find' || pageRef.current === 'hymns')) navigate('practise')
+      return ok
     },
-    [run],
+    [run, navigate],
   )
 
   // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
@@ -272,10 +293,70 @@ function App(): ReactElement {
       ? libraryLinkPart(source.parts, playback.myPart)
       : practiceLinkPart(chosenPart)
 
+  const loadedLabel = loadedSource?.label ?? null
+  // A library load that the importer refused. The Find a Score and Hymns pages show it; the previous score stays loaded.
+  const libraryFailure =
+    state.status === 'error' && state.error !== null && state.source?.libraryId !== undefined
+      ? {
+          libraryId: state.source.libraryId,
+          fileLabel: state.source.label,
+          message: state.error.message,
+          guidance: state.error.guidance,
+        }
+      : null
+
+  // Route changes: title, focus and scroll (D-106). The first page keeps the browser's own focus and scroll.
+  useEffect(() => {
+    pageRef.current = page
+    document.title = routeFor(page).title
+  }, [page])
+  useEffect(() => {
+    if (page !== 'practise') return
+    const remember = (): void => {
+      const practiseEl = document.querySelector('[data-page="practise"]')
+      if (practiseEl !== null && !practiseEl.hasAttribute('hidden')) practiseScroll.current = window.scrollY
+    }
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [page])
+  useLayoutEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false
+      return
+    }
+    const heading = document.querySelector<HTMLElement>(`[data-page="${page}"] h1`)
+    if (page === 'practise') {
+      window.scrollTo(0, practiseScroll.current)
+      heading?.focus({ preventScroll: true })
+    } else {
+      window.scrollTo(0, 0)
+      heading?.focus({ preventScroll: true })
+    }
+  }, [page])
+
+  const quickStart = useCallback((): void => {
+    onboarding.reopen()
+    // The guide shows on Home, Practise and Help only.
+    if (pageRef.current === 'find' || pageRef.current === 'hymns') navigate('home')
+  }, [onboarding, navigate])
+
+  const onPractise = page === 'practise'
+
   return (
-    <div className={state.score !== null ? 'app app--has-transport' : 'app'}>
+    <div className={state.score !== null && onPractise ? 'app app--has-transport' : 'app'}>
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          // A normal in-page link would change the hash, which is the route.
+          event.preventDefault()
+          document.getElementById('main')?.focus()
+        }}
+      >
+        Skip to main content
+      </a>
       <header className="app__header">
-        <h1>
+        <a className="app__brand" href="#/" aria-label="Clef2Do home">
           <span className="app__logo" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" focusable="false">
               <ellipse cx="8" cy="18" rx="4" ry="3" transform="rotate(-20 8 18)" />
@@ -284,113 +365,153 @@ function App(): ReactElement {
             </svg>
           </span>
           Clef2Do
-        </h1>
-        <p className="app__tagline">Sol-fa practice for choir singers, one part at a time.</p>
+        </a>
+        <SiteNav page={page} onQuickStart={quickStart} />
         <ThemeDecoration theme={theme} />
       </header>
 
-      <main className="app__main">
-        <ThemeControl value={theme} onChange={setTheme} />
-        <ImportPanel
-          status={state.status}
-          source={state.source}
-          error={state.error}
-          hasScore={state.view !== null}
-          shownSource={state.loadedSource}
-          onImportFile={importPickedFile}
-          onImportLibraryFile={importLibraryFile}
-          onImportSample={importSample}
-          saved={saved}
-          onOpenSaved={openSaved}
-          onRegisterOpenImport={registerOpenImport}
-        />
-        {shownNotice !== null ? (
-          <p className="import__hint link-notice no-print" role="status">
-            {shownNotice}
-          </p>
+      <main id="main" className="app__main" tabIndex={-1}>
+        {page === 'home' ? (
+          <div className="page" data-page="home">
+            {onboarding.open ? <OnboardingCard onDismiss={onboarding.dismiss} /> : null}
+            <HomePage />
+          </div>
         ) : null}
-        <section className="melody-entry no-print" aria-label="Melody from microphone">
-          <button
-            type="button"
-            className="import__button"
-            aria-expanded={recorderOpen}
-            aria-controls="melody-recorder"
-            onClick={() => setRecorderOpen((open) => !open)}
-          >
-            {recorderOpen ? 'Hide microphone recorder' : 'Sing or hum a melody'}
-          </button>
-          {recorderOpen ? (
-            <div id="melody-recorder">
-              <Suspense fallback={<p className="import__hint" role="status">Loading the recorder...</p>}>
-                <MelodyRecorder onUseMelody={importFile} />
-              </Suspense>
-            </div>
-          ) : null}
-        </section>
-        {source !== null && playScore !== null && playView !== null ? (
-          <PlaybackControls
-            score={playScore}
-            sourceScore={source}
-            view={playView}
-            state={playback}
-            dispatch={playbackDispatch}
-            initialMyPart={initialMyPart}
-            loadEngine={loadEngine}
-            onImport={onToolbarImport}
-            importBusy={state.status === 'loading'}
-          />
-        ) : null}
-        {source !== null && playView !== null ? (
-          <>
-            <section className="tools" aria-label="Key and printing">
-              <TransposeControl
-                options={shiftOptions}
-                shift={shift}
-                onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
-              />
-              <ViewModeControl value={viewMode} onChange={setViewMode} />
-              <PrintControls parts={playView.summary.parts} />
-            </section>
-            <ScoreView
-              view={playView}
-              position={playback.position}
-              showMeasures={viewMode !== 'staff'}
-              follow={viewMode !== 'both'}
-              systems={viewMode === 'solfa'}
-              {...(viewMode === 'solfa' ? {} : { focus, onMeasureSelect: pickFromSolfa })}
-              staff={
-                showStaff ? (
-                  // data-part-id: printing a single part leaves this section out (triggerPrint hides what does not match).
-                  <section className="staff-section" aria-label="Staff notation" data-part-id="staff-notation">
-                    <Suspense fallback={<p className="import__hint" role="status">Loading the staff view...</p>}>
-                      <StaffView
-                        score={playScore}
-                        clefScore={source}
-                        position={playback.position}
-                        focusedMeasure={focus === null ? null : focus.index}
-                        onMeasureSelect={pickFromStaff}
-                        follow={staffFollows}
-                      />
-                    </Suspense>
-                  </section>
-                ) : null
-              }
+
+        {practiseSeen ? (
+          <div className="page" data-page="practise" hidden={!onPractise}>
+            <h1 tabIndex={-1} className="page__title">Practise</h1>
+            {onboarding.open ? <OnboardingCard onDismiss={onboarding.dismiss} /> : null}
+            <ImportPanel
+              status={state.status}
+              source={state.source}
+              error={state.error}
+              hasScore={state.view !== null}
+              shownSource={state.loadedSource}
+              onImportFile={importPickedFile}
+              onImportSample={importSample}
+              saved={saved}
+              onOpenSaved={openSaved}
+              onRegisterOpenImport={registerOpenImport}
             />
-            {loadedSource !== null ? (
-              <section className="tools" aria-label="Share">
-                <ShareControls
-                  source={loadedSource}
-                  shift={shift}
-                  part={linkPart.part}
-                  partOmitted={linkPart.omitted}
-                />
-              </section>
+            {loadedLabel !== null ? (
+              <p className="current-score no-print" data-testid="current-score">
+                Currently loaded: <strong>{loadedLabel}</strong>
+              </p>
             ) : null}
-          </>
+            {shownNotice !== null ? (
+              <p className="import__hint link-notice no-print" role="status">
+                {shownNotice}
+              </p>
+            ) : null}
+            <section className="melody-entry no-print" aria-label="Melody from microphone">
+              <button
+                type="button"
+                className="import__button"
+                aria-expanded={recorderOpen}
+                aria-controls="melody-recorder"
+                onClick={() => setRecorderOpen((open) => !open)}
+              >
+                {recorderOpen ? 'Hide microphone recorder' : 'Sing or hum a melody'}
+              </button>
+              {recorderOpen ? (
+                <div id="melody-recorder">
+                  <Suspense fallback={<p className="import__hint" role="status">Loading the recorder...</p>}>
+                    <MelodyRecorder onUseMelody={importFile} />
+                  </Suspense>
+                </div>
+              ) : null}
+            </section>
+            {source !== null && playScore !== null && playView !== null ? (
+              <PlaybackControls
+                score={playScore}
+                sourceScore={source}
+                view={playView}
+                state={playback}
+                dispatch={playbackDispatch}
+                initialMyPart={initialMyPart}
+                loadEngine={loadEngine}
+                onImport={onToolbarImport}
+                importBusy={state.status === 'loading'}
+                suspended={!onPractise}
+              />
+            ) : null}
+            {source !== null && playView !== null ? (
+              <>
+                <section className="tools" aria-label="Key and printing">
+                  <TransposeControl
+                    options={shiftOptions}
+                    shift={shift}
+                    onChange={(next) => transposeDispatch({ type: 'set', score: source, shift: next })}
+                  />
+                  <ViewModeControl value={viewMode} onChange={setViewMode} />
+                  <PrintControls parts={playView.summary.parts} />
+                </section>
+                <ScoreView
+                  view={playView}
+                  position={playback.position}
+                  showMeasures={viewMode !== 'staff'}
+                  follow={viewMode !== 'both' && onPractise}
+                  systems={viewMode === 'solfa'}
+                  {...(viewMode === 'solfa' ? {} : { focus, onMeasureSelect: pickFromSolfa })}
+                  staff={
+                    showStaff ? (
+                      // data-part-id: printing a single part leaves this section out (triggerPrint hides what does not match).
+                      <section className="staff-section" aria-label="Staff notation" data-part-id="staff-notation">
+                        <Suspense fallback={<p className="import__hint" role="status">Loading the staff view...</p>}>
+                          <StaffView
+                            score={playScore}
+                            clefScore={source}
+                            position={playback.position}
+                            focusedMeasure={focus === null ? null : focus.index}
+                            onMeasureSelect={pickFromStaff}
+                            follow={staffFollows && onPractise}
+                          />
+                        </Suspense>
+                      </section>
+                    ) : null
+                  }
+                />
+                {loadedSource !== null ? (
+                  <section className="tools" aria-label="Share">
+                    <ShareControls
+                      source={loadedSource}
+                      shift={shift}
+                      part={linkPart.part}
+                      partOmitted={linkPart.omitted}
+                    />
+                  </section>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        {page === 'find' ? (
+          <div className="page" data-page="find">
+            <FindPage onLoad={loadLibraryFile} currentLabel={loadedLabel} importFailure={libraryFailure} />
+          </div>
+        ) : null}
+
+        {page === 'hymns' ? (
+          <div className="page" data-page="hymns">
+            <HymnsPage onLoad={loadLibraryFile} currentLabel={loadedLabel} importFailure={libraryFailure} />
+          </div>
+        ) : null}
+
+        {page === 'help' ? (
+          <div className="page" data-page="help">
+            <HelpPage
+              onboardingOpen={onboarding.open}
+              onDismissOnboarding={onboarding.dismiss}
+              onReopenOnboarding={onboarding.reopen}
+            />
+          </div>
         ) : null}
       </main>
 
       <footer className="app__footer">
+        <ThemeControl value={theme} onChange={setTheme} />
         <SuggestFeature />
         <OfflineStatus />
         <p>Works in your browser. Designed for private, on-device score practice.</p>
