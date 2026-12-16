@@ -106,6 +106,7 @@ describe('library catalogue', () => {
       expect(facts.keyChanges).toBe(entry.keyChanges);
       expect(facts.parts).toBe(entry.parts);
       expect(facts.partCount).toBe(entry.partCount);
+      expect(facts.satb).toBe(entry.satb);
       expect(facts.composer).toBe(entry.composer);
       expect(facts.lyricist).toBe(entry.lyricist);
       expect(facts.arranger).toBe(entry.arranger);

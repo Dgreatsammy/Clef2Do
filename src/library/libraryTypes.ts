@@ -40,6 +40,8 @@ export interface LibraryEntry {
   /** What Clef2Do reads from the file, for example "Gesang, Pianoforte x4". */
   parts: string;
   partCount: number;
+  /** True only when the importer identifies exactly one Soprano, Alto, Tenor and Bass part (four parts in all). Computed from the file by the generator; the drift test enforces it. */
+  satb: boolean;
   /** File name inside public/library, ending in .mxl or .musicxml. It contains the first 8 hex digits of the SHA-256. */
   file: string;
   bytes: number;
@@ -91,6 +93,8 @@ function entryError(e: unknown, index: number): string | null {
   if (!strArray(e, 'category') || (e.category as unknown[]).length === 0) return `${at}.category must be a non-empty list`;
   if (e.format !== 'MXL' && e.format !== 'MusicXML') return `${at}.format must be MXL or MusicXML`;
   if (typeof e.keyChanges !== 'boolean') return `${at}.keyChanges must be true or false`;
+  if (typeof e.satb !== 'boolean') return `${at}.satb must be true or false`;
+  if (e.satb === true && e.partCount !== 4) return `${at}.satb needs exactly four parts`;
   if (!Number.isInteger(e.partCount) || (e.partCount as number) < 1) return `${at}.partCount is invalid`;
   if (!Number.isInteger(e.bytes) || (e.bytes as number) < 1) return `${at}.bytes is invalid`;
   if (typeof e.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(e.sha256)) return `${at}.sha256 is invalid`;

@@ -2,6 +2,7 @@
 // importer, so the catalogue is computed from the files and is checked against them. Not a test file.
 import { decompressMxl } from '../../import/decompressMxl.ts';
 import { runImportPipeline } from '../../import/pipeline.ts';
+import { SatbVoice } from '../../music/types.ts';
 import { keyName } from '../../presentation/scoreViewModel.ts';
 
 export interface FileFacts {
@@ -14,6 +15,8 @@ export interface FileFacts {
   keyChanges: boolean;
   parts: string;
   partCount: number;
+  /** True only when the app's own identification gives exactly Soprano, Alto, Tenor and Bass, one part each (D-043). */
+  satb: boolean;
 }
 
 function creator(doc: Document, type: string): string | null {
@@ -30,6 +33,12 @@ function partsSummary(names: string[]): string {
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return [...counts].map(([name, n]) => (n > 1 ? `${name} x${n}` : name)).join(', ');
+}
+
+/** Four parts, identified as S, A, T and B once each by the importer. A split voice or an unnamed part never counts. */
+export function isSatb(voices: readonly (SatbVoice | null)[]): boolean {
+  const wanted: SatbVoice[] = [SatbVoice.Soprano, SatbVoice.Alto, SatbVoice.Tenor, SatbVoice.Bass];
+  return voices.length === 4 && wanted.every((v) => voices.filter((x) => x === v).length === 1);
 }
 
 export async function readFileFacts(bytes: Uint8Array, fileName: string): Promise<FileFacts> {
@@ -55,5 +64,6 @@ export async function readFileFacts(bytes: Uint8Array, fileName: string): Promis
     keyChanges,
     parts: partsSummary(imported.value.parts.map((p) => p.name)),
     partCount: imported.value.parts.length,
+    satb: isSatb(imported.value.parts.map((p) => p.voice)),
   };
 }
