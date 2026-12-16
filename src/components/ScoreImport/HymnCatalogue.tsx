@@ -17,7 +17,7 @@ export const NOT_SATB_LABEL = 'Playable score — piano/other arrangement, not S
 export const NO_SCORE_LABEL = 'No score available'
 
 /** What the catalogue may say about a hymn's score. SATB comes only from the entry's own data-derived fact (D-106). */
-export function scoreLabel(entry: LibraryEntry | null): string {
+function scoreLabel(entry: LibraryEntry | null): string {
   if (entry === null) return NO_SCORE_LABEL
   return entry.satb ? SATB_LABEL : NOT_SATB_LABEL
 }
