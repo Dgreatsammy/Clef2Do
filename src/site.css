@@ -315,3 +315,18 @@
   max-width: 36rem;
   text-align: left;
 }
+
+.onboarding__steps,
+.home__formats ul,
+.help__notes {
+  list-style: revert;
+}
+
+.onboarding__steps {
+  list-style: decimal;
+}
+
+.home__formats ul,
+.help__notes {
+  list-style: disc;
+}
