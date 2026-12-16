@@ -6,7 +6,7 @@ import { SHA_A, syntheticCatalogue } from './fixtures.ts';
 function libraryJson(): unknown {
   const entry = {
     id: 'lib-a', title: 'A', altTitles: [], composer: 'x', lyricist: null, arranger: null, translator: null, tune: null, category: ['Hymn'],
-    key: 'C major', keyChanges: false, format: 'MXL', parts: 'Piano', partCount: 1, file: 'a-aaaaaaaa.mxl', bytes: 1, sha256: SHA_A, fileRights: 'CC0',
+    key: 'C major', keyChanges: false, format: 'MXL', parts: 'Piano', partCount: 1, satb: false, file: 'a-aaaaaaaa.mxl', bytes: 1, sha256: SHA_A, fileRights: 'CC0',
     source: { name: 'n', repoUrl: 'https://e.test', commit: 'a'.repeat(40), path: 'p', permalink: 'https://e.test/p', licence: 'CC0 1.0', licenceUrl: 'https://e.test/l', attribution: 'a' },
   };
   const lib2 = { ...entry, format: 'MusicXML', id: 'lib-b', sha256: 'b'.repeat(64), file: 'b-bbbbbbbb.mxl' };

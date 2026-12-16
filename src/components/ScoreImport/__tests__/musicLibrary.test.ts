@@ -5,7 +5,6 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MusicLibrary, { PAGE_SIZE } from '../MusicLibrary.tsx';
-import ImportPanel from '../ImportPanel.tsx';
 import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,6 +32,7 @@ function entry(id: string, title: string, sha: string, over: Record<string, unkn
     format: 'MXL',
     parts: 'Voice, Piano',
     partCount: 2,
+    satb: false,
     file: `${id}-${sha.slice(0, 8)}.mxl`,
     bytes: BYTES.length,
     sha256: sha,
@@ -78,11 +78,11 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 
-async function mount(impl: (url: string) => Promise<Response>): Promise<void> {
+async function mount(impl: (url: string) => Promise<Response>, props: Partial<Parameters<typeof MusicLibrary>[0]> = {}): Promise<void> {
   fetchMock = vi.fn(impl);
   vi.stubGlobal('fetch', fetchMock);
   await act(async () => {
-    root.render(createElement(MusicLibrary, { onImportFile: (f: File) => imported.push(f) }));
+    root.render(createElement(MusicLibrary, { onLoad: async (f: File) => { imported.push(f); return true; }, ...props }));
   });
   await settle();
 }
@@ -101,7 +101,7 @@ async function type(value: string): Promise<void> {
   });
 }
 
-const titles = (): string[] => Array.from(container.querySelectorAll('.library__title')).map((e) => e.textContent ?? '');
+const titles = (): string[] => Array.from(container.querySelectorAll('ul.library__results .library__title')).map((e) => e.textContent ?? '');
 const count = (): string => container.querySelector('.library__count')?.textContent ?? '';
 const loadButton = (i = 0): HTMLButtonElement => container.querySelectorAll<HTMLButtonElement>('button.library__load')[i] as HTMLButtonElement;
 
@@ -120,7 +120,7 @@ afterEach(() => {
 });
 
 describe('MusicLibrary', () => {
-  it('lists each score as one li card holding its title, Load button and details', async () => {
+  it('lists each score as one li card holding only its title and Load button (D-106)', async () => {
     await mount(respond(catalogueJson(goodSha)));
     const list = container.querySelector('ul.library__results');
     expect(list?.getAttribute('role')).toBe('list');
@@ -129,17 +129,18 @@ describe('MusicLibrary', () => {
     for (const card of cards) {
       expect(card.tagName).toBe('LI');
       expect(card.classList.contains('library__card')).toBe(true);
-      expect(card.querySelector('h4.library__title')).not.toBeNull();
+      expect(card.querySelector('.library__title')).not.toBeNull();
       expect(card.querySelectorAll('button.library__load')).toHaveLength(1);
-      expect(card.querySelector('details.library__details')).not.toBeNull();
+      expect(card.querySelector('details')).toBeNull();
+      expect(card.querySelector('.library__meta')).toBeNull();
     }
   });
 
-  it('keeps the title, Load button and details in reading order inside a card', async () => {
+  it('keeps the title before the Load button inside a card, with no other text', async () => {
     await mount(respond(catalogueJson(goodSha)));
     const card = container.querySelector('.library__card') as HTMLElement;
-    const order = Array.from(card.querySelectorAll('.library__title, button.library__load, .library__details'));
-    expect(order.map((e) => e.className)).toEqual(['library__title', 'import__button library__load', 'library__details']);
+    expect(Array.from(card.children).map((e) => e.className)).toEqual(['library__title', 'import__button library__load']);
+    expect(card.textContent).toBe('ChristbaumLoad into Clef2Do');
   });
 
   it('has a labelled search input, helper text and a live count', async () => {
@@ -187,29 +188,32 @@ describe('MusicLibrary', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('shows key, format, category and source on each card', async () => {
+  it('lists source, licence and attribution once, in a collapsed Sources and licences section at the bottom', async () => {
     await mount(respond(catalogueJson(goodSha)));
-    const card = container.querySelector('li.library__card');
-    expect(card?.textContent).toContain('Key: 1 sharp');
-    expect(card?.textContent).toContain('Format: MXL');
-    expect(card?.textContent).toContain('Category: Christmas');
-    expect(card?.textContent).toContain('Source: OpenScore Lieder, CC0');
-  });
-
-  it('shows licence, attribution and a short link text in About this score', async () => {
-    await mount(respond(catalogueJson(goodSha)));
-    const details = container.querySelector('li.library__card details');
-    expect(details?.querySelector('summary')?.textContent).toBe('About this score');
-    expect(details?.textContent).toContain('CC0 1.0');
-    expect(details?.textContent).toContain('Attribution text for the score.');
-    expect(details?.textContent).toContain('a'.repeat(40));
-    const link = Array.from(details?.querySelectorAll('a') ?? []).find((a) => a.textContent === 'View original file');
+    const details = container.querySelector('details.library__sources') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe('Sources and licences');
+    expect(container.querySelector('.library')?.lastElementChild).toBe(details);
+    const items = details.querySelectorAll('li.library__source');
+    expect(items).toHaveLength(2);
+    expect(details.textContent).toContain('OpenScore Lieder');
+    expect(details.textContent).toContain('CC0 1.0');
+    expect(details.textContent).toContain('Attribution text for the score.');
+    expect(details.textContent).toContain('a'.repeat(40));
+    const link = Array.from(details.querySelectorAll('a')).find((a) => a.textContent === 'View original file');
     expect(link?.getAttribute('href')).toBe('https://example.test/blob/file');
     expect(link?.rel).toContain('noopener');
-    expect(details?.textContent).not.toContain('https://');
+    expect(details.textContent).not.toContain('https://');
   });
 
-  it('loads the chosen score through onImportFile as a .mxl File with the exact bytes', async () => {
+  it('keeps every score in the sources list while a search narrows the results', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    await type('schroter');
+    expect(titles()).toEqual(['Der Winter']);
+    expect(container.querySelectorAll('li.library__source')).toHaveLength(2);
+  });
+
+  it('loads the chosen score through onLoad as a .mxl File with the exact bytes', async () => {
     await mount(respond(catalogueJson(goodSha)));
     expect(loadButton().getAttribute('aria-label')).toBe('Load Christbaum into Clef2Do');
     await act(async () => {
@@ -290,68 +294,45 @@ describe('MusicLibrary', () => {
   });
 });
 
-describe('after a library score loads (guide stays open, results fold)', () => {
-  const foldedLine = (): string => container.querySelector('.library__loaded')?.textContent ?? '';
-  const resultsList = (): HTMLElement => container.querySelector('ul.library__results') as HTMLElement;
+describe('Find a Score load behaviour (D-106)', () => {
+  it('loads nothing until a Load button is pressed', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    expect(imported).toHaveLength(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
-  async function loadFirst(): Promise<void> {
+  it('warns that a load replaces the score on screen only when one is loaded', async () => {
+    await mount(respond(catalogueJson(goodSha)));
+    expect(container.querySelector('[data-testid="replace-hint"]')).toBeNull();
+    await act(async () => {
+      root.render(createElement(MusicLibrary, { onLoad: async () => true, currentLabel: 'My song.mxl' }));
+    });
+    expect(container.querySelector('[data-testid="replace-hint"]')?.textContent).toContain('My song.mxl');
+  });
+
+  it('shows an importer refusal with the previous score named, and retries the same entry', async () => {
+    const failure = { libraryId: 'christbaum', fileLabel: 'Christbaum.mxl', message: 'The file is damaged.', guidance: 'Export it again.' };
+    await mount(respond(catalogueJson(goodSha)), { importFailure: failure, currentLabel: 'Earlier.mxl' });
+    const box = container.querySelector('[data-testid="library-import-failure"]') as HTMLElement;
+    expect(box.getAttribute('role')).toBe('alert');
+    expect(box.textContent).toContain('“Christbaum.mxl” was not loaded.');
+    expect(box.textContent).toContain('The score still loaded is “Earlier.mxl”. It was not changed.');
+    const retry = Array.from(box.querySelectorAll('button')).find((b) => b.textContent === 'Try again');
+    await act(async () => {
+      retry?.click();
+    });
+    await settle();
+    expect(imported).toHaveLength(1);
+    expect(imported[0]?.name).toBe('Christbaum.mxl');
+  });
+
+  it('does not say a load worked when the app refuses the file', async () => {
+    await mount(respond(catalogueJson(goodSha)), { onLoad: async () => false });
     await act(async () => {
       loadButton().click();
     });
     await settle();
-  }
-
-  it('folds the results into "Loaded: <title> · Show results" and keeps the search box', async () => {
-    await mount(respond(catalogueJson(goodSha)));
-    await loadFirst();
-    expect(foldedLine()).toContain('Loaded: Christbaum');
-    expect(foldedLine()).toContain('Show results');
-    expect(resultsList().hidden).toBe(true);
-    expect(search()).not.toBeNull();
-  });
-
-  it('Show results unfolds the list, and typing a new search unfolds it too', async () => {
-    await mount(respond(catalogueJson(goodSha)));
-    await loadFirst();
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('button.library__show')?.click();
-    });
-    expect(resultsList().hidden).toBe(false);
-    expect(foldedLine()).toBe('');
-    await loadFirst();
-    expect(resultsList().hidden).toBe(true);
-    await type('winter');
-    expect(resultsList().hidden).toBe(false);
-  });
-
-  it('keeps the guide open once the score is on screen, and folds the long help sections', async () => {
-    vi.stubGlobal('fetch', vi.fn(respond(catalogueJson(goodSha))));
-    const panel = (hasScore: boolean) =>
-      createElement(ImportPanel, {
-        status: 'idle',
-        source: null,
-        error: null,
-        hasScore,
-        onImportFile: (f: File) => imported.push(f),
-        onImportSample: () => {},
-      } as never);
-    await act(async () => {
-      root.render(panel(false));
-    });
-    await settle();
-    await loadFirst();
-    await act(async () => {
-      root.render(panel(true));
-    });
-    await settle();
-    const guide = container.querySelector('details.guide') as HTMLDetailsElement;
-    expect(guide.open).toBe(true);
-    expect(foldedLine()).toContain('Loaded: Christbaum');
-    expect(container.querySelector<HTMLElement>('section[aria-labelledby="guide-what"]')?.hidden).toBe(true);
-    expect(container.querySelector('h3#guide-library')?.textContent).toBe('Music Practice Library');
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('button.guide__help-toggle')?.click();
-    });
-    expect(container.querySelector<HTMLElement>('section[aria-labelledby="guide-what"]')?.hidden).toBe(false);
+    expect(container.querySelector('.library__action')?.textContent).toBe('');
+    expect(loadButton().disabled).toBe(false);
   });
 });

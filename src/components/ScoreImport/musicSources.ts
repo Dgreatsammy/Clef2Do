@@ -7,12 +7,6 @@ export const SUPPORTED_EXTENSIONS = ['.mxl', '.musicxml', '.xml'] as const;
 /** The exact import button label, shared with the guide so the guide always names the real control. */
 export const IMPORT_LABEL = 'Browse files';
 
-export const IMPORT_STEPS: readonly string[] = [
-  'Get a MusicXML or MXL file: pick one on the Find a Score page, or download or export one.',
-  `Select “${IMPORT_LABEL}” in Import a score and choose the file. You can also drop it on that box.`,
-  'Begin practising.',
-];
-
 export interface OtherPlace {
   id: string;
   name: string;

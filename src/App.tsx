@@ -51,6 +51,7 @@ import type { Score } from './music/types.ts'
 import { DEFAULT_CONVENTIONS } from './presentation/conventions.ts'
 import { buildScoreView } from './presentation/scoreViewModel.ts'
 import './App.css'
+import './site.css'
 import './print/printStyles.css'
 
 // The transcriber (and its audio analysis code) loads only when the section is opened.

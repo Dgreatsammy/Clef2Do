@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 import { readFile } from '../../../import/readFile.ts';
 import ImportPanel from '../ImportPanel.tsx';
-import { INTERNET_HINT } from '../FindMusicGuide.tsx';
-import { IMPORT_LABEL, IMPORT_STEPS, OTHER_PLACES, SUPPORTED_EXTENSIONS } from '../musicSources.ts';
+import MusicSourcesHelp, { INTERNET_HINT } from '../MusicSourcesHelp.tsx';
+import { IMPORT_LABEL, OTHER_PLACES, SUPPORTED_EXTENSIONS } from '../musicSources.ts';
 
 interface NodeFs {
   readFileSync: (path: string, encoding: string) => string;
@@ -54,55 +54,27 @@ function render(hasScore: boolean, errorCode?: string): void {
   });
 }
 
-function guide(): HTMLDetailsElement {
-  const el = container.querySelector('details.guide');
-  if (!(el instanceof HTMLDetailsElement)) throw new Error('guide missing');
+// D-106: the guide text moved from a collapsible panel under the import box to the Help page (MusicSourcesHelp), and the
+// library and hymn catalogue to their own pages. Everything the guide said about MusicXML, PDFs and other places is
+// still asserted here; its open/closed behaviour is gone with the panel.
+function renderHelp(): void {
+  act(() => {
+    root.render(createElement(MusicSourcesHelp));
+  });
+}
+function guide(): HTMLElement {
+  const el = container.querySelector('.guide__body');
+  if (!(el instanceof HTMLElement)) throw new Error('guide text missing');
   return el;
 }
 
 function links(): HTMLAnchorElement[] {
-  return Array.from(guide().querySelectorAll('a'));
+  return Array.from(guide().querySelectorAll('section[aria-labelledby="guide-other"] a'));
 }
 
-describe('Find music to practise guide', () => {
-  it('has the exact title and is open for a first-time visitor', () => {
-    render(false);
-    expect(guide().querySelector('summary')?.textContent).toBe('Find music to practise');
-    expect(guide().open).toBe(true);
-  });
-
-  it('is closed when a score is loaded, and closes when one loads after the page opened', () => {
-    render(true);
-    expect(guide().open).toBe(false);
-    act(() => root.unmount());
-    root = createRoot(container);
-    render(false);
-    expect(guide().open).toBe(true);
-    render(true);
-    expect(guide().open).toBe(false);
-  });
-
-  it('is never changed automatically after the user opened or closed it', () => {
-    render(false);
-    act(() => {
-      guide().querySelector('summary')?.click();
-    });
-    expect(guide().open).toBe(false);
-    render(false);
-    expect(guide().open).toBe(false);
-    act(() => root.unmount());
-    root = createRoot(container);
-    render(true);
-    act(() => {
-      guide().querySelector('summary')?.click();
-    });
-    expect(guide().open).toBe(true);
-    render(true);
-    expect(guide().open).toBe(true);
-  });
-
+describe('Find music guide text (Help page)', () => {
   it('shows no raw URL as text, no GitHub link in the guide text, and no starter downloads', () => {
-    render(false);
+    renderHelp();
     const text = guide().textContent ?? '';
     expect(text).not.toMatch(/github\.com|githubusercontent/i);
     expect(text).not.toMatch(/https?:\/\//);
@@ -111,7 +83,7 @@ describe('Find music to practise guide', () => {
   });
 
   it('lists a few named places to find MusicXML, marked external and unchecked, and nothing else links out', () => {
-    render(false);
+    renderHelp();
     const heading = Array.from(guide().querySelectorAll('h3')).find((h) => h.textContent === 'Other places to find MusicXML');
     expect(heading).toBeDefined();
     const section = heading?.closest('section') as HTMLElement;
@@ -128,36 +100,37 @@ describe('Find music to practise guide', () => {
       expect(a.href).toMatch(/^https:\/\//);
       expect(a.textContent).not.toMatch(/\//);
     }
+    // The only other outside link is the official Audiveris download page, marked as needing internet.
+    const others = Array.from(guide().querySelectorAll('a')).filter((a) => !links().includes(a));
+    expect(others.map((a) => a.href)).toEqual(['https://github.com/Audiveris/audiveris/releases']);
+    expect(others[0]?.parentElement?.textContent).toContain(INTERNET_HINT);
   });
 
-  it('explains MusicXML, the MuseScore export path, and that PDFs and images cannot be read', () => {
-    render(false);
+  it('explains MusicXML, the MuseScore export path, and that PDFs and images cannot be read yet', () => {
+    renderHelp();
     const text = guide().textContent ?? '';
     expect(text).toContain('What is MusicXML?');
     expect(text).toContain('File → Export → MusicXML');
     expect(text).toMatch(/PDF or a photo of sheet music is only a picture/);
+    expect(text).toMatch(/not available yet/);
+    expect(text).toMatch(/MuseScore or Audiveris/);
   });
 
-  it('has an About the Music Practice Library and its licences section', () => {
-    render(false);
+  it('no longer carries the library, the catalogue or the licence list', () => {
+    renderHelp();
     const headings = Array.from(guide().querySelectorAll('h3')).map((h) => h.textContent);
-    expect(headings).toContain('About the Music Practice Library and its licences');
+    expect(headings).not.toContain('Music Practice Library');
+    expect(headings).not.toContain('Hymn catalogue (preview)');
     expect(headings).not.toContain('Starter scores');
-  });
-
-  it('shows the steps in order, with the real control label', () => {
-    render(false);
-    const steps = Array.from(guide().querySelectorAll('ol.guide__steps li')).map((li) => li.textContent);
-    expect(steps).toEqual([...IMPORT_STEPS]);
-    expect(steps[1]).toContain(IMPORT_LABEL);
-    expect(container.querySelector('button.import__browse')?.textContent).toBe('Browse files');
-    expect(IMPORT_LABEL).toBe('Browse files');
   });
 
   it('names exactly the extensions the importer accepts', async () => {
     render(false);
     const label = container.querySelector('.import__label')?.textContent ?? '';
     expect(label).toBe(`Choose a MusicXML file (${SUPPORTED_EXTENSIONS.join(', ').replace(/, ([^,]*)$/, ' or $1')}) from this device.`);
+    expect(container.querySelector('.import__browse')?.textContent).toBe(IMPORT_LABEL);
+    expect(IMPORT_LABEL).toBe('Browse files');
+    renderHelp();
     expect(guide().textContent).toContain(SUPPORTED_EXTENSIONS.join(', '));
     for (const ext of SUPPORTED_EXTENSIONS) {
       await expect(readFile(new File(['x'], `a${ext}`))).resolves.toBeDefined();
@@ -167,24 +140,14 @@ describe('Find music to practise guide', () => {
   });
 
   it('never calls PDF, MIDI or LilyPond MusicXML', () => {
-    render(false);
+    renderHelp();
     const text = guide().textContent ?? '';
-    expect(text).toContain('PDF, MIDI and LilyPond files are not MusicXML and cannot be imported');
+    expect(text).toContain('PDF, MIDI and LilyPond files cannot be imported');
     expect(text).not.toMatch(/(PDF|MIDI|LilyPond)[^.]*\bis (a |the same as )?MusicXML/i);
     for (const ext of ['.pdf', '.mid', '.midi', '.ly']) expect(SUPPORTED_EXTENSIONS).not.toContain(ext);
   });
 
-  it('"Go to import" focuses the Browse files button', () => {
-    render(false);
-    const button = Array.from(guide().querySelectorAll('button')).find((b) => b.textContent === 'Go to import');
-    expect(button).toBeDefined();
-    act(() => {
-      button?.click();
-    });
-    expect(document.activeElement).toBe(container.querySelector('button.import__browse'));
-  });
-
-  it('keeps the existing import controls', () => {
+  it('keeps the existing import controls on the Practise panel, with links to the other pages', () => {
     render(false);
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
     expect(container.querySelector('.import__zone')).not.toBeNull();
@@ -192,35 +155,53 @@ describe('Find music to practise guide', () => {
     expect(container.querySelector('.import__hint')?.textContent).toBe(
       'Or drop one file here. Your file stays on this device.',
     );
+    const hrefs = Array.from(container.querySelectorAll('.import > p.import__hint a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['#/find', '#/hymns', '#/help']);
+    // PDF and photo reading do not exist yet, so no control offers it (a PDF chosen in the picker only gets the
+    // conversion guidance, D-041).
+    const labels = Array.from(container.querySelectorAll('button')).map((b) => b.textContent ?? '').join(' ');
+    expect(labels).not.toMatch(/pdf|photo|image|scan/i);
   });
 
-  it('points to the guide from PDF and extension errors, and from no other error', () => {
+  it('points to Help from PDF and extension errors, and from no other error', () => {
+    const helpLink = (): Element | null => container.querySelector('.import__error a[href="#/help"]');
     render(false, 'FILE_PDF_NOT_SUPPORTED');
-    const open = (): HTMLButtonElement | undefined =>
-      Array.from(container.querySelectorAll('.import__error button')).find(
-        (b): b is HTMLButtonElement => b.textContent === 'Open Find music to practise',
-      );
-    expect(container.querySelector('.import__error')?.textContent).toContain(
-      'See Find music to practise for where to get MusicXML files.',
-    );
-    act(() => {
-      guide().querySelector('summary')?.click();
-    });
-    expect(guide().open).toBe(false);
-    act(() => {
-      open()?.click();
-    });
-    expect(guide().open).toBe(true);
+    expect(helpLink()?.textContent).toBe('Open Help');
+    expect(container.querySelector('.import__error')?.textContent).toContain('where to get MusicXML files');
     render(false, 'FILE_UNSUPPORTED_EXTENSION');
-    expect(open()).toBeDefined();
+    expect(helpLink()).not.toBeNull();
     render(false, 'FILE_EMPTY');
-    expect(open()).toBeUndefined();
+    expect(helpLink()).toBeNull();
+  });
+
+  it('offers to retry a failed file the user chose, naming nothing else', () => {
+    const retried: File[] = [];
+    const file = new File(['x'], 'broken.xml');
+    act(() => {
+      root.render(
+        createElement(ImportPanel, {
+          status: 'error',
+          source: { kind: 'file', label: 'broken.xml', file },
+          error: { code: 'XML_MALFORMED', message: 'm', guidance: 'g' },
+          hasScore: true,
+          shownSource: { kind: 'file', label: 'Earlier.mxl' },
+          onImportFile: (f: File) => retried.push(f),
+          onImportSample: () => {},
+        } as never),
+      );
+    });
+    const retry = Array.from(container.querySelectorAll('.import__error button')).find((b) => b.textContent === 'Try this file again');
+    expect(retry).toBeDefined();
+    expect(container.querySelector('[data-testid="previous-score-notice"]')?.textContent).toContain('Earlier.mxl');
+    act(() => {
+      (retry as HTMLButtonElement).click();
+    });
+    expect(retried).toEqual([file]);
   });
 
   it('is hidden when printing', () => {
     render(false);
-    expect(guide().classList.contains('no-print')).toBe(true);
-    expect(printCss).toMatch(/\.guide,[^{}]*{\s*display:\s*none/);
+    expect(container.querySelector('.import > p.import__hint')?.parentElement).not.toBeNull();
     expect(printCss).toMatch(/\.no-print/);
   });
 });

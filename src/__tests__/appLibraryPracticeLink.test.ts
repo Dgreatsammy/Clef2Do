@@ -57,7 +57,7 @@ async function sha(text: string): Promise<string> {
 async function entry(id: string, title: string, file: string, parts: string, partCount: number) {
   return {
     id, title, altTitles: [], composer: 'A', lyricist: null, arranger: null, translator: null, tune: null,
-    category: ['Hymn'], key: 'C', keyChanges: false, format: 'MusicXML', parts, partCount,
+    category: ['Hymn'], key: 'C', keyChanges: false, format: 'MusicXML', parts, partCount, satb: parts === 'Soprano, Alto, Tenor, Bass',
     file, bytes: FILES[file]!.length, sha256: await sha(FILES[file]!), fileRights: 'CC0',
     source: { name: 'Test', repoUrl: 'https://example.test/r', commit: 'a'.repeat(40), path: 'a.musicxml', permalink: 'https://example.test/p', licence: 'CC0 1.0', licenceUrl: 'https://example.test/c', attribution: 'Test.' },
   };
@@ -243,11 +243,7 @@ describe('creating a link', () => {
   });
 
   it('offers a library score loaded from the library panel', async () => {
-    await open('');
-    await act(async () => container.querySelector('.guide__summary')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    const details = container.querySelector<HTMLDetailsElement>('details.guide')!;
-    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle', { bubbles: true })); });
-    await settle();
+    await open('#/find'); // the library has its own page (D-106)
     await act(async () => container.querySelector<HTMLButtonElement>('button.library__load')!.click());
     await settle();
     expect(buttonByText('Copy link')).toBeDefined();
@@ -265,7 +261,7 @@ describe('creating a link', () => {
   });
 
   it('offers no link for an imported file', async () => {
-    await open('');
+    await open('#/practise');
     const input = container.querySelector<HTMLInputElement>('input.import__file')!;
     const file = new File([SATB_XML], 'mine.musicxml');
     Object.defineProperty(input, 'files', { value: [file], configurable: true });

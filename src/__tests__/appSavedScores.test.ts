@@ -25,6 +25,7 @@ function setIndexedDb(value: unknown): void {
 }
 
 beforeEach(() => {
+  window.location.hash = '#/practise'; // these tests drive the import panel, which is on the Practise page (D-106)
   localStorage.clear();
   fake = new FakeIndexedDb();
   setIndexedDb(fake);
@@ -33,6 +34,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
+  window.location.hash = '';
   act(() => root.unmount());
   container.remove();
   localStorage.clear();
@@ -223,17 +225,15 @@ describe('saved scores in the app', () => {
     const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
     const entry = {
       id: 'evening', title: 'Evening', altTitles: [], composer: 'A', lyricist: null, arranger: null, translator: null, tune: null,
-      category: ['Hymn'], key: 'C', keyChanges: false, format: 'MusicXML', parts: 'Voice', partCount: 1,
+      category: ['Hymn'], key: 'C', keyChanges: false, format: 'MusicXML', parts: 'Voice', partCount: 1, satb: false,
       file: 'evening.musicxml', bytes: bytes.length, sha256: sha, fileRights: 'CC0',
       source: { name: 'Test', repoUrl: 'https://example.test/r', commit: 'a'.repeat(40), path: 'a.musicxml', permalink: 'https://example.test/p', licence: 'CC0 1.0', licenceUrl: 'https://example.test/c', attribution: 'Test.' },
     };
     const catalogue = JSON.stringify({ version: 1, generatedBy: 'test', count: 1, totalBytes: bytes.length, entries: [entry] });
     vi.stubGlobal('fetch', (url: string) =>
       Promise.resolve(url.endsWith('catalogue.json') ? new Response(catalogue) : new Response(bytes)));
+    window.location.hash = '#/find'; // the library has its own page (D-106)
     await render();
-    await act(async () => container.querySelector('.guide__summary')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    const details = container.querySelector<HTMLDetailsElement>('details.guide')!;
-    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle', { bubbles: true })); });
     await settle();
     await act(async () => container.querySelector<HTMLButtonElement>('button.library__load')!.click());
     await settle();
