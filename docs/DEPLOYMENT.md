@@ -109,6 +109,10 @@ Import statistics live in each user's browser, and imported score files are kept
 
 Set the **build variable** `VITE_CF_BEACON_TOKEN` to a Cloudflare Web Analytics site token to add the page-view beacon. The build writes the script tag into `index.html`; no JavaScript adds it. Create the token in the dashboard: **Analytics & Logs**, **Web Analytics**, **Add a site**. For a `workers.dev` host the site must be added manually and the token copied; automatic injection works only on proxied zones. With the variable unset, the built site contains no beacon and makes no request to cloudflareinsights. Web Analytics supports page views only, not custom events. See decision D-097. The site sets no Content-Security-Policy; if one is added later it must allow `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect).
 
+## Routes and analytics (D-106)
+
+The pages use hash routes (`#/`, `#/practise`, `#/find`, `#/hymns`, `#/help`), so the deployment and `wrangler.jsonc` need no change and every URL is served by the one `index.html`. Cloudflare Web Analytics records page views by path and does not see the hash, so all pages count as one page view of `/`. A `pushState` (path) router would let the analytics tell pages apart, but it needs a single-page-app fallback in the static assets configuration (`not_found_handling: "single-page-application"`); that change is deliberately not made here.
+
 ## Custom domain (later)
 
 `clef2do.app` is **not registered**: DNS returns NXDOMAIN under `.app`, so no custom domain is possible yet. When a domain is chosen:

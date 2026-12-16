@@ -113,6 +113,17 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 - [ ] **Mobile:** buttons are reachable, the floating toolbar does not hide content, and the footer build marker and "Import statistics on this device" panel are readable.
 - [ ] **Footer:** it shows `Clef2Do v<version> · <short commit>`. Opening "Import statistics on this device" shows counts, says they stay on the device, and Clear empties them.
 
+### Navigation checklist (D-106)
+
+- [ ] **Links:** Home, Practise, Find a Score, Hymns and Help each open their page; the current link has `aria-current="page"`; the title in the browser tab changes; keyboard focus lands on the page heading. The first Tab on a page reaches "Skip to main content".
+- [ ] **Back and Forward** move between the pages visited, including from a practice link. An unknown address such as `#/nothing` opens Home.
+- [ ] **Home** is short at 360 px, has no score list or catalogue, names only MusicXML and MXL, and says PDF and photo reading is planned.
+- [ ] **State:** import a file on Practise, choose My part, press Play, open Find a Score. Playback pauses and no floating toolbar shows. Return to Practise: the same score, part and tempo are there, and Play continues from the position.
+- [ ] **Find a Score:** opening it loads nothing. Cards show a title and "Load into Clef2Do". Search narrows the list. Loading opens Practise with that score; with a score already loaded, a line says it will be replaced. "Sources and licences" at the bottom lists each score's credit. A file that fails to load keeps you on the page, names the previous score and offers Try again.
+- [ ] **Hymns:** search by title, number, tune and metre. Only Lift Every Voice and Sing says "SATB score (4 parts)" and offers "Practise SATB"; piano arrangements say "not SATB" and offer "Open score"; hymns without a score offer nothing.
+- [ ] **Help** has nine topics. **Quick start** shows on a first visit, stays closed after "Got it", and reopens from Help and from the "Quick start" link.
+- [ ] **Offline:** after one visit, each route reloads with the network off. No page scrolls sideways at 360 px.
+
 ## Known limitations
 
 - Mobile file picker: User-reported that it was tested on a real device and works. The owner did not state which device or browser, so this is not a claim for all phones or browsers. The organ playback sound has not been heard by a person in any recorded test.

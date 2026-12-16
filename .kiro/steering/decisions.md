@@ -1435,6 +1435,19 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-106 — Site structure and routing: five hash-route pages
+
+| Field | |
+|---|---|
+| **Date** | 2026-12-16 |
+| **Status** | Accepted (owner instruction). |
+| **Decision** | (1) **Pages.** Home, Practise, Find a Score, Hymns and Help, reached from one `<nav aria-label="Main">`. Home is short: purpose, a Start practising action, the accepted formats (MusicXML `.musicxml` `.xml`, MXL `.mxl`; "PDF and photo reading is planned"), and links to the other pages. The Music Practice Library and the Hymn Catalogue are no longer on Practise. (2) **Routing.** Hash routes without a router library and without any hosting change: `#/`, `#/practise`, `#/find`, `#/hymns`, `#/help`. The practice links of D-039 and D-101 (`#sample=...`, `#library=...`, no slash) keep their format and open Practise; a route with a slash wins over a practice-link key; an unknown hash is Home. Back and Forward work through `hashchange`. Each page sets `document.title`, moves focus to its `<h1>` on a route change (not on the first page), and the page has a skip link. (3) **Practise keeps its state.** The loaded score, playback state, transposition, view mode, My part and saved scores live in `App`; once shown, Practise stays mounted and is hidden, so leaving and returning does not import again and keeps the scroll position. Leaving Practise pauses playback (a Play that is still waiting for the engine is cancelled); the transport and the floating toolbar show only on Practise. (4) **Loading.** "Load into Clef2Do" (Find a Score) and "Practise SATB" or "Open score" (Hymns) are the user action. They load through the existing non-saving library path, and Practise opens only when the import succeeded and the user is still on that page. A refused or failed load stays on the page, shows the file name, the reason and the score still loaded, offers Try again, keeps the previous score and is counted as a failed import. Opening either page loads nothing. (5) **Find a Score cards** show the title and the Load button only; source, licence and attribution of every score are in one collapsed "Sources and licences" section at the bottom. (6) **SATB fact.** `public/library/catalogue.json` records `satb` for each entry: true only when the importer identifies exactly one Soprano, Alto, Tenor and Bass part (D-043), four parts in all. The generator computes it, the drift test enforces it, and the validator refuses `satb` without four parts. Hymns shows "SATB score (4 parts)" and "Practise SATB" only for those; "Playable score — piano/other arrangement, not SATB" and "Open score" for other playable scores; "No score available" and no action otherwise. Only Lift Every Voice and Sing is SATB today. The rights gates of the hymn catalogue are unchanged. (7) **Quick start.** A three-step, non-modal card on Home and Practise for a first visit; dismissed state under `solfa-studio.onboarding`; reopened from Help and from the navigation. (8) **Footer.** Theme control, feedback link, offline status, import statistics and the build marker are in the footer of every page. (9) **Not changed.** Import, notation, sol-fa, audio, saved scores (D-100), analytics (build-time beacon), service worker. |
+| **Rationale** | The owner asked for a simpler site: a short home page and separate pages with clear links, with the practice experience preserved. Hash routes need no Worker or assets change, and U-017's alternative (a router library) needs a dependency. |
+| **Impact** | New: `src/routing/`, `src/pages/`, `src/components/SiteNav.tsx`, `OnboardingCard.tsx`, `src/state/onboardingPreference.ts`, `src/site.css`. Changed: `src/App.tsx`, `MusicLibrary.tsx`, `HymnCatalogue.tsx`, `ImportPanel.tsx`, `ImportErrorBox.tsx` (Try this file again, link to Help), `PlaybackControls.tsx` (`suspended`), `BackToTop.tsx`, `FindMusicGuide.tsx` renamed `MusicSourcesHelp.tsx` (Help page), `libraryTypes.ts`, `catalogue.json`. Cloudflare Web Analytics sees one page for every route (see `docs/DEPLOYMENT.md`). A path router would need an SPA fallback in the assets configuration, which is deliberately not changed. Open: a practice link pasted into an already open tab changes the page but is not loaded again (as before). |
+| **Source** | Owner instruction. |
+
+---
+
 ### U-002 — Lowered chromatic syllable set
 
 | Field | |
@@ -1566,7 +1579,7 @@ These items must not be implemented until each is resolved. When a decision is m
 
 | Field | |
 |---|---|
-| **Status** | Unresolved |
+| **Status** | Resolved by D-106 (hash routes, no router library). The text below is kept as history. |
 | **Question** | Does Solfa Studio need a client-side router (e.g. React Router), or is a single-view approach using React state to switch between the import screen and the score view sufficient? |
 | **Options** | (A) Single-view state navigation — `App.tsx` holds a state flag (e.g. `scoreLoaded`) and conditionally renders `HomePage` or `ScorePage`. No router dependency required. (B) React Router — adds a dependency, enables URL-based navigation, back-button support, and deep linking to a loaded score view. |
 | **Blocked feature** | `App.tsx` navigation logic; `src/pages/` wiring; potential installation of a routing library. Do not install a router or implement navigation logic until this is resolved. |
@@ -1637,9 +1650,9 @@ Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 88 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-105) |
+| Accepted | 89 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-106) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
-| Unresolved | 16 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-017, U-020 – U-024) |
-| Resolved | 1 (U-004, by D-058) |
-| **Total entries** | **122** |
+| Unresolved | 15 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-020 – U-024) |
+| Resolved | 2 (U-004, by D-058; U-017, by D-106) |
+| **Total entries** | **123** |
