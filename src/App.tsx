@@ -271,7 +271,10 @@ function App(): ReactElement {
   // include every hash the app writes itself, are not links and are ignored here. With a score on screen the link
   // asks first; with none it applies directly.
   const hasScoreRef = useRef(false)
-  hasScoreRef.current = state.score !== null
+  const hasScore = state.score !== null
+  useEffect(() => {
+    hasScoreRef.current = hasScore
+  }, [hasScore])
   const [pendingLink, setPendingLink] = useState<AnyPracticeLink | null>(null)
   useEffect(() => {
     const onHashChange = (): void => {
