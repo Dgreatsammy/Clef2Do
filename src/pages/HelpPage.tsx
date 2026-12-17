@@ -53,8 +53,9 @@ function HelpPage({ onboardingOpen, onDismissOnboarding, onReopenOnboarding }: H
         <li className="help__item">
           <h2>4. Choose Soprano, Alto, Tenor or Bass</h2>
           <p>
-            On <a href="#/practise">Practise</a>, under Playback, find “My part” and pick your voice. Your part plays at
-            full volume and the other parts play more quietly. A part with no voice name in the file, such as Piano, is
+            On <a href="#/practise">Practise</a>, under Playback, find “My part” and pick your voice. Only your part
+            plays; the other parts are silent until you choose All parts. A practice link with a part plays the
+            other parts quietly instead. A part with no voice name in the file, such as Piano, is
             listed under the name the file gives it.
           </p>
         </li>
@@ -104,6 +105,11 @@ function HelpPage({ onboardingOpen, onDismissOnboarding, onReopenOnboarding }: H
           <p>
             <a href="#/find">Find a Score</a> lists the scores that come with Clef2Do. Search, then press “Load into
             Clef2Do”. Nothing loads until you press it, and the page tells you when it replaces your current score.
+          </p>
+          <p>
+            A practice link (a shared address that ends in <code>#sample=…</code> or <code>#library=…</code>) opens its score
+            when you open it in a new tab. If you paste one into a tab that is already open, Clef2Do loads it at once when
+            no score is on screen. If a score is on screen, it asks first and changes nothing until you press Load.
           </p>
         </li>
         <li className="help__item">

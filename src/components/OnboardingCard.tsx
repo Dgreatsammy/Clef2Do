@@ -15,7 +15,7 @@ function OnboardingCard({ onDismiss }: OnboardingCardProps): ReactElement {
           <a href="#/find">Find a Score</a>.
         </li>
         <li>
-          <strong>Choose your part.</strong> Under My part, pick Soprano, Alto, Tenor or Bass. The other parts play more quietly.
+          <strong>Choose your part.</strong> Under My part, pick Soprano, Alto, Tenor or Bass. Only your part plays.
         </li>
         <li>
           <strong>Press Play.</strong> The tonic sol-fa follows the music. Use Stop and Tempo to practise slowly.
