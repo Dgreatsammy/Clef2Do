@@ -58,9 +58,10 @@ const loadEngine = (): Promise<EngineModule> => Promise.resolve({ createEngine: 
 interface HostProps {
   withImport?: boolean;
   importBusy?: boolean;
+  suspended?: boolean;
 }
 
-function Host({ withImport = true, importBusy = false }: HostProps): ReactElement {
+function Host({ withImport = true, importBusy = false, suspended = false }: HostProps): ReactElement {
   const [state, dispatch] = useReducer(playbackReducer, initialPlaybackState);
   useEffect(() => {
     latest = state;
@@ -73,6 +74,7 @@ function Host({ withImport = true, importBusy = false }: HostProps): ReactElemen
     dispatch,
     initialMyPart: null,
     loadEngine,
+    suspended,
     ...(withImport ? { onImport, importBusy } : {}),
   });
 }
@@ -326,5 +328,26 @@ describe('floating toolbar stylesheet contract', () => {
   it('is hidden in print', () => {
     const print = fs.readFileSync(`${srcDir}/print/printStyles.css`, 'utf8');
     expect(print).toMatch(/\.no-print/);
+  });
+});
+
+describe('leaving the Practise page (D-106, suspended)', () => {
+  it('pauses playback and keeps the position when the page is hidden; showing it again does not restart', async () => {
+    await mount();
+    await click(btn('Play'));
+    expect(latest.status).toBe('playing');
+    await mount({ suspended: true });
+    expect(latest.status).toBe('paused');
+    expect(engine.pause).toHaveBeenCalledTimes(1);
+    expect(engine.stop).not.toHaveBeenCalled();
+    await mount({ suspended: false });
+    expect(latest.status).toBe('paused'); // Play on return continues; nothing starts by itself
+    expect(engine.play).toHaveBeenCalledTimes(1);
+  });
+  it('does nothing when it is hidden while stopped', async () => {
+    await mount();
+    await mount({ suspended: true });
+    expect(latest.status).toBe('idle');
+    expect(engine.pause).not.toHaveBeenCalled();
   });
 });
