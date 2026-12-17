@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Print and the site pages (D-106). happy-dom cannot lay out a page for print, so these are contract tests on the
 // stylesheet and on how App.tsx marks its pages. The rendered result (A4 PDF from every page, with and without a
 // score) is checked in headless Chromium; see docs/TESTING.md.
@@ -54,10 +55,26 @@ describe('print shows the Practise page only (D-106)', () => {
     expect(printOnly).toMatch(/\.page__title,/);
     expect(printOnly).toMatch(/\.app__header,/);
   });
-  it('leaves no other flex or grid wrapper that this branch added between the page and the score unprinted-as-block', () => {
-    // .app and .app__main are already forced to block; the new wrappers are .page only.
-    expect(ruleBody(printOnly, '.app__main')).toContain('display: block');
-    const wrapperClasses = [...appTsx.matchAll(/<div className="(page[^"]*)"/g)].map((m) => m[1]);
-    for (const cls of wrapperClasses) expect(['page', 'page page--home']).toContain(cls);
+  it('loads the print stylesheet after the site stylesheet, so the equal-specificity .page rule wins in print', () => {
+    expect(appTsx.indexOf("import './print/printStyles.css'")).toBeGreaterThan(appTsx.indexOf("import './site.css'"));
+  });
+  it('applies the hide rule to every page except Practise and the show rule to Practise, on real elements', () => {
+    const hide = ".page:not([data-page='practise'])";
+    const show = ".page[data-page='practise'][hidden]";
+    expect(printOnly).toContain(hide);
+    expect(printOnly).toContain(show);
+    const pages = [...appTsx.matchAll(/data-page="([a-z]+)"/g)].map((m) => m[1] ?? '');
+    expect(new Set(pages).size).toBe(5);
+    for (const name of new Set(pages)) {
+      const el = document.createElement('div');
+      el.className = 'page';
+      el.setAttribute('data-page', name);
+      el.hidden = true; // every page not shown on screen carries `hidden`, Practise included
+      expect(el.matches(hide), `${name} hidden in print`).toBe(name !== 'practise');
+      expect(el.matches(show), `${name} shown in print`).toBe(name === 'practise');
+    }
+  });
+  it('has no other rule that sets a page wrapper back to flex or grid in print', () => {
+    expect(printOnly).not.toMatch(/\.page[^{,]*\{[^}]*display:\s*(flex|grid)/);
   });
 });
