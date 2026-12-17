@@ -9,7 +9,7 @@ import type { PlaybackState } from '../state/playbackState.ts';
 import { ATTRS, measureXml, noteXml, partXml, scorePartXml, scoreXml, singlePart, restXml } from '../import/__tests__/musicXmlBuilders.ts';
 import { FakeIndexedDb } from '../state/__tests__/fakeIndexedDb.ts';
 import { clearCatalogueCache } from '../library/libraryClient.ts';
-import { LINK_UNKNOWN_PART_NOTICE, LINK_UNKNOWN_SCORE_NOTICE } from '../share/practiceLink.ts';
+import { LINK_UNKNOWN_SCORE_NOTICE } from '../share/practiceLink.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -105,8 +105,6 @@ async function open(hash: string): Promise<void> {
 const gains = (): number[] => partGains(seen.state!.parts, seen.state!.myPart);
 const myPartPressed = (): string[] =>
   [...container.querySelectorAll('.mixer__choices button[aria-pressed="true"]')].map((b) => (b.textContent ?? '').replace('✓', '').trim());
-const soloPressed = (): number => container.querySelectorAll('.mixer button[aria-label^="Solo"][aria-pressed="true"]').length;
-const notice = (): string | null => container.querySelector('.link-notice')?.textContent ?? null;
 const buttonByText = (t: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === t);
 
 async function pasteLink(hash: string): Promise<void> {
