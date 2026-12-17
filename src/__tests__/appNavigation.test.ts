@@ -365,7 +365,7 @@ describe('Find a Score', () => {
   it('shows only the title and the Load button on a card', async () => {
     await start('#/find');
     for (const card of container.querySelectorAll('li.library__card')) {
-      expect([...card.children].map((c) => c.tagName)).toEqual(['SPAN', 'BUTTON']);
+      expect([...card.children].map((c) => c.tagName)).toEqual(['H3', 'BUTTON']);
       expect(card.querySelector('button')?.textContent).toBe('Load into Clef2Do');
     }
     expect(container.querySelector('li.library__card')?.textContent).not.toMatch(/licen|source|key:|category/i);

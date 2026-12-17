@@ -33,11 +33,6 @@
   font-size: 1.25rem;
 }
 
-.app__tagline {
-  margin-top: 0.25rem;
-  color: var(--text-muted);
-}
-
 .app__main {
   display: flex;
   flex-direction: column;
@@ -1492,6 +1487,17 @@ h3 {
 .catalogue__heading {
   font-weight: 600;
   margin: 0.25rem 0 0;
+}
+
+/* The saved-requests heading was an h5 (0.83em by default); it is an h3 now and keeps that size. */
+h3.catalogue__heading {
+  font-size: 0.83em;
+}
+
+/* These titles were h4 elements (1.33em block margins by default); as h3 they keep the same spacing. */
+.catalogue__card h3.library__title,
+.library__source h3.library__title {
+  margin: 1.33em 0;
 }
 
 .catalogue__demo,

@@ -1,6 +1,9 @@
 // Practice links for bundled samples (D-039 item 2). The fragment holds only the sample name and
 // view settings, never a user's score content or file name (D-039 item 3). Pure: no DOM.
 
+/** A fragment longer than this is not a practice link. Routing (routes.ts) and the link parsers share this one limit. */
+export const MAX_LINK_HASH_LENGTH = 400;
+
 export const MIN_SHIFT = -6;
 export const MAX_SHIFT = 6;
 
@@ -32,6 +35,7 @@ export function buildPracticeLink(baseUrl: string, settings: PracticeSettings): 
 
 /** Validated settings, or null when the fragment does not name a known sample. Bad values are ignored. */
 export function parsePracticeLink(hash: string, context: PracticeLinkContext): PracticeSettings | null {
+  if (hash.length > MAX_LINK_HASH_LENGTH) return null;
   const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
   const sample = params.get('sample');
   if (sample === null || !context.samples.includes(sample)) return null;
@@ -92,7 +96,7 @@ export function buildLibraryLink(baseUrl: string, settings: LibraryPracticeSetti
  * known sample (see `parseAnyPracticeLink`).
  */
 export function parseLibraryLink(hash: string): LibraryPracticeSettings | null {
-  if (hash.length > 400) return null;
+  if (hash.length > MAX_LINK_HASH_LENGTH) return null;
   const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
   const library = onlyValue(params, 'library');
   if (library === null || !LIBRARY_ID_PATTERN.test(library)) return null;
@@ -111,6 +115,18 @@ export function parseAnyPracticeLink(hash: string, context: PracticeLinkContext)
   if (sample !== null) return { kind: 'sample', ...sample };
   const library = parseLibraryLink(hash);
   return library === null ? null : { kind: 'library', ...library };
+}
+
+/**
+ * True when the fragment names a sample that does not exist (a well-formed name that is not in the bundled list)
+ * and no other link can be read from it. The app then says so, as it does for an unknown library id.
+ * A malformed value, a repeated key or a fragment over the length limit stays silent, like a malformed library id.
+ */
+export function isUnknownSampleLink(hash: string, context: PracticeLinkContext): boolean {
+  if (hash.length > MAX_LINK_HASH_LENGTH || parseAnyPracticeLink(hash, context) !== null) return false;
+  const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+  const sample = onlyValue(params, 'sample');
+  return sample !== null && LIBRARY_ID_PATTERN.test(sample) && !context.samples.includes(sample);
 }
 
 interface LinkablePart {

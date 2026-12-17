@@ -4,6 +4,7 @@ import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
 import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
 import type { EngineModule } from './audio/types.ts'
 import ScoreView from './components/ScoreView/ScoreView.tsx'
+import { PAGE_SHOWN_EVENT } from './components/ScoreView/systems.ts'
 import TransposeControl from './components/ScoreView/TransposeControl.tsx'
 import ViewModeControl from './components/ScoreView/ViewModeControl.tsx'
 import ThemeControl from './components/ThemeControl.tsx'
@@ -20,6 +21,7 @@ import FindPage from './pages/FindPage.tsx'
 import HymnsPage from './pages/HymnsPage.tsx'
 import HelpPage from './pages/HelpPage.tsx'
 import { routeFor } from './routing/routes.ts'
+import type { Page } from './routing/routes.ts'
 import { useRoute } from './routing/useRoute.ts'
 import { useOnboarding } from './state/onboardingPreference.ts'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
@@ -28,6 +30,7 @@ import {
   findLinkedPart,
   libraryLinkPart,
   LINK_UNKNOWN_PART_NOTICE,
+  isUnknownSampleLink,
   LINK_UNKNOWN_SCORE_NOTICE,
   parseAnyPracticeLink,
   practiceLinkPart,
@@ -86,6 +89,9 @@ function App(): ReactElement {
   const practiseScroll = useRef(0)
   const firstPage = useRef(true)
   const lastRequestId = useRef(0)
+  // Counts every applied practice link and every user-started load. A link that was waiting for the network
+  // checks it afterwards and stops quietly if anything newer has started, so the newest request always wins.
+  const linkSeq = useRef(0)
   const linkChecked = useRef(false)
   // The practice-link hash handled last. A hashchange to the same hash with no route in between is the same link.
   const lastLinkHash = useRef('')
@@ -131,7 +137,8 @@ function App(): ReactElement {
           const view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS)
           dispatch({ type: 'success', requestId, score, view })
           if (source.kind === 'file') recordFileImport(source.label, null)
-          return true
+          // A newer import took over while this one ran: the reducer dropped this result, so callers must not act on it.
+          return lastRequestId.current === requestId
         } else {
           if (source.kind === 'file') recordFileImport(source.label, result.error.code)
           dispatch({
@@ -154,24 +161,62 @@ function App(): ReactElement {
     [clearNotice],
   )
 
-  const importFile = useCallback(
-    (file: File): void => {
-      void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file))
+  // A load the user started. It supersedes any practice link still waiting for the network.
+  const runUser = useCallback(
+    (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
+      linkSeq.current += 1
+      return run(source, start)
     },
     [run],
   )
 
+  // The melody from the microphone exists only on screen; once replaced it cannot be recovered (D-106).
+  const importFile = useCallback(
+    (file: File): void => {
+      void runUser({ kind: 'file', label: file.name, file, origin: 'microphone' }, () => runImportPipeline(file))
+    },
+    [runUser],
+  )
+
+  // Replacing a score that cannot be recovered (a microphone melody) from Find or Hymns asks first.
+  const [replaceAsked, setReplaceAsked] = useState<Page | null>(null)
+  if (replaceAsked !== null && replaceAsked !== page) setReplaceAsked(null) // the question belongs to the page it was asked on
+  const replaceSettle = useRef<((ok: boolean) => void) | null>(null)
+  const loadedOrigin = useRef<ImportSource['origin']>(undefined)
+  const settleReplace = useCallback((ok: boolean): void => {
+    const settle = replaceSettle.current
+    replaceSettle.current = null
+    setReplaceAsked(null)
+    settle?.(ok)
+  }, [])
+
   // A library score loaded from Find a Score or Hymns: the same import as a file, plus its catalogue id so a practice
   // link can name it. It is not saved on this device (D-100, D-101). The score on screen is replaced only when this
   // import passes validation; then Practise opens. A failure leaves the page and the previous score as they were.
-  const loadLibraryFile = useCallback(
+  const loadLibraryFileNow = useCallback(
     async (file: File, libraryId: string): Promise<boolean> => {
-      const ok = await run({ kind: 'file', label: file.name, file, libraryId }, () => runImportPipeline(file))
-      // Only if the user is still on the page they pressed the button on.
-      if (ok && (pageRef.current === 'find' || pageRef.current === 'hymns')) navigate('practise')
+      const startPage = pageRef.current
+      const ok = await runUser({ kind: 'file', label: file.name, file, libraryId }, () => runImportPipeline(file))
+      // Only if this import is the one on screen and the user is still on the page they pressed the button on.
+      if (ok && (startPage === 'find' || startPage === 'hymns') && pageRef.current === startPage) navigate('practise')
       return ok
     },
-    [run, navigate],
+    [runUser, navigate],
+  )
+  const loadLibraryFile = useCallback(
+    (file: File, libraryId: string): Promise<boolean> => {
+      linkSeq.current += 1 // the press itself already supersedes a link that is still loading
+      if (loadedOrigin.current !== 'microphone') return loadLibraryFileNow(file, libraryId)
+      replaceSettle.current?.(false) // a second press replaces an unanswered question
+      return new Promise<boolean>((resolve) => {
+        replaceSettle.current = (ok) => {
+          if (!ok) resolve(false)
+          else void loadLibraryFileNow(file, libraryId).then(resolve, () => resolve(false))
+        }
+        setReplaceAsked(pageRef.current)
+      })
+    },
+    [loadLibraryFileNow],
   )
 
   // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
@@ -179,26 +224,28 @@ function App(): ReactElement {
   // service-worker cache. Library loads use importFile, which runs the same import and the same D-097 counts.
   const importPickedFile = useCallback(
     (file: File): void => {
-      void run({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
+      void runUser({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
         if (ok) void saveImported(file)
       })
     },
-    [run, saveImported],
+    [runUser, saveImported],
   )
 
   // A saved score goes through the same import path as a fresh file; only the bytes come from storage.
   const openSaved = useCallback(
     (id: string): void => {
       clearNotice()
+      linkSeq.current += 1
+      const seq = linkSeq.current
       void openSavedFile(id).then((found) => {
-        if (found === null) return
+        if (found === null || linkSeq.current !== seq) return // something newer started while the file was read
         const { file, meta } = found
-        void run({ kind: 'file', label: file.name, file, savedId: id }, () => runImportPipeline(file)).then((ok) => {
+        void runUser({ kind: 'file', label: file.name, file, savedId: id }, () => runImportPipeline(file)).then((ok) => {
           if (ok) markOpened(meta)
         })
       })
     },
-    [run, openSavedFile, markOpened, clearNotice],
+    [runUser, openSavedFile, markOpened, clearNotice],
   )
 
   const loadSample = useCallback(
@@ -215,6 +262,7 @@ function App(): ReactElement {
   // A sample click is a new import; it carries no practice-link settings.
   const importSample = useCallback(
     (name: string, displayName: string): void => {
+      linkSeq.current += 1
       void loadSample(name, displayName)
     },
     [loadSample],
@@ -225,6 +273,8 @@ function App(): ReactElement {
   // ignored; an unknown library id or part shows a short notice and the app opens normally.
   const applyLink = useCallback(
     (link: AnyPracticeLink): void => {
+      linkSeq.current += 1
+      const seq = linkSeq.current
       if (link.kind === 'sample') {
         const entry = SAMPLE_CATALOGUE.find((candidate) => candidate.name === link.sample)
         if (entry === undefined) return
@@ -235,16 +285,19 @@ function App(): ReactElement {
       void (async () => {
         try {
           const entry = (await loadCatalogue()).entries.find((candidate) => candidate.id === link.library)
+          if (linkSeq.current !== seq) return // a newer link or a load by the user took over: do nothing
           if (entry === undefined) {
             setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
             return
           }
           const file = await fetchScoreFile(entry)
+          if (linkSeq.current !== seq) return
           await run(
             { kind: 'file', label: file.name, file, libraryId: entry.id, practice: { shift: link.shift, part: link.part } },
             () => runImportPipeline(file),
           )
         } catch (error) {
+          if (linkSeq.current !== seq) return
           setLinkNotice({ text: error instanceof LibraryError ? error.message : LOAD_FAILED_MESSAGE, requestId: lastRequestId.current })
         }
       })()
@@ -264,17 +317,24 @@ function App(): ReactElement {
     if (link !== null) {
       lastLinkHash.current = window.location.hash
       applyLink(link)
+    } else if (isUnknownSampleLink(window.location.hash, linkContext)) {
+      setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
     }
   }, [applyLink, linkContext])
 
   // A practice link pasted into a tab that is already open arrives as a hashchange. Route hashes (#/...), which
   // include every hash the app writes itself, are not links and are ignored here. With a score on screen the link
   // asks first; with none it applies directly.
+  // An import still loading counts as a score: applying a link now would silently drop it.
   const hasScoreRef = useRef(false)
-  const hasScore = state.score !== null
+  const hasScore = state.score !== null || state.status === 'loading'
   useEffect(() => {
     hasScoreRef.current = hasScore
   }, [hasScore])
+  const loadedOriginNow = state.loadedSource?.origin
+  useEffect(() => {
+    loadedOrigin.current = loadedOriginNow
+  }, [loadedOriginNow])
   const [pendingLink, setPendingLink] = useState<AnyPracticeLink | null>(null)
   useEffect(() => {
     const onHashChange = (): void => {
@@ -285,7 +345,13 @@ function App(): ReactElement {
       }
       if (hash === lastLinkHash.current) return
       const link = parseAnyPracticeLink(hash, linkContext)
-      if (link === null) return
+      if (link === null) {
+        if (isUnknownSampleLink(hash, linkContext)) {
+          lastLinkHash.current = hash
+          setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
+        }
+        return
+      }
       lastLinkHash.current = hash
       if (hasScoreRef.current) {
         setPendingLink(link)
@@ -357,6 +423,10 @@ function App(): ReactElement {
   useEffect(() => {
     pageRef.current = page
     document.title = routeFor(page).title
+    // An unanswered "replace the melody?" question belongs to the page it was asked on.
+    const settle = replaceSettle.current
+    replaceSettle.current = null
+    settle?.(false)
   }, [page])
   useEffect(() => {
     if (page !== 'practise') return
@@ -374,7 +444,10 @@ function App(): ReactElement {
     }
     const heading = document.querySelector<HTMLElement>(`[data-page="${page}"] h1`)
     if (page === 'practise') {
+      // Refit the score first (it was hidden), then restore the scroll; once more after React has flushed the refit.
+      window.dispatchEvent(new Event(PAGE_SHOWN_EVENT))
       window.scrollTo(0, practiseScroll.current)
+      queueMicrotask(() => window.scrollTo(0, practiseScroll.current))
       heading?.focus({ preventScroll: true })
     } else {
       window.scrollTo(0, 0)
@@ -382,12 +455,26 @@ function App(): ReactElement {
     }
   }, [page])
 
+  // Quick start always ends with the guide in view: the page shows it, then its heading is scrolled to and focused,
+  // so the button does something visible even when the guide is already open.
+  const guideWanted = useRef(false)
+  const [guideTick, setGuideTick] = useState(0)
   const quickStart = useCallback((): void => {
     onboarding.reopen()
     setHomeGuide(true)
+    guideWanted.current = true
+    setGuideTick((tick) => tick + 1)
     // The guide shows on Home, Practise and Help only.
     if (pageRef.current === 'find' || pageRef.current === 'hymns') navigate('home')
   }, [onboarding, navigate])
+  useEffect(() => {
+    if (!guideWanted.current) return
+    const heading = document.querySelector<HTMLElement>(`[data-page="${page}"] [data-testid="onboarding"] h2`)
+    if (heading === null) return // the page is about to change, or shows no guide: try again after the next render
+    guideWanted.current = false
+    heading.scrollIntoView?.({ block: 'start' })
+    heading.focus({ preventScroll: true })
+  }, [guideTick, page, homeGuide, onboarding.open])
 
   const onPractise = page === 'practise'
 
@@ -459,7 +546,9 @@ function App(): ReactElement {
               <div className="link-confirm no-print" data-testid="link-confirm">
                 <p role="status">
                   {loadedLabel === null
-                    ? 'This practice link would open a score.'
+                    ? state.status === 'loading'
+                      ? 'This practice link would replace the score that is loading.'
+                      : 'This practice link would open a score.'
                     : `This practice link would replace the score on screen (“${loadedLabel}”).`}{' '}
                   Nothing changes until you press Load.
                 </p>
@@ -569,12 +658,40 @@ function App(): ReactElement {
 
         {page === 'find' ? (
           <div className="page" data-page="find">
+            {replaceAsked === page ? (
+              <div className="link-confirm no-print" data-testid="replace-confirm">
+                <p role="status">
+                  The score on screen is a melody from the microphone. It is not saved anywhere, so it cannot be brought back once it is replaced.
+                  Nothing changes until you press Load.
+                </p>
+                <button type="button" className="import__button" onClick={() => settleReplace(true)}>
+                  Load
+                </button>{' '}
+                <button type="button" className="import__button" onClick={() => settleReplace(false)}>
+                  Cancel
+                </button>
+              </div>
+            ) : null}
             <FindPage onLoad={loadLibraryFile} currentLabel={loadedLabel} importFailure={libraryFailure} />
           </div>
         ) : null}
 
         {page === 'hymns' ? (
           <div className="page" data-page="hymns">
+            {replaceAsked === page ? (
+              <div className="link-confirm no-print" data-testid="replace-confirm">
+                <p role="status">
+                  The score on screen is a melody from the microphone. It is not saved anywhere, so it cannot be brought back once it is replaced.
+                  Nothing changes until you press Load.
+                </p>
+                <button type="button" className="import__button" onClick={() => settleReplace(true)}>
+                  Load
+                </button>{' '}
+                <button type="button" className="import__button" onClick={() => settleReplace(false)}>
+                  Cancel
+                </button>
+              </div>
+            ) : null}
             <HymnsPage onLoad={loadLibraryFile} currentLabel={loadedLabel} importFailure={libraryFailure} />
           </div>
         ) : null}

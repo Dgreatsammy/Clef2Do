@@ -63,7 +63,7 @@ function ResultCard(props: {
   const sources = catalogue.associations.filter((a) => a.hymnId === hymn.id)
   return (
     <li className="catalogue__card">
-      <h4 className="library__title">{hymn.title}</h4>
+      <h3 className="library__title">{hymn.title}</h3>
       {hymn.demo === true ? <p className="catalogue__demo">{DEMO_LABEL}</p> : null}
       {result.matchedOn.length > 0 ? <p className="library__meta">Why it matched: {result.matchedOn.join('; ')}</p> : null}
       {result.entries.length > 0 ? (
@@ -179,6 +179,7 @@ function RequestForm(): ReactElement {
   return (
     <details className="library__details catalogue__requests">
       <summary>Can’t find a hymn? Save a request on this device</summary>
+      <h2 className="sr-only">Hymn requests</h2>
       <p className="guide__note">
         A request is saved in this browser only. Nothing is sent and nothing is added to the catalogue. To send it to the project, copy the text and
         paste it into the feedback form.
@@ -222,7 +223,7 @@ function RequestForm(): ReactElement {
       </p>
       {saved.length > 0 ? (
         <>
-          <h5 className="catalogue__heading">Your saved requests ({saved.length})</h5>
+          <h3 className="catalogue__heading">Your saved requests ({saved.length})</h3>
           <ul className="catalogue__list" role="list">
             {saved.map((r) => (
               <li key={r.id} className="catalogue__saved">
@@ -402,6 +403,8 @@ function HymnCatalogue({ onLoad, importFailure = null, currentLabel = null }: Hy
         </p>
       ) : null}
       {loaded.state === 'ready' ? (
+        <>
+          <h2 className="sr-only">Hymns found</h2>
         <ul className="catalogue__results" role="list">
           {results.slice(0, shown).map((result) => (
             <ResultCard
@@ -415,6 +418,7 @@ function HymnCatalogue({ onLoad, importFailure = null, currentLabel = null }: Hy
             />
           ))}
         </ul>
+        </>
       ) : null}
       {results.length > shown ? (
         <button type="button" className="import__button" onClick={() => setShown((n) => n + CATALOGUE_PAGE_SIZE)}>

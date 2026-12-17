@@ -68,7 +68,7 @@ async function choose(value: string): Promise<void> {
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
-const titles = (): string[] => Array.from(container.querySelectorAll('.catalogue__card h4')).map((e) => e.textContent ?? '');
+const titles = (): string[] => Array.from(container.querySelectorAll('.catalogue__card h3')).map((e) => e.textContent ?? '');
 const status = (): string => container.querySelector('.catalogue > p[role="status"]')?.textContent ?? '';
 const openButtons = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter((b) => /^(Open score|Practise SATB): /.test(b.getAttribute('aria-label') ?? ''));
 
@@ -242,7 +242,7 @@ describe('SATB labelling (D-106)', () => {
       await act(async () => { Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.startsWith('Show more'))?.click(); });
     }
     for (const card of Array.from(container.querySelectorAll('.catalogue__card'))) {
-      if (card.querySelector('[data-satb="yes"]') !== null) all.push(card.querySelector('h4')?.textContent ?? '');
+      if (card.querySelector('[data-satb="yes"]') !== null) all.push(card.querySelector('h3')?.textContent ?? '');
     }
     expect(all).toEqual(['Lift Every Voice and Sing']);
   });

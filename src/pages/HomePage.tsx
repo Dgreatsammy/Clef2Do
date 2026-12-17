@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { ReactElement } from 'react'
 import OnboardingCard from '../components/OnboardingCard.tsx'
 import { HOME_FORMATS, HOME_PLANNED, HOME_PRIVACY, HOME_PURPOSE } from './homeContent.ts'
@@ -13,6 +14,7 @@ interface HomePageProps {
 
 /** The short front page (D-106). No score list, no catalogue and no long help: those have their own pages. */
 function HomePage({ guideAvailable, guideOpen, onToggleGuide, onDismissGuide }: HomePageProps): ReactElement {
+  const guideId = useId()
   return (
     <>
       <h1 tabIndex={-1} className="page__title page__title--home">
@@ -56,13 +58,13 @@ function HomePage({ guideAvailable, guideOpen, onToggleGuide, onDismissGuide }: 
             type="button"
             className="import__button"
             aria-expanded={guideOpen}
-            aria-controls="home-guide"
+            aria-controls={guideId}
             onClick={onToggleGuide}
           >
             {guideOpen ? 'Hide quick start' : 'Quick start'}
           </button>
           {guideOpen ? (
-            <div id="home-guide">
+            <div id={guideId}>
               <OnboardingCard onDismiss={onDismissGuide} />
             </div>
           ) : null}

@@ -1,5 +1,6 @@
 // Site routes (D-106). Hash routes only: the hosting needs no change and a reload never asks the server for a path.
 // Pure: no React or DOM, so the table and the parser are easy to test.
+import { MAX_LINK_HASH_LENGTH } from '../share/practiceLink.ts'
 
 export type Page = 'home' | 'practise' | 'find' | 'hymns' | 'help'
 
@@ -39,7 +40,7 @@ export function parseRoute(hash: string): Page {
     const name = text.slice(1).split(/[?#]/)[0]!.replace(/\/+$/, '').toLowerCase()
     return ROUTES.find((route) => route.hash === `#/${name}` && route.page !== 'home')?.page ?? 'home'
   }
-  const keys = text.length > 400 ? [] : Array.from(new URLSearchParams(text).keys())
+  const keys = hash.length > MAX_LINK_HASH_LENGTH ? [] : Array.from(new URLSearchParams(text).keys())
   if (keys.includes('sample') || keys.includes('library')) return 'practise'
   return 'home'
 }

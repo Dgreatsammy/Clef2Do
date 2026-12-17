@@ -10,6 +10,8 @@ export interface ImportSource {
   file?: File;
   /** Set when the file was opened from the saved list (D-100), so a failed import can offer to remove that record. */
   savedId?: string;
+  /** 'microphone' for a melody sung or hummed into the recorder: it exists nowhere else, so replacing it loses it (D-106). */
+  origin?: 'microphone';
   /** The catalogue name for a sample, used for practice links. */
   sampleName?: string;
   /** The catalogue id of a library score loaded from the music library or a library practice link (D-101). Absent for any file the user chose. */

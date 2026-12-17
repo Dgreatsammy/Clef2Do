@@ -281,6 +281,15 @@
   border-radius: 0.75rem;
 }
 
+.onboarding h2:focus {
+  outline: none;
+}
+
+.onboarding h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .onboarding h2 {
   font-size: 1.125rem;
 }

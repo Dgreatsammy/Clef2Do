@@ -40,7 +40,7 @@ function SourceDetails({ entry }: { entry: LibraryEntry }): ReactElement {
   const { source } = entry
   return (
     <li className="library__source">
-      <h4 className="library__title">{entry.title}</h4>
+      <h3 className="library__title">{entry.title}</h3>
       <dl className="library__facts">
         <dt>Credits in the file</dt>
         <dd>{entry.composer}</dd>
@@ -211,10 +211,11 @@ function MusicLibrary({ onLoad, currentLabel = null, importFailure = null }: Mus
       {loaded.state === 'ready' && results.length === 0 ? (
         <p className="library__empty">No scores match “{query.trim()}”. Try a shorter word, or a composer or category.</p>
       ) : null}
+      <h2 className="sr-only">Scores in the library</h2>
       <ul className="library__results" role="list">
         {results.slice(0, shown).map((entry) => (
           <li key={entry.id} className="library__card">
-            <span className="library__title">{entry.title}</span>
+            <h3 className="library__title">{entry.title}</h3>
             <button
               type="button"
               className="import__button library__load"
@@ -240,6 +241,7 @@ function MusicLibrary({ onLoad, currentLabel = null, importFailure = null }: Mus
       {entries !== null ? (
         <details className="library__sources">
           <summary>Sources and licences</summary>
+          <h2 className="sr-only">Sources and licences of the library scores</h2>
           <p>
             The library holds a small set of hymns and carols that are in the public domain or shared under CC0 or CC BY
             3.0, which allow copying and sharing. Each one was checked to open and play in Clef2Do. Some are simple
