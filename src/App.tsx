@@ -435,7 +435,7 @@ function App(): ReactElement {
         // One question for a link, whether or not the score on screen is a microphone melody (its text says so).
         showAsk({ kind: 'link', ticket: linkSeq.current, page: 'practise', loading: micLoading.current, onLoad: () => applyLink(link), onCancel: () => undefined })
       } else {
-        closeAsk()
+        closeAsk()?.onCancel()
         applyLink(link)
       }
     }
