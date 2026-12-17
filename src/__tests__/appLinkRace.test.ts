@@ -141,7 +141,7 @@ const replaceBox = (): HTMLElement | null => container.querySelector('[data-test
 const loaded = (): string | null => container.querySelector('[data-testid="current-score"] strong')?.textContent ?? null;
 const buttonByText = (t: string): HTMLButtonElement | undefined => [...container.querySelectorAll('button')].find((b) => b.textContent === t);
 const buttonByLabel = (l: string): HTMLButtonElement | undefined => [...container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === l);
-const practiseText = (): string => container.querySelector('[data-page="practise"]')?.textContent ?? '';
+const practiseText = (): string => container.querySelector('[data-page="practise"] .score')?.textContent ?? '';
 const count = (file: string): number => fetched.filter((u) => u.endsWith(file)).length;
 const page = (): string | null => container.querySelector<HTMLElement>('[data-page]:not([hidden])')?.getAttribute('data-page') ?? null;
 async function click(el: HTMLElement | undefined): Promise<void> {
