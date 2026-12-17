@@ -141,6 +141,7 @@ const replaceBox = (): HTMLElement | null => container.querySelector('[data-test
 const loaded = (): string | null => container.querySelector('[data-testid="current-score"] strong')?.textContent ?? null;
 const buttonByText = (t: string): HTMLButtonElement | undefined => [...container.querySelectorAll('button')].find((b) => b.textContent === t);
 const buttonByLabel = (l: string): HTMLButtonElement | undefined => [...container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === l);
+const practiseText = (): string => container.querySelector('[data-page="practise"]')?.textContent ?? '';
 const count = (file: string): number => fetched.filter((u) => u.endsWith(file)).length;
 const page = (): string | null => container.querySelector<HTMLElement>('[data-page]:not([hidden])')?.getAttribute('data-page') ?? null;
 async function click(el: HTMLElement | undefined): Promise<void> {
@@ -324,6 +325,45 @@ describe('2. a stale import is not acted on', () => {
     await settle();
     expect(page()).toBe('find');
     expect(loaded()).toMatch(/^Lift Every Voice/);
+  });
+});
+
+describe('1b. imports that finish out of order: the newest request wins', () => {
+  const BROKEN = 'not a score';
+  const NEWER = 'Single Voice.musicxml';
+  const newerFromFind = async (): Promise<void> => {
+    await goTo('#/find');
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+  };
+  it('two imports in succession, the older finishing last: the newer stays', async () => {
+    const release = holdImport('Older.musicxml');
+    await open('#/practise');
+    await chooseFile('Older.musicxml', SATB_XML); // loading, held; four parts, so a wrong winner shows
+    await newerFromFind(); // the file picker is disabled while loading; Find a Score is not
+    expect(loaded()).toBe(NEWER);
+    release();
+    await settle();
+    expect(loaded()).toBe(NEWER);
+    expect(practiseText()).not.toContain('Alto'); // the label alone is not proof: the score itself must be the newer, single-part one
+  });
+
+  it('an older import that fails after a newer success does not replace it or show its error', async () => {
+    const release = holdImport('Older.musicxml');
+    await open('#/practise');
+    await chooseFile('Older.musicxml', BROKEN); // loading, held, will fail
+    await newerFromFind();
+    release();
+    await settle();
+    expect(loaded()).toBe(NEWER);
+    expect(container.querySelector('.import__error')).toBeNull();
+  });
+
+  it('a failed import after a valid score keeps the score and names the failed file', async () => {
+    await open('#/practise');
+    await chooseFile('Good.musicxml');
+    await chooseFile('Broken.musicxml', BROKEN);
+    expect(loaded()).toBe('Good.musicxml');
+    expect(container.querySelector('.import__error')?.textContent).toContain('Broken.musicxml');
   });
 });
 
