@@ -17,6 +17,7 @@ import ShareControls from './components/ShareControls.tsx'
 import SiteNav from './components/SiteNav.tsx'
 import OnboardingCard from './components/OnboardingCard.tsx'
 import HomePage from './pages/HomePage.tsx'
+import type { LibraryLoad } from './components/ScoreImport/MusicLibrary.tsx'
 import FindPage from './pages/FindPage.tsx'
 import HymnsPage from './pages/HymnsPage.tsx'
 import HelpPage from './pages/HelpPage.tsx'
@@ -92,6 +93,16 @@ function App(): ReactElement {
   // Counts every applied practice link and every user-started load. A link that was waiting for the network
   // checks it afterwards and stops quietly if anything newer has started, so the newest request always wins.
   const linkSeq = useRef(0)
+  const [pendingEntry, setPendingEntry] = useState<{ link: AnyPracticeLink; ticket: number } | null>(null)
+  const pendingLink = pendingEntry?.link ?? null
+  // Every load the user or a link starts takes a new ticket, which supersedes older ones and withdraws a link confirm.
+  const takeTicket = useCallback((): number => {
+    linkSeq.current += 1
+    const ticket = linkSeq.current
+    // Deferred, so a start-up link does not set state inside an effect; a confirm raised after this ticket stays.
+    queueMicrotask(() => setPendingEntry((entry) => (entry !== null && entry.ticket < ticket ? null : entry)))
+    return ticket
+  }, [])
   const linkChecked = useRef(false)
   // The practice-link hash handled last. A hashchange to the same hash with no route in between is the same link.
   const lastLinkHash = useRef('')
@@ -164,10 +175,10 @@ function App(): ReactElement {
   // A load the user started. It supersedes any practice link still waiting for the network.
   const runUser = useCallback(
     (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
-      linkSeq.current += 1
+      takeTicket()
       return run(source, start)
     },
-    [run],
+    [run, takeTicket],
   )
 
   // The melody from the microphone exists only on screen; once replaced it cannot be recovered (D-106).
@@ -203,25 +214,29 @@ function App(): ReactElement {
     },
     [runUser, navigate],
   )
-  const loadLibraryFile = useCallback(
-    (file: File, libraryId: string): Promise<boolean> => {
-      linkSeq.current += 1 // the press itself already supersedes a link that is still loading
+  // The ticket is taken when the user presses Load on Find or Hymns, before the file is fetched. Whatever the user or a
+  // link starts while the fetch is pending supersedes the press: the returned function then does nothing (D-106).
+  const beginLibraryLoad = useCallback((): LibraryLoad => {
+    const ticket = takeTicket()
+    const isCurrent = (): boolean => linkSeq.current === ticket
+    const load = (file: File, libraryId: string): Promise<boolean> => {
+      if (!isCurrent()) return Promise.resolve(false)
       if (loadedOrigin.current !== 'microphone') return loadLibraryFileNow(file, libraryId)
       replaceSettle.current?.(false) // a second press replaces an unanswered question
       return new Promise<boolean>((resolve) => {
         replaceSettle.current = (ok) => {
-          if (!ok) resolve(false)
+          if (!ok || !isCurrent()) resolve(false)
           else void loadLibraryFileNow(file, libraryId).then(resolve, () => resolve(false))
         }
         setReplaceAsked(pageRef.current)
       })
-    },
-    [loadLibraryFileNow],
-  )
+    }
+    return { isCurrent, load }
+  }, [takeTicket, loadLibraryFileNow])
 
   // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
   // The microphone melody and library or sample loads are not: library scores reopen offline from the
-  // service-worker cache. Library loads use loadLibraryFile, which runs the same import and the same D-097 counts.
+  // service-worker cache. Library loads use beginLibraryLoad, which runs the same import and the same D-097 counts.
   const importPickedFile = useCallback(
     (file: File): void => {
       void runUser({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
@@ -235,8 +250,7 @@ function App(): ReactElement {
   const openSaved = useCallback(
     (id: string): void => {
       clearNotice()
-      linkSeq.current += 1
-      const seq = linkSeq.current
+      const seq = takeTicket()
       void openSavedFile(id).then((found) => {
         if (found === null || linkSeq.current !== seq) return // something newer started while the file was read
         const { file, meta } = found
@@ -245,7 +259,7 @@ function App(): ReactElement {
         })
       })
     },
-    [runUser, openSavedFile, markOpened, clearNotice],
+    [runUser, openSavedFile, markOpened, clearNotice, takeTicket],
   )
 
   const loadSample = useCallback(
@@ -262,10 +276,10 @@ function App(): ReactElement {
   // A sample click is a new import; it carries no practice-link settings.
   const importSample = useCallback(
     (name: string, displayName: string): void => {
-      linkSeq.current += 1
+      takeTicket()
       void loadSample(name, displayName)
     },
-    [loadSample],
+    [loadSample, takeTicket],
   )
 
   // A practice link loads a sample (#sample=...) or a library score (#library=...), with a key and a part.
@@ -273,8 +287,7 @@ function App(): ReactElement {
   // ignored; an unknown library id or part shows a short notice and the app opens normally.
   const applyLink = useCallback(
     (link: AnyPracticeLink): void => {
-      linkSeq.current += 1
-      const seq = linkSeq.current
+      const seq = takeTicket()
       if (link.kind === 'sample') {
         const entry = SAMPLE_CATALOGUE.find((candidate) => candidate.name === link.sample)
         if (entry === undefined) return
@@ -302,7 +315,7 @@ function App(): ReactElement {
         }
       })()
     },
-    [loadSample, run],
+    [loadSample, run, takeTicket],
   )
   const linkContext = useMemo(
     () => ({ samples: SAMPLE_CATALOGUE.map((entry) => entry.name), partNames: Object.values(SatbVoice) as string[] }),
@@ -335,7 +348,6 @@ function App(): ReactElement {
   useEffect(() => {
     loadedOrigin.current = loadedOriginNow
   }, [loadedOriginNow])
-  const [pendingLink, setPendingLink] = useState<AnyPracticeLink | null>(null)
   useEffect(() => {
     const onHashChange = (): void => {
       const hash = window.location.hash
@@ -354,9 +366,9 @@ function App(): ReactElement {
       }
       lastLinkHash.current = hash
       if (hasScoreRef.current) {
-        setPendingLink(link)
+        setPendingEntry({ link, ticket: linkSeq.current })
       } else {
-        setPendingLink(null)
+        setPendingEntry(null)
         applyLink(link)
       }
     }
@@ -557,13 +569,13 @@ function App(): ReactElement {
                   className="import__button"
                   onClick={() => {
                     const link = pendingLink
-                    setPendingLink(null)
+                    setPendingEntry(null)
                     applyLink(link)
                   }}
                 >
                   Load
                 </button>{' '}
-                <button type="button" className="import__button" onClick={() => setPendingLink(null)}>
+                <button type="button" className="import__button" onClick={() => setPendingEntry(null)}>
                   Cancel
                 </button>
               </div>
@@ -672,7 +684,7 @@ function App(): ReactElement {
                 </button>
               </div>
             ) : null}
-            <FindPage onLoad={loadLibraryFile} currentLabel={loadedLabel} importFailure={libraryFailure} />
+            <FindPage beginLoad={beginLibraryLoad} currentLabel={loadedLabel} importFailure={libraryFailure} />
           </div>
         ) : null}
 
@@ -692,7 +704,7 @@ function App(): ReactElement {
                 </button>
               </div>
             ) : null}
-            <HymnsPage onLoad={loadLibraryFile} currentLabel={loadedLabel} importFailure={libraryFailure} />
+            <HymnsPage beginLoad={beginLibraryLoad} currentLabel={loadedLabel} importFailure={libraryFailure} />
           </div>
         ) : null}
 

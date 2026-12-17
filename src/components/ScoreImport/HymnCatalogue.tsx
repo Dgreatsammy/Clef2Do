@@ -7,6 +7,7 @@ import { describeRights, describeTuneBasis, searchHymns } from '../../catalogue/
 import type { SearchResult } from '../../catalogue/search.ts'
 import type { HymnCatalogue as Catalogue, RightsRecord } from '../../catalogue/types.ts'
 import { fetchScoreFile } from '../../library/libraryClient.ts'
+import type { LibraryLoad } from './MusicLibrary.tsx'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
 import type { CommunityRequest } from '../../catalogue/types.ts'
 
@@ -24,7 +25,7 @@ function scoreLabel(entry: LibraryEntry | null): string {
 
 interface HymnCatalogueProps {
   /** Receives a score exactly as the Music Practice Library does, so it is not saved and a practice link works. Resolves true when the score is on screen. */
-  onLoad: (file: File, libraryId: string) => Promise<boolean>
+  beginLoad: () => LibraryLoad
   /** Set when the importer refused the last hymn score; the previous score is still loaded. */
   importFailure?: { libraryId: string; fileLabel: string; message: string; guidance: string } | null
   currentLabel?: string | null
@@ -273,7 +274,7 @@ function RequestForm(): ReactElement {
   )
 }
 
-function HymnCatalogue({ onLoad, importFailure = null, currentLabel = null }: HymnCatalogueProps): ReactElement {
+function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }: HymnCatalogueProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const editionId = useId()
@@ -302,16 +303,18 @@ function HymnCatalogue({ onLoad, importFailure = null, currentLabel = null }: Hy
   function open(result: SearchResult, entry: LibraryEntry): void {
     setBusyId(result.hymn.id)
     setFailure(null)
+    const pressed = beginLoad()
     fetchScoreFile(entry).then(
       (file) => {
         // A refused file leaves the previous score on screen; the app reports it (D-106).
-        onLoad(file, entry.id).then(
+        pressed.load(file, entry.id).then(
           () => setBusyId(null),
           () => setBusyId(null),
         )
       },
       (error: unknown) => {
         setBusyId(null)
+        if (!pressed.isCurrent()) return // something newer started; do not report over it
         setFailure({ hymnId: result.hymn.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
     )

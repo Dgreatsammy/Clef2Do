@@ -82,7 +82,7 @@ async function mount(impl: (url: string) => Promise<Response>, props: Partial<Pa
   fetchMock = vi.fn(impl);
   vi.stubGlobal('fetch', fetchMock);
   await act(async () => {
-    root.render(createElement(MusicLibrary, { onLoad: async (f: File) => { imported.push(f); return true; }, ...props }));
+    root.render(createElement(MusicLibrary, { beginLoad: () => ({ isCurrent: () => true, load: async (f: File) => { imported.push(f); return true; } }), ...props }));
   });
   await settle();
 }
@@ -305,7 +305,7 @@ describe('Find a Score load behaviour (D-106)', () => {
     await mount(respond(catalogueJson(goodSha)));
     expect(container.querySelector('[data-testid="replace-hint"]')).toBeNull();
     await act(async () => {
-      root.render(createElement(MusicLibrary, { onLoad: async () => true, currentLabel: 'My song.mxl' }));
+      root.render(createElement(MusicLibrary, { beginLoad: () => ({ isCurrent: () => true, load: async () => true }), currentLabel: 'My song.mxl' }));
     });
     expect(container.querySelector('[data-testid="replace-hint"]')?.textContent).toContain('My song.mxl');
   });
@@ -327,7 +327,7 @@ describe('Find a Score load behaviour (D-106)', () => {
   });
 
   it('does not say a load worked when the app refuses the file', async () => {
-    await mount(respond(catalogueJson(goodSha)), { onLoad: async () => false });
+    await mount(respond(catalogueJson(goodSha)), { beginLoad: () => ({ isCurrent: () => true, load: async () => false }) });
     await act(async () => {
       loadButton().click();
     });

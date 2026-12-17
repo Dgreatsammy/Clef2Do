@@ -68,6 +68,7 @@ let container: HTMLElement;
 let root: Root;
 let fetched: string[];
 let fetchMode: 'synthetic' | 'real';
+let holdNextScore: Promise<void> | null = null; // the next library score fetch waits for this
 
 async function sha(text: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -96,6 +97,7 @@ beforeEach(async () => {
   fake.pause.mockClear();
   fake.play.mockClear();
   fetched = [];
+  holdNextScore = null;
   fetchMode = 'synthetic';
   const entries = [
     await entry('lift-every-voice-and-sing', 'Lift Every Voice and Sing', 'lift.musicxml', 'Soprano, Alto, Tenor, Bass', 4, 'CC BY 3.0'),
@@ -106,6 +108,11 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', (url: string) => {
     fetched.push(url);
     const name = url.split('/').pop()!;
+    if (holdNextScore !== null && url.includes('/library/') && name !== 'catalogue.json') {
+      const gate = holdNextScore
+      holdNextScore = null
+      return gate.then(() => new Response(readPublic(`library/${name}`) as unknown as BodyInit))
+    }
     if (fetchMode === 'real') {
       const path = url.includes('/catalogue/') ? `catalogue/${name}` : `library/${name}`;
       try {
@@ -480,6 +487,31 @@ describe('Hymns', () => {
     expect(currentScore()).toBe('Lift Every Voice and Sing.mxl');
     const choices = [...container.querySelectorAll('.mixer__choices button')].map((b) => (b.textContent ?? '').replace('✓', '').trim());
     for (const voice of ['Soprano', 'Alto', 'Tenor', 'Bass']) expect(choices).toContain(voice);
+  });
+
+  it('Practise SATB pressed, then a link pasted while the file is fetched: the link stays and the stale press does not navigate', async () => {
+    fetchMode = 'real';
+    await start('#/hymns');
+    const search = container.querySelector<HTMLInputElement>('input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'Lift Every Voice');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    let release = (): void => {};
+    holdNextScore = new Promise<void>((resolve) => { release = resolve; });
+    await act(async () => container.querySelector<HTMLButtonElement>('.catalogue__open button')!.click());
+    await settle();
+    window.location.hash = '#sample=alleluia'; // no score yet, so the link applies directly
+    await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    await settle();
+    const sample = currentScore();
+    expect(sample).not.toBeNull();
+    expect(sample).not.toBe('Lift Every Voice and Sing.mxl');
+    const pageBefore = visiblePages();
+    release();
+    await settle();
+    expect(currentScore()).toBe(sample);
+    expect(visiblePages()).toEqual(pageBefore);
   });
 
   it('keeps the rights gates: a hymn with unknown rights lists no action and is not called playable', async () => {

@@ -223,7 +223,7 @@ describe('1. a link that is still loading never overrides what the user did mean
     expect(loaded()).toBe('Single Voice.musicxml');
   });
 
-  it('(c2) a later link whose own fetch is the slow one still wins over an earlier link that finished first', async () => {
+  it('(c2, pinning) a later link whose own fetch is the slow one still wins over an earlier link that finished first', async () => {
     const release = holdFetch('single.musicxml');
     await open('#/help');
     await pasteLink(LINK_LIFT);
@@ -295,6 +295,71 @@ describe('1. a link that is still loading never overrides what the user did mean
     await pasteLink(LINK_LIFT);
     expect(count('lift.musicxml')).toBe(1);
     expect(loaded()).toMatch(/^Lift Every Voice/);
+  });
+});
+
+describe('2b. a Find press whose file is still being fetched is superseded by anything newer (D-106)', () => {
+  it('a link pasted during the fetch applies; the stale press then does nothing and does not navigate', async () => {
+    const release = holdFetch('lift.musicxml');
+    await open('#/find');
+    await click(buttonByLabel('Load Lift Every Voice and Sing into Clef2Do')); // fetch held
+    await pasteLink(LINK_SINGLE); // no score yet, so it applies directly
+    expect(loaded()).toBe('Single Voice.musicxml');
+    await goTo('#/find'); // the stale press must not pull the user back to Practise
+    release();
+    await settle();
+    expect(loaded()).toBe('Single Voice.musicxml');
+    expect(page()).toBe('find');
+  });
+
+  it('a sample picked during the fetch stays', async () => {
+    const release = holdFetch('lift.musicxml');
+    await open('#/find');
+    await click(buttonByLabel('Load Lift Every Voice and Sing into Clef2Do'));
+    await goTo('#/practise');
+    await click(container.querySelector<HTMLButtonElement>('.import__sample-list button') ?? undefined);
+    const sample = loaded();
+    expect(sample).not.toBeNull();
+    await goTo('#/find');
+    release();
+    await settle();
+    expect(loaded()).toBe(sample);
+    expect(page()).toBe('find');
+  });
+
+  it('a file chosen during the fetch stays', async () => {
+    const release = holdFetch('lift.musicxml');
+    await open('#/find');
+    await click(buttonByLabel('Load Lift Every Voice and Sing into Clef2Do'));
+    await goTo('#/practise');
+    await chooseFile(MINE);
+    expect(loaded()).toBe(MINE);
+    await goTo('#/find');
+    release();
+    await settle();
+    expect(loaded()).toBe(MINE);
+    expect(page()).toBe('find');
+  });
+});
+
+describe('2c. starting any load withdraws a link confirm that is waiting', () => {
+  it('a sample picked while the Load/Cancel question is open removes it', async () => {
+    await open('#/practise');
+    await chooseFile(MINE);
+    await pasteLink(LINK_SINGLE);
+    expect(confirmBox()).not.toBeNull();
+    await click(container.querySelector<HTMLButtonElement>('.import__sample-list button') ?? undefined);
+    expect(confirmBox()).toBeNull();
+  });
+
+  it('a Find press removes it too', async () => {
+    await open('#/practise');
+    await chooseFile(MINE);
+    await pasteLink(LINK_SINGLE);
+    expect(confirmBox()).not.toBeNull();
+    await goTo('#/find');
+    await click(buttonByLabel('Load Lift Every Voice and Sing into Clef2Do'));
+    expect(confirmBox()).toBeNull();
   });
 });
 

@@ -45,7 +45,7 @@ async function settle(): Promise<void> {
 async function mount(fetchImpl: (url: string) => Promise<Response> = serve): Promise<void> {
   vi.stubGlobal('fetch', vi.fn(fetchImpl));
   await act(async () => {
-    reactRoot.render(createElement(HymnCatalogue, { onLoad: async (file: File, id: string) => { imported.push({ file, id }); return loadResult; } }));
+    reactRoot.render(createElement(HymnCatalogue, { beginLoad: () => ({ isCurrent: () => true, load: async (file: File, id: string) => { imported.push({ file, id }); return loadResult; } }) }));
   });
   await settle();
 }
@@ -296,7 +296,7 @@ describe('SATB labelling (D-106)', () => {
     await mount();
     await act(async () => {
       reactRoot.render(createElement(HymnCatalogue, {
-        onLoad: async () => false,
+        beginLoad: () => ({ isCurrent: () => true, load: async () => false }),
         currentLabel: 'Earlier.mxl',
         importFailure: { libraryId: 'amazing-grace', fileLabel: 'Amazing Grace.musicxml', message: 'Damaged.', guidance: 'Export again.' },
       }));

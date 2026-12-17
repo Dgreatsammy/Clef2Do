@@ -15,12 +15,20 @@ export interface LibraryImportFailure {
   guidance: string
 }
 
+/** A library load whose ticket was taken when the user pressed the button, before the file was fetched (D-106). */
+export interface LibraryLoad {
+  /** False once the user or a link started something newer; the press is then stale and must change nothing. */
+  isCurrent: () => boolean
+  /** Imports the fetched file. Resolves false, doing nothing, if the press is stale. */
+  load: (file: File, libraryId: string) => Promise<boolean>
+}
+
 interface MusicLibraryProps {
   /**
    * Called when the user presses "Load into Clef2Do". It imports the file as before (not saved on this device,
    * D-100) and resolves true when the score is now on screen. Showing the Practise page is the caller's job.
    */
-  onLoad: (file: File, libraryId: string) => Promise<boolean>
+  beginLoad: () => LibraryLoad
   /** The name of the score on screen, or null. A load replaces it, so the page says so. */
   currentLabel?: string | null
   /** Set when the last library load was refused by the importer. The score on screen is still the previous one. */
@@ -75,7 +83,7 @@ function SourceDetails({ entry }: { entry: LibraryEntry }): ReactElement {
   )
 }
 
-function MusicLibrary({ onLoad, currentLabel = null, importFailure = null }: MusicLibraryProps): ReactElement {
+function MusicLibrary({ beginLoad, currentLabel = null, importFailure = null }: MusicLibraryProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
@@ -108,10 +116,11 @@ function MusicLibrary({ onLoad, currentLabel = null, importFailure = null }: Mus
     setBusyId(entry.id)
     setFailure(null)
     setAction(`Loading ${entry.title}…`)
+    const pressed = beginLoad()
     fetchScoreFile(entry).then(
       (file) => {
         // The importer decides: a refused file leaves the previous score on screen and is reported by the app.
-        onLoad(file, entry.id).then(
+        pressed.load(file, entry.id).then(
           (ok) => {
             setBusyId(null)
             setAction(ok ? `Loaded ${entry.title}.` : '')
@@ -125,6 +134,7 @@ function MusicLibrary({ onLoad, currentLabel = null, importFailure = null }: Mus
       (error: unknown) => {
         setBusyId(null)
         setAction('')
+        if (!pressed.isCurrent()) return // something newer started; do not report over it
         setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
     )

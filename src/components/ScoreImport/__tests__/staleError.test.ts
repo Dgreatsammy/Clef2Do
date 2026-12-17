@@ -89,7 +89,7 @@ const src = (label: string, kind: ImportSource['kind'] = 'file'): ImportSource =
 let loads: File[];
 
 function page() {
-  return createElement(MusicLibrary, { onLoad: async (f: File) => { loads.push(f); return true; } });
+  return createElement(MusicLibrary, { beginLoad: () => ({ isCurrent: () => true, load: async (f: File) => { loads.push(f); return true; } }) });
 }
 
 async function render(): Promise<void> {
