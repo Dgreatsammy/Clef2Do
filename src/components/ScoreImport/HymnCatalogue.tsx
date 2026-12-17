@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { loadHymnCatalogue } from '../../catalogue/loader.ts'
 import type { CatalogueLoad } from '../../catalogue/loader.ts'
@@ -300,7 +300,13 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
   const catalogue = loaded.state === 'ready' ? loaded.catalogue : null
   const results = useMemo(() => (catalogue === null ? [] : searchHymns(catalogue, query, { editionId: edition })), [catalogue, query, edition])
 
+  // Only the press that set the busy state may clear it (a superseded press ending later must not).
+  const lastPress = useRef(0)
+
   function open(result: SearchResult, entry: LibraryEntry): void {
+    lastPress.current += 1
+    const mine = lastPress.current
+    const isMine = (): boolean => lastPress.current === mine
     setBusyId(result.hymn.id)
     setFailure(null)
     const pressed = beginLoad()
@@ -308,12 +314,16 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
       (file) => {
         // A refused file leaves the previous score on screen; the app reports it (D-106).
         pressed.load(file, entry.id).then(
-          () => setBusyId(null),
-          () => setBusyId(null),
+          () => {
+            if (isMine()) setBusyId(null)
+          },
+          () => {
+            if (isMine()) setBusyId(null)
+          },
         )
       },
       (error: unknown) => {
-        setBusyId(null)
+        if (isMine()) setBusyId(null)
         if (!pressed.isCurrent()) return // something newer started; do not report over it
         setFailure({ hymnId: result.hymn.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },

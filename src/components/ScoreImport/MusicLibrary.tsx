@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { fetchScoreFile, loadCatalogue } from '../../library/libraryClient.ts'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
@@ -112,7 +112,14 @@ function MusicLibrary({ beginLoad, currentLabel = null, importFailure = null }: 
   const entries = loaded.state === 'ready' ? loaded.entries : null
   const results = useMemo(() => (entries === null ? [] : searchCatalogue(entries, query)), [entries, query])
 
+  // Only the press that set the busy state may clear it: a superseded press ending later leaves the current one's
+  // Loading indicator and action text alone.
+  const lastPress = useRef(0)
+
   function choose(entry: LibraryEntry): void {
+    lastPress.current += 1
+    const mine = lastPress.current
+    const isMine = (): boolean => lastPress.current === mine
     setBusyId(entry.id)
     setFailure(null)
     setAction(`Loading ${entry.title}…`)
@@ -122,18 +129,22 @@ function MusicLibrary({ beginLoad, currentLabel = null, importFailure = null }: 
         // The importer decides: a refused file leaves the previous score on screen and is reported by the app.
         pressed.load(file, entry.id).then(
           (ok) => {
+            if (!isMine()) return
             setBusyId(null)
             setAction(ok ? `Loaded ${entry.title}.` : '')
           },
           () => {
+            if (!isMine()) return
             setBusyId(null)
             setAction('')
           },
         )
       },
       (error: unknown) => {
-        setBusyId(null)
-        setAction('')
+        if (isMine()) {
+          setBusyId(null)
+          setAction('')
+        }
         if (!pressed.isCurrent()) return // something newer started; do not report over it
         setFailure({ id: entry.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },

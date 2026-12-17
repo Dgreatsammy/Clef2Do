@@ -50,9 +50,11 @@ describe('print hides the site chrome (D-106)', () => {
     expect(read('components/BackToTop.tsx')).toContain('no-print');
     expect(read('components/PlaybackControls/FloatingToolbar.tsx')).toContain('no-print');
     const app = read('App.tsx');
-    for (const cls of ['current-score', 'link-notice', 'link-confirm', 'melody-entry']) {
+    for (const cls of ['current-score', 'link-notice', 'melody-entry']) {
       expect(app, cls).toMatch(new RegExp(`className="[^"]*${cls}[^"]*no-print`));
     }
+    // The Load / Cancel question is one shared component now.
+    expect(read('components/ScoreImport/ReplaceConfirm.tsx')).toMatch(/className="[^"]*link-confirm[^"]*no-print/);
   });
   it('names the skip link and the page heading in the hidden list', () => {
     expect(printCss).toMatch(/\.skip-link,\s*\.page__title,/);

@@ -10,16 +10,18 @@ import { FakeIndexedDb } from '../state/__tests__/fakeIndexedDb.ts';
 import { DB_NAME, META_STORE } from '../state/savedScores.ts';
 import { clearCatalogueCache } from '../library/libraryClient.ts';
 import { LINK_UNKNOWN_SCORE_NOTICE } from '../share/practiceLink.ts';
+import { IMPORT_STATS_STORAGE_KEY } from '../state/importStats.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 // A file whose name is held does not finish importing until the test releases it.
-const held = vi.hoisted(() => ({ gates: new Map<string, Promise<void>>() }));
+const held = vi.hoisted(() => ({ gates: new Map<string, Promise<void>>(), calls: [] as string[] }));
 vi.mock('../import/pipeline.ts', async () => {
   const actual = await vi.importActual<typeof import('../import/pipeline.ts')>('../import/pipeline.ts');
   return {
     ...actual,
     runImportPipeline: async (file: File) => {
+      held.calls.push(file.name);
       const gate = held.gates.get(file.name);
       if (gate !== undefined) await gate;
       return actual.runImportPipeline(file);
@@ -78,8 +80,19 @@ function holdImport(name: string): () => void {
   return release;
 }
 
+// The Hymns tests read the real catalogue and score files from public/; each library file fetch then waits for the
+// next gate in scoreGates, if there is one.
+const fsSpec = 'node:fs';
+const nodeFs = (await import(/* @vite-ignore */ fsSpec)) as { readFileSync: (path: string) => Uint8Array };
+const publicDir = `${(import.meta as ImportMeta & { dirname: string }).dirname}/../../public`;
+let realPublic = false;
+const scoreGates: Promise<void>[] = [];
+
 let strict = false;
 beforeEach(async () => {
+  held.calls.length = 0;
+  realPublic = false;
+  scoreGates.length = 0;
   localStorage.clear();
   Object.defineProperty(globalThis, 'indexedDB', { value: new FakeIndexedDb(), configurable: true, writable: true });
   fetched = [];
@@ -93,6 +106,12 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', async (url: string) => {
     fetched.push(url);
     const name = url.split('/').pop()!;
+    if (realPublic) {
+      const gate = url.includes('/library/') && name !== 'catalogue.json' ? scoreGates.shift() : undefined;
+      if (gate !== undefined) await gate;
+      const path = url.includes('/catalogue/') ? `catalogue/${name}` : `library/${name}`;
+      return new Response(nodeFs.readFileSync(`${publicDir}/${path}`) as unknown as BodyInit);
+    }
     const hold = fetchHolds.get(name);
     if (hold !== undefined) await hold;
     return name === 'catalogue.json' ? new Response(catalogue) : FILES[name] ? new Response(FILES[name]) : new Response('', { status: 404 });
@@ -539,4 +558,328 @@ describe('9. the Quick start button always shows the guide', () => {
     expect(document.activeElement).toBe(heading);
     expect(scrolled).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('11. every route that replaces the score asks first while a microphone melody is on screen (D-106 (11))', () => {
+  const SUNG = 'sung-melody.musicxml';
+  const BROKEN_TEXT = 'not a score';
+  const savedCount = (): number => (globalThis as unknown as { indexedDB: FakeIndexedDb }).indexedDB.records(DB_NAME, META_STORE).size;
+  const importsOf = (name: string): number => held.calls.filter((n) => n === name).length;
+  const anyBox = (): HTMLElement | null => replaceBox() ?? confirmBox();
+  const answer = async (label: 'Load' | 'Cancel'): Promise<void> => {
+    await click([...anyBox()!.querySelectorAll('button')].find((b) => b.textContent === label));
+  };
+  const sampleButton = (): HTMLButtonElement | undefined => container.querySelector<HTMLButtonElement>('.import__sample-list button') ?? undefined;
+  async function singMelody(): Promise<void> {
+    if (container.querySelector('[data-testid="use-melody"]') === null) {
+      await click(container.querySelector<HTMLButtonElement>('.melody-entry > button') ?? undefined);
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    }
+    await click(container.querySelector<HTMLButtonElement>('[data-testid="use-melody"]') ?? undefined);
+  }
+  /** The melody on screen; returns what Cancel must leave exactly as it is. */
+  async function melodyOnScreen(): Promise<{ text: string; stats: string | null }> {
+    await open('#/practise');
+    await singMelody();
+    expect(loaded()).toBe(SUNG);
+    return { text: practiseText(), stats: localStorage.getItem(IMPORT_STATS_STORAGE_KEY) };
+  }
+  const untouched = (before: { text: string; stats: string | null }, errorShown = false): void => {
+    expect(anyBox()).toBeNull();
+    expect(loaded()).toBe(SUNG);
+    expect(practiseText()).toBe(before.text);
+    expect(localStorage.getItem(IMPORT_STATS_STORAGE_KEY)).toBe(before.stats);
+    if (!errorShown) expect(container.querySelector('.import__error')).toBeNull();
+  };
+
+  it('file picker (also drop and folder, which call the same function): Cancel keeps the melody; Load replaces it and saves the file', async () => {
+    const before = await melodyOnScreen();
+    await chooseFile(MINE, SATB_XML);
+    expect(replaceBox()?.textContent).toContain('microphone');
+    expect(importsOf(MINE)).toBe(0);
+    await answer('Cancel');
+    untouched(before);
+    expect(importsOf(MINE)).toBe(0);
+    expect(savedCount()).toBe(0);
+    await chooseFile(MINE, SATB_XML);
+    await answer('Load');
+    expect(loaded()).toBe(MINE);
+    expect(practiseText()).toContain('Alto');
+    expect(savedCount()).toBe(1);
+  });
+
+  it('Try this file again: Cancel starts no import; Load imports again', async () => {
+    const before = await melodyOnScreen();
+    await chooseFile('Broken.musicxml', BROKEN_TEXT);
+    await answer('Load'); // the first press asks too; the failed import leaves the melody on screen
+    expect(importsOf('Broken.musicxml')).toBe(1);
+    const afterFailure = { ...before, stats: localStorage.getItem(IMPORT_STATS_STORAGE_KEY) };
+    await click(buttonByText('Try this file again'));
+    expect(replaceBox()).not.toBeNull();
+    await answer('Cancel');
+    untouched({ ...afterFailure, text: before.text }, true);
+    expect(importsOf('Broken.musicxml')).toBe(1);
+    await click(buttonByText('Try this file again'));
+    await answer('Load');
+    expect(importsOf('Broken.musicxml')).toBe(2);
+  });
+
+  it('saved score: Cancel does not open it; Load does', async () => {
+    await open('#/practise');
+    await chooseFile(MINE, SATB_XML); // not from the microphone: no question, and it is saved
+    expect(savedCount()).toBe(1);
+    await singMelody(); // replaces a recoverable score: no question
+    expect(replaceBox()).toBeNull();
+    const before = { text: practiseText(), stats: localStorage.getItem(IMPORT_STATS_STORAGE_KEY) };
+    expect(loaded()).toBe(SUNG);
+    await click(buttonByLabel(`Open saved score ${MINE}`));
+    expect(replaceBox()).not.toBeNull();
+    await answer('Cancel');
+    untouched(before);
+    expect(importsOf(MINE)).toBe(1);
+    await click(buttonByLabel(`Open saved score ${MINE}`));
+    await answer('Load');
+    expect(loaded()).toBe(MINE);
+    expect(importsOf(MINE)).toBe(2);
+  });
+
+  it('built-in sample: Cancel keeps the melody; Load replaces it', async () => {
+    const before = await melodyOnScreen();
+    await click(sampleButton());
+    expect(replaceBox()).not.toBeNull();
+    await answer('Cancel');
+    untouched(before);
+    await click(sampleButton());
+    await answer('Load');
+    expect(loaded()).not.toBe(SUNG);
+    expect(loaded()).not.toBeNull();
+  });
+
+  it('a practice link on the first load needs no question: a fresh page has no melody yet', async () => {
+    await open('#sample=alleluia');
+    expect(anyBox()).toBeNull();
+    expect(loaded()).not.toBeNull();
+  });
+
+  it('a practice link into an open tab: one prompt (not two) that names the melody; Cancel keeps it; Load replaces it', async () => {
+    const before = await melodyOnScreen();
+    await pasteLink(LINK_SINGLE);
+    expect(container.querySelectorAll('.link-confirm')).toHaveLength(1);
+    expect(confirmBox()?.textContent).toContain('microphone');
+    expect(replaceBox()).toBeNull();
+    await answer('Cancel');
+    untouched(before);
+    expect(count('single.musicxml')).toBe(0);
+    await goTo('#/help');
+    await pasteLink(LINK_SINGLE);
+    expect(container.querySelectorAll('.link-confirm')).toHaveLength(1);
+    await answer('Load');
+    expect(loaded()).toBe('Single Voice.musicxml');
+  });
+
+  it('Find a Score: Cancel keeps the melody and stays on the page; Load replaces it', async () => {
+    const before = await melodyOnScreen();
+    await goTo('#/find');
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+    expect(replaceBox()).not.toBeNull();
+    await answer('Cancel');
+    untouched(before);
+    expect(importsOf('Single Voice.musicxml')).toBe(0);
+    expect(page()).toBe('find');
+    expect(container.textContent).not.toContain('Loading Single Voice');
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+    await answer('Load');
+    expect(loaded()).toBe('Single Voice.musicxml');
+  });
+
+  async function searchHymns(text: string): Promise<void> {
+    const search = container.querySelector<HTMLInputElement>('[data-page="hymns"] input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, text);
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  const hymnButtons = (): HTMLButtonElement[] => [...container.querySelectorAll<HTMLButtonElement>('[data-page="hymns"] .catalogue__open button')];
+
+  it('Hymns: Cancel keeps the melody; Load replaces it', async () => {
+    realPublic = true;
+    const before = await melodyOnScreen();
+    await goTo('#/hymns');
+    await searchHymns('Lift Every Voice');
+    await click(hymnButtons()[0]);
+    expect(replaceBox()).not.toBeNull();
+    await answer('Cancel');
+    untouched(before);
+    expect(importsOf('Lift Every Voice and Sing.mxl')).toBe(0);
+    expect(hymnButtons()[0]!.textContent).not.toBe('Opening…');
+    await click(hymnButtons()[0]);
+    await answer('Load');
+    expect(loaded()).toBe('Lift Every Voice and Sing.mxl');
+  });
+
+  it('a new microphone recording replacing an older melody asks too; Cancel keeps the older one', async () => {
+    const before = await melodyOnScreen();
+    await singMelody();
+    expect(replaceBox()).not.toBeNull();
+    await answer('Cancel');
+    untouched(before);
+    expect(importsOf(SUNG)).toBe(1);
+    await singMelody();
+    await answer('Load');
+    expect(importsOf(SUNG)).toBe(2);
+  });
+
+  it('a melody that is still loading counts as unrecoverable: a Find press asks, and Cancel lets it finish', async () => {
+    await open('#/practise');
+    const release = holdImport(SUNG);
+    await singMelody(); // loading, held
+    await goTo('#/find');
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+    expect(replaceBox()?.textContent).toContain('still loading');
+    await answer('Cancel');
+    release();
+    await settle();
+    expect(loaded()).toBe(SUNG);
+    expect(importsOf('Single Voice.musicxml')).toBe(0);
+  });
+
+  it('a score that did not come from the microphone: no question on any route, one press', async () => {
+    await open('#/practise');
+    await chooseFile(MINE);
+    await chooseFile('Other.musicxml', SATB_XML);
+    expect(anyBox()).toBeNull();
+    expect(loaded()).toBe('Other.musicxml');
+    await click(buttonByLabel(`Open saved score ${MINE}`));
+    expect(anyBox()).toBeNull();
+    expect(loaded()).toBe(MINE);
+    await click(sampleButton());
+    expect(anyBox()).toBeNull();
+    expect(loaded()).not.toBe(MINE);
+    await goTo('#/find');
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+    expect(anyBox()).toBeNull();
+    expect(loaded()).toBe('Single Voice.musicxml');
+    await pasteLink(LINK_LIFT); // a link into an open tab asks for any score, as before; it does not mention a microphone
+    expect(confirmBox()).not.toBeNull();
+    expect(confirmBox()!.textContent).not.toContain('microphone');
+  });
+
+  it('the question is accessible: a labelled group with a status line, 44 px buttons, focus moved to it, not printed', async () => {
+    await melodyOnScreen();
+    await chooseFile(MINE);
+    const box = replaceBox()!;
+    expect(box.getAttribute('role')).toBe('group');
+    expect(box.getAttribute('aria-label')).not.toBeNull();
+    expect(box.querySelector('[role="status"]')).not.toBeNull();
+    expect(box.classList.contains('no-print')).toBe(true);
+    expect(document.activeElement).toBe(box);
+    expect([...box.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Load', 'Cancel']);
+    expect(box.querySelectorAll('button.import__button')).toHaveLength(2); // min-height 44px in App.css
+  });
+});
+
+describe('12. a superseded press does not clear the current press\'s busy state', () => {
+  it('Find: A held, B held; A superseded and released: B still Loading; B released: cleared', async () => {
+    const releaseA = holdFetch('lift.musicxml');
+    const releaseB = holdFetch('single.musicxml');
+    await open('#/find');
+    await click(buttonByLabel('Load Lift Every Voice and Sing into Clef2Do'));
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+    expect(container.querySelector('.library__action')?.textContent).toBe('Loading Single Voice…');
+    releaseA();
+    await settle();
+    expect(container.querySelector('.library__action')?.textContent).toBe('Loading Single Voice…');
+    expect(buttonByLabel('Load Single Voice into Clef2Do')?.textContent).toBe('Loading…');
+    releaseB();
+    await settle();
+    expect(loaded()).toBe('Single Voice.musicxml'); // B applied and opened Practise; the Find page then starts idle
+    expect(page()).toBe('practise');
+    await goTo('#/find');
+    expect(container.querySelector('.library__action')?.textContent).toBe('');
+    expect(buttonByLabel('Load Single Voice into Clef2Do')?.textContent).toBe('Load into Clef2Do');
+  });
+
+  it('Hymns: the same', async () => {
+    realPublic = true;
+    const gates = [0, 1].map(() => {
+      let release = (): void => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      return { gate, release };
+    });
+    await open('#/hymns');
+    const buttons = hymnButtons();
+    expect(buttons.length).toBeGreaterThan(1);
+    scoreGates.push(gates[0]!.gate, gates[1]!.gate);
+    await click(buttons[0]);
+    await click(buttons[1]);
+    expect(hymnButtons()[1]!.textContent).toBe('Opening…');
+    gates[0]!.release();
+    await settle();
+    expect(hymnButtons()[1]!.textContent).toBe('Opening…');
+    gates[1]!.release();
+    await settle();
+    expect(page()).toBe('practise');
+    expect(loaded()).not.toBeNull();
+    await goTo('#/hymns');
+    expect(hymnButtons().some((b) => b.textContent === 'Opening…')).toBe(false);
+  });
+  function hymnButtons(): HTMLButtonElement[] {
+    return [...container.querySelectorAll<HTMLButtonElement>('[data-page="hymns"] .catalogue__open button')];
+  }
+});
+
+describe('13. a question is withdrawn when a newer load supersedes it', () => {
+  async function melodyThenAsk(): Promise<void> {
+    await open('#/practise');
+    await click(container.querySelector<HTMLButtonElement>('.melody-entry > button') ?? undefined);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    await click(container.querySelector<HTMLButtonElement>('[data-testid="use-melody"]') ?? undefined);
+  }
+  const loadButton = (box: HTMLElement): HTMLButtonElement => [...box.querySelectorAll('button')].find((b) => b.textContent === 'Load')!;
+
+  it('the microphone question goes when a newer link applies; a retained Load does nothing', async () => {
+    await melodyThenAsk();
+    await chooseFile(MINE, SATB_XML);
+    const stale = loadButton(replaceBox()!);
+    await goTo('#/practise');
+    window.location.hash = '#sample=alleluia';
+    // a newer load: a link into the tab asks too (the melody is still there), and its Load takes a newer ticket
+    await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    await settle();
+    expect(replaceBox()).toBeNull(); // replaced by the link question: one question at a time
+    await act(async () => stale.click());
+    await settle();
+    expect(importsOf(MINE)).toBe(0);
+    expect(loaded()).toBe('sung-melody.musicxml');
+  });
+
+  it('the link question goes when the user starts another load; a retained Load does nothing', async () => {
+    await open('#/practise');
+    await chooseFile(MINE);
+    await pasteLink(LINK_SINGLE);
+    const stale = loadButton(confirmBox()!);
+    await click(container.querySelector<HTMLButtonElement>('.import__sample-list button') ?? undefined);
+    expect(confirmBox()).toBeNull();
+    const sample = loaded();
+    await act(async () => stale.click());
+    await settle();
+    expect(loaded()).toBe(sample);
+    expect(count('single.musicxml')).toBe(0);
+  });
+
+  it('a Find question goes when a link applies to a screen with no score; its Load does nothing', async () => {
+    await melodyThenAsk();
+    await goTo('#/find');
+    await click(buttonByLabel('Load Single Voice into Clef2Do'));
+    const stale = loadButton(replaceBox()!);
+    await goTo('#/practise');
+    expect(replaceBox()).toBeNull();
+    await act(async () => stale.click());
+    await settle();
+    expect(loaded()).toBe('sung-melody.musicxml');
+  });
+
+  function importsOf(name: string): number {
+    return held.calls.filter((n) => n === name).length;
+  }
 });

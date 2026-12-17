@@ -20,6 +20,7 @@ import HomePage from './pages/HomePage.tsx'
 import type { LibraryLoad } from './components/ScoreImport/MusicLibrary.tsx'
 import FindPage from './pages/FindPage.tsx'
 import HymnsPage from './pages/HymnsPage.tsx'
+import ReplaceConfirm from './components/ScoreImport/ReplaceConfirm.tsx'
 import HelpPage from './pages/HelpPage.tsx'
 import { routeFor } from './routing/routes.ts'
 import type { Page } from './routing/routes.ts'
@@ -70,6 +71,20 @@ function loadEngine(): Promise<EngineModule> {
   return import('./audio/engine.ts')
 }
 
+// A question waiting for Load or Cancel. A 'link' question is for a practice link pasted into an open tab; a 'replace'
+// question is for a load that would replace an unrecoverable microphone melody, asked on the page it was raised on.
+interface Ask {
+  /** Unique per question, so a new question is a new element (fresh focus, no reused buttons). */
+  id: number
+  kind: 'link' | 'replace'
+  ticket: number
+  page: Page
+  /** The microphone melody is still loading, not yet on screen. */
+  loading: boolean
+  onLoad: () => void
+  onCancel: () => void
+}
+
 function App(): ReactElement {
   const [state, dispatch] = useReducer(importReducer, initialImportState)
   const [playback, playbackDispatch] = useReducer(playbackReducer, initialPlaybackState)
@@ -93,16 +108,47 @@ function App(): ReactElement {
   // Counts every applied practice link and every user-started load. A link that was waiting for the network
   // checks it afterwards and stops quietly if anything newer has started, so the newest request always wins.
   const linkSeq = useRef(0)
-  const [pendingEntry, setPendingEntry] = useState<{ link: AnyPracticeLink; ticket: number } | null>(null)
-  const pendingLink = pendingEntry?.link ?? null
-  // Every load the user or a link starts takes a new ticket, which supersedes older ones and withdraws a link confirm.
+  // The one "Load / Cancel" question before a score is replaced (D-106 (11)). It belongs to the ticket current when it
+  // was asked; any newer ticket removes it (and settles what was waiting on it), so a stale Load can never apply.
+  const [ask, setAsk] = useState<Ask | null>(null)
+  const askRef = useRef<Ask | null>(null)
+  const askId = useRef(0)
+  const closeAsk = useCallback((): Ask | null => {
+    const closing = askRef.current
+    askRef.current = null
+    setAsk(null)
+    return closing
+  }, [])
+  const showAsk = useCallback(
+    (draft: Omit<Ask, 'id'>): void => {
+      closeAsk()?.onCancel()
+      askId.current += 1
+      const next: Ask = { ...draft, id: askId.current }
+      askRef.current = next
+      setAsk(next)
+    },
+    [closeAsk],
+  )
+  // Pressed Load or Cancel on one particular question. A question that was removed or replaced does nothing.
+  const answerAsk = useCallback(
+    (answered: Ask, ok: boolean): void => {
+      if (askRef.current !== answered) return
+      closeAsk()
+      if (ok && linkSeq.current === answered.ticket) answered.onLoad()
+      else answered.onCancel()
+    },
+    [closeAsk],
+  )
+  // Every load the user or a link starts takes a new ticket, which supersedes older ones and withdraws a question.
   const takeTicket = useCallback((): number => {
     linkSeq.current += 1
     const ticket = linkSeq.current
-    // Deferred, so a start-up link does not set state inside an effect; a confirm raised after this ticket stays.
-    queueMicrotask(() => setPendingEntry((entry) => (entry !== null && entry.ticket < ticket ? null : entry)))
+    // Deferred, so a start-up link does not set state inside an effect; a question raised after this ticket stays.
+    queueMicrotask(() => {
+      if (askRef.current !== null && askRef.current.ticket < ticket) closeAsk()?.onCancel()
+    })
     return ticket
-  }, [])
+  }, [closeAsk])
   const linkChecked = useRef(false)
   // The practice-link hash handled last. A hashchange to the same hash with no route in between is the same link.
   const lastLinkHash = useRef('')
@@ -182,24 +228,30 @@ function App(): ReactElement {
   )
 
   // The melody from the microphone exists only on screen; once replaced it cannot be recovered (D-106).
+  // A microphone melody that exists only on screen or is still loading counts as unrecoverable work. A recording still
+  // being processed inside the recorder does not: the recorder keeps it, and Cancel leaves it there to use again.
+  const micAtRisk = useRef(false)
+  const micLoading = useRef(false)
+  // Runs a load that would replace the score on screen, after asking if that score is an unrecoverable melody (D-106).
+  // The question takes no ticket of its own: Cancel changes nothing, not even a load that is still being fetched.
+  const guardReplace = useCallback(
+    (go: () => void): void => {
+      if (!micAtRisk.current) {
+        go()
+        return
+      }
+      showAsk({ kind: 'replace', ticket: linkSeq.current, page: pageRef.current, loading: micLoading.current, onLoad: go, onCancel: () => undefined })
+    },
+    [showAsk],
+  )
   const importFile = useCallback(
     (file: File): void => {
-      void runUser({ kind: 'file', label: file.name, file, origin: 'microphone' }, () => runImportPipeline(file))
+      guardReplace(() => {
+        void runUser({ kind: 'file', label: file.name, file, origin: 'microphone' }, () => runImportPipeline(file))
+      })
     },
-    [runUser],
+    [runUser, guardReplace],
   )
-
-  // Replacing a score that cannot be recovered (a microphone melody) from Find or Hymns asks first.
-  const [replaceAsked, setReplaceAsked] = useState<Page | null>(null)
-  if (replaceAsked !== null && replaceAsked !== page) setReplaceAsked(null) // the question belongs to the page it was asked on
-  const replaceSettle = useRef<((ok: boolean) => void) | null>(null)
-  const loadedOrigin = useRef<ImportSource['origin']>(undefined)
-  const settleReplace = useCallback((ok: boolean): void => {
-    const settle = replaceSettle.current
-    replaceSettle.current = null
-    setReplaceAsked(null)
-    settle?.(ok)
-  }, [])
 
   // A library score loaded from Find a Score or Hymns: the same import as a file, plus its catalogue id so a practice
   // link can name it. It is not saved on this device (D-100, D-101). The score on screen is replaced only when this
@@ -221,45 +273,54 @@ function App(): ReactElement {
     const isCurrent = (): boolean => linkSeq.current === ticket
     const load = (file: File, libraryId: string): Promise<boolean> => {
       if (!isCurrent()) return Promise.resolve(false)
-      if (loadedOrigin.current !== 'microphone') return loadLibraryFileNow(file, libraryId)
-      replaceSettle.current?.(false) // a second press replaces an unanswered question
+      if (!micAtRisk.current) return loadLibraryFileNow(file, libraryId)
       return new Promise<boolean>((resolve) => {
-        replaceSettle.current = (ok) => {
-          if (!ok || !isCurrent()) resolve(false)
-          else void loadLibraryFileNow(file, libraryId).then(resolve, () => resolve(false))
-        }
-        setReplaceAsked(pageRef.current)
+        showAsk({
+          kind: 'replace',
+          ticket,
+          page: pageRef.current,
+          loading: micLoading.current,
+          onLoad: () => {
+            if (!isCurrent()) resolve(false)
+            else void loadLibraryFileNow(file, libraryId).then(resolve, () => resolve(false))
+          },
+          onCancel: () => resolve(false),
+        })
       })
     }
     return { isCurrent, load }
-  }, [takeTicket, loadLibraryFileNow])
+  }, [takeTicket, loadLibraryFileNow, showAsk])
 
   // Files chosen by the user (picker, drop, folder list) are kept on this device after they import (D-100).
   // The microphone melody and library or sample loads are not: library scores reopen offline from the
   // service-worker cache. Library loads use beginLibraryLoad, which runs the same import and the same D-097 counts.
   const importPickedFile = useCallback(
     (file: File): void => {
-      void runUser({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
-        if (ok) void saveImported(file)
+      guardReplace(() => {
+        void runUser({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
+          if (ok) void saveImported(file)
+        })
       })
     },
-    [runUser, saveImported],
+    [runUser, saveImported, guardReplace],
   )
 
   // A saved score goes through the same import path as a fresh file; only the bytes come from storage.
   const openSaved = useCallback(
     (id: string): void => {
-      clearNotice()
-      const seq = takeTicket()
-      void openSavedFile(id).then((found) => {
-        if (found === null || linkSeq.current !== seq) return // something newer started while the file was read
-        const { file, meta } = found
-        void runUser({ kind: 'file', label: file.name, file, savedId: id }, () => runImportPipeline(file)).then((ok) => {
-          if (ok) markOpened(meta)
+      guardReplace(() => {
+        clearNotice()
+        const seq = takeTicket()
+        void openSavedFile(id).then((found) => {
+          if (found === null || linkSeq.current !== seq) return // something newer started while the file was read
+          const { file, meta } = found
+          void runUser({ kind: 'file', label: file.name, file, savedId: id }, () => runImportPipeline(file)).then((ok) => {
+            if (ok) markOpened(meta)
+          })
         })
       })
     },
-    [runUser, openSavedFile, markOpened, clearNotice, takeTicket],
+    [guardReplace, runUser, openSavedFile, markOpened, clearNotice, takeTicket],
   )
 
   const loadSample = useCallback(
@@ -276,10 +337,12 @@ function App(): ReactElement {
   // A sample click is a new import; it carries no practice-link settings.
   const importSample = useCallback(
     (name: string, displayName: string): void => {
-      takeTicket()
-      void loadSample(name, displayName)
+      guardReplace(() => {
+        takeTicket()
+        void loadSample(name, displayName)
+      })
     },
-    [loadSample, takeTicket],
+    [loadSample, takeTicket, guardReplace],
   )
 
   // A practice link loads a sample (#sample=...) or a library score (#library=...), with a key and a part.
@@ -329,6 +392,7 @@ function App(): ReactElement {
     const link = parseAnyPracticeLink(window.location.hash, linkContext)
     if (link !== null) {
       lastLinkHash.current = window.location.hash
+      // No question here: a fresh page has no score, so no microphone melody can exist yet (D-106 (11)).
       applyLink(link)
     } else if (isUnknownSampleLink(window.location.hash, linkContext)) {
       setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
@@ -345,9 +409,11 @@ function App(): ReactElement {
     hasScoreRef.current = hasScore
   }, [hasScore])
   const loadedOriginNow = state.loadedSource?.origin
+  const loadingMicNow = state.status === 'loading' && state.source?.origin === 'microphone'
   useEffect(() => {
-    loadedOrigin.current = loadedOriginNow
-  }, [loadedOriginNow])
+    micLoading.current = loadingMicNow
+    micAtRisk.current = loadedOriginNow === 'microphone' || loadingMicNow
+  }, [loadedOriginNow, loadingMicNow])
   useEffect(() => {
     const onHashChange = (): void => {
       const hash = window.location.hash
@@ -366,15 +432,16 @@ function App(): ReactElement {
       }
       lastLinkHash.current = hash
       if (hasScoreRef.current) {
-        setPendingEntry({ link, ticket: linkSeq.current })
+        // One question for a link, whether or not the score on screen is a microphone melody (its text says so).
+        showAsk({ kind: 'link', ticket: linkSeq.current, page: 'practise', loading: micLoading.current, onLoad: () => applyLink(link), onCancel: () => undefined })
       } else {
-        setPendingEntry(null)
+        closeAsk()
         applyLink(link)
       }
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [applyLink, linkContext])
+  }, [applyLink, linkContext, showAsk, closeAsk])
 
   // Practice-link settings belong to the import that carried them (D-039). "My part" is applied by the
   // playback reset itself, so a repeated reset (StrictMode) cannot lose it; the shift is set once per
@@ -436,10 +503,8 @@ function App(): ReactElement {
     pageRef.current = page
     document.title = routeFor(page).title
     // An unanswered "replace the melody?" question belongs to the page it was asked on.
-    const settle = replaceSettle.current
-    replaceSettle.current = null
-    settle?.(false)
-  }, [page])
+    if (askRef.current?.kind === 'replace' && askRef.current.page !== page) closeAsk()?.onCancel()
+  }, [page, closeAsk])
   useEffect(() => {
     if (page !== 'practise') return
     const remember = (): void => {
@@ -489,6 +554,31 @@ function App(): ReactElement {
   }, [guideTick, page, homeGuide, onboarding.open])
 
   const onPractise = page === 'practise'
+  const renderAsk = (where: Page): ReactElement | null => {
+    if (ask === null || (ask.kind === 'link' ? where !== 'practise' : ask.page !== where)) return null
+    const microphone = loadedOriginNow === 'microphone' || ask.loading
+    const melodyNote = ask.loading
+      ? 'A melody from the microphone is still loading. It is not saved anywhere, so it cannot be brought back once it is replaced.'
+      : 'The score on screen is a melody from the microphone. It is not saved anywhere, so it cannot be brought back once it is replaced.'
+    return (
+      <ReplaceConfirm
+        key={ask.id}
+        testId={ask.kind === 'link' ? 'link-confirm' : 'replace-confirm'}
+        onLoad={() => answerAsk(ask, true)}
+        onCancel={() => answerAsk(ask, false)}
+      >
+        {ask.kind === 'link'
+          ? `${
+              loadedLabel === null
+                ? state.status === 'loading'
+                  ? 'This practice link would replace the score that is loading.'
+                  : 'This practice link would open a score.'
+                : `This practice link would replace the score on screen (“${loadedLabel}”).`
+            }${microphone ? ` ${melodyNote}` : ''}`
+          : melodyNote}
+      </ReplaceConfirm>
+    )
+  }
 
   return (
     <div className={state.score !== null && onPractise ? 'app app--has-transport' : 'app'}>
@@ -554,32 +644,7 @@ function App(): ReactElement {
                 Currently loaded: <strong>{loadedLabel}</strong>
               </p>
             ) : null}
-            {pendingLink !== null ? (
-              <div className="link-confirm no-print" data-testid="link-confirm">
-                <p role="status">
-                  {loadedLabel === null
-                    ? state.status === 'loading'
-                      ? 'This practice link would replace the score that is loading.'
-                      : 'This practice link would open a score.'
-                    : `This practice link would replace the score on screen (“${loadedLabel}”).`}{' '}
-                  Nothing changes until you press Load.
-                </p>
-                <button
-                  type="button"
-                  className="import__button"
-                  onClick={() => {
-                    const link = pendingLink
-                    setPendingEntry(null)
-                    applyLink(link)
-                  }}
-                >
-                  Load
-                </button>{' '}
-                <button type="button" className="import__button" onClick={() => setPendingEntry(null)}>
-                  Cancel
-                </button>
-              </div>
-            ) : null}
+            {renderAsk('practise')}
             {shownNotice !== null ? (
               <p className="import__hint link-notice no-print" role="status">
                 {shownNotice}
@@ -670,40 +735,14 @@ function App(): ReactElement {
 
         {page === 'find' ? (
           <div className="page" data-page="find">
-            {replaceAsked === page ? (
-              <div className="link-confirm no-print" data-testid="replace-confirm">
-                <p role="status">
-                  The score on screen is a melody from the microphone. It is not saved anywhere, so it cannot be brought back once it is replaced.
-                  Nothing changes until you press Load.
-                </p>
-                <button type="button" className="import__button" onClick={() => settleReplace(true)}>
-                  Load
-                </button>{' '}
-                <button type="button" className="import__button" onClick={() => settleReplace(false)}>
-                  Cancel
-                </button>
-              </div>
-            ) : null}
+            {renderAsk('find')}
             <FindPage beginLoad={beginLibraryLoad} currentLabel={loadedLabel} importFailure={libraryFailure} />
           </div>
         ) : null}
 
         {page === 'hymns' ? (
           <div className="page" data-page="hymns">
-            {replaceAsked === page ? (
-              <div className="link-confirm no-print" data-testid="replace-confirm">
-                <p role="status">
-                  The score on screen is a melody from the microphone. It is not saved anywhere, so it cannot be brought back once it is replaced.
-                  Nothing changes until you press Load.
-                </p>
-                <button type="button" className="import__button" onClick={() => settleReplace(true)}>
-                  Load
-                </button>{' '}
-                <button type="button" className="import__button" onClick={() => settleReplace(false)}>
-                  Cancel
-                </button>
-              </div>
-            ) : null}
+            {renderAsk('hymns')}
             <HymnsPage beginLoad={beginLibraryLoad} currentLabel={loadedLabel} importFailure={libraryFailure} />
           </div>
         ) : null}
