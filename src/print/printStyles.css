@@ -28,7 +28,7 @@
     color: #000;
   }
 
-  /* Not printed: header, import panel, playback panel, transport, key and print controls, footer. */
+  /* Not printed: header and site navigation, skip link, page heading, import panel, playback panel, transport, key and print controls, footer. */
   .app__header,
   .app__footer,
   .import,
@@ -37,6 +37,8 @@
   .transport,
   .tools,
   .no-print,
+  .skip-link,
+  .page__title,
   .theme-deco {
     display: none;
   }
