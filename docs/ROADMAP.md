@@ -9,7 +9,7 @@ The Phase 0 audit and the prioritised plan that follows from it are in [`docs/au
 
 Large new features wait until Phase 1 is verified and stable.
 
-**Site navigation done (D-106).** Home, Practise, Find a Score, Hymns and Help are separate hash-route pages. Not done: PDF and photo upload and the recognition review screen (both shown in Help as planned), path routes with an SPA fallback (needed if analytics must tell pages apart, see `docs/DEPLOYMENT.md`), and loading a practice link pasted into an already open tab.
+**Site navigation done (D-106).** Home, Practise, Find a Score, Hymns and Help are separate hash-route pages. Not done: PDF and photo upload and the recognition review screen (both shown in Help as planned), path routes with an SPA fallback (needed if analytics must tell pages apart, see `docs/DEPLOYMENT.md`). A practice link pasted into an already open tab now loads (asking first when a score is on screen).
 
 ## Phase 2: Trust and real choir validation (HIGH)
 

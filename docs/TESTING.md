@@ -117,12 +117,21 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 
 - [ ] **Links:** Home, Practise, Find a Score, Hymns and Help each open their page; the current link has `aria-current="page"`; the title in the browser tab changes; keyboard focus lands on the page heading. The first Tab on a page reaches "Skip to main content".
 - [ ] **Back and Forward** move between the pages visited, including from a practice link. An unknown address such as `#/nothing` opens Home.
-- [ ] **Home** is short at 360 px, has no score list or catalogue, names only MusicXML and MXL, and says PDF and photo reading is planned.
+- [ ] **Home** has no score list or catalogue, names only MusicXML and MXL, says PDF and photo reading is planned and that scores stay on the device. The Quick start guide sits behind a "Quick start" button on Home. Measured on the built site in headless Chromium (document height; "first screen" is the bottom of the Start practising button):
+
+  | Viewport | Before (4a6ce4b), first visit / guide dismissed | After, first visit / guide dismissed | Start practising ends at | Footer |
+  |---|---|---|---|---|
+  | 360×740 | 1,612 / 1,267 px | 946 / 894 px | 378 px (before: 774 first visit) | 407 → 288 px |
+  | 1280×800 | 1,255 / 1,054 px | 913 / 853 px (1.14 / 1.07 viewports) | 339 px (before: 540 first visit) | 438 → 298 px |
+
+  At 1280 the name, purpose, Start practising and the navigation are above the fold. The first-visit height is larger than the dismissed one by the Quick start button only.
 - [ ] **State:** import a file on Practise, choose My part, press Play, open Find a Score. Playback pauses and no floating toolbar shows. Return to Practise: the same score, part and tempo are there, and Play continues from the position.
 - [ ] **Find a Score:** opening it loads nothing. Cards show a title and "Load into Clef2Do". Search narrows the list. Loading opens Practise with that score; with a score already loaded, a line says it will be replaced. "Sources and licences" at the bottom lists each score's credit. A file that fails to load keeps you on the page, names the previous score and offers Try again.
 - [ ] **Hymns:** search by title, number, tune and metre. Only Lift Every Voice and Sing says "SATB score (4 parts)" and offers "Practise SATB"; piano arrangements say "not SATB" and offer "Open score"; hymns without a score offer nothing.
 - [ ] **Help** has nine topics. **Quick start** shows on a first visit, stays closed after "Got it", and reopens from Help and from the "Quick start" link.
 - [ ] **Offline:** after one visit, each route reloads with the network off. No page scrolls sideways at 360 px.
+- [ ] **Practice link in an open tab:** with no score loaded, paste `#library=lift-every-voice-and-sing&part=Tenor` into the address bar of an open tab: Practise opens with that score and Tenor chosen. With a score loaded, paste another link: a line says it would replace the score, with Load and Cancel. Cancel keeps the score; Load replaces it. A route such as `#/find` never asks.
+- [ ] **Print (D-086, D-095):** with a score loaded, in each view (Sol-fa, Staff, Staff and sol-fa), print to A4 portrait. Only the score title, its facts (measures, time, key, parts), the notices and the notation print; the navigation, skip link, page heading, guide, "Currently loaded" line, link notices, footer (theme, feedback, import statistics, build marker), buttons, saved scores, the library, the floating toolbar, the transport and Back to top do not. No measure or staff system is cut by a page break, and sol-fa prints four measures per line even from a phone. Headless Chromium (A4, `emulateMedia print`, `page.pdf`) on Lift Every Voice and Sing, loaded from Find a Score and as an imported file, from 360 and 1280 px windows: Sol-fa 2 pages, 8 systems of 4; Staff 6 pages, 11 systems; Staff and sol-fa 7 pages; nothing outside the score visible, no box taller than a page. Not checked on a physical printer or in a PDF viewer.
 
 ## Known limitations
 

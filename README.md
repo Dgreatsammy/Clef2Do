@@ -35,7 +35,7 @@ Some tests read real-world score collections that are not part of this repositor
 
 ## Pages and navigation (D-106)
 
-The site has five pages, chosen with hash routes so no server setting is involved: Home (`#/`), Practise (`#/practise`), Find a Score (`#/find`), Hymns (`#/hymns`) and Help (`#/help`). Practice links such as `#sample=alleluia&part=Alto` and `#library=<id>` keep their format and open Practise. An unknown hash opens Home. The score you are practising, its playback settings and My part stay in memory when you visit another page; playback pauses when you leave Practise. A short quick-start card shows on a first visit and can be reopened from Help or the navigation.
+The site has five pages, chosen with hash routes so no server setting is involved: Home (`#/`), Practise (`#/practise`), Find a Score (`#/find`), Hymns (`#/hymns`) and Help (`#/help`). Practice links such as `#sample=alleluia&part=Alto` and `#library=<id>` keep their format and open Practise. An unknown hash opens Home. The score you are practising, its playback settings and My part stay in memory when you visit another page; playback pauses when you leave Practise. A short quick-start card shows on a first visit (on Home behind a "Quick start" button, to keep the front page short) and can be reopened from Help or the navigation. A practice link pasted into a tab that is already open loads at once when no score is on screen, and asks "Load / Cancel" first when one is.
 
 ## Features
 
