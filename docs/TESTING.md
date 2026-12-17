@@ -133,6 +133,20 @@ Run on a production build (`pnpm run build`, then `pnpm preview`) at desktop wid
 - [ ] **Practice link in an open tab:** with no score loaded, paste `#library=lift-every-voice-and-sing&part=Tenor` into the address bar of an open tab: Practise opens with that score and Tenor chosen. With a score loaded, paste another link: a line says it would replace the score, with Load and Cancel. Cancel keeps the score; Load replaces it. A route such as `#/find` never asks.
 - [ ] **Print (D-086, D-095):** with a score loaded, in each view (Sol-fa, Staff, Staff and sol-fa), print to A4 portrait. Only the score title, its facts (measures, time, key, parts), the notices and the notation print; the navigation, skip link, page heading, guide, "Currently loaded" line, link notices, footer (theme, feedback, import statistics, build marker), buttons, saved scores, the library, the floating toolbar, the transport and Back to top do not. No measure or staff system is cut by a page break, and sol-fa prints four measures per line even from a phone. Headless Chromium (A4, `emulateMedia print`, `page.pdf`) on Lift Every Voice and Sing, loaded from Find a Score and as an imported file, from 360 and 1280 px windows: Sol-fa 2 pages, 8 systems of 4; Staff 6 pages, 11 systems; Staff and sol-fa 7 pages; nothing outside the score visible, no box taller than a page. Not checked on a physical printer or in a PDF viewer.
 
+## Review resolution (site navigation branch)
+
+Findings from the independent review of the first navigation commit, and where each is covered.
+
+| # | Finding | Resolution and test |
+|---|---|---|
+| 1, 2 | A practice link still loading, or an older import, could replace a newer score; a stale import was saved and opened Practise | Every link and user load bumps a sequence number that a waiting link checks after each await; a link waits for an import in progress; `run()` returns true only when its result was accepted. `src/__tests__/appLinkRace.test.ts` (26 cases, each checked to fail with its guard disabled) |
+| 3, 4, 5 | Print from another page printed that page; `.page` stayed a flex column | Print hides every page but Practise, shows Practise even when it is hidden on screen, and makes `.page` a block. `src/print/__tests__/printPages.test.ts` runs the selectors on real elements; the rendered page counts are in the Print checklist item |
+| 6 | No length cap in `parsePracticeLink`; an unknown `#sample` was silent | One shared 400-character limit; an unknown sample name shows the same notice as an unknown library id |
+| 7, 8, 9 | Duplicate ids, skipped heading levels, dead CSS, Quick start did nothing when the guide was open | `useId`; h2 then h3 with the old sizes kept; the rule removed; Quick start scrolls to the guide and focuses its heading |
+| 10 | Find or Hymns Load replaced a microphone melody with one press | A question (Load or Cancel) appears on the page first. Only the microphone melody asks, because every other score can be loaded again. This is a design choice for the owner to confirm |
+| 11, 12 | Test gaps; a hidden page was measured at width 0 | New race, Back, same-hash, StrictMode, `suspended` and zero-width tests. A page that is not shown keeps its earlier cut and refits when shown, before the scroll position is restored |
+| 13 | D-106 items out of order | Renumbered 1 to 11 |
+
 ## Known limitations
 
 - Mobile file picker: User-reported that it was tested on a real device and works. The owner did not state which device or browser, so this is not a claim for all phones or browsers. The organ playback sound has not been heard by a person in any recorded test.
