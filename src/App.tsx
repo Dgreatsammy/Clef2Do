@@ -23,6 +23,7 @@ import { routeFor } from './routing/routes.ts'
 import { useRoute } from './routing/useRoute.ts'
 import { useOnboarding } from './state/onboardingPreference.ts'
 import { SAMPLE_CATALOGUE } from './import/samples/catalogue.ts'
+import type { AnyPracticeLink } from './share/practiceLink.ts'
 import {
   findLinkedPart,
   libraryLinkPart,
@@ -86,6 +87,8 @@ function App(): ReactElement {
   const firstPage = useRef(true)
   const lastRequestId = useRef(0)
   const linkChecked = useRef(false)
+  // The practice-link hash handled last. A hashchange to the same hash with no route in between is the same link.
+  const lastLinkHash = useRef('')
   // A short, non-blocking line about a practice link that could not be followed completely (D-101).
   // It belongs to the import count at the time it was set, so the next import hides it.
   const [linkNotice, setLinkNotice] = useState<{ text: string; requestId: number } | null>(null)
@@ -217,41 +220,80 @@ function App(): ReactElement {
     [loadSample],
   )
 
-  // A practice link loads a sample (#sample=...) or a library score (#library=...) on start, with a key and a part.
+  // A practice link loads a sample (#sample=...) or a library score (#library=...), with a key and a part.
   // A link can only name a sample or a catalogue entry, never a local score (D-039, D-101). Invalid values are
   // ignored; an unknown library id or part shows a short notice and the app opens normally.
+  const applyLink = useCallback(
+    (link: AnyPracticeLink): void => {
+      if (link.kind === 'sample') {
+        const entry = SAMPLE_CATALOGUE.find((candidate) => candidate.name === link.sample)
+        if (entry === undefined) return
+        // The settings travel with this import only, so a later or failed import cannot pick them up.
+        void loadSample(entry.name, entry.displayName, { shift: link.shift, part: link.part })
+        return
+      }
+      void (async () => {
+        try {
+          const entry = (await loadCatalogue()).entries.find((candidate) => candidate.id === link.library)
+          if (entry === undefined) {
+            setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
+            return
+          }
+          const file = await fetchScoreFile(entry)
+          await run(
+            { kind: 'file', label: file.name, file, libraryId: entry.id, practice: { shift: link.shift, part: link.part } },
+            () => runImportPipeline(file),
+          )
+        } catch (error) {
+          setLinkNotice({ text: error instanceof LibraryError ? error.message : LOAD_FAILED_MESSAGE, requestId: lastRequestId.current })
+        }
+      })()
+    },
+    [loadSample, run],
+  )
+  const linkContext = useMemo(
+    () => ({ samples: SAMPLE_CATALOGUE.map((entry) => entry.name), partNames: Object.values(SatbVoice) as string[] }),
+    [],
+  )
+
+  // On start the link in the address bar is applied once (the ref also stops a StrictMode second run).
   useEffect(() => {
     if (linkChecked.current) return
     linkChecked.current = true
-    const link = parseAnyPracticeLink(window.location.hash, {
-      samples: SAMPLE_CATALOGUE.map((entry) => entry.name),
-      partNames: Object.values(SatbVoice),
-    })
-    if (link === null) return
-    if (link.kind === 'sample') {
-      const entry = SAMPLE_CATALOGUE.find((candidate) => candidate.name === link.sample)
-      if (entry === undefined) return
-      // The settings travel with this import only, so a later or failed import cannot pick them up.
-      void loadSample(entry.name, entry.displayName, { shift: link.shift, part: link.part })
-      return
+    const link = parseAnyPracticeLink(window.location.hash, linkContext)
+    if (link !== null) {
+      lastLinkHash.current = window.location.hash
+      applyLink(link)
     }
-    void (async () => {
-      try {
-        const entry = (await loadCatalogue()).entries.find((candidate) => candidate.id === link.library)
-        if (entry === undefined) {
-          setLinkNotice({ text: LINK_UNKNOWN_SCORE_NOTICE, requestId: lastRequestId.current })
-          return
-        }
-        const file = await fetchScoreFile(entry)
-        await run(
-          { kind: 'file', label: file.name, file, libraryId: entry.id, practice: { shift: link.shift, part: link.part } },
-          () => runImportPipeline(file),
-        )
-      } catch (error) {
-        setLinkNotice({ text: error instanceof LibraryError ? error.message : LOAD_FAILED_MESSAGE, requestId: lastRequestId.current })
+  }, [applyLink, linkContext])
+
+  // A practice link pasted into a tab that is already open arrives as a hashchange. Route hashes (#/...), which
+  // include every hash the app writes itself, are not links and are ignored here. With a score on screen the link
+  // asks first; with none it applies directly.
+  const hasScoreRef = useRef(false)
+  hasScoreRef.current = state.score !== null
+  const [pendingLink, setPendingLink] = useState<AnyPracticeLink | null>(null)
+  useEffect(() => {
+    const onHashChange = (): void => {
+      const hash = window.location.hash
+      if (hash.startsWith('#/')) {
+        lastLinkHash.current = ''
+        return
       }
-    })()
-  }, [loadSample, run])
+      if (hash === lastLinkHash.current) return
+      const link = parseAnyPracticeLink(hash, linkContext)
+      if (link === null) return
+      lastLinkHash.current = hash
+      if (hasScoreRef.current) {
+        setPendingLink(link)
+      } else {
+        setPendingLink(null)
+        applyLink(link)
+      }
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [applyLink, linkContext])
 
   // Practice-link settings belong to the import that carried them (D-039). "My part" is applied by the
   // playback reset itself, so a repeated reset (StrictMode) cannot lose it; the shift is set once per
@@ -409,6 +451,30 @@ function App(): ReactElement {
               <p className="current-score no-print" data-testid="current-score">
                 Currently loaded: <strong>{loadedLabel}</strong>
               </p>
+            ) : null}
+            {pendingLink !== null ? (
+              <div className="link-confirm no-print" data-testid="link-confirm">
+                <p role="status">
+                  {loadedLabel === null
+                    ? 'This practice link would open a score.'
+                    : `This practice link would replace the score on screen (“${loadedLabel}”).`}{' '}
+                  Nothing changes until you press Load.
+                </p>
+                <button
+                  type="button"
+                  className="import__button"
+                  onClick={() => {
+                    const link = pendingLink
+                    setPendingLink(null)
+                    applyLink(link)
+                  }}
+                >
+                  Load
+                </button>{' '}
+                <button type="button" className="import__button" onClick={() => setPendingLink(null)}>
+                  Cancel
+                </button>
+              </div>
             ) : null}
             {shownNotice !== null ? (
               <p className="import__hint link-notice no-print" role="status">
