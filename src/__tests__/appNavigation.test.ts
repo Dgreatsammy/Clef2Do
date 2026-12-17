@@ -11,7 +11,7 @@ import { clearCatalogueCache } from '../library/libraryClient.ts';
 import { IMPORT_STATS_STORAGE_KEY } from '../state/importStats.ts';
 import { ONBOARDING_STORAGE_KEY } from '../state/onboardingPreference.ts';
 import { ROUTES } from '../routing/routes.ts';
-import { HOME_PLANNED } from '../pages/homeContent.ts';
+import { HOME_FORMATS, HOME_PLANNED, HOME_PRIVACY } from '../pages/homeContent.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -271,19 +271,19 @@ describe('Home', () => {
     expect([...home.querySelectorAll('.home__links a')].map((a) => a.getAttribute('href'))).toEqual(['#/find', '#/hymns', '#/help']);
     expect(home.querySelector('.library__card, .library__results, .catalogue, details, input[type="search"], input[type="file"]')).toBeNull();
     expect(home.textContent).not.toContain('Load into Clef2Do');
-    expect([...home.querySelectorAll('li')].filter((li) => li.closest('[data-testid="onboarding"]') === null).length).toBeLessThanOrEqual(5);
+    expect(home.querySelectorAll('li').length).toBeLessThanOrEqual(3);
     expect(fetched).toEqual([]); // no catalogue is fetched for the front page
   });
 
   it('states the accepted formats truthfully and does not claim PDF or photo support', async () => {
     await start('');
     const text = pageEl('home')!.textContent ?? '';
+    expect(text).toContain(HOME_FORMATS);
     expect(text).toContain('MusicXML (.musicxml, .xml)');
-    expect(text).toContain('MXL');
+    expect(text).toContain('(.mxl)');
     expect(text).toContain(HOME_PLANNED);
+    expect(text).toContain(HOME_PRIVACY);
     expect(text).not.toMatch(/(accepts?|supports?|reads?|open)[^.]*\b(PDF|photo|image|scan)/i);
-    const formats = [...pageEl('home')!.querySelectorAll('.home__formats li')].map((li) => li.textContent);
-    expect(formats).toEqual(['MusicXML (.musicxml, .xml)', 'MXL, compressed MusicXML (.mxl)']);
   });
 });
 
@@ -527,6 +527,12 @@ describe('practice links', () => {
 describe('first-visit guide', () => {
   it('shows on a first visit to Home and Practise, and not on Find a Score or Hymns', async () => {
     await start('');
+    // Home keeps the guide behind a Quick start button so the front page stays short.
+    const toggle = [...pageEl('home')!.querySelectorAll('button')].find((b) => b.textContent === 'Quick start')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(pageEl('home')!.querySelector('[data-testid="onboarding"]')).toBeNull();
+    await act(async () => toggle.click());
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(pageEl('home')!.querySelector('[data-testid="onboarding"]')).not.toBeNull();
     await go('#/find');
     expect(container.querySelector('[data-testid="onboarding"]')).toBeNull();
@@ -535,7 +541,7 @@ describe('first-visit guide', () => {
   });
 
   it('is a non-modal card with three steps, and does not take focus', async () => {
-    await start('');
+    await start('#/practise');
     const card = container.querySelector<HTMLElement>('[data-testid="onboarding"]')!;
     expect(card.getAttribute('role')).toBeNull();
     expect(card.getAttribute('aria-modal')).toBeNull();
@@ -544,7 +550,7 @@ describe('first-visit guide', () => {
   });
 
   it('stays dismissed for a returning visitor, and can be reopened from Help and from the navigation', async () => {
-    await start('');
+    await start('#/practise');
     await act(async () => button('Got it, hide this')!.click());
     expect(container.querySelector('[data-testid="onboarding"]')).toBeNull();
     expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe('dismissed');

@@ -76,6 +76,8 @@ function App(): ReactElement {
   const [recorderOpen, setRecorderOpen] = useState(false)
   const [page, navigate] = useRoute()
   const onboarding = useOnboarding()
+  // On Home the first-visit guide starts collapsed behind a Quick start button, to keep the front page short.
+  const [homeGuide, setHomeGuide] = useState(false)
   // The Practise page stays mounted once it has been shown, so leaving it keeps its panels and scroll (D-106).
   const [practiseSeen, setPractiseSeen] = useState(page === 'practise')
   if (page === 'practise' && !practiseSeen) setPractiseSeen(true)
@@ -337,6 +339,7 @@ function App(): ReactElement {
 
   const quickStart = useCallback((): void => {
     onboarding.reopen()
+    setHomeGuide(true)
     // The guide shows on Home, Practise and Help only.
     if (pageRef.current === 'find' || pageRef.current === 'hymns') navigate('home')
   }, [onboarding, navigate])
@@ -373,9 +376,16 @@ function App(): ReactElement {
 
       <main id="main" className="app__main" tabIndex={-1}>
         {page === 'home' ? (
-          <div className="page" data-page="home">
-            {onboarding.open ? <OnboardingCard onDismiss={onboarding.dismiss} /> : null}
-            <HomePage />
+          <div className="page page--home" data-page="home">
+            <HomePage
+              guideAvailable={onboarding.open}
+              guideOpen={onboarding.open && homeGuide}
+              onToggleGuide={() => setHomeGuide((open) => !open)}
+              onDismissGuide={() => {
+                setHomeGuide(false)
+                onboarding.dismiss()
+              }}
+            />
           </div>
         ) : null}
 
@@ -515,8 +525,7 @@ function App(): ReactElement {
         <ThemeControl value={theme} onChange={setTheme} />
         <SuggestFeature />
         <OfflineStatus />
-        <p>Works in your browser. Designed for private, on-device score practice.</p>
-        <p>Clef2Do, formerly Solfa Studio.</p>
+        <p>Works in your browser. Designed for private, on-device score practice. Clef2Do, formerly Solfa Studio.</p>
         <ImportStats />
         <p className="app__build" data-testid="build-marker">{BUILD_MARKER}</p>
       </footer>

@@ -1,38 +1,35 @@
 import type { ReactElement } from 'react'
-import { HOME_FORMATS, HOME_PLANNED, HOME_PURPOSE } from './homeContent.ts'
+import OnboardingCard from '../components/OnboardingCard.tsx'
+import { HOME_FORMATS, HOME_PLANNED, HOME_PRIVACY, HOME_PURPOSE } from './homeContent.ts'
+
+interface HomePageProps {
+  /** True while the first-visit guide has not been dismissed. */
+  guideAvailable: boolean
+  /** True when the user has opened the guide on Home. */
+  guideOpen: boolean
+  onToggleGuide: () => void
+  onDismissGuide: () => void
+}
 
 /** The short front page (D-106). No score list, no catalogue and no long help: those have their own pages. */
-function HomePage(): ReactElement {
+function HomePage({ guideAvailable, guideOpen, onToggleGuide, onDismissGuide }: HomePageProps): ReactElement {
   return (
     <>
       <h1 tabIndex={-1} className="page__title page__title--home">
-        <span className="app__logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" focusable="false">
-            <ellipse cx="8" cy="18" rx="4" ry="3" transform="rotate(-20 8 18)" />
-            <rect x="10.8" y="3" width="2" height="14.5" />
-            <path d="M12.8 3c.8 4.2 6.2 4.4 6.2 10.2 0-2.6-2.4-4.4-6.2-5z" />
-          </svg>
-        </span>
         Clef2Do
       </h1>
       <p className="home__purpose">{HOME_PURPOSE}</p>
-      <p>
+      <p className="home__action">
         <a className="home__cta" href="#/practise">
           Start practising
         </a>
-        <span className="home__cta-note">Upload a MusicXML file, or try a sample.</span>
+        <span className="home__cta-note">
+          Upload a MusicXML file, or try a sample. {HOME_PRIVACY}
+        </span>
       </p>
-      <section className="home__formats" aria-labelledby="home-formats">
-        <h2 id="home-formats">Files you can open</h2>
-        <ul>
-          {HOME_FORMATS.map((format) => (
-            <li key={format}>{format}</li>
-          ))}
-        </ul>
-        <p className="home__planned">
-          {HOME_PLANNED}
-        </p>
-      </section>
+      <p className="home__formats">
+        {HOME_FORMATS} <span className="home__planned">{HOME_PLANNED}</span>
+      </p>
       <ul className="home__links" role="list">
         <li>
           <a className="home__link" href="#/find">
@@ -53,6 +50,24 @@ function HomePage(): ReactElement {
           </a>
         </li>
       </ul>
+      {guideAvailable ? (
+        <div className="home__guide">
+          <button
+            type="button"
+            className="import__button"
+            aria-expanded={guideOpen}
+            aria-controls="home-guide"
+            onClick={onToggleGuide}
+          >
+            {guideOpen ? 'Hide quick start' : 'Quick start'}
+          </button>
+          {guideOpen ? (
+            <div id="home-guide">
+              <OnboardingCard onDismiss={onDismissGuide} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </>
   )
 }
