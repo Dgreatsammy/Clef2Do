@@ -6,7 +6,8 @@ import type { LibraryCatalogue } from '../libraryTypes.ts';
 import { LIBRARY_ORIGINS, LIBRARY_SOURCES, permalinkFor } from '../librarySources.ts';
 import { buildTimeline } from '../../audio/timeline.ts';
 import { runImportPipeline } from '../../import/pipeline.ts';
-import { readFileFacts } from './fileFacts.ts';
+import { isSatb, readFileFacts } from './fileFacts.ts';
+import { SatbVoice } from '../../music/types.ts';
 
 interface NodeFs {
   readFileSync: (path: string) => Uint8Array;
@@ -26,6 +27,24 @@ const isScoreFile = (n: string): boolean => /\.(mxl|musicxml)$/.test(n);
 
 const raw: unknown = JSON.parse(new TextDecoder().decode(fs.readFileSync(`${libraryDir}/catalogue.json`)));
 const parsed = parseCatalogue(raw);
+
+describe('satb fact (D-106)', () => {
+  it('is true only for Lift Every Voice and Sing, and only with four parts', () => {
+    const cat = (parsed.ok ? parsed.value : { entries: [] }) as LibraryCatalogue;
+    expect(cat.entries.filter((e) => e.satb).map((e) => e.id)).toEqual(['lift-every-voice-and-sing']);
+    for (const e of cat.entries.filter((x) => x.satb)) expect(e.partCount).toBe(4);
+  });
+
+  it('is computed from the importer’s own identification, once per voice', () => {
+    expect(isSatb([SatbVoice.Soprano, SatbVoice.Alto, SatbVoice.Tenor, SatbVoice.Bass])).toBe(true);
+    expect(isSatb([SatbVoice.Bass, SatbVoice.Tenor, SatbVoice.Alto, SatbVoice.Soprano])).toBe(true);
+    expect(isSatb([SatbVoice.Soprano, SatbVoice.Alto, SatbVoice.Tenor])).toBe(false);
+    expect(isSatb([SatbVoice.Soprano, SatbVoice.Soprano, SatbVoice.Tenor, SatbVoice.Bass])).toBe(false);
+    expect(isSatb([SatbVoice.Soprano, SatbVoice.Alto, SatbVoice.Tenor, null])).toBe(false);
+    expect(isSatb([null, null, null, null])).toBe(false);
+    expect(isSatb([])).toBe(false);
+  });
+});
 
 describe('library catalogue', () => {
   it('has the expected shape', () => {
@@ -106,6 +125,7 @@ describe('library catalogue', () => {
       expect(facts.keyChanges).toBe(entry.keyChanges);
       expect(facts.parts).toBe(entry.parts);
       expect(facts.partCount).toBe(entry.partCount);
+      expect(facts.satb).toBe(entry.satb);
       expect(facts.composer).toBe(entry.composer);
       expect(facts.lyricist).toBe(entry.lyricist);
       expect(facts.arranger).toBe(entry.arranger);
@@ -144,6 +164,7 @@ describe('parseCatalogue', () => {
     format: 'MXL',
     parts: 'Voice',
     partCount: 1,
+    satb: false,
     file: 'a-tune-00000000.mxl',
     bytes: 10,
     sha256: '0'.repeat(64),
@@ -170,6 +191,18 @@ describe('parseCatalogue', () => {
     const bad = structuredClone(good) as { entries: { source: Record<string, unknown> }[] };
     delete bad.entries[0].source.commit;
     expect(parseCatalogue(bad).ok).toBe(false);
+  });
+
+  it('requires the satb fact, and refuses satb for anything but four parts', () => {
+    const missing = structuredClone(good) as { entries: Record<string, unknown>[] };
+    delete missing.entries[0].satb;
+    expect(parseCatalogue(missing).ok).toBe(false);
+    const twoParts = structuredClone(good) as { entries: { satb: boolean; partCount: number }[] };
+    twoParts.entries[0].satb = true;
+    twoParts.entries[0].partCount = 2;
+    expect(parseCatalogue(twoParts).ok).toBe(false);
+    twoParts.entries[0].partCount = 4;
+    expect(parseCatalogue(twoParts).ok).toBe(true);
   });
 
   it('rejects duplicate ids and a wrong count', () => {

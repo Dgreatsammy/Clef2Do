@@ -9,10 +9,11 @@ interface ImportErrorBoxProps {
   /** The file or sample that failed, and the one whose score is still on screen; both are named so they cannot be mixed up. */
   failed?: ImportSource | null
   shown?: ImportSource | null
-  onOpenGuide?: () => void
+  /** Imports the failed file again. Offered only for a file the user chose from this device. */
+  onRetry?: (file: File) => void
 }
 
-function ImportErrorBox({ error, sourceKind, hasScore, failed = null, shown = null, onOpenGuide }: ImportErrorBoxProps): ReactElement {
+function ImportErrorBox({ error, sourceKind, hasScore, failed = null, shown = null, onRetry }: ImportErrorBoxProps): ReactElement {
   const help = conversionHelpFor(error.code)
   return (
     <div className="import__error" role="alert">
@@ -44,13 +45,17 @@ function ImportErrorBox({ error, sourceKind, hasScore, failed = null, shown = nu
           </p>
         </>
       ) : null}
-      {onOpenGuide !== undefined &&
-      (error.code === 'FILE_PDF_NOT_SUPPORTED' || error.code === 'FILE_UNSUPPORTED_EXTENSION') ? (
+      {error.code === 'FILE_PDF_NOT_SUPPORTED' || error.code === 'FILE_UNSUPPORTED_EXTENSION' ? (
         <p>
-          See Find music to practise for where to get MusicXML files.{' '}
-          <button type="button" className="import__button" onClick={onOpenGuide}>
-            Open Find music to practise
-          </button>
+          <a href="#/help">Open Help</a> to see where to get MusicXML files and how to convert a PDF.
+        </p>
+      ) : null}
+      {onRetry !== undefined && failed?.file !== undefined && failed.libraryId === undefined && failed.savedId === undefined ? (
+        <p>
+          <button type="button" className="import__button" onClick={() => onRetry(failed.file as File)}>
+            Try this file again
+          </button>{' '}
+          Or choose another file with “Browse files”.
         </p>
       ) : null}
       {hasScore ? (

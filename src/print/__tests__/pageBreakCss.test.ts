@@ -33,3 +33,30 @@ describe('print page breaks and borders', () => {
     expect(scroll).toContain('border-width: 1px 2px');
   });
 });
+
+describe('print hides the site chrome (D-106)', () => {
+  const hidden = rule('.app__header,\n  .app__footer,\n  .import,\n  .guide,\n  .playback,\n  .transport,\n  .tools,\n  .no-print,\n  .skip-link,\n  .page__title,\n  .theme-deco');
+  it('lists the header, footer, skip link, page heading and screen-only blocks as not printed', () => {
+    expect(hidden).toContain('display: none');
+  });
+  it('marks every added piece of site chrome no-print in its component', () => {
+    const read = (p: string): string => fs.readFileSync(`${srcDir}/${p}`, 'utf8');
+    expect(read('components/SiteNav.tsx')).toContain('no-print');
+    expect(read('components/OnboardingCard.tsx')).toContain('no-print');
+    expect(read('components/ImportStats.tsx')).toContain('no-print');
+    expect(read('components/SuggestFeature.tsx')).toContain('no-print');
+    expect(read('components/ThemeControl.tsx')).toContain('no-print');
+    expect(read('components/OfflineStatus.tsx')).toContain('no-print');
+    expect(read('components/BackToTop.tsx')).toContain('no-print');
+    expect(read('components/PlaybackControls/FloatingToolbar.tsx')).toContain('no-print');
+    const app = read('App.tsx');
+    for (const cls of ['current-score', 'link-notice', 'melody-entry']) {
+      expect(app, cls).toMatch(new RegExp(`className="[^"]*${cls}[^"]*no-print`));
+    }
+    // The Load / Cancel question is one shared component now.
+    expect(read('components/ScoreImport/ReplaceConfirm.tsx')).toMatch(/className="[^"]*link-confirm[^"]*no-print/);
+  });
+  it('names the skip link and the page heading in the hidden list', () => {
+    expect(printCss).toMatch(/\.skip-link,\s*\.page__title,/);
+  });
+});

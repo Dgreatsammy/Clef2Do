@@ -3,8 +3,8 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import FindMusicGuide from '../FindMusicGuide.tsx';
 import HymnCatalogue from '../HymnCatalogue.tsx';
+import { NOT_SATB_LABEL, NO_SCORE_LABEL, SATB_LABEL } from '../HymnCatalogue.tsx';
 import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 import { REQUESTS_STORAGE_KEY } from '../../../catalogue/requests.ts';
 
@@ -23,10 +23,16 @@ let container: HTMLElement;
 let reactRoot: Root;
 let imported: { file: File; id: string | undefined }[];
 let scoreOverride: string | null;
+let libraryOverride: ((json: { entries: Record<string, unknown>[] }) => void) | null;
+let loadResult: boolean;
 
 function serve(url: string): Promise<Response> {
   if (url.endsWith('catalogue/cac-catalogue.json')) return Promise.resolve(new Response(read('catalogue/cac-catalogue.json')));
-  if (url.endsWith('library/catalogue.json')) return Promise.resolve(new Response(read('library/catalogue.json')));
+  if (url.endsWith('library/catalogue.json')) {
+    const json = JSON.parse(read('library/catalogue.json')) as { entries: Record<string, unknown>[] };
+    libraryOverride?.(json);
+    return Promise.resolve(new Response(JSON.stringify(json)));
+  }
   const file = /library\/(amazing-grace-[0-9a-f]{8}\.musicxml)$/.exec(url)?.[1];
   if (file !== undefined) return Promise.resolve(new Response(scoreOverride ?? read(`library/${file}`)));
   return Promise.resolve(new Response('missing', { status: 404 }));
@@ -39,7 +45,7 @@ async function settle(): Promise<void> {
 async function mount(fetchImpl: (url: string) => Promise<Response> = serve): Promise<void> {
   vi.stubGlobal('fetch', vi.fn(fetchImpl));
   await act(async () => {
-    reactRoot.render(createElement(HymnCatalogue, { onImportFile: (file: File, id?: string) => imported.push({ file, id }) }));
+    reactRoot.render(createElement(HymnCatalogue, { beginLoad: () => ({ isCurrent: () => true, load: async (file: File, id: string) => { imported.push({ file, id }); return loadResult; } }) }));
   });
   await settle();
 }
@@ -62,15 +68,17 @@ async function choose(value: string): Promise<void> {
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
-const titles = (): string[] => Array.from(container.querySelectorAll('.catalogue__card h4')).map((e) => e.textContent ?? '');
+const titles = (): string[] => Array.from(container.querySelectorAll('.catalogue__card h3')).map((e) => e.textContent ?? '');
 const status = (): string => container.querySelector('.catalogue > p[role="status"]')?.textContent ?? '';
-const openButtons = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter((b) => /^Open .* in Clef2Do$/.test(b.getAttribute('aria-label') ?? ''));
+const openButtons = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter((b) => /^(Open score|Practise SATB): /.test(b.getAttribute('aria-label') ?? ''));
 
 beforeEach(() => {
   clearCatalogueCache();
   localStorage.clear();
   imported = [];
   scoreOverride = null;
+  libraryOverride = null;
+  loadResult = true;
   container = document.createElement('div');
   document.body.appendChild(container);
   reactRoot = createRoot(container);
@@ -143,7 +151,8 @@ describe('HymnCatalogue (preview)', () => {
     await type('Amazing Grace');
     expect(openButtons()).toHaveLength(1);
     const text = container.querySelector('.catalogue__open')?.textContent ?? '';
-    expect(text).toContain('Playable score available');
+    expect(text).toContain('Open score');
+    expect(container.querySelector('.catalogue__score-status')?.textContent).toBe(NOT_SATB_LABEL);
     await act(async () => { openButtons()[0]!.click(); });
     await settle();
     expect(imported).toHaveLength(1);
@@ -212,18 +221,90 @@ describe('HymnCatalogue (preview)', () => {
   });
 });
 
-describe('inside the Find music guide', () => {
-  it('adds a Hymn catalogue (preview) section and keeps the Music Practice Library section', async () => {
-    vi.stubGlobal('fetch', vi.fn(serve));
-    await act(async () => {
-      reactRoot.render(createElement(FindMusicGuide, { open: true, onToggle: () => {}, onUserToggle: () => {}, onGoToImport: () => {}, onImportFile: () => {} }));
-    });
+describe('SATB labelling (D-106)', () => {
+  const statusOf = async (query: string): Promise<{ label: string; action: string | null; satb: string | null }> => {
+    await type(query);
+    const card = container.querySelector('.catalogue__card') as HTMLElement;
+    return {
+      label: card.querySelector('.catalogue__score-status')?.textContent ?? '',
+      action: card.querySelector('.catalogue__open button')?.textContent ?? null,
+      satb: card.querySelector('.catalogue__score-status')?.getAttribute('data-satb') ?? null,
+    };
+  };
+
+  it('labels Lift Every Voice and Sing as SATB with a Practise SATB action, and nothing else as SATB', async () => {
+    await mount();
+    expect(await statusOf('Lift Every Voice')).toEqual({ label: SATB_LABEL, action: 'Practise SATB', satb: 'yes' });
+    await type('');
+    await act(async () => { container.querySelector<HTMLButtonElement>('.catalogue > button.import__button')?.click(); });
+    const all: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await act(async () => { Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.startsWith('Show more'))?.click(); });
+    }
+    for (const card of Array.from(container.querySelectorAll('.catalogue__card'))) {
+      if (card.querySelector('[data-satb="yes"]') !== null) all.push(card.querySelector('h3')?.textContent ?? '');
+    }
+    expect(all).toEqual(['Lift Every Voice and Sing']);
+  });
+
+  it('labels a piano arrangement as playable but not SATB, with an Open score action', async () => {
+    await mount();
+    expect(await statusOf('Amazing Grace')).toEqual({ label: NOT_SATB_LABEL, action: 'Open score', satb: 'no' });
+  });
+
+  it('says No score available, and offers no action, for a hymn without a verified score', async () => {
+    await mount();
+    for (const q of ['Demonstration hymn, rights unknown', 'Demonstration hymn, restricted']) {
+      expect(await statusOf(q)).toEqual({ label: NO_SCORE_LABEL, action: null, satb: 'none' });
+    }
+  });
+
+  it('never labels a two-part score SATB, even when its part names say Soprano and Alto', async () => {
+    libraryOverride = (json) => {
+      const lift = json.entries.find((e) => e.id === 'lift-every-voice-and-sing');
+      if (lift === undefined) throw new Error('fixture entry missing');
+      Object.assign(lift, { parts: 'Soprano, Alto', partCount: 2, satb: false });
+    };
+    await mount();
+    expect(await statusOf('Lift Every Voice')).toEqual({ label: NOT_SATB_LABEL, action: 'Open score', satb: 'no' });
+    expect(container.textContent).not.toContain('Practise SATB');
+  });
+
+  it('follows the data, not the part names: an entry marked satb is labelled SATB', async () => {
+    libraryOverride = (json) => {
+      const grace = json.entries.find((e) => e.id === 'amazing-grace');
+      if (grace === undefined) throw new Error('fixture entry missing');
+      Object.assign(grace, { parts: 'Soprano, Alto, Tenor, Bass', partCount: 4, satb: true });
+    };
+    await mount();
+    expect(await statusOf('Amazing Grace')).toMatchObject({ label: SATB_LABEL, action: 'Practise SATB' });
+  });
+
+  it('keeps the button busy until the app has finished the load, and keeps the rights gates (no Open for unknown rights)', async () => {
+    loadResult = false;
+    await mount();
+    await type('Amazing Grace');
+    await act(async () => { openButtons()[0]!.click(); });
     await settle();
-    const headings = Array.from(container.querySelectorAll('h3')).map((h) => h.textContent);
-    expect(headings).toContain('Hymn catalogue (preview)');
-    expect(headings).toContain('Music Practice Library');
-    expect(container.textContent).toContain('Search the Music Practice Library');
-    expect(container.textContent).toContain('Search the hymn catalogue');
+    expect(imported).toHaveLength(1);
+    expect(openButtons()[0]!.disabled).toBe(false);
+    await type('Demonstration hymn, rights unknown');
+    expect(openButtons()).toHaveLength(0);
+  });
+
+  it('shows a refused hymn score with the previous score named, and no reload of the catalogue', async () => {
+    await mount();
+    await act(async () => {
+      reactRoot.render(createElement(HymnCatalogue, {
+        beginLoad: () => ({ isCurrent: () => true, load: async () => false }),
+        currentLabel: 'Earlier.mxl',
+        importFailure: { libraryId: 'amazing-grace', fileLabel: 'Amazing Grace.musicxml', message: 'Damaged.', guidance: 'Export again.' },
+      }));
+    });
+    const box = container.querySelector('[data-testid="hymn-import-failure"]') as HTMLElement;
+    expect(box.getAttribute('role')).toBe('alert');
+    expect(box.textContent).toContain('The score still loaded is “Earlier.mxl”. It was not changed.');
+    expect(container.querySelector('[data-testid="replace-hint"]')?.textContent).toContain('Earlier.mxl');
   });
 });
 

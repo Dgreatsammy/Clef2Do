@@ -11,12 +11,14 @@ import { VIEW_MODE_STORAGE_KEY } from '../state/viewModePreference.ts';
 let container: HTMLElement;
 let root: Root;
 beforeEach(() => {
+  window.location.hash = '#/practise'; // these tests drive the import panel, which is on the Practise page (D-106)
   localStorage.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
 });
 afterEach(() => {
+  window.location.hash = '';
   act(() => root.unmount());
   container.remove();
   localStorage.clear();

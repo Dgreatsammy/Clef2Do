@@ -4,6 +4,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_CATALOGUE } from '../../../import/samples/catalogue.ts';
 import { loadSampleScore } from '../../../import/pipeline.ts';
+import { PAGE_SHOWN_EVENT } from '../systems.ts';
 import { fixtureView, mountScoreView, viewOf } from '../../../presentation/__tests__/compactFixtures.ts';
 
 describe('compact view systems (D-095)', () => {
@@ -258,5 +259,56 @@ describe('scrolling system labels (D-095)', () => {
         else Object.defineProperty(HTMLElement.prototype, name, d);
       }
     }
+  });
+});
+
+describe('a page that is not shown reports width 0 and is not measured (D-106)', () => {
+  const original = { client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'), rect: HTMLElement.prototype.getBoundingClientRect };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (original.client === undefined) delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    else Object.defineProperty(HTMLElement.prototype, 'clientWidth', original.client);
+    HTMLElement.prototype.getBoundingClientRect = original.rect;
+  });
+
+  async function mountPhone(width: { now: number }): Promise<{ starts: () => number[]; resize: () => void; unmount: () => void }> {
+    const resizeCallbacks: (() => void)[] = [];
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.startsWith('screen and (max-width'), addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resizeCallbacks.push(cb); } observe(): void {} disconnect(): void {} });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width.now });
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
+      const i = [...document.querySelectorAll('.system > .measure')].indexOf(this);
+      return { width: i === 2 || i === 3 ? 140 : 200 } as DOMRect;
+    };
+    const r = await loadSampleScore('alleluia');
+    if (!r.ok) throw new Error(r.error.message);
+    const m = mountScoreView(viewOf(r.value), null, { systems: true });
+    return {
+      starts: () => [...m.container.querySelectorAll('.system')].map((sys) => Number(sys.getAttribute('data-system-start'))),
+      resize: () => act(() => { for (const cb of resizeCallbacks) cb(); }),
+      unmount: m.unmount,
+    };
+  }
+
+  it('keeps the earlier cut while hidden, on a resize report and on the page-shown signal', async () => {
+    const width = { now: 300 };
+    const m = await mountPhone(width);
+    const cut = m.starts();
+    expect(cut.slice(0, 4)).toEqual([0, 1, 2, 4]);
+    width.now = 0;
+    m.resize();
+    act(() => { window.dispatchEvent(new Event(PAGE_SHOWN_EVENT)); });
+    expect(m.starts()).toEqual(cut);
+    m.unmount();
+  });
+
+  it('refits when the page is shown again after mounting while hidden', async () => {
+    const width = { now: 0 };
+    const m = await mountPhone(width);
+    expect(m.starts().every((start, i) => start === i * 4)).toBe(true); // no phone cut yet: nothing was measured
+    width.now = 300;
+    act(() => { window.dispatchEvent(new Event(PAGE_SHOWN_EVENT)); });
+    expect(m.starts().slice(0, 4)).toEqual([0, 1, 2, 4]);
+    m.unmount();
   });
 });

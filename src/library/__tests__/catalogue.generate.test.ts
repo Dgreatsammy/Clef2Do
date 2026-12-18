@@ -81,6 +81,7 @@ describe.skipIf(!writing)('library catalogue generator', () => {
         format: isMxl ? 'MXL' : 'MusicXML',
         parts: facts.parts,
         partCount: facts.partCount,
+        satb: facts.satb,
         file,
         bytes: bytes.length,
         sha256,

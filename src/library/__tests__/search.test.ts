@@ -18,6 +18,7 @@ function entry(id: string, over: Partial<LibraryEntry>): LibraryEntry {
     format: 'MXL',
     parts: '',
     partCount: 1,
+    satb: false,
     file: `${id}.mxl`,
     bytes: 1,
     sha256: '0'.repeat(64),

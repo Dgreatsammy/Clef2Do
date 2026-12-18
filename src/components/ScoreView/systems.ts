@@ -17,6 +17,9 @@ export function groupIntoSystems(count: number, size: number = MEASURES_PER_SYST
 
 /** The screens on which a system holds as many measures as fit (D-095 amendment); the same width as the phone CSS. `screen and` keeps a print
  * media evaluation from ever selecting the phone path (print always uses four per line). */
+/** Sent on window when a page that was hidden is shown again, so a score view can refit before the scroll position is restored. */
+export const PAGE_SHOWN_EVENT = 'clef2do:page-shown'
+
 export const PHONE_QUERY = 'screen and (max-width: 39.99rem)'
 
 /**

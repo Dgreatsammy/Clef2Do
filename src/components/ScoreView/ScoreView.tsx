@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import type { BeatPosition } from '../../audio/types.ts'
 import type { ScoreView as ScoreViewModel } from '../../presentation/scoreViewModel.ts'
 import { MINOR_COMPACT_NOTICE, LETTER_NAME_NOTICE_KINDS, countUnsupportedDurations, countUnsupportedPitches, unsupportedNotice, unsupportedPitchNotice } from '../../presentation/compactNotation.ts'
-import { PHONE_QUERY, fitSystemSizes, groupBySizes, groupIntoSystems, systemOverflows } from './systems.ts'
+import { PAGE_SHOWN_EVENT, PHONE_QUERY, fitSystemSizes, groupBySizes, groupIntoSystems, systemOverflows } from './systems.ts'
 import MeasureBlock from './MeasureBlock.tsx'
 import ScoreSummary from './ScoreSummary.tsx'
 
@@ -82,6 +82,9 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
         setPhoneSizes(null)
         return
       }
+      // A page that is not shown (display: none, D-106) reports no size. Measuring it would cut one measure per
+      // system, so the earlier cut stays until the page is shown again and reports a real width.
+      if (container.clientWidth === 0) return
       container.setAttribute('data-measuring', '')
       const widths = [...container.querySelectorAll<HTMLElement>('.system > .measure')].map((li) => li.getBoundingClientRect().width)
       const firstSystem = container.querySelector('.system')
@@ -96,6 +99,7 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
       })
     }
     const onResize = (): void => {
+      if (container.clientWidth === 0) return
       if (!printing && Math.abs(container.clientWidth - lastWidth) < 20 && performance.now() - lastCutAt < 100) return
       refit()
     }
@@ -127,6 +131,11 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
     refit()
     const observer = new ResizeObserver(onResize)
     observer.observe(container)
+    // The app announces that the Practise page is visible again, before it restores the scroll position.
+    const onPageShown = (): void => {
+      if (!printing) refit()
+    }
+    window.addEventListener(PAGE_SHOWN_EVENT, onPageShown)
     window.addEventListener('beforeprint', enterPrint)
     window.addEventListener('afterprint', leavePrint)
     printQuery.addEventListener('change', onPrintQuery)
@@ -136,6 +145,7 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
     return () => {
       disposed = true
       observer.disconnect()
+      window.removeEventListener(PAGE_SHOWN_EVENT, onPageShown)
       window.removeEventListener('beforeprint', enterPrint)
       window.removeEventListener('afterprint', leavePrint)
       window.removeEventListener('pointerdown', leavePrint, true)

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { loadHymnCatalogue } from '../../catalogue/loader.ts'
 import type { CatalogueLoad } from '../../catalogue/loader.ts'
@@ -7,15 +7,28 @@ import { describeRights, describeTuneBasis, searchHymns } from '../../catalogue/
 import type { SearchResult } from '../../catalogue/search.ts'
 import type { HymnCatalogue as Catalogue, RightsRecord } from '../../catalogue/types.ts'
 import { fetchScoreFile } from '../../library/libraryClient.ts'
+import type { LibraryLoad } from './MusicLibrary.tsx'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
 import type { CommunityRequest } from '../../catalogue/types.ts'
 
 export const CATALOGUE_PAGE_SIZE = 6
 export const DEMO_LABEL = 'Demonstration data'
+export const SATB_LABEL = 'SATB score (4 parts)'
+export const NOT_SATB_LABEL = 'Playable score — piano/other arrangement, not SATB'
+export const NO_SCORE_LABEL = 'No score available'
+
+/** What the catalogue may say about a hymn's score. SATB comes only from the entry's own data-derived fact (D-106). */
+function scoreLabel(entry: LibraryEntry | null): string {
+  if (entry === null) return NO_SCORE_LABEL
+  return entry.satb ? SATB_LABEL : NOT_SATB_LABEL
+}
 
 interface HymnCatalogueProps {
-  /** Receives a score exactly as the Music Practice Library does, so it is not saved and a practice link works. */
-  onImportFile: (file: File, libraryId?: string) => void
+  /** Receives a score exactly as the Music Practice Library does, so it is not saved and a practice link works. Resolves true when the score is on screen. */
+  beginLoad: () => LibraryLoad
+  /** Set when the importer refused the last hymn score; the previous score is still loaded. */
+  importFailure?: { libraryId: string; fileLabel: string; message: string; guidance: string } | null
+  currentLabel?: string | null
 }
 
 type Loaded = { state: 'loading' } | { state: 'ready'; catalogue: Catalogue; library: LibraryEntry[] } | { state: 'failed'; message: string }
@@ -51,7 +64,7 @@ function ResultCard(props: {
   const sources = catalogue.associations.filter((a) => a.hymnId === hymn.id)
   return (
     <li className="catalogue__card">
-      <h4 className="library__title">{hymn.title}</h4>
+      <h3 className="library__title">{hymn.title}</h3>
       {hymn.demo === true ? <p className="catalogue__demo">{DEMO_LABEL}</p> : null}
       {result.matchedOn.length > 0 ? <p className="library__meta">Why it matched: {result.matchedOn.join('; ')}</p> : null}
       {result.entries.length > 0 ? (
@@ -104,17 +117,19 @@ function ResultCard(props: {
           ) : null}
         </p>
       ))}
+      <p className="catalogue__score-status" data-satb={entry === null ? 'none' : entry.satb ? 'yes' : 'no'}>
+        <strong>{scoreLabel(entry)}</strong>
+      </p>
       {entry !== null ? (
         <p className="catalogue__open">
-          <span>Playable score available</span>{' '}
           <button
             type="button"
             className="import__button library__load"
-            aria-label={`Open ${hymn.title} in Clef2Do`}
+            aria-label={entry.satb ? `Practise SATB: ${hymn.title}` : `Open score: ${hymn.title}`}
             disabled={busy}
             onClick={() => onOpen(entry)}
           >
-            {busy ? 'Opening…' : 'Open'}
+            {busy ? 'Opening…' : entry.satb ? 'Practise SATB' : 'Open score'}
           </button>
         </p>
       ) : (
@@ -165,6 +180,7 @@ function RequestForm(): ReactElement {
   return (
     <details className="library__details catalogue__requests">
       <summary>Can’t find a hymn? Save a request on this device</summary>
+      <h2 className="sr-only">Hymn requests</h2>
       <p className="guide__note">
         A request is saved in this browser only. Nothing is sent and nothing is added to the catalogue. To send it to the project, copy the text and
         paste it into the feedback form.
@@ -208,7 +224,7 @@ function RequestForm(): ReactElement {
       </p>
       {saved.length > 0 ? (
         <>
-          <h5 className="catalogue__heading">Your saved requests ({saved.length})</h5>
+          <h3 className="catalogue__heading">Your saved requests ({saved.length})</h3>
           <ul className="catalogue__list" role="list">
             {saved.map((r) => (
               <li key={r.id} className="catalogue__saved">
@@ -258,7 +274,7 @@ function RequestForm(): ReactElement {
   )
 }
 
-function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
+function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }: HymnCatalogueProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
   const editionId = useId()
@@ -284,16 +300,31 @@ function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
   const catalogue = loaded.state === 'ready' ? loaded.catalogue : null
   const results = useMemo(() => (catalogue === null ? [] : searchHymns(catalogue, query, { editionId: edition })), [catalogue, query, edition])
 
+  // Only the press that set the busy state may clear it (a superseded press ending later must not).
+  const lastPress = useRef(0)
+
   function open(result: SearchResult, entry: LibraryEntry): void {
+    lastPress.current += 1
+    const mine = lastPress.current
+    const isMine = (): boolean => lastPress.current === mine
     setBusyId(result.hymn.id)
     setFailure(null)
+    const pressed = beginLoad()
     fetchScoreFile(entry).then(
       (file) => {
-        setBusyId(null)
-        onImportFile(file, entry.id)
+        // A refused file leaves the previous score on screen; the app reports it (D-106).
+        pressed.load(file, entry.id).then(
+          () => {
+            if (isMine()) setBusyId(null)
+          },
+          () => {
+            if (isMine()) setBusyId(null)
+          },
+        )
       },
       (error: unknown) => {
-        setBusyId(null)
+        if (isMine()) setBusyId(null)
+        if (!pressed.isCurrent()) return // something newer started; do not report over it
         setFailure({ hymnId: result.hymn.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
     )
@@ -368,7 +399,25 @@ function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
       {loaded.state === 'ready' && results.length === 0 ? (
         <p className="library__empty">No hymns match “{query.trim()}”. Try a title, a number or a tune name.</p>
       ) : null}
+      {importFailure !== null ? (
+        <div role="alert" className="library__error" data-testid="hymn-import-failure">
+          <p>
+            “{importFailure.fileLabel}” was not loaded. {importFailure.message}
+          </p>
+          <p>{importFailure.guidance}</p>
+          <p>
+            {currentLabel !== null ? `The score still loaded is “${currentLabel}”. It was not changed.` : 'No score is loaded.'}
+          </p>
+        </div>
+      ) : null}
+      {currentLabel !== null && loaded.state === 'ready' ? (
+        <p className="library__hint" data-testid="replace-hint">
+          Opening a score replaces the one on screen (“{currentLabel}”). Nothing is opened until you press a button.
+        </p>
+      ) : null}
       {loaded.state === 'ready' ? (
+        <>
+          <h2 className="sr-only">Hymns found</h2>
         <ul className="catalogue__results" role="list">
           {results.slice(0, shown).map((result) => (
             <ResultCard
@@ -382,6 +431,7 @@ function HymnCatalogue({ onImportFile }: HymnCatalogueProps): ReactElement {
             />
           ))}
         </ul>
+        </>
       ) : null}
       {results.length > shown ? (
         <button type="button" className="import__button" onClick={() => setShown((n) => n + CATALOGUE_PAGE_SIZE)}>

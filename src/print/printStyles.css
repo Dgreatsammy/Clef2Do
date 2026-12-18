@@ -28,7 +28,7 @@
     color: #000;
   }
 
-  /* Not printed: header, import panel, playback panel, transport, key and print controls, footer. */
+  /* Not printed: header and site navigation, skip link, page heading, import panel, playback panel, transport, key and print controls, footer. */
   .app__header,
   .app__footer,
   .import,
@@ -37,6 +37,8 @@
   .transport,
   .tools,
   .no-print,
+  .skip-link,
+  .page__title,
   .theme-deco {
     display: none;
   }
@@ -53,6 +55,21 @@
 
   .app__main {
     display: block;
+  }
+
+  /* Pages (D-106). The print layout is for the loaded score, so it always comes from the Practise page and every
+     other page is left out, whichever page is open. The Practise page stays in the document while another page is
+     shown (hidden), so print shows it anyway. The wrapper is a plain block (the screen layout is a flex column). */
+  .page {
+    display: block;
+  }
+
+  .page:not([data-page='practise']) {
+    display: none !important;
+  }
+
+  .page[data-page='practise'][hidden] {
+    display: block !important;
   }
 
   .score {

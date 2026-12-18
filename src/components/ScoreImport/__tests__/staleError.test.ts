@@ -1,15 +1,17 @@
 // @vitest-environment happy-dom
 // Regression (pilot hardening P1-1): a failed library load left its red alert on screen after a later
 // successful load from another source (sample, file or library). Each source kept its own error state.
+// D-106: the library lives on its own page, so the alert belongs to that page visit. It is dropped when another
+// load starts, and a new visit (remount) starts clean. The other sources load on the Practise page.
 import { createElement } from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import ImportPanel from '../ImportPanel.tsx';
+import MusicLibrary from '../MusicLibrary.tsx';
 import { clearCatalogueCache } from '../../../library/libraryClient.ts';
 import { importReducer, initialImportState } from '../../../state/importState.ts';
-import type { ImportSource, ImportState } from '../../../state/importState.ts';
+import type { ImportSource } from '../../../state/importState.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,6 +39,7 @@ function catalogue(sha: string): string {
     format: 'MXL',
     parts: 'Voice, Piano',
     partCount: 2,
+    satb: false,
     file: `christbaum-${sha.slice(0, 8)}.mxl`,
     bytes: BYTES.length,
     sha256: sha,
@@ -83,22 +86,15 @@ afterEach(() => {
 });
 
 const src = (label: string, kind: ImportSource['kind'] = 'file'): ImportSource => ({ kind, label });
+let loads: File[];
 
-function panel(over: Partial<{ status: ImportState['status']; error: ImportState['error']; source: ImportSource | null; shown: ImportSource | null }>) {
-  return createElement(ImportPanel, {
-    status: over.status ?? 'idle',
-    source: over.source ?? null,
-    error: over.error ?? null,
-    hasScore: over.shown != null,
-    shownSource: over.shown ?? null,
-    onImportFile: () => {},
-    onImportSample: () => {},
-  } as never);
+function page() {
+  return createElement(MusicLibrary, { beginLoad: () => ({ isCurrent: () => true, load: async (f: File) => { loads.push(f); return true; } }) });
 }
 
-async function render(over: Parameters<typeof panel>[0]): Promise<void> {
+async function render(): Promise<void> {
   await act(async () => {
-    root.render(panel(over));
+    root.render(page());
   });
   await settle();
 }
@@ -106,75 +102,45 @@ async function render(over: Parameters<typeof panel>[0]): Promise<void> {
 const alerts = (): string[] => Array.from(container.querySelectorAll('[role="alert"]')).map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim());
 const loadButton = (): HTMLButtonElement => container.querySelector('button.library__load') as HTMLButtonElement;
 
-async function failLibraryLoad(): Promise<void> {
-  online = false;
+async function pressLoad(): Promise<void> {
   await act(async () => {
     loadButton().click();
   });
   await settle();
-}
-
-/** A score is already on screen and the guide is still open, as after a library load (D-088). */
-async function withScoreShown(shown: ImportSource): Promise<void> {
-  await render({});
-  await act(async () => {
-    loadButton().click();
-  });
-  await settle();
-  await render({ status: 'loaded', source: shown, shown });
 }
 
 describe('a library failure that a later successful load makes obsolete', () => {
   it('is shown while it is still relevant', async () => {
-    await render({});
-    await failLibraryLoad();
+    loads = [];
+    await render();
+    online = false;
+    await pressLoad();
     expect(alerts()).toEqual([LIBRARY_FAILURE]);
-    // Unrelated re-render with the same score on screen: still shown.
-    await render({});
+    // Unrelated re-render: still shown.
+    await render();
     expect(alerts()).toEqual([LIBRARY_FAILURE]);
-  });
-
-  it('is cleared when a sample loads afterwards', async () => {
-    await withScoreShown(src('Christbaum.mxl'));
-    await failLibraryLoad();
-    expect(alerts()).toEqual([LIBRARY_FAILURE]);
-    await render({ status: 'loaded', source: src('Alleluia (sample)', 'sample'), shown: src('Alleluia (sample)', 'sample') });
-    expect(alerts()).toEqual([]);
-  });
-
-  it('is cleared when a file import succeeds afterwards', async () => {
-    await withScoreShown(src('first.musicxml'));
-    await failLibraryLoad();
-    expect(alerts()).toEqual([LIBRARY_FAILURE]);
-    await render({ status: 'loaded', source: src('second.musicxml'), shown: src('second.musicxml') });
-    expect(alerts()).toEqual([]);
-  });
-
-  it('is kept while a later import is only loading or has itself failed', async () => {
-    const shown = src('first.musicxml');
-    await withScoreShown(shown);
-    await failLibraryLoad();
-    await render({ status: 'loading', source: src('next.musicxml'), shown });
-    expect(alerts()).toEqual([LIBRARY_FAILURE]);
-    await render({
-      status: 'error',
-      source: src('next.musicxml'),
-      shown,
-      error: { code: 'XML_MALFORMED', message: 'The file is not well-formed XML.', guidance: 'Export it again.' },
-    });
-    expect(alerts()).toHaveLength(2);
-    expect(alerts()[0]).toContain('The file is not well-formed XML.');
-    expect(alerts()[1]).toBe(LIBRARY_FAILURE);
+    expect(loads).toHaveLength(0);
   });
 
   it('does not come back after the library retries and succeeds', async () => {
-    await render({});
-    await failLibraryLoad();
+    loads = [];
+    await render();
+    online = false;
+    await pressLoad();
     online = true;
-    await act(async () => {
-      loadButton().click();
-    });
-    await settle();
+    await pressLoad();
+    expect(alerts()).toEqual([]);
+    expect(loads).toHaveLength(1);
+  });
+
+  it('is gone on a new visit to the page', async () => {
+    loads = [];
+    await render();
+    online = false;
+    await pressLoad();
+    expect(alerts()).toEqual([LIBRARY_FAILURE]);
+    await act(async () => root.render(createElement('div')));
+    await render();
     expect(alerts()).toEqual([]);
   });
 });
