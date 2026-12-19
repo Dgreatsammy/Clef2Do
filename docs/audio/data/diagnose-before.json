@@ -1,0 +1,419 @@
+{
+  "score": {
+    "parts": [
+      "Soprano",
+      "Alto",
+      "Tenor",
+      "Bass"
+    ],
+    "voices": [
+      "Soprano",
+      "Alto",
+      "Tenor",
+      "Bass"
+    ],
+    "title": "Lift Every Voice and Sing (CC0)"
+  },
+  "single": {
+    "default": {
+      "maxSimultaneousOscillators": {
+        "synth": 8,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      },
+      "maxAudibleToMaster": {
+        "synth": 8,
+        "choir": 0,
+        "organ": 0
+      },
+      "level": {
+        "rms": 0.2222,
+        "peak": 0.7445,
+        "clipped": 0,
+        "samples": 221184
+      },
+      "liveAfterStop": 0
+    },
+    "pipe-organ": {
+      "maxSimultaneousOscillators": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 32,
+        "lfo": 0
+      },
+      "maxAudibleToMaster": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 32
+      },
+      "level": {
+        "rms": 0.1471,
+        "peak": 0.4736,
+        "clipped": 0,
+        "samples": 221184
+      },
+      "liveAfterStop": 0
+    },
+    "choir-voice": {
+      "maxSimultaneousOscillators": {
+        "synth": 0,
+        "choir": 8,
+        "organ": 0,
+        "lfo": 4
+      },
+      "maxAudibleToMaster": {
+        "synth": 0,
+        "choir": 8,
+        "organ": 0
+      },
+      "level": {
+        "rms": 0.1756,
+        "peak": 0.8247,
+        "clipped": 0,
+        "samples": 221184
+      },
+      "liveAfterStop": 4
+    }
+  },
+  "switch": {
+    "pipe-organ -> choir-voice": {
+      "oldVoiceAudibleUntil_s_after_switch": 0.59,
+      "newVoiceFirstAudible_s": 0.55
+    },
+    "default -> choir-voice": {
+      "oldVoiceAudibleUntil_s_after_switch": 0.54,
+      "newVoiceFirstAudible_s": 0.54
+    },
+    "choir-voice -> pipe-organ": {
+      "oldVoiceAudibleUntil_s_after_switch": null,
+      "newVoiceFirstAudible_s": 0.56
+    },
+    "choir-voice -> default": {
+      "oldVoiceAudibleUntil_s_after_switch": null,
+      "newVoiceFirstAudible_s": 0.56
+    },
+    "default -> pipe-organ": {
+      "oldVoiceAudibleUntil_s_after_switch": 0.54,
+      "newVoiceFirstAudible_s": 0.54
+    }
+  },
+  "cycles": [
+    {
+      "cycle": 0,
+      "instrument": "default",
+      "rms": 0.2236,
+      "peak": 0.5969,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 390,
+      "graphNodesCreated": {
+        "gain": 1641,
+        "osc": 792,
+        "biquad": 120
+      }
+    },
+    {
+      "cycle": 1,
+      "instrument": "pipe-organ",
+      "rms": 0.153,
+      "peak": 0.4297,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 390,
+      "graphNodesCreated": {
+        "gain": 1761,
+        "osc": 872,
+        "biquad": 120
+      }
+    },
+    {
+      "cycle": 2,
+      "instrument": "choir-voice",
+      "rms": 0.1679,
+      "peak": 0.6533,
+      "liveOscillators": 4,
+      "liveByClass": {
+        "lfo": 4
+      },
+      "edgeSources": 450,
+      "graphNodesCreated": {
+        "gain": 1853,
+        "osc": 896,
+        "biquad": 144
+      }
+    },
+    {
+      "cycle": 3,
+      "instrument": "default",
+      "rms": 0.2206,
+      "peak": 0.5969,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 434,
+      "graphNodesCreated": {
+        "gain": 1893,
+        "osc": 916,
+        "biquad": 144
+      }
+    },
+    {
+      "cycle": 4,
+      "instrument": "pipe-organ",
+      "rms": 0.1517,
+      "peak": 0.4297,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 434,
+      "graphNodesCreated": {
+        "gain": 2013,
+        "osc": 996,
+        "biquad": 144
+      }
+    },
+    {
+      "cycle": 5,
+      "instrument": "choir-voice",
+      "rms": 0.1768,
+      "peak": 0.6296,
+      "liveOscillators": 4,
+      "liveByClass": {
+        "lfo": 4
+      },
+      "edgeSources": 494,
+      "graphNodesCreated": {
+        "gain": 2105,
+        "osc": 1020,
+        "biquad": 168
+      }
+    },
+    {
+      "cycle": 6,
+      "instrument": "default",
+      "rms": 0.2193,
+      "peak": 0.5969,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 478,
+      "graphNodesCreated": {
+        "gain": 2145,
+        "osc": 1040,
+        "biquad": 168
+      }
+    },
+    {
+      "cycle": 7,
+      "instrument": "pipe-organ",
+      "rms": 0.1504,
+      "peak": 0.4297,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 478,
+      "graphNodesCreated": {
+        "gain": 2265,
+        "osc": 1120,
+        "biquad": 168
+      }
+    },
+    {
+      "cycle": 8,
+      "instrument": "choir-voice",
+      "rms": 0.1748,
+      "peak": 0.6675,
+      "liveOscillators": 4,
+      "liveByClass": {
+        "lfo": 4
+      },
+      "edgeSources": 538,
+      "graphNodesCreated": {
+        "gain": 2357,
+        "osc": 1144,
+        "biquad": 192
+      }
+    },
+    {
+      "cycle": 9,
+      "instrument": "default",
+      "rms": 0.2187,
+      "peak": 0.5969,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 522,
+      "graphNodesCreated": {
+        "gain": 2397,
+        "osc": 1164,
+        "biquad": 192
+      }
+    },
+    {
+      "cycle": 10,
+      "instrument": "pipe-organ",
+      "rms": 0.1505,
+      "peak": 0.4297,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 522,
+      "graphNodesCreated": {
+        "gain": 2517,
+        "osc": 1244,
+        "biquad": 192
+      }
+    },
+    {
+      "cycle": 11,
+      "instrument": "choir-voice",
+      "rms": 0.169,
+      "peak": 0.6645,
+      "liveOscillators": 4,
+      "liveByClass": {
+        "lfo": 4
+      },
+      "edgeSources": 582,
+      "graphNodesCreated": {
+        "gain": 2609,
+        "osc": 1268,
+        "biquad": 216
+      }
+    },
+    {
+      "cycle": 12,
+      "instrument": "default",
+      "rms": 0.2169,
+      "peak": 0.5967,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 566,
+      "graphNodesCreated": {
+        "gain": 2649,
+        "osc": 1288,
+        "biquad": 216
+      }
+    },
+    {
+      "cycle": 13,
+      "instrument": "pipe-organ",
+      "rms": 0.1556,
+      "peak": 0.4297,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 566,
+      "graphNodesCreated": {
+        "gain": 2769,
+        "osc": 1368,
+        "biquad": 216
+      }
+    },
+    {
+      "cycle": 14,
+      "instrument": "choir-voice",
+      "rms": 0.1725,
+      "peak": 0.6879,
+      "liveOscillators": 4,
+      "liveByClass": {
+        "lfo": 4
+      },
+      "edgeSources": 626,
+      "graphNodesCreated": {
+        "gain": 2861,
+        "osc": 1392,
+        "biquad": 240
+      }
+    },
+    {
+      "cycle": 15,
+      "instrument": "default",
+      "rms": 0.2164,
+      "peak": 0.5967,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 610,
+      "graphNodesCreated": {
+        "gain": 2901,
+        "osc": 1412,
+        "biquad": 240
+      }
+    },
+    {
+      "cycle": 16,
+      "instrument": "pipe-organ",
+      "rms": 0.156,
+      "peak": 0.4297,
+      "liveOscillators": 0,
+      "liveByClass": {},
+      "edgeSources": 610,
+      "graphNodesCreated": {
+        "gain": 3021,
+        "osc": 1492,
+        "biquad": 240
+      }
+    },
+    {
+      "cycle": 17,
+      "instrument": "choir-voice",
+      "rms": 0.167,
+      "peak": 0.5855,
+      "liveOscillators": 4,
+      "liveByClass": {
+        "lfo": 4
+      },
+      "edgeSources": 670,
+      "graphNodesCreated": {
+        "gain": 3113,
+        "osc": 1516,
+        "biquad": 264
+      }
+    }
+  ],
+  "parts": {
+    "all": {
+      "level": {
+        "rms": 0.1734,
+        "peak": 0.7282,
+        "clipped": 0,
+        "samples": 131072
+      },
+      "audibleChoirOscillatorsNow": 4,
+      "note": "sounding oscillators reach the master even when their part gain is 0; level shows the real result"
+    },
+    "Soprano": {
+      "level": {
+        "rms": 0.0923,
+        "peak": 0.1985,
+        "clipped": 0,
+        "samples": 131072
+      },
+      "audibleChoirOscillatorsNow": 4,
+      "note": "sounding oscillators reach the master even when their part gain is 0; level shows the real result"
+    },
+    "Alto": {
+      "level": {
+        "rms": 0.0928,
+        "peak": 0.2191,
+        "clipped": 0,
+        "samples": 131072
+      },
+      "audibleChoirOscillatorsNow": 4,
+      "note": "sounding oscillators reach the master even when their part gain is 0; level shows the real result"
+    },
+    "Tenor": {
+      "level": {
+        "rms": 0.0906,
+        "peak": 0.2599,
+        "clipped": 0,
+        "samples": 131072
+      },
+      "audibleChoirOscillatorsNow": 4,
+      "note": "sounding oscillators reach the master even when their part gain is 0; level shows the real result"
+    },
+    "Bass": {
+      "level": {
+        "rms": 0.093,
+        "peak": 0.2565,
+        "clipped": 0,
+        "samples": 131072
+      },
+      "audibleChoirOscillatorsNow": 4,
+      "note": "sounding oscillators reach the master even when their part gain is 0; level shows the real result"
+    }
+  }
+}

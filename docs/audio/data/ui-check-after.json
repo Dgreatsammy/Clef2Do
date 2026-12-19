@@ -1,0 +1,150 @@
+{
+  "scenarios": {
+    "default alone": {
+      "duringPlay": {
+        "synth": 4,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "pipe-organ alone": {
+      "duringPlay": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 32,
+        "lfo": 0
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "choir-voice alone": {
+      "duringPlay": {
+        "synth": 0,
+        "choir": 8,
+        "organ": 0,
+        "lfo": 4
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      }
+    },
+    "choir-voice-2 alone": {
+      "duringPlay": {
+        "synth": 0,
+        "choir": 24,
+        "organ": 0,
+        "lfo": 12
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 12
+      }
+    },
+    "switch pipe-organ -> choir-voice while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      }
+    },
+    "switch choir-voice -> pipe-organ while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "switch default -> choir-voice while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      }
+    },
+    "switch choir-voice -> default while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "switch choir-voice -> choir-voice-2 while playing": {
+      "oldVoiceStillSoundingAfter1s": true,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 12
+      }
+    },
+    "switch choir-voice-2 -> pipe-organ while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "switch default -> choir-voice-2 while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 12
+      }
+    },
+    "24 play/stop/switch cycles": {
+      "afterAll": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 12
+      },
+      "oscillatorsCreated": 1664,
+      "audioContexts": 1
+    },
+    "choir-voice-2, Solo Bass pressed": {
+      "sounding": {
+        "synth": 0,
+        "choir": 21,
+        "organ": 0,
+        "lfo": 12
+      },
+      "note": "oscillators of muted parts still run into a gain of 0; level is measured offline (measure.mjs)"
+    }
+  },
+  "pageErrors": []
+}

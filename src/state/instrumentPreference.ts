@@ -5,17 +5,23 @@ import type { ChoirVowel, InstrumentId } from '../audio/types.ts';
 
 export const INSTRUMENT_STORAGE_KEY = 'solfa-studio.instrument';
 
-export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice'] as const satisfies readonly InstrumentId[];
+export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice', 'choir-voice-2'] as const satisfies readonly InstrumentId[];
 export const DEFAULT_INSTRUMENT: InstrumentId = 'default';
 
 export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
   default: 'Synth (triangle)',
   'pipe-organ': 'Pipe Organ',
   'choir-voice': 'Choir Voice (prototype)',
+  'choir-voice-2': 'Choir Voice 2 (trial)',
 };
 
 export function isInstrumentId(value: unknown): value is InstrumentId {
   return typeof value === 'string' && (INSTRUMENT_IDS as readonly string[]).includes(value);
+}
+
+/** Both Choir Voice instruments: they share the vowel control and the lazily loaded voice chunk. */
+export function isChoirInstrument(id: InstrumentId): boolean {
+  return id === 'choir-voice' || id === 'choir-voice-2';
 }
 
 function storage(): Storage | null {

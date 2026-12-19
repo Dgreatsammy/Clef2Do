@@ -1,0 +1,106 @@
+{
+  "scenarios": {
+    "default alone": {
+      "duringPlay": {
+        "synth": 4,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "pipe-organ alone": {
+      "duringPlay": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 32,
+        "lfo": 0
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "choir-voice alone": {
+      "duringPlay": {
+        "synth": 0,
+        "choir": 8,
+        "organ": 0,
+        "lfo": 4
+      },
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      }
+    },
+    "switch pipe-organ -> choir-voice while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      }
+    },
+    "switch choir-voice -> pipe-organ while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "switch default -> choir-voice while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      }
+    },
+    "switch choir-voice -> default while playing": {
+      "oldVoiceStillSoundingAfter1s": false,
+      "newVoiceSounding": true,
+      "afterStop": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 0
+      }
+    },
+    "24 play/stop/switch cycles": {
+      "afterAll": {
+        "synth": 0,
+        "choir": 0,
+        "organ": 0,
+        "lfo": 4
+      },
+      "oscillatorsCreated": 1092,
+      "audioContexts": 1
+    },
+    "choir-voice, Solo Bass pressed": {
+      "sounding": {
+        "synth": 0,
+        "choir": 7,
+        "organ": 0,
+        "lfo": 4
+      },
+      "note": "oscillators of muted parts still run into a gain of 0; level is measured offline (measure.mjs)"
+    }
+  },
+  "pageErrors": []
+}
