@@ -1,0 +1,48 @@
+{
+ "note": "Reading of the cropped region as currently held by the app. Bar numbers count from the first bar of the crop (1). Pitches are sounding pitches with the key signature and earlier accidentals in the bar already applied; 'F4' is F natural, 'F#4' F sharp, 'Fb4' F flat. Octave: C4 is middle C.",
+ "reading_scope": "Only the two flagged eighth-note chords on the treble staff (the second and third chords from the left). Other notes in the crop are not part of this reading. The crop starts and ends mid-bar.",
+ "parts": [
+  {
+   "part": "Treble staff",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "4 sharps",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "voice": 1,
+       "label": "Treble staff | staff 1 | voice 1",
+       "clef": "treble",
+       "events": [
+        {
+         "kind": "chord",
+         "pitches": [
+          "G#4",
+          "E4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": null,
+         "i": 1
+        },
+        {
+         "kind": "chord",
+         "pitches": [
+          "B4",
+          "D#4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": null,
+         "i": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
