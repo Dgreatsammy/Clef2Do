@@ -1,0 +1,436 @@
+{
+  "passage": {
+    "title": "Lift Every Voice and Sing (music21 corpus, CC0)",
+    "tempo": 72,
+    "seconds": 9,
+    "noteCount": 69,
+    "pitchRange": [
+      {
+        "part": "Soprano",
+        "lowHz": 392,
+        "highHz": 622,
+        "notes": 17
+      },
+      {
+        "part": "Alto",
+        "lowHz": 311,
+        "highHz": 415,
+        "notes": 17
+      },
+      {
+        "part": "Tenor",
+        "lowHz": 196,
+        "highHz": 277,
+        "notes": 18
+      },
+      {
+        "part": "Bass",
+        "lowHz": 131,
+        "highHz": 233,
+        "notes": 17
+      }
+    ]
+  },
+  "rows": [
+    {
+      "impl": "synth",
+      "condition": "satb",
+      "rmsDbfs": -12.7,
+      "peakDbfs": -2.3,
+      "crestDb": 10.4,
+      "clippedSamples": 0,
+      "centroidHz": 328,
+      "bandSharePct": {
+        "<250": 41.18,
+        "250-500": 42.1,
+        "500-1k": 16.01,
+        "1-2k": 0.62,
+        "2-4k": 0.08,
+        "4-8k": 0.01,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -8.5,
+      "maxStepRatio": 0.036
+    },
+    {
+      "impl": "synth",
+      "condition": "soprano",
+      "rmsDbfs": -18.9,
+      "peakDbfs": -14.1,
+      "crestDb": 4.9,
+      "clippedSamples": 0,
+      "centroidHz": 519,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 33.73,
+        "500-1k": 64.82,
+        "1-2k": 1.22,
+        "2-4k": 0.2,
+        "4-8k": 0.03,
+        ">8k": 0
+      },
+      "tiltDbPerOct": 2,
+      "maxStepRatio": 0.064
+    },
+    {
+      "impl": "synth",
+      "condition": "alto",
+      "rmsDbfs": -18.9,
+      "peakDbfs": -14,
+      "crestDb": 4.9,
+      "clippedSamples": 0,
+      "centroidHz": 376,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 98.55,
+        "500-1k": 0.29,
+        "1-2k": 1.06,
+        "2-4k": 0.09,
+        "4-8k": 0.01,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -1.2,
+      "maxStepRatio": 0.043
+    },
+    {
+      "impl": "synth",
+      "condition": "tenor",
+      "rmsDbfs": -18.9,
+      "peakDbfs": -14,
+      "crestDb": 4.9,
+      "clippedSamples": 0,
+      "centroidHz": 248,
+      "bandSharePct": {
+        "<250": 54.97,
+        "250-500": 43.58,
+        "500-1k": 1.22,
+        "1-2k": 0.2,
+        "2-4k": 0.02,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -6.5,
+      "maxStepRatio": 0.032
+    },
+    {
+      "impl": "synth",
+      "condition": "bass",
+      "rmsDbfs": -18.9,
+      "peakDbfs": -14,
+      "crestDb": 4.9,
+      "clippedSamples": 0,
+      "centroidHz": 188,
+      "bandSharePct": {
+        "<250": 98.51,
+        "250-500": 0.39,
+        "500-1k": 1,
+        "1-2k": 0.09,
+        "2-4k": 0.01,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -7.7,
+      "maxStepRatio": 0.026
+    },
+    {
+      "impl": "organ",
+      "condition": "satb",
+      "rmsDbfs": -16.5,
+      "peakDbfs": -6.5,
+      "crestDb": 10,
+      "clippedSamples": 0,
+      "centroidHz": 421,
+      "bandSharePct": {
+        "<250": 26.51,
+        "250-500": 44.69,
+        "500-1k": 23.72,
+        "1-2k": 4.94,
+        "2-4k": 0.14,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -21.4,
+      "maxStepRatio": 0.116
+    },
+    {
+      "impl": "organ",
+      "condition": "soprano",
+      "rmsDbfs": -23.5,
+      "peakDbfs": -18.5,
+      "crestDb": 5,
+      "clippedSamples": 0,
+      "centroidHz": 659,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 25.67,
+        "500-1k": 56.11,
+        "1-2k": 17.5,
+        "2-4k": 0.72,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -8.5,
+      "maxStepRatio": 0.205
+    },
+    {
+      "impl": "organ",
+      "condition": "alto",
+      "rmsDbfs": -23.5,
+      "peakDbfs": -18.5,
+      "crestDb": 5,
+      "clippedSamples": 0,
+      "centroidHz": 477,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 75.35,
+        "500-1k": 19.97,
+        "1-2k": 4.68,
+        "2-4k": 0,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -18,
+      "maxStepRatio": 0.137
+    },
+    {
+      "impl": "organ",
+      "condition": "tenor",
+      "rmsDbfs": -23.5,
+      "peakDbfs": -18.5,
+      "crestDb": 5,
+      "clippedSamples": 0,
+      "centroidHz": 315,
+      "bandSharePct": {
+        "<250": 42.07,
+        "250-500": 43.77,
+        "500-1k": 13.67,
+        "1-2k": 0.48,
+        "2-4k": 0,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -27.6,
+      "maxStepRatio": 0.092
+    },
+    {
+      "impl": "organ",
+      "condition": "bass",
+      "rmsDbfs": -23.5,
+      "peakDbfs": -18.5,
+      "crestDb": 5,
+      "clippedSamples": 0,
+      "centroidHz": 238,
+      "bandSharePct": {
+        "<250": 75.41,
+        "250-500": 20.17,
+        "500-1k": 4.42,
+        "1-2k": 0,
+        "2-4k": 0,
+        "4-8k": 0,
+        ">8k": 0
+      },
+      "tiltDbPerOct": -28.7,
+      "maxStepRatio": 0.077
+    },
+    {
+      "impl": "choir-v1",
+      "condition": "satb",
+      "rmsDbfs": -14.3,
+      "peakDbfs": -1.7,
+      "crestDb": 12.6,
+      "clippedSamples": 0,
+      "centroidHz": 761,
+      "bandSharePct": {
+        "<250": 1.55,
+        "250-500": 6.97,
+        "500-1k": 74.94,
+        "1-2k": 13.95,
+        "2-4k": 2.45,
+        "4-8k": 0.13,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": -2.5,
+      "maxStepRatio": 0.171
+    },
+    {
+      "impl": "choir-v1",
+      "condition": "soprano",
+      "rmsDbfs": -20.2,
+      "peakDbfs": -13.6,
+      "crestDb": 6.6,
+      "clippedSamples": 0,
+      "centroidHz": 778,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 7.99,
+        "500-1k": 72.48,
+        "1-2k": 18.06,
+        "2-4k": 1.21,
+        "4-8k": 0.24,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": 13.1,
+      "maxStepRatio": 0.179
+    },
+    {
+      "impl": "choir-v1",
+      "condition": "alto",
+      "rmsDbfs": -20.2,
+      "peakDbfs": -12.8,
+      "crestDb": 7.4,
+      "clippedSamples": 0,
+      "centroidHz": 805,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 7.84,
+        "500-1k": 78.42,
+        "1-2k": 13.06,
+        "2-4k": 0.62,
+        "4-8k": 0.06,
+        ">8k": 0
+      },
+      "tiltDbPerOct": 7.2,
+      "maxStepRatio": 0.189
+    },
+    {
+      "impl": "choir-v1",
+      "condition": "tenor",
+      "rmsDbfs": -20.3,
+      "peakDbfs": -11.7,
+      "crestDb": 8.6,
+      "clippedSamples": 0,
+      "centroidHz": 737,
+      "bandSharePct": {
+        "<250": 2.6,
+        "250-500": 10.24,
+        "500-1k": 71.19,
+        "1-2k": 12.03,
+        "2-4k": 3.8,
+        "4-8k": 0.13,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": -2.6,
+      "maxStepRatio": 0.248
+    },
+    {
+      "impl": "choir-v1",
+      "condition": "bass",
+      "rmsDbfs": -20.2,
+      "peakDbfs": -11.5,
+      "crestDb": 8.7,
+      "clippedSamples": 0,
+      "centroidHz": 694,
+      "bandSharePct": {
+        "<250": 3.59,
+        "250-500": 12.03,
+        "500-1k": 70.46,
+        "1-2k": 9.69,
+        "2-4k": 4.15,
+        "4-8k": 0.08,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": -0.9,
+      "maxStepRatio": 0.243
+    },
+    {
+      "impl": "choir-v2",
+      "condition": "satb",
+      "rmsDbfs": -17.5,
+      "peakDbfs": -4.6,
+      "crestDb": 12.9,
+      "clippedSamples": 0,
+      "centroidHz": 783,
+      "bandSharePct": {
+        "<250": 4.04,
+        "250-500": 4.54,
+        "500-1k": 64.62,
+        "1-2k": 26.52,
+        "2-4k": 0.25,
+        "4-8k": 0.02,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": -5.5,
+      "maxStepRatio": 0.122
+    },
+    {
+      "impl": "choir-v2",
+      "condition": "soprano",
+      "rmsDbfs": -23.6,
+      "peakDbfs": -13.6,
+      "crestDb": 10,
+      "clippedSamples": 0,
+      "centroidHz": 903,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 3.24,
+        "500-1k": 50.54,
+        "1-2k": 46.15,
+        "2-4k": 0.03,
+        "4-8k": 0.03,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": 9.6,
+      "maxStepRatio": 0.153
+    },
+    {
+      "impl": "choir-v2",
+      "condition": "alto",
+      "rmsDbfs": -23.3,
+      "peakDbfs": -13.3,
+      "crestDb": 10,
+      "clippedSamples": 0,
+      "centroidHz": 825,
+      "bandSharePct": {
+        "<250": 0,
+        "250-500": 6.45,
+        "500-1k": 74.23,
+        "1-2k": 19.26,
+        "2-4k": 0.03,
+        "4-8k": 0.02,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": 4.1,
+      "maxStepRatio": 0.134
+    },
+    {
+      "impl": "choir-v2",
+      "condition": "tenor",
+      "rmsDbfs": -23.5,
+      "peakDbfs": -11.3,
+      "crestDb": 12.1,
+      "clippedSamples": 0,
+      "centroidHz": 696,
+      "bandSharePct": {
+        "<250": 5.93,
+        "250-500": 8.79,
+        "500-1k": 65.55,
+        "1-2k": 19.37,
+        "2-4k": 0.32,
+        "4-8k": 0.02,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": -5.9,
+      "maxStepRatio": 0.109
+    },
+    {
+      "impl": "choir-v2",
+      "condition": "bass",
+      "rmsDbfs": -23.4,
+      "peakDbfs": -10.5,
+      "crestDb": 12.8,
+      "clippedSamples": 0,
+      "centroidHz": 648,
+      "bandSharePct": {
+        "<250": 10.1,
+        "250-500": 8.63,
+        "500-1k": 65.9,
+        "1-2k": 14.75,
+        "2-4k": 0.59,
+        "4-8k": 0.02,
+        ">8k": 0.01
+      },
+      "tiltDbPerOct": -4,
+      "maxStepRatio": 0.098
+    }
+  ]
+}

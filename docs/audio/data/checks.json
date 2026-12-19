@@ -1,0 +1,786 @@
+{
+  "summary": {
+    "choir-v1": {
+      "maxAbsPitchCents": 1.5,
+      "meanAbsPitchCents": 0.79,
+      "levelMinDbfs": -19.9,
+      "levelMaxDbfs": -19.8,
+      "levelSpreadDb": 0.1,
+      "joins": {
+        "legatoJoinLevelRelativeToSteadyDb": [
+          -0.1,
+          0
+        ],
+        "maxStepRatio": 0.212
+      }
+    },
+    "choir-v2": {
+      "maxAbsPitchCents": 1.3,
+      "meanAbsPitchCents": 0.61,
+      "levelMinDbfs": -23.5,
+      "levelMaxDbfs": -21.6,
+      "levelSpreadDb": 1.9,
+      "joins": {
+        "legatoJoinLevelRelativeToSteadyDb": [
+          3.3,
+          -1
+        ],
+        "maxStepRatio": 0.143
+      }
+    }
+  },
+  "detail": {
+    "choir-v1": {
+      "pitch": [
+        {
+          "voice": "Soprano",
+          "midi": 60,
+          "hz": 261.6,
+          "centsError": -1
+        },
+        {
+          "voice": "Soprano",
+          "midi": 63,
+          "hz": 311.1,
+          "centsError": -0.2
+        },
+        {
+          "voice": "Soprano",
+          "midi": 66,
+          "hz": 370,
+          "centsError": -0.8
+        },
+        {
+          "voice": "Soprano",
+          "midi": 69,
+          "hz": 440,
+          "centsError": -1
+        },
+        {
+          "voice": "Soprano",
+          "midi": 72,
+          "hz": 523.3,
+          "centsError": 0.3
+        },
+        {
+          "voice": "Soprano",
+          "midi": 75,
+          "hz": 622.3,
+          "centsError": 0.4
+        },
+        {
+          "voice": "Soprano",
+          "midi": 78,
+          "hz": 740,
+          "centsError": -0.8
+        },
+        {
+          "voice": "Soprano",
+          "midi": 81,
+          "hz": 880,
+          "centsError": -0.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 84,
+          "hz": 1046.5,
+          "centsError": 1.3
+        },
+        {
+          "voice": "Alto",
+          "midi": 55,
+          "hz": 196,
+          "centsError": 0.7
+        },
+        {
+          "voice": "Alto",
+          "midi": 58,
+          "hz": 233.1,
+          "centsError": -1.1
+        },
+        {
+          "voice": "Alto",
+          "midi": 61,
+          "hz": 277.2,
+          "centsError": -0.7
+        },
+        {
+          "voice": "Alto",
+          "midi": 64,
+          "hz": 329.6,
+          "centsError": 1.5
+        },
+        {
+          "voice": "Alto",
+          "midi": 67,
+          "hz": 392,
+          "centsError": 1.5
+        },
+        {
+          "voice": "Alto",
+          "midi": 70,
+          "hz": 466.2,
+          "centsError": 0.2
+        },
+        {
+          "voice": "Alto",
+          "midi": 73,
+          "hz": 554.4,
+          "centsError": -0.7
+        },
+        {
+          "voice": "Alto",
+          "midi": 76,
+          "hz": 659.3,
+          "centsError": -0.4
+        },
+        {
+          "voice": "Tenor",
+          "midi": 48,
+          "hz": 130.8,
+          "centsError": -0.3
+        },
+        {
+          "voice": "Tenor",
+          "midi": 51,
+          "hz": 155.6,
+          "centsError": -1.3
+        },
+        {
+          "voice": "Tenor",
+          "midi": 54,
+          "hz": 185,
+          "centsError": 1.2
+        },
+        {
+          "voice": "Tenor",
+          "midi": 57,
+          "hz": 220,
+          "centsError": 0
+        },
+        {
+          "voice": "Tenor",
+          "midi": 60,
+          "hz": 261.6,
+          "centsError": -1
+        },
+        {
+          "voice": "Tenor",
+          "midi": 63,
+          "hz": 311.1,
+          "centsError": -1.3
+        },
+        {
+          "voice": "Tenor",
+          "midi": 66,
+          "hz": 370,
+          "centsError": -0.3
+        },
+        {
+          "voice": "Tenor",
+          "midi": 69,
+          "hz": 440,
+          "centsError": -0.4
+        },
+        {
+          "voice": "Bass",
+          "midi": 40,
+          "hz": 82.4,
+          "centsError": -1.3
+        },
+        {
+          "voice": "Bass",
+          "midi": 43,
+          "hz": 98,
+          "centsError": -1
+        },
+        {
+          "voice": "Bass",
+          "midi": 46,
+          "hz": 116.5,
+          "centsError": -0.1
+        },
+        {
+          "voice": "Bass",
+          "midi": 49,
+          "hz": 138.6,
+          "centsError": 1.1
+        },
+        {
+          "voice": "Bass",
+          "midi": 52,
+          "hz": 164.8,
+          "centsError": -1.3
+        },
+        {
+          "voice": "Bass",
+          "midi": 55,
+          "hz": 196,
+          "centsError": 0.8
+        },
+        {
+          "voice": "Bass",
+          "midi": 58,
+          "hz": 233.1,
+          "centsError": 0.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 61,
+          "hz": 277.2,
+          "centsError": -0.4
+        }
+      ],
+      "level": [
+        {
+          "voice": "Soprano",
+          "midi": 60,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 63,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 66,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 69,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Soprano",
+          "midi": 72,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 75,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 78,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 81,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Soprano",
+          "midi": 84,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Alto",
+          "midi": 55,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Alto",
+          "midi": 58,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Alto",
+          "midi": 61,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Alto",
+          "midi": 64,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Alto",
+          "midi": 67,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Alto",
+          "midi": 70,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Alto",
+          "midi": 73,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Alto",
+          "midi": 76,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 48,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 51,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 54,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 57,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 60,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 63,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 66,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 69,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 40,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 43,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 46,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 49,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Bass",
+          "midi": 52,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Bass",
+          "midi": 55,
+          "rmsDbfs": -19.8
+        },
+        {
+          "voice": "Bass",
+          "midi": 58,
+          "rmsDbfs": -19.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 61,
+          "rmsDbfs": -19.9
+        }
+      ],
+      "joins": {
+        "legatoJoinLevelRelativeToSteadyDb": [
+          -0.1,
+          0
+        ],
+        "maxStepRatio": 0.212
+      }
+    },
+    "choir-v2": {
+      "pitch": [
+        {
+          "voice": "Soprano",
+          "midi": 60,
+          "hz": 261.6,
+          "centsError": 0.5
+        },
+        {
+          "voice": "Soprano",
+          "midi": 63,
+          "hz": 311.1,
+          "centsError": 0
+        },
+        {
+          "voice": "Soprano",
+          "midi": 66,
+          "hz": 370,
+          "centsError": 1.3
+        },
+        {
+          "voice": "Soprano",
+          "midi": 69,
+          "hz": 440,
+          "centsError": -0.9
+        },
+        {
+          "voice": "Soprano",
+          "midi": 72,
+          "hz": 523.3,
+          "centsError": -0.3
+        },
+        {
+          "voice": "Soprano",
+          "midi": 75,
+          "hz": 622.3,
+          "centsError": -0.7
+        },
+        {
+          "voice": "Soprano",
+          "midi": 78,
+          "hz": 740,
+          "centsError": 1.3
+        },
+        {
+          "voice": "Soprano",
+          "midi": 81,
+          "hz": 880,
+          "centsError": -0.6
+        },
+        {
+          "voice": "Soprano",
+          "midi": 84,
+          "hz": 1046.5,
+          "centsError": 0.6
+        },
+        {
+          "voice": "Alto",
+          "midi": 55,
+          "hz": 196,
+          "centsError": 0.6
+        },
+        {
+          "voice": "Alto",
+          "midi": 58,
+          "hz": 233.1,
+          "centsError": 0.2
+        },
+        {
+          "voice": "Alto",
+          "midi": 61,
+          "hz": 277.2,
+          "centsError": 0.6
+        },
+        {
+          "voice": "Alto",
+          "midi": 64,
+          "hz": 329.6,
+          "centsError": 0.7
+        },
+        {
+          "voice": "Alto",
+          "midi": 67,
+          "hz": 392,
+          "centsError": 1
+        },
+        {
+          "voice": "Alto",
+          "midi": 70,
+          "hz": 466.2,
+          "centsError": -0.2
+        },
+        {
+          "voice": "Alto",
+          "midi": 73,
+          "hz": 554.4,
+          "centsError": -0.9
+        },
+        {
+          "voice": "Alto",
+          "midi": 76,
+          "hz": 659.3,
+          "centsError": 0.7
+        },
+        {
+          "voice": "Tenor",
+          "midi": 48,
+          "hz": 130.8,
+          "centsError": -0.3
+        },
+        {
+          "voice": "Tenor",
+          "midi": 51,
+          "hz": 155.6,
+          "centsError": -1.2
+        },
+        {
+          "voice": "Tenor",
+          "midi": 54,
+          "hz": 185,
+          "centsError": 0
+        },
+        {
+          "voice": "Tenor",
+          "midi": 57,
+          "hz": 220,
+          "centsError": -0.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 60,
+          "hz": 261.6,
+          "centsError": 0.8
+        },
+        {
+          "voice": "Tenor",
+          "midi": 63,
+          "hz": 311.1,
+          "centsError": 0.8
+        },
+        {
+          "voice": "Tenor",
+          "midi": 66,
+          "hz": 370,
+          "centsError": 0.9
+        },
+        {
+          "voice": "Tenor",
+          "midi": 69,
+          "hz": 440,
+          "centsError": 0.5
+        },
+        {
+          "voice": "Bass",
+          "midi": 40,
+          "hz": 82.4,
+          "centsError": 0.1
+        },
+        {
+          "voice": "Bass",
+          "midi": 43,
+          "hz": 98,
+          "centsError": 0.2
+        },
+        {
+          "voice": "Bass",
+          "midi": 46,
+          "hz": 116.5,
+          "centsError": 0.7
+        },
+        {
+          "voice": "Bass",
+          "midi": 49,
+          "hz": 138.6,
+          "centsError": 0.6
+        },
+        {
+          "voice": "Bass",
+          "midi": 52,
+          "hz": 164.8,
+          "centsError": 1.2
+        },
+        {
+          "voice": "Bass",
+          "midi": 55,
+          "hz": 196,
+          "centsError": 0.3
+        },
+        {
+          "voice": "Bass",
+          "midi": 58,
+          "hz": 233.1,
+          "centsError": 0.2
+        },
+        {
+          "voice": "Bass",
+          "midi": 61,
+          "hz": 277.2,
+          "centsError": -0.3
+        }
+      ],
+      "level": [
+        {
+          "voice": "Soprano",
+          "midi": 60,
+          "rmsDbfs": -22.6
+        },
+        {
+          "voice": "Soprano",
+          "midi": 63,
+          "rmsDbfs": -22.8
+        },
+        {
+          "voice": "Soprano",
+          "midi": 66,
+          "rmsDbfs": -21.6
+        },
+        {
+          "voice": "Soprano",
+          "midi": 69,
+          "rmsDbfs": -21.6
+        },
+        {
+          "voice": "Soprano",
+          "midi": 72,
+          "rmsDbfs": -22.3
+        },
+        {
+          "voice": "Soprano",
+          "midi": 75,
+          "rmsDbfs": -23.1
+        },
+        {
+          "voice": "Soprano",
+          "midi": 78,
+          "rmsDbfs": -23.1
+        },
+        {
+          "voice": "Soprano",
+          "midi": 81,
+          "rmsDbfs": -22.6
+        },
+        {
+          "voice": "Soprano",
+          "midi": 84,
+          "rmsDbfs": -23.5
+        },
+        {
+          "voice": "Alto",
+          "midi": 55,
+          "rmsDbfs": -23
+        },
+        {
+          "voice": "Alto",
+          "midi": 58,
+          "rmsDbfs": -22.7
+        },
+        {
+          "voice": "Alto",
+          "midi": 61,
+          "rmsDbfs": -22.4
+        },
+        {
+          "voice": "Alto",
+          "midi": 64,
+          "rmsDbfs": -22.8
+        },
+        {
+          "voice": "Alto",
+          "midi": 67,
+          "rmsDbfs": -22.6
+        },
+        {
+          "voice": "Alto",
+          "midi": 70,
+          "rmsDbfs": -22.3
+        },
+        {
+          "voice": "Alto",
+          "midi": 73,
+          "rmsDbfs": -21.7
+        },
+        {
+          "voice": "Alto",
+          "midi": 76,
+          "rmsDbfs": -22.1
+        },
+        {
+          "voice": "Tenor",
+          "midi": 48,
+          "rmsDbfs": -22.8
+        },
+        {
+          "voice": "Tenor",
+          "midi": 51,
+          "rmsDbfs": -22.3
+        },
+        {
+          "voice": "Tenor",
+          "midi": 54,
+          "rmsDbfs": -22.7
+        },
+        {
+          "voice": "Tenor",
+          "midi": 57,
+          "rmsDbfs": -22.1
+        },
+        {
+          "voice": "Tenor",
+          "midi": 60,
+          "rmsDbfs": -22.4
+        },
+        {
+          "voice": "Tenor",
+          "midi": 63,
+          "rmsDbfs": -22.6
+        },
+        {
+          "voice": "Tenor",
+          "midi": 66,
+          "rmsDbfs": -22.8
+        },
+        {
+          "voice": "Tenor",
+          "midi": 69,
+          "rmsDbfs": -22.4
+        },
+        {
+          "voice": "Bass",
+          "midi": 40,
+          "rmsDbfs": -22.9
+        },
+        {
+          "voice": "Bass",
+          "midi": 43,
+          "rmsDbfs": -22.7
+        },
+        {
+          "voice": "Bass",
+          "midi": 46,
+          "rmsDbfs": -22.4
+        },
+        {
+          "voice": "Bass",
+          "midi": 49,
+          "rmsDbfs": -22.8
+        },
+        {
+          "voice": "Bass",
+          "midi": 52,
+          "rmsDbfs": -22.5
+        },
+        {
+          "voice": "Bass",
+          "midi": 55,
+          "rmsDbfs": -22.1
+        },
+        {
+          "voice": "Bass",
+          "midi": 58,
+          "rmsDbfs": -22.8
+        },
+        {
+          "voice": "Bass",
+          "midi": 61,
+          "rmsDbfs": -22.5
+        }
+      ],
+      "joins": {
+        "legatoJoinLevelRelativeToSteadyDb": [
+          3.3,
+          -1
+        ],
+        "maxStepRatio": 0.143
+      }
+    }
+  }
+}

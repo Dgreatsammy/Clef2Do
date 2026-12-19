@@ -10,9 +10,15 @@ import type { NoteHandle } from './synthesiser.ts';
 import type { ChoirVoice } from './choirVoice.ts';
 import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
-/** Choir Voice (D-105) is a separate chunk: it is fetched the first time that instrument is chosen. */
-type ChoirModule = typeof import('./choirVoice.ts');
-const loadChoirModule = (): Promise<ChoirModule> => import('./choirVoice.ts');
+/**
+ * Choir Voice (D-105) and Choir Voice 2 (trial) are separate chunks: each is fetched the first time that
+ * instrument is chosen. Both expose the same two functions.
+ */
+type ChoirId = 'choir-voice' | 'choir-voice-2';
+type ChoirModule = Pick<typeof import('./choirVoice.ts'), 'chooseVoiceType' | 'createChoirVoice'>;
+const isChoir = (id: InstrumentId): id is ChoirId => id === 'choir-voice' || id === 'choir-voice-2';
+const loadChoirModule = (id: ChoirId): Promise<ChoirModule> =>
+  id === 'choir-voice-2' ? import('./choirVoice2.ts') : import('./choirVoice.ts');
 
 const MASTER_GAIN = 0.8;
 /** Time constant of the gain ramp when the mix changes. */
@@ -43,9 +49,11 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   let requested: InstrumentId = 'default';
   let vowel: ChoirVowel = 'ah';
   let partVoices: readonly PartVoice[] = [];
-  let choirModule: ChoirModule | null = null;
-  let choirLoading: Promise<void> | null = null;
+  const choirModules: Partial<Record<ChoirId, ChoirModule>> = {};
+  const choirLoading: Partial<Record<ChoirId, Promise<void>>> = {};
   let choir: ChoirVoice | null = null;
+  /** Which choir voice `choir` is. */
+  let choirId: ChoirId | null = null;
   let handles: NoteHandle[] = [];
   let disposed = false;
   const beatListeners = new Set<(position: BeatPosition | null) => void>();
@@ -73,7 +81,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     if (ctx === null || node === undefined) return;
     const now = ctx.currentTime;
     handles = handles.filter((h) => h.endTime > now);
-    if (instrument === 'choir-voice' && choir !== null) {
+    if (isChoir(instrument) && choir !== null) {
       handles.push(choir.play(note.partIndex, note.frequency, note.startTime, note.duration));
       return;
     }
@@ -121,37 +129,43 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   function rebuildChoir(): void {
     choir?.dispose();
     choir = null;
-    if (requested !== 'choir-voice' || choirModule === null || ctx === null || timeline === null) return;
-    const module = choirModule;
+    choirId = null;
+    const module = isChoir(requested) ? choirModules[requested] : undefined;
+    if (module === undefined || ctx === null || timeline === null) return;
     const types = partNodes.map((_, index) =>
       module.chooseVoiceType(partVoices[index], timeline?.parts[index]?.notes.map((n) => n.frequency) ?? []),
     );
     choir = module.createChoirVoice(ctx, partNodes, types, vowel);
+    choirId = requested as ChoirId;
   }
 
   /**
    * Loads the Choir Voice chunk once. If it cannot be fetched the selection stays Choir Voice (the user's
    * choice is not changed) and the next call tries the import again; the caller decides what to play meanwhile.
    */
-  function ensureChoir(): Promise<void> {
-    if (choirModule !== null) return Promise.resolve();
-    choirLoading ??= loadChoirModule().then(
-      (module) => {
-        choirModule = module;
-        choirLoading = null;
-        if (!disposed) rebuildChoir();
-      },
-      () => {
-        choirLoading = null;
-      },
-    );
-    return choirLoading;
+  function ensureChoir(id: ChoirId): Promise<void> {
+    if (choirModules[id] !== undefined) return Promise.resolve();
+    const pending =
+      choirLoading[id] ??
+      loadChoirModule(id).then(
+        (module) => {
+          choirModules[id] = module;
+          delete choirLoading[id];
+          if (!disposed) rebuildChoir();
+        },
+        () => {
+          delete choirLoading[id];
+        },
+      );
+    choirLoading[id] = pending;
+    return pending;
   }
 
   /** Switching away from Choir Voice drops its banks (and their vibrato oscillators), so no idle work remains. */
   function releaseChoir(): void {
     choir?.dispose();
     choir = null;
+    choirId = null;
   }
 
   return {
@@ -169,12 +183,12 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       if (disposed) return;
       // The caller has already called resume() in the gesture; a suspended context just holds the
       // audio clock still until it runs, and the scheduler follows that clock.
-      if (requested === 'choir-voice') {
-        await ensureChoir();
+      if (isChoir(requested)) {
+        await ensureChoir(requested);
         if (disposed) return;
-        if (requested === 'choir-voice') {
+        if (isChoir(requested)) {
           // Chunk missing: Synth for this play call only. `requested` stays, so the next Play retries the import.
-          instrument = choir !== null ? 'choir-voice' : 'default';
+          instrument = choir !== null ? requested : 'default';
         }
       }
       scheduler?.play(fromBeat);
@@ -208,16 +222,16 @@ export function createEngine(context: AudioContext): PlaybackEngine {
 
     setInstrument(next: InstrumentId): void {
       requested = next;
-      if (next !== 'choir-voice') {
+      if (!isChoir(next)) {
         instrument = next;
         releaseChoir();
         return;
       }
-      // Banks were dropped when another instrument was chosen: recreate them.
-      if (choir === null) rebuildChoir();
+      // Banks were dropped when another instrument was chosen, or belong to the other choir voice: recreate them.
+      if (choir === null || choirId !== next) rebuildChoir();
       // Notes already scheduled keep their voice; later ones switch as soon as the chunk is here.
-      void ensureChoir().then(() => {
-        if (!disposed && requested === 'choir-voice' && choir !== null) instrument = 'choir-voice';
+      void ensureChoir(next).then(() => {
+        if (!disposed && requested === next && choir !== null) instrument = next;
       });
     },
 

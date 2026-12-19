@@ -91,6 +91,7 @@ describe('instrument selector (D-068)', () => {
       ['default', 'Synth (triangle)'],
       ['pipe-organ', 'Pipe Organ'],
       ['choir-voice', 'Choir Voice (prototype)'],
+      ['choir-voice-2', 'Choir Voice 2 (trial)'],
     ]);
     expect(select().value).toBe('default');
   });
