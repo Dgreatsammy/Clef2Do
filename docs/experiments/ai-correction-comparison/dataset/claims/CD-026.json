@@ -1,0 +1,37 @@
+{
+ "note": "Reading of the cropped region as currently held by the app. Bar numbers count from the first bar of the crop (1). Pitches are sounding pitches with the key signature and earlier accidentals in the bar already applied; 'F4' is F natural, 'F#4' F sharp, 'Fb4' F flat. Octave: C4 is middle C.",
+ "reading_scope": "Only the third chord from the left on the bass staff (the chord with a sharp sign beside it). Other notes in the crop are not part of this reading.",
+ "parts": [
+  {
+   "part": "Bass staff",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "4 sharps",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "voice": 1,
+       "label": "Bass staff | staff 1 | voice 1",
+       "clef": "bass",
+       "events": [
+        {
+         "kind": "chord",
+         "pitches": [
+          "G#3",
+          "E3"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": null,
+         "i": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
