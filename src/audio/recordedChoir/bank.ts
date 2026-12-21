@@ -101,7 +101,12 @@ export interface BankInfo {
   readonly license: string;
   readonly changes: string;
   readonly samples: number;
+  /** Per singer (VocalSet id): the MIDI pitch of every recorded scale and arpeggio note, for the out-of-range notice. */
+  readonly singerMidis: Readonly<Record<string, readonly number[]>>;
 }
+
+const singerMidisOf = (header: Header): Record<string, number[]> =>
+  Object.fromEntries(Object.entries(header.singers).map(([id, list]) => [id, list.map((r) => r[4])]));
 
 export class RecordedBank implements SourceAudio {
   readonly info: BankInfo;
@@ -113,7 +118,7 @@ export class RecordedBank implements SourceAudio {
   constructor(header: Header, files: readonly FileEntry[], data: readonly Int16Array[]) {
     this.files = files;
     this.data = data;
-    this.info = { rate: header.rate, source: header.source, license: header.license, changes: header.changes, samples: data.reduce((n, d) => n + d.length, 0) };
+    this.info = { rate: header.rate, source: header.source, license: header.license, changes: header.changes, samples: data.reduce((n, d) => n + d.length, 0), singerMidis: singerMidisOf(header) };
     const byId = new Map<string, readonly PlatRecord[]>();
     for (const [id, list] of Object.entries(header.singers)) {
       byId.set(
@@ -161,8 +166,13 @@ export class RecordedBank implements SourceAudio {
 /** Yields to the event loop so that decoding 44 files never blocks the page for long. */
 const tick = (): Promise<void> => new Promise((resolve) => globalThis.setTimeout(resolve, 0));
 
-/** Parses and decodes the bank. Throws on any damage, so a bad download never plays as noise. */
-export async function decodeBank(buffer: ArrayBuffer, onProgress?: (fraction: number) => void): Promise<RecordedBank> {
+interface Parsed {
+  header: Header;
+  payload: Uint8Array;
+  files: FileEntry[];
+}
+
+function parse(buffer: ArrayBuffer): Parsed {
   if (buffer.byteLength < 12) throw new Error('Recorded choir bank: file too short');
   const view = new DataView(buffer);
   if (new TextDecoder().decode(new Uint8Array(buffer, 0, 4)) !== MAGIC) throw new Error('Recorded choir bank: not a bank file');
@@ -173,15 +183,32 @@ export async function decodeBank(buffer: ArrayBuffer, onProgress?: (fraction: nu
   if (header.version !== 1 || header.rate !== 22050 || header.codec !== 'rice2') throw new Error('Recorded choir bank: unsupported format');
   const payload = new Uint8Array(buffer, 12 + headerLength);
   const files: FileEntry[] = header.files.map(([name, origin, length22, length44, offset, bytes]) => ({ name, origin, length22, length44, offset, bytes }));
+  let end = 0;
+  for (const f of files) {
+    if (f.offset < 0 || f.offset + f.bytes > payload.length || f.length22 < 64 || f.origin % 2 !== 0) throw new Error('Recorded choir bank: bad file bounds');
+    end = Math.max(end, f.offset + f.bytes);
+  }
+  if (files.length === 0 || end !== payload.length) throw new Error('Recorded choir bank: the file is incomplete');
+  for (const part of Object.values(SINGERS)) {
+    for (const id of part) if (header.singers[id] === undefined || header.singers[id].length === 0) throw new Error(`Recorded choir bank: no notes for singer ${id}`);
+  }
+  return { header, payload, files };
+}
+
+/** A quick check that the file is a complete bank (header, bounds, length) without decoding the audio. Throws if it is not. */
+export function inspectBank(buffer: ArrayBuffer): BankInfo {
+  const { header, files } = parse(buffer);
+  return { rate: header.rate, source: header.source, license: header.license, changes: header.changes, samples: files.reduce((n, f) => n + f.length22, 0), singerMidis: singerMidisOf(header) };
+}
+
+/** Parses and decodes the bank. Throws on any damage, so a bad download never plays as noise. */
+export async function decodeBank(buffer: ArrayBuffer, onProgress?: (fraction: number) => void): Promise<RecordedBank> {
+  const { header, payload, files } = parse(buffer);
   const data: Int16Array[] = [];
   for (const [i, f] of files.entries()) {
-    if (f.offset < 0 || f.offset + f.bytes > payload.length || f.length22 < 64 || f.origin % 2 !== 0) throw new Error('Recorded choir bank: bad file bounds');
     data.push(riceDecode(payload.subarray(f.offset, f.offset + f.bytes), f.length22, header.block));
     onProgress?.((i + 1) / files.length);
     await tick();
-  }
-  for (const part of Object.values(SINGERS)) {
-    for (const id of part) if (header.singers[id] === undefined || header.singers[id].length === 0) throw new Error(`Recorded choir bank: no notes for singer ${id}`);
   }
   return new RecordedBank(header, files, data);
 }

@@ -1,0 +1,43 @@
+{
+ "desktop": {
+  "heapMB": {
+   "beforeChoosing": 5.8,
+   "afterBankLoaded": 6.8,
+   "duringHymn": [
+    27,
+    26.2,
+    27,
+    25,
+    27.1,
+    25.1,
+    22.2,
+    19.7,
+    17.2,
+    14.5,
+    9
+   ],
+   "atEndOfHymnBeforeStop": 9,
+   "afterStop": 8.7
+  },
+  "sync": {
+   "recorded-choir-baseline": {
+    "kind": "recorded",
+    "matched": 53,
+    "medianMs": 6.4,
+    "p05Ms": -2.3,
+    "p95Ms": 25.1
+   },
+   "default": {
+    "kind": "osc:triangle",
+    "matched": 28,
+    "medianMs": 14.3,
+    "p05Ms": 0.4,
+    "p95Ms": 28.1
+   }
+  }
+ },
+ "phone": {},
+ "shared": {
+  "assetBytes": 8257334
+ }
+}

@@ -39,17 +39,34 @@ export function firwinKaiser(numtaps: number, cutoff: number, beta = 5): Float64
   return h;
 }
 
-const filterCache = new Map<number, Float64Array>();
+/** A designed filter, and the same taps regrouped by phase so that a polyphase pass reads each phase's taps one after another. */
+interface Filter {
+  /** The taps, length 2 * halfLen + 1. */
+  readonly taps: Float64Array;
+  /** phases[p][t] = taps[p + t * up]: the taps that meet an input sample when the output falls on phase p of the `up` grid. */
+  readonly phases: Float64Array[];
+}
 
-function filterFor(maxRate: number): Float64Array {
-  let h = filterCache.get(maxRate);
-  if (h === undefined) {
-    h = firwinKaiser(2 * (10 * maxRate) + 1, 1 / maxRate);
+const filterCache = new Map<string, Filter>();
+
+function filterFor(maxRate: number, up: number): Filter {
+  const key = `${maxRate}:${up}`;
+  let f = filterCache.get(key);
+  if (f === undefined) {
+    const taps = firwinKaiser(2 * (10 * maxRate) + 1, 1 / maxRate);
+    const phases: Float64Array[] = [];
+    for (let p = 0; p < up; p++) {
+      const count = Math.floor((taps.length - 1 - p) / up) + 1;
+      const ph = new Float64Array(Math.max(0, count));
+      for (let t = 0; t < count; t++) ph[t] = taps[p + t * up] as number;
+      phases.push(ph);
+    }
+    f = { taps, phases };
     // The cache holds a few dozen filters of up to 8 001 taps (the distinct rational pitch ratios in use).
     if (filterCache.size > 64) filterCache.clear();
-    filterCache.set(maxRate, h);
+    filterCache.set(key, f);
   }
-  return h;
+  return f;
 }
 
 function gcd(a: number, b: number): number {
@@ -68,22 +85,24 @@ export function resamplePoly(x: Float64Array | Float32Array, upIn: number, downI
   nOut = Math.floor(nOut / down) + (nOut % down !== 0 ? 1 : 0);
   const maxRate = Math.max(up, down);
   const halfLen = 10 * maxRate;
-  const base = filterFor(maxRate);
-  const lenH = base.length;
+  const filter = filterFor(maxRate, up);
   // h is scaled by `up`; the filter is zero-padded in front so that output samples fall on the filter centre.
   const prePad = down - (halfLen % down);
   const preRemove = Math.floor((halfLen + prePad) / down);
   const out = new Float64Array(nOut);
+  const phases = filter.phases;
+  const x64 = x as ArrayLike<number>;
   for (let o = 0; o < nOut; o++) {
-    const n = o + preRemove;
-    // y[n] = sum_i x[i] * hpad[n*down - i*up], hpad[k] = up * h[k - prePad]
-    const top = n * down - prePad; // index into h for i = 0
-    // valid i: 0 <= top - i*up <= lenH - 1
-    const iMin = Math.max(0, Math.ceil((top - (lenH - 1)) / up));
-    const iMax = Math.min(nIn - 1, Math.floor(top / up));
+    // y[n] = sum_i x[i] * up * h[top - i*up], summed over the i for which the index stays inside the filter. With q = floor(top / up)
+    // and phase = top mod up, i = q - t meets tap t of the phase table, so the taps are read one after another.
+    const top = (o + preRemove) * down - prePad;
+    const q = Math.floor(top / up);
+    const taps = phases[top - q * up] as Float64Array;
+    const iHi = q < nIn ? q : nIn - 1;
+    let iLo = q - (taps.length - 1);
+    if (iLo < 0) iLo = 0;
     let acc = 0;
-    let k = top - iMin * up;
-    for (let i = iMin; i <= iMax; i++, k -= up) acc += (x[i] ?? 0) * (base[k] ?? 0);
+    for (let i = iHi, t = q - iHi; i >= iLo; i--, t++) acc += (x64[i] as number) * (taps[t] as number);
     out[o] = acc * up;
   }
   return out;
@@ -103,20 +122,25 @@ export function resamplePolyAt(x: Float64Array | Float32Array, upIn: number, dow
   if (up === 1 && down === 1) return { first: offset, samples: Float64Array.from(x) };
   const maxRate = Math.max(up, down);
   const halfLen = 10 * maxRate;
-  const base = filterFor(maxRate);
-  const lenH = base.length;
+  const filter = filterFor(maxRate, up);
+  const lenH = filter.taps.length;
   const prePad = down - (halfLen % down);
   const preRemove = Math.floor((halfLen + prePad) / down);
   const lo = Math.max(0, Math.ceil((prePad + offset * up) / down) - preRemove);
   const hi = Math.floor((prePad + offset * up + (nx - 1) * up + lenH - 1) / down) - preRemove;
   const out = new Float64Array(Math.max(0, hi - lo + 1));
+  const phases = filter.phases;
+  const x64 = x as ArrayLike<number>;
   for (let o = lo; o <= hi; o++) {
     const top = (o + preRemove) * down - prePad - offset * up;
-    const iMin = Math.max(0, Math.ceil((top - (lenH - 1)) / up));
-    const iMax = Math.min(nx - 1, Math.floor(top / up));
+    if (top < 0) continue;
+    const q = Math.floor(top / up);
+    const taps = phases[top - q * up] as Float64Array;
+    const iHi = q < nx ? q : nx - 1;
+    let iLo = q - (taps.length - 1);
+    if (iLo < 0) iLo = 0;
     let acc = 0;
-    let k = top - iMin * up;
-    for (let i = iMin; i <= iMax; i++, k -= up) acc += (x[i] ?? 0) * (base[k] ?? 0);
+    for (let i = iHi, t = q - iHi; i >= iLo; i--, t++) acc += (x64[i] as number) * (taps[t] as number);
     out[o - lo] = acc * up;
   }
   return { first: lo, samples: out };

@@ -11,6 +11,7 @@ import { limitDenominator, rateShift, resamplePoly } from '../recordedChoir/resa
 import { decodeBank, riceDecode, type RecordedBank } from '../recordedChoir/bank.ts';
 import { emptyStat, buildVoice, MAX_SHIFT, npMean, pyRound, SINGERS, voiceSeed, type PartName, type VoiceNote } from '../recordedChoir/baseline.ts';
 import { passStart, planPass } from '../recordedChoir/plan.ts';
+import { pitchName, rangeReport } from '../recordedChoir/range.ts';
 import { createScheduler } from '../scheduler.ts';
 import { buildTimeline } from '../timeline.ts';
 import type { ScheduledNote, Timeline } from '../types.ts';
@@ -176,10 +177,14 @@ describe('the port makes the approved baseline\'s choices (ceiling.py reference)
     ['lowalto', 'alto', 1, 0],
     ['lowalto', 'alto', 1, 1],
     ['lift', 'soprano', 0, 0],
+    ['lift', 'soprano', 0, 1],
+    ['lift', 'alto', 1, 0],
     ['lift', 'alto', 1, 1],
     ['lift', 'tenor', 2, 0],
+    ['lift', 'tenor', 2, 1],
+    ['lift', 'bass', 3, 0],
     ['lift', 'bass', 3, 1],
-  ] as const)('%s %s singer %i: same recordings, same runs, same pitch shifts', (passage, part, partIndex, singer) => {
+  ] as const)('%s %s (part %i), singer %i: same recordings, same runs, same pitch shifts', (passage, part, partIndex, singer) => {
     const ref = (reference[passage] as Record<string, RefVoice>)[`${part}__${singer}`] as RefVoice;
     const got = chooseAll(passage, part, partIndex, singer);
     expect(got.segments).toEqual(ref.segments);
@@ -282,5 +287,47 @@ describe('the pass plan equals what the scheduler hands to the sink', () => {
     const loop = { startMeasure: 2, endMeasure: 3 };
     const s = passStart(timeline, loop, 0);
     expect(s.from).toBe(s.start);
+  });
+});
+
+describe('the out-of-range notice (information only: the sound is unchanged)', () => {
+  const timelineOf = async (file: string): Promise<{ timeline: Timeline; score: Score }> => {
+    const result = await runImportPipeline(new File([new Uint8Array(readFileSync(join(root, file)))], file.split('/').pop() as string));
+    if (!result.ok) throw new Error(result.error.message);
+    return { timeline: buildTimeline(result.value), score: result.value };
+  };
+
+  it('Lift Every Voice and Sing: only the bass reaches below the recorded range (the A-flat 2 notes)', async () => {
+    const { timeline, score } = await timelineOf('public/library/lift-every-voice-and-sing-7606a3f0.mxl');
+    const report = rangeReport(timeline, score.parts.map((p) => p.voice), bank.info.singerMidis);
+    expect(report.map((r) => r.voiceType)).toEqual(['soprano', 'alto', 'tenor', 'bass']);
+    const bass = report[3]!;
+    expect(bass.beyond).toBeGreaterThan(0);
+    expect(bass.lowest).toBe(44);
+    expect(pitchName(bass.lowest!)).toBe('A♭2');
+    for (const r of report) expect(r.beyond).toBeLessThan(r.notes);
+  });
+
+  it('the low-alto probe: 22 of its 23 notes are out of range, which is the 44 of 46 singer notes the baseline shifts beyond 1.5', async () => {
+    const { timeline, score } = await timelineOf('docs/audio/data/recorded-baseline/low-alto-probe.musicxml');
+    const report = rangeReport(timeline, score.parts.map((p) => p.voice), bank.info.singerMidis);
+    const alto = report.find((r) => r.voiceType === 'alto' && r.notes > 0)!;
+    expect(alto.notes).toBe(23);
+    expect(alto.beyond).toBe(22);
+    expect(alto.maxDistance).toBeGreaterThan(6.5);
+  });
+
+  it('agrees with the shifts the port actually applies: every isolated note shifted beyond 1.5 semitones is counted', () => {
+    const notes = notesOf('lowalto', 1);
+    for (const singer of [0, 1]) {
+      const got = chooseAll('lowalto', 'alto', 1, singer);
+      const recorded = bank.info.singerMidis[SINGERS.alto[singer]]!;
+      got.shifts.forEach((shift, i) => {
+        const nearest = Math.min(...recorded.map((m) => Math.abs((notes[i] as VoiceNote).midi - m)));
+        // The baseline picks among recorded notes within 0.3 semitones of the nearest one.
+        expect(shift).toBeGreaterThanOrEqual(nearest - 1e-9);
+        expect(shift).toBeLessThanOrEqual(nearest + 0.3 + 1e-9);
+      });
+    }
   });
 });

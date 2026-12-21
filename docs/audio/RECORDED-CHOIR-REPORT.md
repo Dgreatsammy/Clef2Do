@@ -400,3 +400,252 @@ python docs/audio/tools/phrase/tempo_sweep.py VS INV WORK/passages.json docs/aud
 node docs/audio/tools/listen-check-phrase.mjs [url]
 ```
 `VS` is the VocalSet folder from section 11, `INV` is `docs/audio/data/recorded-choir/vocalset-inventory.json`. `encode_ogg.py` needs a libsndfile build with Vorbis (build step only).
+
+---
+
+# 13. Recorded Choir (Baseline): integration of the approved baseline
+
+Branch `feat/recorded-choir-baseline` (from `experiment/phrase-choir`, 6753af3). The owner chose **Phrase (recorded transitions), baseline**.
+It is now a separately selectable instrument, **Recorded Choir (Baseline)** (id `recorded-choir-baseline`). The default instrument is still
+Synth. Synth, Pipe Organ, Choir Voice, Choir Voice 2 and Choir Samples (including its own "Playing with Synth" fallback) are unchanged.
+
+**Human listening review: pending owner.** I cannot hear audio. The measurements below describe signals and node graphs, not how natural
+anything sounds. Labels as in section 12: **Observed**, **Documented**, **Inference**, **Untested**.
+
+## 13.1 The exact baseline (what was ported)
+
+The baseline is `docs/audio/tools/recorded/ceiling.py`, `build_voice(sg, notes, 'phrase', seed)` (from `experiment/recorded-choir`, cc2af50).
+`tools/phrase/render_baseline.py` (PR #25) ran it unchanged on whole passages; it only passes a longer `length` for the output buffer.
+It is **not** `phrase_engine.py` (Improved Phrase), Choir Samples, Choir Voice 2 or the original Choir Voice. None of their code is used.
+
+The behaviour, all of it kept (Observed in the code; port in `src/audio/recordedChoir/baseline.ts`):
+- **Recordings.** VocalSet (CC BY 4.0), the scale and arpeggio files ("ah") of eight singers. Notes and their measured pitches come from
+  `docs/audio/data/recorded-choir/vocalset-inventory.json`. Long tones and excerpts are not used by the phrase form.
+- **Singers per part**, two each, summed: soprano f3 + f1, alto f8 + f5, tenor m9 + m7, bass m3 + m10. The seed for each singer is
+  `1000 × part + 10 × singer + 7`, using Python's `random.Random` (the port reproduces CPython's Mersenne Twister, `choice` and `uniform`).
+- **Selection, note by note.** At note *i*, every recorded run in the same file is a candidate if:
+  - it starts within 1.5 semitones (`MAX_SHIFT`) of the note;
+  - its consecutive steps match the hymn's next steps within 0.35 semitone (`STEP_TOL`);
+  - its gaps are 0.3 s or less (`MAX_GAP`).
+
+  The longest run wins, chosen at random among the first 6 of that length. A run of 2 or more notes is cut from its first note to its last
+  plus 0.1 s, shifted by the mean shift of its notes, and fitted note by note. Otherwise the note is an **isolated note**: one of the 12
+  recorded notes nearest in pitch (within the best + 0.3 semitone, 0.25 s or longer), **with no limit on the shift**.
+- **Pitch.** Resampling only (`resample_poly` with ratio `Fraction(2^(st/12)).limit_denominator(400)`), so formants move with the pitch.
+- **Length (sustain).** Material is removed or **repeated as whole pitch periods**. Splices of at most 0.12 s, each with a 3-period
+  cross-fade at the best-correlation offset within one period.
+- **Fades and level.** A unit is faded in over 30 ms and out over 100 ms (raised cosine). Its loudest 200 ms window is set to RMS 0.1.
+  Joins between units are only these fades. A unit starts at the note's time plus a random offset of ±12 ms per singer.
+- **Mix.** Four parts, each the sum of its two singers. The approved files were converted to 16 kHz (`resample_poly(160, 441)`) and
+  loudness-matched: all parts −22 dBFS, one part −28 dBFS active RMS. There is no reverb, no tempo handling, no repeated-note dip and no silencing.
+
+**How the port runs inside the app** (the deviations, all forced by real-time playback; Observed in the code):
+1. The app's notes are the scheduler's exact note list for the pass (`plan.ts`, which a test checks against the real scheduler). They are given
+   to `buildVoice` as `ceiling.py` takes them (rounded MIDI, start, duration). The approved files were made from the same notes, rounded to 0.1 ms by `render-app.mjs`.
+2. Each unit is returned and scheduled as its own `AudioBufferSourceNode`, instead of being added into one buffer. Each unit is placed on the
+   approved files' 16 kHz grid and converted to the context rate with a polyphase filter (`builder.ts`).
+3. One fixed output gain (`OUTPUT_GAIN = 0.35092`) applies the approved files' −22 dBFS rule to *Lift Every Voice and Sing*. A streaming
+   instrument cannot normalise a file it has not finished building, so other scores are not re-normalised. Single parts keep their level within the mix.
+4. The recordings ship as one lossless 22.05 kHz bank (`public/audio/recorded-choir/recorded-choir-baseline.bin`, 8,257,334 bytes) and are
+   upsampled to 44.1 kHz on demand. This is the only deviation that real-time scheduling does not force; see 13.3.
+5. Tempo, loop and seek re-plan: they run the same baseline on that pass's notes. A loop region or a seek is planned as its own pass, and a note
+   under way at the pass start is entered part-way.
+
+Nothing from the improved engine is used: no 1.5-semitone hard limit, no silent notes, no Viterbi search, no repeated-note dips.
+
+## 13.2 Fidelity (Observed; `docs/audio/data/recorded-baseline/fidelity-app-*.json`)
+
+How it was measured: the app's own modules (`fidelity-app.mjs`) in headless Chromium, using the real scheduler, the real voice module and the
+real **Web Worker** builder, rendered with an `OfflineAudioContext` at 16 kHz. They were compared with `ceiling.py` / `render_baseline.py` on the same notes.
+
+**Segment choices and shifts, note by note** (the units the worker built, against `reference-choices.json` from `ceiling.py`):
+
+| Passage | Units identical | Shift difference (max) | Notes shifted > 1.5 st | Max shift |
+|---|---|---|---|---|
+| Lift, 8 singer voices, 776 notes | **507 of 507** | 3.3e-10 st | 26 (S 4+4, A 0+0, T 6+2, B 6+4) | 4.71 st (tenor) |
+| Low-alto probe, 2 voices, 46 notes | **46 of 46** | 3.6e-15 st | 44 | 6.86 st |
+
+These match the PR #25 diagnosis (26 of 776, max 4.7; 44 of 46, max 6.9).
+
+**Waveform, after alignment** (best lag 0 samples in every case). The table shows the SNR after a least-squares gain, the median 64 ms frame
+SNR, and the frames above 40 dB. The gain applied is 0.94 to 1.05 per part, 0.999 for All Parts at 72 BPM; it reflects the per-file
+normalisation of the reference only.
+
+| Passage | Soprano | Alto | Tenor | Bass | All parts |
+|---|---|---|---|---|---|
+| Lift 72 BPM (render tempo) | 64.7 / 64.6 / 100% | 33.2 / 63.2 / 97.9% | 63.8 / 63.6 / 100% | 64.4 / 64.6 / 100% | 39.2 / 64.7 / 97.9% |
+| Low-alto probe 60 BPM | | 31.5 / 60.2 / 91.9% | | | |
+| Lift 60 BPM | 64.7 / 64.6 / 100% | 38.6 / 64.0 / 99.0% | 32.7 / 63.0 / 98.1% | 15.1 / 36.5 / 0% | 20.6 / 47.5 / 85.7% |
+| Lift 120 BPM | 31.3 / 61.4 / 94.4% | 18.9 / 42.7 / 95.3% | 41.1 / 63.6 / 99.0% | 38.3 / 64.6 / 99.0% | 24.6 / 53.7 / 88.3% |
+
+- **Long-term spectrum:** within 0.07 dB in every band from 100 Hz to 7.5 kHz at 72 BPM. All Parts minus the sum of the four parts rendered alone: at most 6e-8.
+- **Where the differences come from** (Observed with `fidelity-dsp.mjs`, `fidelity-bank.mjs`, `splice-deviation.mjs`):
+  - On the original 44.1 kHz WAV files, the TypeScript port equals `ceiling.py` to 1e-15 (SNR 288 to 294 dB) for all 10 voices.
+  - On the shipped 22.05 kHz bank, choices and shifts are still identical. Where two splice offsets correlate almost equally, the bank's
+    slightly different samples pick the other one. That shifts the rest of that unit by 1 to 297 samples (0.02 to 6.7 ms, at most about one
+    pitch period). Units affected: 2 of 507 at 72 BPM, 3 of 46 in the probe, 14 of 507 at 60 BPM and 11 of 507 at 120 BPM.
+  - Such a unit loses waveform SNR while it lasts. The bass at 60 BPM has 8 such units of 1.6 to 2.1 s, hence its low numbers. The material,
+    pitch and level are the same.
+- **Against the files the owner heard:** Lift gives 12 to 17 dB waveform SNR and a long-term spectrum within 0.3 dB. `ceiling.py` itself,
+  run on exact versus 0.1 ms-rounded note times, differs from itself by the same 12.3 to 16.5 dB. The gap is the input rounding of the
+  approved renders (up to 2 samples of onset), not the port. The low-alto probe, whose inputs were not rounded, matches (frame median 60 dB).
+- **Inference:** sub-millisecond onset differences, and a splice that falls one pitch period earlier or later inside a held note, are below
+  what a listener would hear. **Untested by ear.**
+- **Exact equality** would need a 44.1 kHz lossless bank: about 13.8 MB instead of 8.26 MB (Observed estimate with the same coder), and
+  twice the decoded memory. **Owner decision**, see 13.9.
+
+**Signal checks** (`signal_checks.py`, same pipeline for the app and the reference; `signal-checks-*.json`). App and reference give the same results:
+- **Clipping:** none (peak at most 0.47).
+- **Clicks:** detector hits only in the tenor, the same in both (4 at 72 BPM, 5 at 60, 2 at 120).
+- **Pitch error** of the two-singer sum: median 2 to 8 cents, p90 8 to 22 cents.
+- **Level steps** at note starts: up to 23 dB, the same in both.
+- **Silent notes** (middle of the note below −50 dB): 0 at 72 and 120 BPM; **3 at 60 BPM, in the reference too**. They are short notes
+  (0.26 s) at 28.7 s and 60.7 s (soprano) and 28.7 s (tenor). They sound for about 80 ms and fade, because the run fit and the 100 ms fade
+  leave nothing for the rest of the note. This is baseline behaviour and was kept.
+
+## 13.3 Isolation and a cappella evidence (Observed)
+
+- **Code:** the instrument's files (`src/audio/recordedChoir/`) create only `AudioBufferSourceNode`s and `GainNode`s. They import nothing from
+  Synth, Organ or the choir voices, except `chooseVoiceType`, which picks S/A/T/B from the part.
+- **Unit tests** (fake Web Audio):
+  - no oscillator or filter starts;
+  - every buffer is at the context rate;
+  - each part alone schedules exactly the units All Parts schedules for it, and Solo and My Part only change the part gains (1/0 and 1/0.25);
+  - Synth and Organ notes stop when the instrument is chosen and none start after;
+  - two rounds through all six instruments leave no duplicate or stale recorded sources.
+- **Chromium (production build):**
+  - The whole hymn started 507 recorded sources and no other kind.
+  - Each part alone and My Part (Alto, Bass) started only recorded sources, and only the chosen part's gain was open.
+  - Eight switches from and to every instrument started only the new instrument's sources (8 of 8).
+  - The loudness of the same bars after 8 switch cycles changed by −0.01 to +0.03 dB.
+- **Offline render:** All Parts equals the sum of the four parts rendered alone, to 6e-8.
+
+## 13.4 Loading, offline, size, memory and CPU
+
+| Item | Figure | Label |
+|---|---|---|
+| Bank download | 8,257,334 bytes, once, only when the instrument is chosen; kept in its own Cache API cache `solfa-recorded-choir-baseline-v1` (survives app updates, not precached) | Observed |
+| Code | separate chunks of about 45 kB uncompressed (worker 15.1 kB, voice 6.5 kB, loader 5.9 kB, baseline 9.0 kB, others); main bundle +3.8 kB (gzip +1.4 kB) for the label, status lines and notice | Observed |
+| Decode | 0.35 s for the whole bank (Node, server core); in the worker in the app | Observed |
+| Decoded bank | 6.68 M samples, Int16 = 13.4 MB, held by the worker | Observed (arithmetic) |
+| Page JS heap after GC, desktop | 5.8 MB before choosing, 6.8 MB after loading, 25 to 27 MB at peak during the hymn, 9 MB at the end | Observed |
+| Built units held at once | at most 18.8 MB (48 kHz, Lift 72 BPM) instead of 41 MB before this change: the builder stays within 20 s of the playing note and lets played units go when there is no loop. Bounded by the window, not the score length | Observed (unit test) |
+| Building CPU | 6.4 to 6.5 s for the 52 s hymn on one server core (12.3 to 12.6% of real time); in a Web Worker | Observed |
+| Main thread at Play | desktop and 360 px, 4× and 6× CPU throttle: 0 or 1 long task (50 to 56 ms); time to first highlight 0.8 to 0.9 s. An earlier build of this branch that built on the page gave, at 6×, 218 long tasks up to 308 ms and rebuffering | Observed |
+| Throttling of the worker | Chromium refuses CPU throttling for workers ("Operation is only supported for pages, not workers"), so a slow phone's worker was **not emulated**. A phone 4 to 6 times slower than this server would need about 50 to 75% of one core during playback | Untested / Inference |
+| Start time | first highlight after Play: 0.7 to 1.5 s (60 to 120 BPM, ready bank); "Preparing the choir: n%" is shown meanwhile | Observed |
+| Offline | after the bank was cached: offline reload, instrument restored, played (80 sources in 5 s), no network request for the bank. The worker script is in the app precache | Observed |
+| Failure | bank blocked online, or cache removed and offline: "Recorded Choir (Baseline) could not be loaded: Failed to fetch. Nothing will play until it loads; no other instrument is used in its place. [Try again]". Play then starts no sources, and the selection stays | Observed |
+| Damaged bank | rejected (never played as noise); a damaged cached copy is deleted and fetched again once | Observed (unit tests) |
+
+If the device cannot keep up, the engine pauses and waits for the builder, then resumes at the same place. After 4 waits in 15 s it stops
+with "Recorded Choir (Baseline) could not keep up on this device, so playback was stopped." It never plays something else.
+
+## 13.5 Practice workflows (Observed; production build, headless Chromium 151, 1280 and 360 px; `workflow-*.json`)
+
+- **Whole hymn** (*Lift Every Voice and Sing*, All Parts, 72 BPM desktop, 120 BPM phone): 507 recorded sources, no errors, peak 0.31 to 0.38.
+- **Each part alone (Solo)** and **My Part** (Alto, Bass): as in 13.3.
+- **Low alto:** no library or sample score has an alto below C4. The probe was imported as **temporary MusicXML**
+  (`docs/audio/data/recorded-baseline/low-alto-probe.musicxml`, the Alleluia with the alto moved down 9 semitones; a range probe, not a score).
+  Alto alone played. The notice read "Alto 22 of 23 notes (up to about 6.7 semitones)".
+- **A♭2 bass:** bass alone through the hymn, 134 sources. The A♭2 notes are the bass's largest shifts, up to 3.3 (m3) and 3.9 (m10) semitones (13.2). Notice: "Bass 4 of 100 notes (up to about 3.7 semitones)".
+- **Long and repeated notes:** the Alleluia sample (notes of 1 to 4 beats, 24 repeated notes) at 60 BPM: 104 sources in 20 s.
+- **Tempi** 60, 72, 96 and 120 BPM: all play. No "Preparing" appeared after the start.
+- **Loop** of bars 3 to 4 at 120 BPM: 14 s, 258 sources, no errors. The unit test checks that each pass schedules the same units one pass length apart.
+- **Highlighting:** highlight changes follow the start of the recorded sound by a median of 2 to 8 ms (p95 20 to 25 ms). The Synth control on the same page gives 12 to 16 ms.
+- **Switching** to and from all five other instruments while playing: 8 of 8 clean.
+- **Layout:** no horizontal overflow at 1280 or 360 px. The label fits the select. Credit, status and notice wrap.
+- **Not done:** a real phone or Safari/iOS (Untested); real speakers (Untested).
+
+## 13.6 Out-of-range notes are shown, not hidden
+
+The baseline shifts every note, however far. That stays, with no silence and no other sound. The instrument now says where it happens.
+When the recordings are loaded, the controls show per part the notes that are more than 1.5 semitones (the baseline's own `MAX_SHIFT`) from
+every note one of the part's singers recorded (`range.ts`). For example:
+"Outside the recorded range (more than 1.5 semitones from any note the singers recorded; these notes are played pitch-shifted, so they
+sound less natural): Soprano 4 of 96 notes (up to about 2.7 semitones); Tenor 8 of 96 notes (up to about 4.7 semitones); Bass 4 of 100
+notes (up to about 3.7 semitones)." The notice uses only the score and the bank header, and does not change the audio.
+
+## 13.7 Tests
+
+- **New and changed tests:** `src/audio/__tests__/recordedChoir.test.ts` (31) and `recordedChoirEngine.test.ts` (14). They cover:
+  - Python RNG and `resample_poly` equality;
+  - the bank codec and damaged files;
+  - choices for all 10 reference voices;
+  - pass plan = scheduler;
+  - the range notice;
+  - a cappella, Solo, My Part, switching and repeated cycles;
+  - failure and retry, tempo, loop and seek;
+  - bounded memory with nothing missed.
+- **Engine-test fixes:** `step()` now fires `ended` like Web Audio, and the engine tests have a 60 s time limit (they build real voices).
+  Before this, a test that timed out kept running into the next one and failed it.
+- **Checks:** `tsc -b` clean, `eslint .` clean, `vitest` **2885 passed, 156 skipped** (baseline 2839 / 156; +46 new), `pnpm run build` passes.
+
+## 13.8 Attribution
+
+Shown under the instrument selector whenever Recorded Choir (Baseline) is selected (`RECORDED_CHOIR_CREDIT_TEXT` in `status.ts`), with links to VocalSet and CC BY 4.0:
+
+> Recorded Choir (Baseline) uses recordings from VocalSet by J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo (ISMIR 2018), licensed CC BY 4.0.
+> Changes: the recordings were cut, resampled to 22.05 kHz, pitch-shifted, joined with cross-fades, lengthened by repeating pitch periods and
+> mixed. Vowel "ah" only. Each part is two solo singers, not a choir; low alto and low bass notes rely on large pitch shifts.
+
+The bank header carries the source, licence and changes as well (Documented: VocalSet, https://doi.org/10.5281/zenodo.1193957, CC BY 4.0).
+
+## 13.9 Limitations, remaining defects and owner decisions
+
+**Limitations**:
+- **No true low alto.** Nothing is recorded below B3 for the altos, so the F3 to A3 range is reached by shifts of up to 6.9 semitones.
+- **Bass below about B2** is shifted (A♭2 by up to 3.9 semitones). The tenor is shifted near C3 and G4, the soprano near F5.
+- **Two solo singers per part**, "ah" only, no words.
+- **Long notes** are made by repeating pitch periods: 28% of the material in Lift, 51% in the Alleluia (12.3).
+- **Only 35% of steps** use recorded transitions. Joins are plain fades. There is no tempo handling.
+- **Loudness:** one fixed output gain, so scores other than Lift are not exactly at −22 dBFS (Lift at 60 and 120 BPM: −22.2 and −21.4 dBFS).
+- **Solo and My Part** mute by part gain, as for every instrument; the muted parts are still built (CPU).
+- **The first Play** needs the 8.26 MB download. The second Play after a whole pass re-plans (about 0.7 s), because played units were let go.
+- **Legal review pending:** VocalSet singers' voice rights, and the volunteer release form (12.10).
+
+**Remaining defects** (Observed, kept because they are the baseline's own):
+- At 60 BPM, 3 short notes fade after about 80 ms (13.2).
+- The tenor has 2 to 5 click-detector hits per pass (in the reference too).
+- The shipped 22.05 kHz bank changes a splice offset in 2 to 3% of units (13.2).
+
+**Owner decisions:**
+1. Listen to the temporary page (13.10) and say whether the in-app version is the sound that was approved.
+2. Keep the 8.26 MB 22.05 kHz bank, or ship the about 13.8 MB 44.1 kHz bank for sample-exact equality.
+3. Whether the out-of-range notice wording is right.
+4. Whether to try pilot recordings as in 13.11.
+
+## 13.10 Temporary listening preview
+
+On branch `preview/recorded-choir-baseline` only, `public/listen-test/` has a page with a "Temporary preview" banner. The service worker skips
+`listen-test/`, so the page is online-only. It compares, loudness-matched (−22 / −28 dBFS, Ogg Vorbis 16 kHz):
+- the **in-app** renders of Recorded Choir (Baseline): Lift All Parts and S, A, T, B; the low-alto probe; Lift All Parts at 60 and 120 BPM;
+- the **approved** baseline files, exactly as the owner heard them;
+- Improved Phrase, Choir Samples, Choir Voice 2 and Choir Voice.
+
+The real app at the same preview URL is the practice-workflow preview.
+
+## 13.11 Design note: pilot alto and bass recordings as an A/B improvement
+
+- Record what `RECORDING-PLAN.md` asks for: scales and arpeggios on "ah" covering F3 (target E3) to D5 for the alto and A♭2 (target E2) to E4 for the bass, including the interval ladders and low-end block.
+- Run the same inventory step (`tools/recorded/inventory.py` plateaus) and append the singers to the bank with `build_bank.py`, as extra singer ids.
+- Make the part-to-singer table (`SINGERS` in `baseline.ts`) one of two variants:
+  - **A**, the approved baseline (unchanged, the default);
+  - **B**, with the pilot singer in place of, or added to, f8/f5 or m3/m10.
+
+  Everything else is the same algorithm, so the A/B difference is the recordings only.
+- B can be a second instrument entry (for example "Recorded Choir (Pilot)") or a listening-page comparison first. The range notice then shows
+  the gain directly (for example the alto's 22 of 23 notes going to 0).
+- Volunteer recordings are not used commercially until the permissions and release form (`VOLUNTEER-RELEASE-FORM-TEMPLATE.md`) are reviewed.
+
+## 13.12 Reproduction
+
+```
+node docs/audio/tools/recorded-baseline/fidelity-app.mjs BASE_DIR OUT.json 16000          # DUMP_DIR=..., NOTES_OUT=..., TEMPI=60,120
+python docs/audio/tools/phrase/render_baseline.py VS INV NOTES.json OUT_DIR lift60 lift120     # reference on the app's own notes
+python docs/audio/tools/recorded-baseline/compare_dumps.py DUMP_DIR REF_DIR lift lowalto
+python docs/audio/tools/recorded-baseline/signal_checks.py DUMP_DIR REF_DIR NOTES.json lift lowalto
+node docs/audio/tools/recorded-baseline/fidelity-dsp.mjs | fidelity-bank.mjs | splice-deviation.mjs ...  # port vs ceiling.py, bank effect
+pnpm run build && node docs/audio/tools/recorded-baseline/workflow.mjs OUT.json                 # VIEWPORTS=desktop|phone, ONLY=sync|throttleFull
+python docs/audio/tools/recorded-baseline/package_listen.py DUMP_DIR DUMP_DIR_TEMPI SNDFILE_LIB OUT_DIR  # listening-page audio
+```

@@ -1,0 +1,262 @@
+{
+ "lift60/soprano": {
+  "app": {
+   "peak": 0.227,
+   "clipped": 0,
+   "silent_notes": 2,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 94,
+   "pitch_median_cents": 4.0,
+   "pitch_p90_cents": 12.5,
+   "level_step_max_db": 17.9
+  },
+  "approved": {
+   "peak": 0.229,
+   "clipped": 0,
+   "silent_notes": 2,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 94,
+   "pitch_median_cents": 4.0,
+   "pitch_p90_cents": 12.5,
+   "level_step_max_db": 17.9
+  }
+ },
+ "lift60/alto": {
+  "app": {
+   "peak": 0.256,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 92,
+   "pitch_median_cents": 5.8,
+   "pitch_p90_cents": 13.4,
+   "level_step_max_db": 16.7
+  },
+  "approved": {
+   "peak": 0.255,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 92,
+   "pitch_median_cents": 5.8,
+   "pitch_p90_cents": 13.4,
+   "level_step_max_db": 16.7
+  }
+ },
+ "lift60/tenor": {
+  "app": {
+   "peak": 0.178,
+   "clipped": 0,
+   "silent_notes": 1,
+   "notes": 96,
+   "clicks": 5,
+   "clicks_per_min": 4.9,
+   "pitch_notes": 95,
+   "pitch_median_cents": 6.8,
+   "pitch_p90_cents": 21.7,
+   "level_step_max_db": 16.7
+  },
+  "approved": {
+   "peak": 0.19,
+   "clipped": 0,
+   "silent_notes": 1,
+   "notes": 96,
+   "clicks": 5,
+   "clicks_per_min": 4.9,
+   "pitch_notes": 95,
+   "pitch_median_cents": 6.8,
+   "pitch_p90_cents": 21.7,
+   "level_step_max_db": 16.7
+  }
+ },
+ "lift60/bass": {
+  "app": {
+   "peak": 0.196,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 100,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 96,
+   "pitch_median_cents": 4.2,
+   "pitch_p90_cents": 12.5,
+   "level_step_max_db": 19.9
+  },
+  "approved": {
+   "peak": 0.191,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 100,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 96,
+   "pitch_median_cents": 4.2,
+   "pitch_p90_cents": 12.5,
+   "level_step_max_db": 19.9
+  }
+ },
+ "lift60/satb": {
+  "app": {
+   "peak": 0.423,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 0,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 0,
+   "pitch_median_cents": NaN,
+   "pitch_p90_cents": NaN,
+   "level_step_max_db": 0
+  },
+  "approved": {
+   "peak": 0.432,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 0,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 0,
+   "pitch_median_cents": NaN,
+   "pitch_p90_cents": NaN,
+   "level_step_max_db": 0
+  }
+ },
+ "lift120/soprano": {
+  "app": {
+   "peak": 0.283,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 40,
+   "pitch_median_cents": 5.6,
+   "pitch_p90_cents": 14.7,
+   "level_step_max_db": 20.0
+  },
+  "approved": {
+   "peak": 0.272,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 40,
+   "pitch_median_cents": 5.6,
+   "pitch_p90_cents": 14.7,
+   "level_step_max_db": 20.0
+  }
+ },
+ "lift120/alto": {
+  "app": {
+   "peak": 0.268,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 41,
+   "pitch_median_cents": 6.9,
+   "pitch_p90_cents": 13.5,
+   "level_step_max_db": 11.0
+  },
+  "approved": {
+   "peak": 0.249,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 41,
+   "pitch_median_cents": 6.9,
+   "pitch_p90_cents": 13.7,
+   "level_step_max_db": 11.0
+  }
+ },
+ "lift120/tenor": {
+  "app": {
+   "peak": 0.215,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 2,
+   "clicks_per_min": 3.9,
+   "pitch_notes": 41,
+   "pitch_median_cents": 7.8,
+   "pitch_p90_cents": 14.3,
+   "level_step_max_db": 8.8
+  },
+  "approved": {
+   "peak": 0.211,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 96,
+   "clicks": 2,
+   "clicks_per_min": 3.9,
+   "pitch_notes": 41,
+   "pitch_median_cents": 7.8,
+   "pitch_p90_cents": 14.3,
+   "level_step_max_db": 8.8
+  }
+ },
+ "lift120/bass": {
+  "app": {
+   "peak": 0.252,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 100,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 41,
+   "pitch_median_cents": 3.9,
+   "pitch_p90_cents": 10.3,
+   "level_step_max_db": 18.7
+  },
+  "approved": {
+   "peak": 0.225,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 100,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 41,
+   "pitch_median_cents": 3.9,
+   "pitch_p90_cents": 10.3,
+   "level_step_max_db": 18.7
+  }
+ },
+ "lift120/satb": {
+  "app": {
+   "peak": 0.466,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 0,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 0,
+   "pitch_median_cents": NaN,
+   "pitch_p90_cents": NaN,
+   "level_step_max_db": 0
+  },
+  "approved": {
+   "peak": 0.436,
+   "clipped": 0,
+   "silent_notes": 0,
+   "notes": 0,
+   "clicks": 0,
+   "clicks_per_min": 0.0,
+   "pitch_notes": 0,
+   "pitch_median_cents": NaN,
+   "pitch_p90_cents": NaN,
+   "level_step_max_db": 0
+  }
+ }
+}

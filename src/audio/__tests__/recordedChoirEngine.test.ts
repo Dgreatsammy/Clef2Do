@@ -10,11 +10,18 @@ import type { Score } from '../../music/types.ts';
 import { buildTimeline } from '../timeline.ts';
 import type { InstrumentId, PlaybackEngine, Timeline } from '../types.ts';
 import { decodeBank } from '../recordedChoir/bank.ts';
-import { getRecordedBank, loadRecordedBank, setRecordedBank } from '../recordedChoir/loader.ts';
+import { getRecordedSource, loadRecordedSource, setRecordedBank } from '../recordedChoir/loader.ts';
 import { getRecordedStatus, RecordedChoirError } from '../recordedChoir/status.ts';
 import { setChoirSamples } from '../choirSamples.ts';
 import { createEngine } from '../engine.ts';
+import { createScheduler } from '../scheduler.ts';
+import { runImportPipeline } from '../../import/pipeline.ts';
+import { BUILD_AHEAD, createRecordedChoirVoice } from '../recordedChoir/voice.ts';
 import { FakeContext, FakeGain, FakeBufferSource } from './fakeAudio.ts';
+
+// These tests build real baseline voices from the shipped bank (several seconds of CPU per engine on a slow machine), so the
+// default 5 s limit is too short; a test that timed out would also keep running into the next one and corrupt it.
+vi.setConfig({ testTimeout: 60_000 });
 
 const RECORDED: InstrumentId = 'recorded-choir-baseline';
 const toArrayBuffer = (b: Buffer): ArrayBuffer => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
@@ -48,10 +55,24 @@ async function drive<T>(promise: Promise<T>): Promise<T> {
   if (failure !== undefined) throw failure;
   return value as T;
 }
+/** As Web Audio does: a source's `ended` event fires once it has played to its end or reached its stop time. */
+const fired = new WeakSet<FakeBufferSource>();
+function fireEnded(context: FakeContext): void {
+  for (const s of context.bufferSources) {
+    if (fired.has(s) || s.starts.length === 0 || s.onended === null) continue;
+    const natural = (s.starts[0]?.when ?? 0) - (s.starts[0]?.offset ?? 0) + (s.buffer?.duration ?? 0);
+    const end = Math.min(natural, ...s.stops);
+    if (context.currentTime >= end) {
+      fired.add(s);
+      s.onended();
+    }
+  }
+}
 /** Moves the audio clock and the timers on together, as a running browser does. */
-async function step(seconds: number): Promise<void> {
+async function step(seconds: number, context: FakeContext = ctx): Promise<void> {
   for (let i = 0; i < Math.round(seconds / 0.025); i++) {
-    ctx.currentTime += 0.025;
+    context.currentTime += 0.025;
+    fireEnded(context);
     await vi.advanceTimersByTimeAsync(25);
   }
 }
@@ -234,19 +255,19 @@ describe('when the recordings cannot be loaded', () => {
     const status = getRecordedStatus();
     expect(status.phase).toBe('failed');
     expect(status.message).toContain('Recorded Choir (Baseline) could not be loaded');
-    expect(getRecordedBank()).toBeNull();
+    expect(getRecordedSource()).toBeNull();
   });
 
   it('rejects a bank that downloads damaged, and a retry after the network is back works', async () => {
     setRecordedBank(null);
     const good = toArrayBuffer(readFileSync(join(process.cwd(), 'public/audio/recorded-choir/recorded-choir-baseline.bin')));
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(good.slice(0, 5000))));
-    await expect(drive(loadRecordedBank())).rejects.toBeInstanceOf(RecordedChoirError);
+    await expect(drive(loadRecordedSource())).rejects.toBeInstanceOf(RecordedChoirError);
     expect(getRecordedStatus().phase).toBe('failed');
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(good)));
-    await drive(loadRecordedBank());
+    await drive(loadRecordedSource());
     expect(getRecordedStatus().phase).toBe('ready');
-    expect(getRecordedBank()).not.toBeNull();
+    expect(getRecordedSource()).not.toBeNull();
   });
 
   it('fails the same way when the instrument is chosen while Synth is playing: Synth stops, nothing replaces it', async () => {
@@ -295,8 +316,10 @@ describe('tempo, loop and seeking', () => {
     await drive(engine.play());
     const pass = ((timeline.measureStartBeats[1] ?? timeline.totalBeats) * 60) / 120;
     await step(pass * 3 + 0.5);
-    const byBuffer = new Map<unknown, number[]>();
-    for (const s of recordedSources()) byBuffer.set(s.buffer, [...(byBuffer.get(s.buffer) ?? []), startOf(s)]);
+    // A unit's AudioBuffer is made again for each pass (it is dropped when its sources end), so units are told apart by content.
+    const byBuffer = new Map<string, number[]>();
+    const key = (s: FakeBufferSource): string => `${partOf(s)}:${s.buffer?.length}:${Array.from(s.buffer?.getChannelData() ?? []).slice(1000, 1100).reduce((a, b) => a + b, 0).toFixed(6)}`;
+    for (const s of recordedSources()) byBuffer.set(key(s), [...(byBuffer.get(key(s)) ?? []), startOf(s)]);
     const repeated = [...byBuffer.values()].filter((t) => t.length >= 3);
     expect(repeated.length).toBeGreaterThan(0);
     for (const times of repeated) {
@@ -315,5 +338,58 @@ describe('tempo, loop and seeking', () => {
     expect(sources.length).toBeGreaterThan(0);
     // Nothing starts before the seek point's audio time.
     for (const s of sources) expect(startOf(s)).toBeGreaterThanOrEqual(0.04);
+  });
+});
+
+describe('memory on a long score (Lift Every Voice and Sing, 52 s at 72 BPM)', () => {
+  it('builds at most BUILD_AHEAD seconds ahead, lets played units go, and a new Play from the start plans again with nothing missed', async () => {
+    const result = await runImportPipeline(new File([new Uint8Array(readFileSync(join(process.cwd(), 'public/library/lift-every-voice-and-sing-7606a3f0.mxl')))], 'lift.mxl'));
+    if (!result.ok) throw new Error(result.error.message);
+    const lift = buildTimeline(result.value);
+    const partVoices = result.value.parts.map((p) => p.voice);
+    const context = new FakeContext();
+    const dests = result.value.parts.map(() => context.createGain());
+    const voice = createRecordedChoirVoice(context as unknown as BaseAudioContext, dests as unknown as AudioNode[], bank);
+    const request = { timeline: lift, partVoices, bpm: 72, loop: null, fromBeat: 0 };
+    await drive(voice.prepare(request));
+    // Left alone, the builder stops near the horizon instead of building the whole hymn.
+    for (let i = 0; i < 400; i++) await vi.advanceTimersByTimeAsync(5);
+    const idle = voice.builtUntil();
+    expect(idle).toBeGreaterThan(BUILD_AHEAD - 1);
+    expect(idle).toBeLessThan(BUILD_AHEAD + 8);
+    const scheduled: number[] = [];
+    const scheduler = createScheduler({
+      timeline: lift,
+      clock: { now: () => context.currentTime },
+      sink: { schedule: (n) => (scheduled.push(n.startTime), voice.play(n)), cancelAll: () => undefined },
+      setTimer: (run, ms) => globalThis.setTimeout(run, ms),
+      clearTimer: (h) => globalThis.clearTimeout(h as number),
+      tempo: 72,
+    });
+    voice.beginPass();
+    scheduler.play(0);
+    await step(40, context);
+    const mid = voice.stats();
+    // The horizon followed the playing position, units that had played were let go, and nothing was missing.
+    expect(voice.builtUntil()).toBeGreaterThan(40);
+    expect(mid.releasedUnits).toBeGreaterThan(100);
+    expect(mid.missed).toBe(0);
+    expect(mid.bufferBytes).toBeLessThan(mid.peakBufferBytes);
+    await step(16, context);
+    const end = voice.stats();
+    expect(end.missed).toBe(0);
+    expect(voice.takeMissed()).toBe(false);
+    // Peak memory of the units: well under the whole hymn's units at this rate (about 41 MB at 48 kHz, report 13).
+    expect(end.peakBufferBytes).toBeLessThan(28e6);
+    // Play again from the start: the played units are gone, so the plan is made again, and every note finds its units.
+    await drive(voice.prepare(request));
+    const before = context.bufferSources.length;
+    voice.beginPass();
+    scheduler.play(0);
+    await step(3, context);
+    expect(context.bufferSources.length).toBeGreaterThan(before);
+    expect(voice.takeMissed()).toBe(false);
+    scheduler.stop();
+    voice.dispose();
   });
 });

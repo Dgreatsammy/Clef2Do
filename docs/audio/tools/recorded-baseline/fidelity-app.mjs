@@ -13,10 +13,14 @@ import { resamplePoly } from '../../../../src/audio/recordedChoir/resamplePoly.t
 
 const [baseDir, outFile, rateArg] = process.argv.slice(2);
 const ctxRate = Number(rateArg || 16000);
-const PASSAGES = [
-  { id: 'lift', file: 'public/library/lift-every-voice-and-sing-7606a3f0.mxl', tempo: 72 },
-  { id: 'lowalto', file: 'src/import/samples/alleluia.musicxml', tempo: 60, altoShift: -9, onlyPart: 1 },
-];
+// TEMPI=60,120 renders Lift at those tempi instead (ids lift60, lift120), to check the port away from the approved render tempo:
+// run ceiling.py on the same notes (NOTES_OUT, then render_baseline.py) and compare.
+const PASSAGES = process.env.TEMPI
+  ? process.env.TEMPI.split(',').map((t) => ({ id: `lift${t}`, file: 'public/library/lift-every-voice-and-sing-7606a3f0.mxl', tempo: Number(t) }))
+  : [
+      { id: 'lift', file: 'public/library/lift-every-voice-and-sing-7606a3f0.mxl', tempo: 72 },
+      { id: 'lowalto', file: 'src/import/samples/alleluia.musicxml', tempo: 60, altoShift: -9, onlyPart: 1 },
+    ];
 const server = await startVite(5233);
 const browser = await launch();
 const page = await browser.newPage();
@@ -29,7 +33,7 @@ for (const p of PASSAGES) {
     const { runImportPipeline } = await import('/src/import/pipeline.ts');
     const { buildTimeline } = await import('/src/audio/timeline.ts');
     const { createScheduler } = await import('/src/audio/scheduler.ts');
-    const { loadRecordedBank } = await import('/src/audio/recordedChoir/loader.ts');
+    const { loadRecordedSource } = await import('/src/audio/recordedChoir/loader.ts');
     const { createRecordedChoirVoice } = await import('/src/audio/recordedChoir/voice.ts');
     const score = (await runImportPipeline(new File([new Uint8Array(bytes)], p.file.split('/').pop()))).value;
     let timeline = buildTimeline(score);
@@ -38,7 +42,7 @@ for (const p of PASSAGES) {
       timeline = { ...timeline, parts: timeline.parts.map((part) => (part.partIndex === p.onlyPart ? { ...part, notes: part.notes.map((n) => ({ ...n, frequency: n.frequency * 2 ** (p.altoShift / 12) })) } : { ...part, notes: [] })) };
     }
     const partVoices = score.parts.map((x) => x.voice);
-    const bank = await loadRecordedBank();
+    const source = await loadRecordedSource();
     // The real scheduler on a fake clock gives the notes exactly as the engine would receive them.
     const collect = () => {
       let now = 0;
@@ -56,10 +60,19 @@ for (const p of PASSAGES) {
     };
     const notes = collect();
     const seconds = Math.max(...notes.map((n) => n.startTime + n.duration)) + 0.7;
-    const renderMix = async (gains) => {
+    // Records what the builder (in the worker, as in the app) chose for every unit: recording, run length and pitch shift.
+    const choices = [];
+    const recording = {
+      start: (plan, jobs, rate, sink) => source.builder.start(plan, jobs, rate, { unit: (id, u) => { choices.push({ part: jobs[u.job].partIndex, singer: jobs[u.job].singer, firstNote: u.firstNote, noteCount: u.noteCount, file: u.file, kind: u.kind, shift: u.shift }); sink.unit(id, u); }, done: sink.done, error: sink.error }),
+      stop: (plan) => source.builder.stop(plan),
+      setHorizon: (plan, seconds) => source.builder.setHorizon(plan, seconds),
+      setActive: (a) => source.builder.setActive(a),
+      dispose: () => {},
+    };
+    const renderMix = async (gains, record = false) => {
       const ctx = new OfflineAudioContext(1, Math.ceil(seconds * ctxRate), ctxRate);
       const dests = gains.map((g) => { const n = ctx.createGain(); n.gain.value = g; n.connect(ctx.destination); return n; });
-      const voice = createRecordedChoirVoice(ctx, dests, bank);
+      const voice = createRecordedChoirVoice(ctx, dests, record ? recording : source.builder);
       const t0 = performance.now();
       await voice.prepare({ timeline, partVoices, bpm: p.tempo, loop: null, fromBeat: 0, lead: 1e9 });
       // lead 1e9 waits for the whole plan: the fidelity run needs every unit.
@@ -76,13 +89,14 @@ for (const p of PASSAGES) {
       const u8 = new Uint8Array(data.buffer.slice(0));
       let bin = '';
       for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
-      return { b64: btoa(bin), prepareMs, renderMs, missed, stats };
+      return { b64: btoa(bin), prepareMs, renderMs, missed, stats, mode: source.mode };
     };
     const partsPresent = timeline.parts.map((part) => part.notes.length > 0);
     const { planPass } = await import('/src/audio/recordedChoir/plan.ts');
     const pass = planPass(timeline, p.tempo, null, 0);
     const out = { seconds, notes: notes.length, parts: {}, missedAny: false, passNotes: pass.parts.flatMap((list, partIndex) => list.map((n) => ({ partIndex, frequency: n.frequency, startTime: n.start, duration: n.duration }))) };
-    out.satb = await renderMix(partsPresent.map(() => 1));
+    out.satb = await renderMix(partsPresent.map(() => 1), true);
+    out.choices = choices;
     for (let i = 0; i < partsPresent.length; i++) if (partsPresent[i]) out.parts[i] = await renderMix(partsPresent.map((_, j) => (j === i ? 1 : 0)));
     return out;
   }, { p, bytes, ctxRate });
@@ -171,6 +185,22 @@ function compare(app, ref, fit) {
   const toneDiff = Object.fromEntries(['100-250', '250-500', '500-1k', '1k-2k', '2k-4k', '4k-6k', '6k-7.5k'].map((n, i) => [n, +(ba[i] - br[i]).toFixed(2)]));
   return { ...frames(app, ref, g), toneDiffDb: toneDiff, gainApplied: +g.toFixed(4), snrDb: +(10 * Math.log10(rr / (e + 1e-30))).toFixed(1), bestLagSamples: bestLag, activeRmsDbApp: +ACTIVE(Float64Array.from(app, (v) => g * v), 16000).toFixed(2), activeRmsDbRef: +ACTIVE(ref, 16000).toFixed(2) };
 }
+const refChoices = JSON.parse(readFileSync(path.join(repoRoot, 'docs/audio/data/recorded-baseline/reference-choices.json'), 'utf8'));
+/** Note by note: the in-app units against ceiling.py's segment list and per-note shifts (reference-choices.json). */
+function compareChoices(pid, choices) {
+  const names = ['soprano', 'alto', 'tenor', 'bass'];
+  const voices = {};
+  for (const [key, ref] of Object.entries(refChoices[pid] ?? {})) {
+    const [part, singer] = key.split('__');
+    const units = choices.filter((c) => names[c.part] === part && c.singer === Number(singer)).sort((a, b) => a.firstNote - b.firstNote);
+    const segs = units.map((u) => [u.file, u.kind === 'phrase' ? `phrase x${u.noteCount}` : 'isolated']);
+    const shifts = units.flatMap((u) => Array(u.noteCount).fill(Math.abs(u.shift)));
+    const segMatch = segs.filter((s, i) => ref.segments[i] && s[0] === ref.segments[i][0] && s[1] === ref.segments[i][1]).length;
+    const shiftErr = Math.max(0, ...shifts.map((s, i) => Math.abs(s - ref.shifts[i])));
+    voices[key] = { singer: ref.singer, notes: ref.shifts.length, units: units.length, refUnits: ref.segments.length, unitsIdentical: segMatch, shiftsCompared: Math.min(shifts.length, ref.shifts.length), maxShiftDifference: +shiftErr.toExponential(2), notesBeyond1p5: shifts.filter((s) => s > 1.5 + 1e-6).length, maxShift: +Math.max(...shifts).toFixed(2) };
+  }
+  return voices;
+}
 const report = {};
 for (const p of PASSAGES) {
   const r = results[p.id];
@@ -197,7 +227,7 @@ for (const p of PASSAGES) {
       rows.allParts_minus_sumOfParts_maxAbs = worst;
     }
   }
-  report[p.id] = { seconds: r.seconds, notes: r.notes, ctxRate, prepareMsAllParts: Math.round(r.satb.prepareMs), offlineRenderMs: Math.round(r.satb.renderMs), missed: r.satb.missed, stats: r.satb.stats, rows };
+  report[p.id] = { choices: compareChoices(p.id, r.choices), seconds: r.seconds, notes: r.notes, ctxRate, prepareMsAllParts: Math.round(r.satb.prepareMs), offlineRenderMs: Math.round(r.satb.renderMs), missed: r.satb.missed, stats: r.satb.stats, rows };
 }
 writeFileSync(outFile, JSON.stringify(report, null, 1));
 console.log(JSON.stringify(report, null, 1).slice(0, 6000));

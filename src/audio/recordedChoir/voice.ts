@@ -1,36 +1,32 @@
 // Recorded Choir (Baseline): the playback side. It plans the approved baseline for a pass (the notes the scheduler will
-// hand over, see plan.ts), builds each singer's voice unit by unit in time order while playback runs (baseline.ts), turns
-// each unit into a 16 kHz AudioBuffer and schedules it when the scheduler reaches its first note.
+// hand over, see plan.ts), has a Builder (builder.ts, in a Web Worker where the browser has one) build each singer's voice unit
+// by unit in time order while playback runs, and schedules each unit when the scheduler reaches its first note.
 //
 //  - Only AudioBufferSourceNodes make sound: there is no oscillator, no Synth and no organ anywhere in this file.
 //  - Each unit goes through its own gain node (for a click-free stop) into the part's gain node, so Solo, My Part and
 //    the volume controls act on it like on every other instrument.
-//  - 16 kHz is the rate of the listening files the owner approved (`to_wav` in ceiling.py). Each unit is converted with the same
-//    polyphase filter (resample_poly 160/441) onto the same global 16 kHz grid, so the sum of the units is that file's signal. They
-//    are kept as 16-bit integers (about 13 MB for a whole hymn). When a unit is about to play it is converted to the context's own
-//    rate with a high-quality filter (cutoff 8 kHz), because Chromium's AudioBufferSourceNode would otherwise interpolate
-//    16 kHz audio linearly (measured: -4 dB at 6 kHz and images above 8 kHz; resampler-probe.mjs). The fixed output gain below is the
-//    approved files' loudness rule applied once to Lift Every Voice and Sing, since a streaming instrument cannot normalise a
-//    file it has not yet built.
-//  - The work is done in slices of a few milliseconds between event-loop turns, so the page stays responsive.
+//  - Units arrive as 16-bit samples at the context's own rate (see builder.ts). The AudioBuffer of a unit is made when it is
+//    scheduled and dropped when its sources have ended, so only the units that are playing exist as float buffers.
+//  - Memory stays bounded on long scores: the builder works at most BUILD_AHEAD seconds ahead of the notes being played, and
+//    without a loop a unit that has played to its end is let go (a later Play or a seek back plans again; a loop keeps its units).
+//  - The fixed output gain below is the approved files' loudness rule applied once to Lift Every Voice and Sing (all four parts
+//    at -22 dBFS active RMS), because a streaming instrument cannot normalise a file it has not yet built.
 import { chooseVoiceType } from '../choirVoice.ts';
 import type { NoteHandle } from '../synthesiser.ts';
 import type { LoopRange, PartVoice, ScheduledNote, Timeline } from '../types.ts';
-import { buildVoice, emptyStat, PART_NAMES, SINGERS, voiceSeed, type PartName, type VoiceNote, type VoiceStat, type VoiceUnit } from './baseline.ts';
+import { PART_NAMES, SINGERS, voiceSeed, type PartName } from './baseline.ts';
 import type { RecordedBank } from './bank.ts';
+import { BUFFER_RATE, UnitBuilder, type Builder, type BuilderJob, type BuilderOptions, type BuiltUnit } from './builder.ts';
 import { planPass, type PassNote, type PassPlan } from './plan.ts';
-import { resamplePoly, resamplePolyAt } from './resamplePoly.ts';
 import { RecordedChoirError, setRecordedStatus } from './status.ts';
 
-/** Sample rate of the buffers (the approved listening files). */
-export const BUFFER_RATE = 16000;
+export { BUFFER_RATE };
 /** Loudness: Lift Every Voice and Sing, all four parts, has an active RMS of -22 dBFS with this gain (as in the approved files). */
 export const OUTPUT_GAIN = 0.35092;
 /** Seconds of every voice that must be built before playback starts. */
 export const START_LEAD = 3;
-/** Seconds of every voice that must be ahead of the playing position, or playback waits for the planner. */
-export const KEEP_LEAD = 1;
-const SLICE_MS = 8;
+/** Seconds of every voice the builder may build ahead of the note being played. */
+export const BUILD_AHEAD = 20;
 const STOP_FADE = 0.012;
 const STOP_PAD = 0.05;
 const SAME_START = 0.004;
@@ -48,12 +44,12 @@ export interface PrepareRequest {
 }
 
 interface Unit {
-  /** The unit at 16 kHz on the pass's global grid: 16-bit samples times `scale`. */
+  readonly job: Job;
+  /** The unit at the context's rate: 16-bit samples times `scale`. */
   readonly samples: Int16Array;
   readonly scale: number;
-  /** Seconds the unit lasts. */
   readonly duration: number;
-  /** The AudioBuffer at the context's rate while it is scheduled (made on demand, dropped when its sources have ended). */
+  /** The AudioBuffer while it is scheduled (made on demand, dropped when its sources have ended). */
   buffer: AudioBuffer | null;
   live: number;
   /** Seconds from the pass start to the start of the unit's first sample. */
@@ -67,23 +63,31 @@ interface Unit {
 
 interface Job {
   readonly partIndex: number;
-  readonly singer: number;
   readonly notes: readonly PassNote[];
-  readonly generator: Generator<VoiceUnit | undefined, void>;
-  readonly stat: VoiceStat;
   readonly units: (Unit | undefined)[];
+  /** Notes whose unit has played to its end and been let go: their audio is in the past, so there is nothing left to play. */
+  readonly released: boolean[];
   /** Pass time up to which this voice is built. */
   frontier: number;
   done: boolean;
 }
 
 interface Plan {
+  readonly id: number;
   /** Identifies the plan without its start: the same tempo, region and voices. */
   readonly baseKey: string;
   readonly pass: PassPlan;
   readonly jobs: Job[];
   /** Per part: note index in the timeline -> position in the pass list. */
   readonly posOf: Map<number, number>[];
+  /** What the builder is asked to build; handed over by `launch`. */
+  readonly specs: readonly BuilderJob[];
+  /** A loop plays the plan again and again, so it keeps its units. */
+  readonly loops: boolean;
+  /** Pass time up to which the builder may build. */
+  horizon: number;
+  /** Pass time before which units have been let go after playing: the plan can only be resumed from here on. */
+  releasedUntil: number;
 }
 
 interface Waiter {
@@ -94,7 +98,7 @@ interface Waiter {
 }
 
 export interface RecordedStats {
-  /** Units built, seconds of audio they hold, and the bytes they occupy (16-bit samples). */
+  /** Units built, seconds of audio they hold, and the bytes they occupy (16-bit samples at the context's rate). */
   buffers: number;
   bufferSeconds: number;
   bufferBytes: number;
@@ -102,23 +106,23 @@ export interface RecordedStats {
   liveBuffers: number;
   peakLiveBuffers: number;
   nodes: number;
-  planMs: number;
-  slices: number;
-  longestSliceMs: number;
   unitsBuilt: number;
   missed: number;
+  /** Units let go after they had played (no loop), and the most bytes of units held at one time. */
+  releasedUnits: number;
+  peakBufferBytes: number;
 }
 
 export interface RecordedChoirVoice {
   /** Builds the plan for this pass (reusing an identical one) and resolves when `lead` seconds of every voice are ready. */
   prepare(request: PrepareRequest): Promise<void>;
-  /** Resolves when every voice of the current plan is built up to `seconds` from the pass start (or finished). */
+  /** Resolves when every voice of the current plan is built up to `seconds` from the plan's start (or finished). */
   ready(seconds: number): Promise<void>;
   /** Schedules the unit(s) of a note. Returns a handle that stops them. */
   play(note: ScheduledNote): NoteHandle;
   /** A new playing pass starts (play, seek, resume): note indices may start again from any value. */
   beginPass(): void;
-  /** True once if a note found no built unit (the planner is behind) or a plan that does not match the tempo. */
+  /** True once if a note found no built unit (the builder is behind) or a plan that does not match the tempo. */
   takeMissed(): boolean;
   /** Seconds from the plan's start up to which every voice is built. */
   builtUntil(): number;
@@ -133,122 +137,31 @@ export interface RecordedChoirVoice {
   dispose(): void;
 }
 
-export interface VoiceOptions {
-  /** Yields to the event loop between slices. Default: a zero timeout. */
-  yieldNow?: () => Promise<void>;
-  /** Clock for slicing, in ms. Default performance.now. */
-  now?: () => number;
-}
+const isBank = (source: RecordedBank | Builder): source is RecordedBank => 'singer' in source;
 
-const defaultYield = (): Promise<void> => new Promise((resolve) => globalThis.setTimeout(resolve, 0));
-
-export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: readonly AudioNode[], bank: RecordedBank, options: VoiceOptions = {}): RecordedChoirVoice {
-  const yieldNow = options.yieldNow ?? defaultYield;
-  const clock = options.now ?? ((): number => performance.now());
+export function createRecordedChoirVoice(
+  ctx: BaseAudioContext,
+  destinations: readonly AudioNode[],
+  source: RecordedBank | Builder,
+  options: BuilderOptions = {},
+): RecordedChoirVoice {
+  const ownBuilder = isBank(source);
+  const builder: Builder = isBank(source) ? new UnitBuilder(source, options) : source;
   let plan: Plan | null = null;
   /** Used for passes after the first when the first pass started in the middle of a loop region. */
   let loopPlan: Plan | null = null;
+  let nextPlanId = 1;
   let waiters: Waiter[] = [];
-  let pumping = false;
   let active = false;
   let disposed = false;
   let missed = false;
   const lastIndex = new Map<number, number>();
   const partPass = new Map<number, number>();
-  const stats: RecordedStats = { buffers: 0, bufferSeconds: 0, bufferBytes: 0, liveBuffers: 0, peakLiveBuffers: 0, nodes: 0, planMs: 0, slices: 0, longestSliceMs: 0, unitsBuilt: 0, missed: 0 };
+  const stats: RecordedStats = { buffers: 0, bufferSeconds: 0, bufferBytes: 0, liveBuffers: 0, peakLiveBuffers: 0, nodes: 0, unitsBuilt: 0, missed: 0, releasedUnits: 0, peakBufferBytes: 0 };
+  const plans = new Map<number, Plan>();
 
   const typeOf = (timeline: Timeline, partVoices: readonly PartVoice[], index: number): PartName =>
     chooseVoiceType(partVoices[index], timeline.parts[index]?.notes.map((n) => n.frequency) ?? []) as PartName;
-
-  function createPlan(request: PrepareRequest, from: number | undefined): Plan {
-    const pass = planPass(request.timeline, request.bpm, request.loop, from);
-    const jobs: Job[] = [];
-    const posOf: Map<number, number>[] = [];
-    pass.parts.forEach((notes, partIndex) => {
-      const map = new Map<number, number>();
-      notes.forEach((n, pos) => map.set(n.index, pos));
-      posOf.push(map);
-      if (notes.length === 0) return;
-      const type = typeOf(request.timeline, request.partVoices, partIndex);
-      const satb = PART_NAMES.indexOf(type);
-      const voiceNotes: VoiceNote[] = notes.map((n) => ({ midi: n.midi, start: n.start, duration: n.duration }));
-      for (let singer = 0; singer < 2; singer++) {
-        const stat = emptyStat(notes.length);
-        const id = SINGERS[type][singer] as string;
-        jobs.push({
-          partIndex,
-          singer,
-          notes,
-          stat,
-          generator: buildVoice(bank.singer(id), voiceNotes, voiceSeed(satb, singer), stat),
-          units: new Array<Unit | undefined>(notes.length).fill(undefined),
-          frontier: 0,
-          done: false,
-        });
-      }
-    });
-    const types = request.timeline.parts.map((_, i) => typeOf(request.timeline, request.partVoices, i)).join(',');
-    return { baseKey: `${request.bpm}|${pass.regionStart}|${pass.regionEnd}|${types}`, pass, jobs, posOf };
-  }
-
-  function release(p: Plan | null): void {
-    if (p === null) return;
-    for (const job of p.jobs) {
-      for (const unit of job.units) {
-        if (unit !== undefined) {
-          stats.buffers -= 1;
-          stats.bufferSeconds -= unit.duration;
-          stats.bufferBytes -= unit.samples.length * 2;
-        }
-      }
-      job.units.fill(undefined);
-      job.generator.return();
-    }
-  }
-
-  function accept(job: Job, unit: VoiceUnit): void {
-    // Onto the global 16 kHz grid of the pass (what the approved files are written on), kept as 16-bit integers.
-    const { first, samples } = resamplePolyAt(unit.seg, 160, 441, unit.pos);
-    let peak = 0;
-    for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i] as number));
-    const scale = peak > 0 ? peak / 32767 : 1;
-    const ints = new Int16Array(samples.length);
-    for (let i = 0; i < samples.length; i++) ints[i] = Math.round((samples[i] as number) / scale);
-    const built: Unit = {
-      samples: ints,
-      scale,
-      duration: ints.length / BUFFER_RATE,
-      buffer: null,
-      live: 0,
-      startRel: first / BUFFER_RATE,
-      firstPos: unit.firstNote,
-      count: unit.noteCount,
-      scheduledStart: Number.NaN,
-      scheduledEnd: 0,
-    };
-    for (let p = unit.firstNote; p < unit.firstNote + unit.noteCount; p++) job.units[p] = built;
-    job.frontier = job.notes[unit.firstNote + unit.noteCount]?.start ?? Number.POSITIVE_INFINITY;
-    stats.buffers += 1;
-    stats.bufferSeconds += built.duration;
-    stats.bufferBytes += ints.length * 2;
-    stats.unitsBuilt += 1;
-  }
-
-  /** The unit as an AudioBuffer at the context's own rate (a polyphase filter with its cutoff at 8 kHz), made once while it plays. */
-  function materialise(unit: Unit): AudioBuffer {
-    if (unit.buffer !== null) return unit.buffer;
-    const gain = unit.scale * OUTPUT_GAIN;
-    const floats = new Float32Array(unit.samples.length);
-    for (let i = 0; i < floats.length; i++) floats[i] = (unit.samples[i] as number) * gain;
-    const rate = ctx.sampleRate;
-    const data = rate === BUFFER_RATE ? floats : resamplePoly(floats, rate, BUFFER_RATE);
-    const buffer = ctx.createBuffer(1, Math.max(1, data.length), rate);
-    buffer.getChannelData(0).set(data);
-    unit.buffer = buffer;
-    stats.liveBuffers += 1;
-    stats.peakLiveBuffers = Math.max(stats.peakLiveBuffers, stats.liveBuffers);
-    return buffer;
-  }
 
   /** Pass time up to which every voice of the plan is built (infinite when all are finished). */
   function minFrontier(p: Plan): number {
@@ -257,11 +170,8 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
     return low;
   }
 
-  function pending(p: Plan | null): Job | null {
-    if (p === null) return null;
-    let best: Job | null = null;
-    for (const job of p.jobs) if (!job.done && (best === null || job.frontier < best.frontier)) best = job;
-    return best;
+  function wantActive(): boolean {
+    return active || waiters.length > 0;
   }
 
   function checkWaiters(): void {
@@ -272,64 +182,139 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
       }
       return true;
     });
+    builder.setActive(wantActive());
   }
 
-  function fail(error: Error): void {
+  function fail(message: string): void {
+    const error = new RecordedChoirError(`Recorded Choir (Baseline) could not build the voices: ${message}`);
     const wanted = waiters;
     waiters = [];
     for (const w of wanted) w.reject(error);
     setRecordedStatus({ phase: 'failed', message: error.message });
   }
 
-  async function pump(): Promise<void> {
-    if (pumping) return;
-    pumping = true;
-    try {
-      while (!disposed && (active || waiters.length > 0)) {
-        // The first-pass plan comes first; the loop plan (if any) is built when the first is complete.
-        const job = pending(plan) ?? pending(loopPlan);
-        if (job === null) {
-          checkWaiters();
-          break;
-        }
-        const t0 = clock();
-        let progressed = false;
-        try {
-          while (clock() - t0 < SLICE_MS) {
-            const step = job.generator.next();
-            if (step.done === true) {
-              job.done = true;
-              job.frontier = Number.POSITIVE_INFINITY;
-              progressed = true;
-              break;
-            }
-            if (step.value !== undefined) {
-              accept(job, step.value);
-              progressed = true;
-              break;
-            }
-          }
-        } catch (error: unknown) {
-          fail(new RecordedChoirError(`Recorded Choir (Baseline) could not build the voices: ${error instanceof Error ? error.message : 'unknown error'}`));
-          break;
-        }
-        const spent = clock() - t0;
-        stats.planMs += spent;
-        stats.slices += 1;
-        stats.longestSliceMs = Math.max(stats.longestSliceMs, spent);
-        if (progressed) checkWaiters();
-        await yieldNow();
+  const sink = {
+    unit(planId: number, unit: BuiltUnit): void {
+      const p = plans.get(planId);
+      const job = p?.jobs[unit.job];
+      if (p === undefined || job === undefined) return;
+      const built: Unit = {
+        job,
+        samples: unit.samples,
+        scale: unit.scale,
+        duration: unit.samples.length / ctx.sampleRate,
+        buffer: null,
+        live: 0,
+        startRel: unit.start,
+        firstPos: unit.firstNote,
+        count: unit.noteCount,
+        scheduledStart: Number.NaN,
+        scheduledEnd: 0,
+      };
+      for (let i = unit.firstNote; i < unit.firstNote + unit.noteCount; i++) job.units[i] = built;
+      job.frontier = job.notes[unit.firstNote + unit.noteCount]?.start ?? Number.POSITIVE_INFINITY;
+      stats.buffers += 1;
+      stats.bufferSeconds += built.duration;
+      stats.bufferBytes += built.samples.length * 2;
+      stats.peakBufferBytes = Math.max(stats.peakBufferBytes, stats.bufferBytes);
+      stats.unitsBuilt += 1;
+      checkWaiters();
+    },
+    done(planId: number, jobIndex: number): void {
+      const job = plans.get(planId)?.jobs[jobIndex];
+      if (job === undefined) return;
+      job.done = true;
+      job.frontier = Number.POSITIVE_INFINITY;
+      checkWaiters();
+    },
+    error: fail,
+  };
+
+  function createPlan(request: PrepareRequest, from: number | undefined): Plan {
+    const pass = planPass(request.timeline, request.bpm, request.loop, from);
+    const jobs: Job[] = [];
+    const specs: BuilderJob[] = [];
+    const posOf: Map<number, number>[] = [];
+    pass.parts.forEach((notes, partIndex) => {
+      const map = new Map<number, number>();
+      notes.forEach((n, pos) => map.set(n.index, pos));
+      posOf.push(map);
+      if (notes.length === 0) return;
+      const type = typeOf(request.timeline, request.partVoices, partIndex);
+      const satb = PART_NAMES.indexOf(type);
+      const voiceNotes = notes.map((n) => ({ midi: n.midi, start: n.start, duration: n.duration }));
+      for (let singer = 0; singer < 2; singer++) {
+        jobs.push({ partIndex, notes, units: new Array<Unit | undefined>(notes.length).fill(undefined), released: new Array<boolean>(notes.length).fill(false), frontier: 0, done: false });
+        specs.push({ partIndex, singer, singerId: SINGERS[type][singer] as string, seed: voiceSeed(satb, singer), notes: voiceNotes });
       }
-    } finally {
-      pumping = false;
+    });
+    const types = request.timeline.parts.map((_, i) => typeOf(request.timeline, request.partVoices, i)).join(',');
+    return { id: nextPlanId++, baseKey: `${request.bpm}|${pass.regionStart}|${pass.regionEnd}|${types}`, pass, jobs, posOf, specs, loops: request.loop !== null, horizon: BUILD_AHEAD, releasedUntil: 0 };
+  }
+
+  /** Has the builder build the plan. */
+  function launch(p: Plan): void {
+    plans.set(p.id, p);
+    builder.start(p.id, p.specs, ctx.sampleRate, sink);
+    builder.setHorizon(p.id, p.horizon);
+  }
+
+  /** Lets the builder go on to `seconds` of pass time (it is told only when the limit moves by a second or more). */
+  function raiseHorizon(p: Plan, seconds: number): void {
+    if (seconds < p.horizon + 1) return;
+    p.horizon = seconds;
+    builder.setHorizon(p.id, seconds);
+  }
+
+  /** A unit that has played to its end, in a plan without a loop, is not needed again: let its samples go. */
+  function releasePlayed(p: Plan, unit: Unit): void {
+    if (p.loops || plans.get(p.id) !== p || unit.job.units[unit.firstPos] !== unit) return;
+    for (let i = unit.firstPos; i < unit.firstPos + unit.count; i++) {
+      unit.job.units[i] = undefined;
+      unit.job.released[i] = true;
     }
+    stats.buffers -= 1;
+    stats.bufferSeconds -= unit.duration;
+    stats.bufferBytes -= unit.samples.length * 2;
+    stats.releasedUnits += 1;
+    p.releasedUntil = Math.max(p.releasedUntil, unit.startRel + unit.duration);
+  }
+
+  function release(p: Plan | null): void {
+    if (p === null) return;
+    builder.stop(p.id);
+    plans.delete(p.id);
+    for (const job of p.jobs) {
+      for (const unit of new Set(job.units)) {
+        if (unit !== undefined) {
+          stats.buffers -= 1;
+          stats.bufferSeconds -= unit.duration;
+          stats.bufferBytes -= unit.samples.length * 2;
+        }
+      }
+      job.units.fill(undefined);
+    }
+  }
+
+  /** The unit as an AudioBuffer, made once while it plays (a copy of its 16-bit samples as floats, with the output gain). */
+  function materialise(unit: Unit): AudioBuffer {
+    if (unit.buffer !== null) return unit.buffer;
+    const buffer = ctx.createBuffer(1, Math.max(1, unit.samples.length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    const gain = unit.scale * OUTPUT_GAIN;
+    for (let i = 0; i < unit.samples.length; i++) data[i] = (unit.samples[i] as number) * gain;
+    unit.buffer = buffer;
+    stats.liveBuffers += 1;
+    stats.peakLiveBuffers = Math.max(stats.peakLiveBuffers, stats.liveBuffers);
+    return buffer;
   }
 
   function waitFor(p: Plan, seconds: number): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       waiters.push({ plan: p, seconds, resolve, reject });
+      raiseHorizon(p, seconds + BUILD_AHEAD);
+      builder.setActive(true);
       checkWaiters();
-      void pump();
     });
   }
 
@@ -340,25 +325,33 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
       if (disposed) throw new RecordedChoirError('Recorded Choir (Baseline) was closed.');
       const first = createPlan(request, request.fromBeat);
       // A resume or seek inside a plan that is already built (or being built just ahead of the position) uses it as it is:
-      // the units are the baseline's choices for the pass, and a run is entered part-way. Anything else plans from here.
+      // the units are the baseline's choices for the pass, and a run is entered part-way. Anything else plans from here, and so
+      // does a position before units that were let go after playing.
+      const resumeAt = plan === null ? 0 : ((first.pass.fromBeat - plan.pass.fromBeat) * 60) / plan.pass.bpm;
       const inside =
         plan !== null &&
         plan.baseKey === first.baseKey &&
         first.pass.fromBeat >= plan.pass.fromBeat - 1e-9 &&
-        (plan.jobs.every((j) => j.done) || ((first.pass.fromBeat - plan.pass.fromBeat) * 60) / plan.pass.bpm <= minFrontier(plan) + 1);
+        resumeAt >= plan.releasedUntil - 1e-6 &&
+        (plan.jobs.every((j) => j.done) || resumeAt <= minFrontier(plan) + 1);
+      let current: Plan;
       if (!inside) {
         release(plan);
         release(loopPlan);
         loopPlan = null;
         plan = first;
+        current = first;
+        launch(first);
         // A seek into the middle of a loop region: later passes start at the region start and need their own plan.
-        if (request.loop !== null && first.pass.fromBeat !== first.pass.regionStart) loopPlan = createPlan(request, first.pass.regionStart);
+        if (request.loop !== null && first.pass.fromBeat !== first.pass.regionStart) {
+          loopPlan = createPlan(request, first.pass.regionStart);
+          launch(loopPlan);
+        }
       } else {
-        release(first);
+        current = plan as Plan;
       }
       active = true;
       setRecordedStatus({ phase: 'preparing', progress: 0 });
-      const current = plan as Plan;
       const origin = ((first.pass.fromBeat - current.pass.fromBeat) * 60) / current.pass.bpm;
       const lead = Math.min(origin + (request.lead ?? START_LEAD), current.pass.seconds);
       const ticker = globalThis.setInterval(() => {
@@ -382,6 +375,8 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
     beginPass(): void {
       lastIndex.clear();
       partPass.clear();
+      active = true;
+      builder.setActive(true);
     },
 
     takeMissed(): boolean {
@@ -422,6 +417,7 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
         stats.missed += 1;
         return noHandle(note.startTime);
       }
+      raiseHorizon(use, planned.start + BUILD_AHEAD);
       const destination = destinations[note.partIndex];
       if (destination === undefined) return noHandle(note.startTime);
       const now = ctx.currentTime;
@@ -431,13 +427,14 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
         if (job.partIndex !== note.partIndex) continue;
         const unit = job.units[pos];
         if (unit === undefined) {
-          if (!job.done) {
-            missed = true;
-            stats.missed += 1;
-          }
+          // Its unit played to its end before this note (a run shorter than its notes): as before, nothing is left to play.
+          if (job.released[pos] === true) continue;
+          // Not built yet (the builder is behind): never a silent gap, the engine waits and resumes here.
+          missed = true;
+          stats.missed += 1;
           continue;
         }
-        // The planned start of this note on the audio clock, then the start of the unit's buffer relative to it.
+        // The planned start of this note on the audio clock, then the start of the unit's first sample relative to it.
         const bufferStart = note.startTime - skipped + planned.cut + (unit.startRel - planned.start);
         // Already scheduled by an earlier note of the same run?
         if (Math.abs(unit.scheduledStart - bufferStart) < SAME_START && unit.scheduledEnd > now) continue;
@@ -450,32 +447,36 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
           when = now;
         }
         if (offset >= unit.duration - 0.001) continue;
-        const source = ctx.createBufferSource();
+        const sourceNode = ctx.createBufferSource();
         const gain = ctx.createGain();
         stats.nodes += 2;
-        source.buffer = materialise(unit);
+        sourceNode.buffer = materialise(unit);
         unit.live += 1;
-        source.connect(gain);
+        sourceNode.connect(gain);
         gain.connect(destination);
-        source.start(when, offset);
+        sourceNode.start(when, offset);
         const end = when + unit.duration - offset;
         unit.scheduledStart = bufferStart;
         unit.scheduledEnd = end;
         endTime = Math.max(endTime, end);
-        source.onended = (): void => {
-          source.disconnect();
+        let stopped = false;
+        const plan0 = use;
+        sourceNode.onended = (): void => {
+          sourceNode.disconnect();
           gain.disconnect();
           unit.live -= 1;
           if (unit.live === 0 && unit.buffer !== null) {
             unit.buffer = null;
             stats.liveBuffers -= 1;
           }
+          if (!stopped && unit.live === 0) releasePlayed(plan0, unit);
         };
         stoppers.push((at: number) => {
+          stopped = true;
           gain.gain.cancelScheduledValues(at);
           gain.gain.setTargetAtTime(0, at, STOP_FADE);
           try {
-            source.stop(at + STOP_PAD);
+            sourceNode.stop(at + STOP_PAD);
           } catch {
             // Already stopped.
           }
@@ -494,6 +495,7 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
 
     suspend(): void {
       active = false;
+      builder.setActive(wantActive());
     },
 
     discard(): void {
@@ -507,6 +509,7 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
       lastIndex.clear();
       partPass.clear();
       active = false;
+      builder.setActive(false);
     },
 
     stats: () => ({ ...stats }),
@@ -515,6 +518,8 @@ export function createRecordedChoirVoice(ctx: BaseAudioContext, destinations: re
       if (disposed) return;
       this.discard();
       disposed = true;
+      // A builder that the voice made from a bank is its own; one that was handed in (the shared worker) stays for the next voice.
+      if (ownBuilder) builder.dispose();
     },
   };
 }

@@ -226,9 +226,9 @@ export function createEngine(context: AudioContext): PlaybackEngine {
         status?.setRecordedStatus({ phase: 'failed', message });
         throw status === null ? new Error(message) : new status.RecordedChoirError(message);
       }
-      const bank = await loaderModule.loadRecordedBank();
+      const source = await loaderModule.loadRecordedSource();
       if (disposed || ctx === null) throw new statusModule.RecordedChoirError('Recorded Choir (Baseline) was closed.');
-      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, bank);
+      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, source.builder);
     })().finally(() => {
       recordedLoading = null;
     });
