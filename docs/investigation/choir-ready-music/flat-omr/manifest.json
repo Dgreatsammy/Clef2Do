@@ -1,22 +1,22 @@
 {
  "schema": 1,
  "status": "NOT RUN: no Flat account, key or credits exist; nothing has been uploaded",
- "note": "input \"stage:\" paths are resolved by tools/stage.py. All scan/photo degradations are SIMULATED unless real=true",
+ "note": "Input paths: plain = repo-relative; \"withheld:\" and \"unconfirmed:\" = files you supply under work/withheld and work/unconfirmed; \"stage:\" = generated locally by tools/render.mjs + tools/degrade.mjs (simulated) or fetched from git. Items with excluded_by_default are skipped by every tool unless --include-unconfirmed-licence is passed. Credit totals exclude the two cross-staff items and include the withheld H items (only present if you supply H).",
  "credits_by_tier": {
   "T1": 15,
-  "T2": 26,
+  "T2": 23,
   "T3": 15
  },
- "credits_smoke": 6,
- "credits_core_T1_T2": 41,
- "credits_all": 56,
+ "credits_smoke": 5,
+ "credits_core_T1_T2": 38,
+ "credits_all": 53,
  "items": [
   {
    "sheet": "A",
    "title": "A-alleluia-closed",
    "features": "SATB closed score (2 parts, 2 voices each), lyrics",
-   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"); owner confirmation of release recommended",
-   "ground_truth": "ground-truth/alleluia-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/alleluia-closed-score.musicxml",
    "ground_truth_sha256": "c2b3e2d858b2edc1a401b51ce65fa01c59d996ba45165b4525607ced0b20d16e",
    "pages": 1,
    "id": "A-pdf",
@@ -27,14 +27,15 @@
    "input_sha256": "76379ac3c6479a9a0788432a630485d67df06485de16626ce8994c5677c3986e",
    "input_committed": true,
    "credits": 1,
-   "smoke": true
+   "smoke": true,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "A",
    "title": "A-alleluia-closed",
    "features": "SATB closed score (2 parts, 2 voices each), lyrics",
-   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"); owner confirmation of release recommended",
-   "ground_truth": "ground-truth/alleluia-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/alleluia-closed-score.musicxml",
    "ground_truth_sha256": "c2b3e2d858b2edc1a401b51ce65fa01c59d996ba45165b4525607ced0b20d16e",
    "pages": 1,
    "id": "A-scanpdf",
@@ -45,14 +46,15 @@
    "input_sha256": "115758485509029b361d9061cffc4a2f467110d06639747ef2a11a5d0344fb48",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "A",
    "title": "A-alleluia-closed",
    "features": "SATB closed score (2 parts, 2 voices each), lyrics",
-   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"); owner confirmation of release recommended",
-   "ground_truth": "ground-truth/alleluia-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/alleluia-closed-score.musicxml",
    "ground_truth_sha256": "c2b3e2d858b2edc1a401b51ce65fa01c59d996ba45165b4525607ced0b20d16e",
    "pages": 1,
    "id": "A-photo",
@@ -63,14 +65,15 @@
    "input_sha256": "57b030ad8fc17c75b84ced7e46393ff5aa23b00a00f63a1b66537ce4ef5d5f7a",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "A",
    "title": "A-alleluia-closed",
    "features": "SATB closed score (2 parts, 2 voices each), lyrics",
-   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"); owner confirmation of release recommended",
-   "ground_truth": "ground-truth/alleluia-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/alleluia-closed-score.musicxml",
    "ground_truth_sha256": "c2b3e2d858b2edc1a401b51ce65fa01c59d996ba45165b4525607ced0b20d16e",
    "pages": 1,
    "id": "A-photohard",
@@ -81,14 +84,15 @@
    "input_sha256": "4cbe8ebfb4ed6afdfa1b15b7fe61941268ea154bfc1b4a21f44838032bae47f0",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "B",
    "title": "B-evening-closed",
    "features": "SATB closed score, lyrics, rests",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/evening-song-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/evening-song-closed-score.musicxml",
    "ground_truth_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
    "pages": 1,
    "id": "B-pdf",
@@ -99,14 +103,15 @@
    "input_sha256": "5ec55630ad26e8fc2cd565288bcb98b9dce5423eab8eb141c9d9ed3e700f9029",
    "input_committed": true,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "B",
    "title": "B-evening-closed",
    "features": "SATB closed score, lyrics, rests",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/evening-song-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/evening-song-closed-score.musicxml",
    "ground_truth_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
    "pages": 1,
    "id": "B-scanpdf",
@@ -117,14 +122,15 @@
    "input_sha256": "bc9e9139e297f92176a216cbe8076f456776714433b2d3716eea30fcb223f0ce",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "B",
    "title": "B-evening-closed",
    "features": "SATB closed score, lyrics, rests",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/evening-song-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/evening-song-closed-score.musicxml",
    "ground_truth_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
    "pages": 1,
    "id": "B-photo",
@@ -135,14 +141,15 @@
    "input_sha256": "4627086c82b7fde0f581dd51f131e6a69030d600df43c64e7fba4b8435b448b7",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "B",
    "title": "B-evening-closed",
    "features": "SATB closed score, lyrics, rests",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/evening-song-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/evening-song-closed-score.musicxml",
    "ground_truth_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
    "pages": 1,
    "id": "B-photohard",
@@ -153,14 +160,15 @@
    "input_sha256": "1bb89ed6565d6a2b132d1970d232d91514207044baf7571a7074db84781aa6a6",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "C",
    "title": "C-morning-closed",
    "features": "SATB closed score, 3 voices, tie, accidental, lyrics",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/hark-style-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/hark-style-closed-score.musicxml",
    "ground_truth_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
    "pages": 1,
    "id": "C-pdf",
@@ -171,14 +179,15 @@
    "input_sha256": "472c3065b7d8f3fd4f8c93fbf716ddb73f580dffe45b7e1142757037e02683cd",
    "input_committed": true,
    "credits": 1,
-   "smoke": true
+   "smoke": true,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "C",
    "title": "C-morning-closed",
    "features": "SATB closed score, 3 voices, tie, accidental, lyrics",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/hark-style-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/hark-style-closed-score.musicxml",
    "ground_truth_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
    "pages": 1,
    "id": "C-scanpdf",
@@ -189,14 +198,15 @@
    "input_sha256": "85f7bffde4f8a2cc0094c812d31f78b680d0d5d751c3c5b6e6bd29bf909d75c6",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "C",
    "title": "C-morning-closed",
    "features": "SATB closed score, 3 voices, tie, accidental, lyrics",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/hark-style-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/hark-style-closed-score.musicxml",
    "ground_truth_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
    "pages": 1,
    "id": "C-photo",
@@ -207,14 +217,15 @@
    "input_sha256": "0d72253ae7eb205759af79e97d098c962cefff187fafed7364c330fc88847b0a",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "C",
    "title": "C-morning-closed",
    "features": "SATB closed score, 3 voices, tie, accidental, lyrics",
-   "rights": "Project-owned fixture; owner confirmation recommended",
-   "ground_truth": "ground-truth/hark-style-closed-score.musicxml",
+   "rights": "Project-owned fixture (\"Original composition for Solfa Studio\"), already in origin/main under the repository MIT licence. PDFs and simulated images here are renderings of it",
+   "ground_truth": "src/import/__tests__/fixtures/hark-style-closed-score.musicxml",
    "ground_truth_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
    "pages": 1,
    "id": "C-photohard",
@@ -225,7 +236,8 @@
    "input_sha256": "cfee8868bbb5a11133e8486f24c551c505adfc0d0cf3adb97df332b81496fa13",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: already published in this repository (MIT) under src/import/__tests__/fixtures"
   },
   {
    "sheet": "D",
@@ -243,7 +255,8 @@
    "input_sha256": "316f865df6b739754d1dc01c1358818cb2a2fce8c8d5faf2e43fd21aae5fa145",
    "input_committed": true,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "D",
@@ -261,7 +274,8 @@
    "input_sha256": "181b49e170cfb212b759ecef3cbd9bdeddadc0aa31851c7fd5e4c5757bc81a97",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "D",
@@ -279,7 +293,8 @@
    "input_sha256": "7616019de04645a4687c6e35f5456581324d8e2fbe93adc1e29e08281293d2bd",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "D",
@@ -297,7 +312,8 @@
    "input_sha256": "05cb497237a259515fbf1b38e2152b917bb0f7abd47de1786a50925ceb6da3e4",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "F",
@@ -315,7 +331,8 @@
    "input_sha256": "cccdbc3ac2e3f7beefc4e24d196707abd2c74605879a878e752114adb2703840",
    "input_committed": true,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "F",
@@ -333,7 +350,8 @@
    "input_sha256": "06a8bcb4afa6bdf6973686e6c51ff133e3408de593605f27b4fc312b41d5bada",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "F",
@@ -351,7 +369,8 @@
    "input_sha256": "cc744ef23574c0ad9c6a58927534503aad9b6b7165fd3b231027f79af6a89c81",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "F",
@@ -369,7 +388,8 @@
    "input_sha256": "a6aeaca247a79c109d93eeaa2ed9eca91fd604c62c47413cbe5f17ad8c1d11ba",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC0 (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "E",
@@ -387,7 +407,8 @@
    "input_sha256": "a772e1b4e835036cbe0c6a9bb0ee7f0c347922c783aef9c427a4c2474242b914",
    "input_committed": true,
    "credits": 3,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: public domain work, CC0 or public-domain encoding (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "E",
@@ -405,7 +426,8 @@
    "input_sha256": "6075dca7fe4fa00b05e07cbeb10796d575666c4f35b9ca33e5a16c79be1ed48e",
    "input_committed": false,
    "credits": 3,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: public domain work, CC0 or public-domain encoding (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "G",
@@ -423,7 +445,8 @@
    "input_sha256": "26fe9c3cdd327f5853bb4da63510074800f782e07a969b20390e35fc296d4443",
    "input_committed": true,
    "credits": 2,
-   "smoke": true
+   "smoke": true,
+   "licence_status": "confirmed: public domain work, CC0 or public-domain encoding (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "G",
@@ -441,32 +464,34 @@
    "input_sha256": "75161a46d3626cf2acac7c4f0efb98ffc674e9b7817c86c31419f6f93112c695",
    "input_committed": false,
    "credits": 2,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: public domain work, CC0 or public-domain encoding (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "H",
    "title": "H-meter-synth",
    "features": "UNUSUAL: meter + key change, ties, accidental, 2 verses",
-   "rights": "Project-owned synthetic piece; owner confirmation recommended",
-   "ground_truth": "ground-truth/synthetic-meter-change.musicxml",
+   "rights": "Project-owned synthetic piece written for this benchmark; not in origin/main, so release under MIT is not confirmed. Source and PDF are not committed in the cleaned PR",
+   "ground_truth": "withheld:synthetic-meter-change.musicxml",
    "ground_truth_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
    "pages": 1,
    "id": "H-pdf",
    "variant": "pdf (clean vector PDF, verovio)",
    "simulated": false,
    "tier": "T1",
-   "input": "inputs/H-meter-synth.pdf",
+   "input": "withheld:H-meter-synth.pdf",
    "input_sha256": "506a1381799a4ef577e9ff9827df936365f7efe26f2b73a68daa44374ef3fd8f",
-   "input_committed": true,
+   "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "withheld pending owner confirmation"
   },
   {
    "sheet": "H",
    "title": "H-meter-synth",
    "features": "UNUSUAL: meter + key change, ties, accidental, 2 verses",
-   "rights": "Project-owned synthetic piece; owner confirmation recommended",
-   "ground_truth": "ground-truth/synthetic-meter-change.musicxml",
+   "rights": "Project-owned synthetic piece written for this benchmark; not in origin/main, so release under MIT is not confirmed. Source and PDF are not committed in the cleaned PR",
+   "ground_truth": "withheld:synthetic-meter-change.musicxml",
    "ground_truth_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
    "pages": 1,
    "id": "H-scanpdf",
@@ -477,14 +502,15 @@
    "input_sha256": "4cb2e166a01dea4b0d4eb83d6f788897e4840f4f367078a28f601d99af79c61f",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "withheld pending owner confirmation"
   },
   {
    "sheet": "H",
    "title": "H-meter-synth",
    "features": "UNUSUAL: meter + key change, ties, accidental, 2 verses",
-   "rights": "Project-owned synthetic piece; owner confirmation recommended",
-   "ground_truth": "ground-truth/synthetic-meter-change.musicxml",
+   "rights": "Project-owned synthetic piece written for this benchmark; not in origin/main, so release under MIT is not confirmed. Source and PDF are not committed in the cleaned PR",
+   "ground_truth": "withheld:synthetic-meter-change.musicxml",
    "ground_truth_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
    "pages": 1,
    "id": "H-photo",
@@ -495,14 +521,15 @@
    "input_sha256": "a87af9e168537df3f00fdb1e35ec8d36b59582579884fb9b7c24efa5eeb12f8d",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "withheld pending owner confirmation"
   },
   {
    "sheet": "H",
    "title": "H-meter-synth",
    "features": "UNUSUAL: meter + key change, ties, accidental, 2 verses",
-   "rights": "Project-owned synthetic piece; owner confirmation recommended",
-   "ground_truth": "ground-truth/synthetic-meter-change.musicxml",
+   "rights": "Project-owned synthetic piece written for this benchmark; not in origin/main, so release under MIT is not confirmed. Source and PDF are not committed in the cleaned PR",
+   "ground_truth": "withheld:synthetic-meter-change.musicxml",
    "ground_truth_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
    "pages": 1,
    "id": "H-photohard",
@@ -513,7 +540,8 @@
    "input_sha256": "0bc1b79c00305254bdff8984869786c3962efb40f31e2b630ca75d680b589f99",
    "input_committed": false,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "withheld pending owner confirmation"
   },
   {
    "sheet": "I",
@@ -531,7 +559,8 @@
    "input_sha256": "201199f4a0b6d0ba0c386c8e02f674c1dfbe0fa5013deb47c5bd76334c159fb3",
    "input_committed": true,
    "credits": 4,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC BY 3.0, attribution required (SOURCES-AND-LICENCES.md)"
   },
   {
    "sheet": "I",
@@ -549,7 +578,8 @@
    "input_sha256": "63e81376564a5fe1a549baf03ffaf5a0445294fc01bc36dc97bd8beac7c8066f",
    "input_committed": false,
    "credits": 4,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: CC BY 3.0, attribution required (SOURCES-AND-LICENCES.md)"
   },
   {
    "id": "X1-xstaff",
@@ -557,18 +587,20 @@
    "title": "W3C MusicXML test suite 43d MultiStaff-StaffChange",
    "features": "CROSS-STAFF: voice moves between staves; cross-staff chords (synthetic test)",
    "rights": "UNCONFIRMED: file from the W3C MusicXML test suite; no licence metadata found on github.com/w3c-cg/musicxml. Not committed.",
-   "ground_truth": "stage:xsrc/43d-MultiStaff-StaffChange.musicxml",
+   "ground_truth": "unconfirmed:xsrc/43d-MultiStaff-StaffChange.musicxml",
    "ground_truth_sha256": "da9cb2b59e98c2b643c6b5936c1e3d6487714993ef3fb45e8fa56e1f9c827676",
    "variant": "pdf (verovio render, tools/render_extra.mjs)",
    "simulated": false,
    "tier": "T2",
-   "input": "stage:render/X1-xstaff-w3c-43d.pdf",
+   "input": "unconfirmed:render/X1-xstaff-w3c-43d.pdf",
    "input_sha256": "1f39e183ebd1be98114aa7db48e5996ed7e429d43a93cc73d74e03788f9a07e9",
    "input_committed": false,
    "pages": 1,
    "credits": 1,
-   "clef2do_import_of_ground_truth": "REJECTED UNSUPPORTED_CHORD (Observed, .compat4/inv/s1/xs_results.json)",
-   "smoke": true
+   "clef2do_import_of_ground_truth": "REJECTED UNSUPPORTED_CHORD (Observed, earlier local run, not committed)",
+   "smoke": false,
+   "licence_status": "excluded: licence unconfirmed",
+   "excluded_by_default": true
   },
   {
    "id": "X2-aloha",
@@ -576,18 +608,20 @@
    "title": "Aloha Oe (Liliuokalani), music21 corpus",
    "features": "CROSS-STAFF in piano part (4 voice-measures on 2 staves, 7 cross-staff chord tones), voice + piano, 2 pages",
    "rights": "Composition public domain (1878); per-file encoding rights UNCONFIRMED (no <rights> text). Not committed.",
-   "ground_truth": "stage:xsrc/aloha_oe.mxl",
+   "ground_truth": "unconfirmed:xsrc/aloha_oe.mxl",
    "ground_truth_sha256": "2730b6a7bb5f47364045d445ef704f7d9a646473e337e1c695c655f684412379",
    "variant": "pdf (verovio render)",
    "simulated": false,
    "tier": "T2",
-   "input": "stage:render/X2-aloha-oe.pdf",
+   "input": "unconfirmed:render/X2-aloha-oe.pdf",
    "input_sha256": "e2adf14a790729d5fea0ad0d1d2b2b3b5719ad7bca09de30f0e2b69c8ec18f42",
    "input_committed": false,
    "pages": 2,
    "credits": 2,
-   "clef2do_import_of_ground_truth": "ACCEPTED (Observed, .compat4/inv/s1/xs_results.json)",
-   "smoke": false
+   "clef2do_import_of_ground_truth": "ACCEPTED (Observed, earlier local run, not committed)",
+   "smoke": false,
+   "licence_status": "excluded: licence unconfirmed",
+   "excluded_by_default": true
   },
   {
    "id": "R1-real-tryggare",
@@ -606,7 +640,8 @@
    "input_committed": false,
    "pages": 1,
    "credits": 1,
-   "smoke": true
+   "smoke": true,
+   "licence_status": "confirmed: public domain (Wikimedia Commons), fetched from git, not copied"
   },
   {
    "id": "R2-real-holy",
@@ -625,7 +660,8 @@
    "input_committed": false,
    "pages": 1,
    "credits": 1,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: public domain (Wikimedia Commons), fetched from git, not copied"
   },
   {
    "id": "MP9-combined",
@@ -643,7 +679,12 @@
    "input_committed": true,
    "pages": 9,
    "credits": 9,
-   "smoke": false
+   "smoke": false,
+   "licence_status": "confirmed: as E, G and I (includes CC BY 3.0 material, attribution in SOURCES-AND-LICENCES.md)"
   }
- ]
+ ],
+ "credits_withheld_H_included_above": 4,
+ "credits_excluded_cross_staff": 3,
+ "items_count_total": 35,
+ "items_count_default": 33
 }

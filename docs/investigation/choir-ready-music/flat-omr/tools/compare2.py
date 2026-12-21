@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Provenance: copied from the investigation's omr comparator (local scratch folder, not committed). Code unchanged; only this comment was added.
 """Independent per-line MusicXML event comparator for the Solfa/Clef2Do OMR benchmark (stdlib only).
 
 Unlike omr/compare.py (which pools every note of the score into one sequence, so it cannot see
