@@ -92,6 +92,7 @@ self.addEventListener('fetch', function (event) {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== ORIGIN) return;
+  if (url.pathname.startsWith(new URL('listen-test/', SCOPE).pathname)) return; // temporary preview page, not the app
   if (isLibraryScore(url)) {
     event.respondWith(libraryScore(request));
     return;

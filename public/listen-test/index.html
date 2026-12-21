@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorded-choir ceiling test: listening comparison</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 60rem; margin: 1rem auto; padding: 0 1rem; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #bbb; padding: .4rem; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.ref td { background: #f2f2f2; }
+  tr.new td:first-child { font-weight: bold; }
+  tr.group th { background: #e8eef8; text-align: left; }
+  button { min-height: 44px; min-width: 4.6rem; font-size: 1rem; }
+  button.on { background: #1560d6; color: #fff; }
+  button[disabled] { opacity: .35; }
+  .note { background: #fff6d6; border: 1px solid #d9b84a; padding: .6rem .8rem; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<h1>Recorded-choir ceiling test: listening comparison</h1>
+<p style="background:#fde2e2;border:1px solid #c33;padding:.6rem .8rem"><strong>Temporary preview.</strong> This page is not part of the production app and will be removed.</p>
+<p class="note"><strong>Only a person can judge this.</strong> Nothing on this page, and no measurement in the report, shows that any of these sounds human or natural. This is an offline test of what the best legally usable recordings can do, not an app instrument. Please listen and decide.</p>
+<p>Passage: <em>Lift Every Voice and Sing</em> (J. Rosamond Johnson; CC0 score from the app library), first 4 seconds at 84 BPM, vowel "ah". Every file is 4.6 seconds, mono, 16 kHz. <strong>Loudness is already matched:</strong> all-parts files at -22 dBFS and single-part files at -28 dBFS average level (active frames), the same rule as the earlier trials, so a louder file does not seem better.</p>
+<p><small>The passage is easy for these recordings: the bass stays between E♭3 and A♭3 and the alto between E♭4 and A♭4. The harder cases (low bass, true alto) are not in these 4 seconds. The report explains what is missing.</small></p>
+<div class="wrap"><table id="grid"><thead><tr><th>Condition</th><th>All parts</th><th>Soprano</th><th>Alto</th><th>Tenor</th><th>Bass</th></tr></thead><tbody></tbody></table></div>
+<p id="status" role="status"><small>Ready. Press a button; press it again to stop.</small></p>
+<h2>What the new rows are</h2>
+<ul>
+  <li><strong>Hybrid</strong>: recorded scale runs where a run of notes matches the hymn's steps; otherwise a recorded long tone (long notes) or a single recorded note.</li>
+  <li><strong>Phrase</strong>: recorded scale and arpeggio segments, so the move from one note to the next is the singer's own; single recorded notes where no run matches.</li>
+  <li><strong>Isolated notes</strong>: each note is its own recorded held note, no loop, with a fade in and out.</li>
+  <li><strong>Sustained long tones</strong>: each note is a recorded long tone with its sung start and ending, trimmed to length. These recordings exist at only three pitches per singer, so the pitch is moved 3 to 5 semitones on most notes. Expect this to sound wrong; it shows why a purpose-made recording is needed.</li>
+</ul>
+<p>Two recorded singers per part, summed, with a few milliseconds of random timing difference. Voice types are inferred from range, because the dataset does not label them (see the report). No reverb. No Synth or Pipe Organ is in any of the recorded files.</p>
+<h2>Unprocessed source recordings</h2>
+<div class="wrap"><table id="raw"><thead><tr><th>Recording</th><th>Play</th></tr></thead><tbody></tbody></table></div>
+<h2>Credit</h2>
+<p><small>Recorded rows: VocalSet, J. Wilkins, P. Seetharaman, A. Wahl, B. Pardo, ISMIR 2018, <a href="https://doi.org/10.5281/zenodo.1193957">doi:10.5281/zenodo.1193957</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: cut, spliced, pitch-shifted, level-matched, mixed and down-sampled to 16 kHz. The Choir Samples row is also made from VocalSet. Choir Voice, Choir Voice 2, Synth and Pipe Organ contain no recording.</small></p>
+<h2>Please note</h2>
+<ol>
+  <li>Does any All parts row sound like a small a cappella choir, or like a synthesiser or a sampler?</li>
+  <li>Does each single part sound like its voice type (soprano, low female alto, tenor, low male bass)?</li>
+  <li>Are there obvious loops, joins, clicks, wobbling or wrong-pitch notes?</li>
+  <li>Are the note-to-note transitions good enough for choir practice?</li>
+</ol>
+<script>
+window.LISTEN_BASE = { old: 'audio/', neu: 'audio/recorded-choir/' };
+(function () {
+  var BASE = window.LISTEN_BASE || { old: '../samples/', neu: '../samples/recorded-choir/' };
+  var cols = ['satb', 'soprano', 'alto', 'tenor', 'bass'];
+  var groups = [
+    ['New: recorded singers (ceiling test)', [
+      ['Hybrid', 'neu', '{p}-ceiling-hybrid.wav', 'new'],
+      ['Phrase (recorded transitions)', 'neu', '{p}-ceiling-phrase.wav', 'new'],
+      ['Isolated notes', 'neu', '{p}-ceiling-isolated.wav', 'new'],
+      ['Sustained long tones (large pitch shifts)', 'neu', '{p}-ceiling-sustained.wav', 'new']]],
+    ['Earlier trials, same passage and loudness', [
+      ['Choir Samples (trial): recorded, looped', 'old', '{p}-choir-samples-trial.wav', ''],
+      ['Choir Voice 2 (trial): synthesised', 'old', '{p}-choir-voice-2-trial.wav', ''],
+      ['Choir Voice (original): synthesised', 'old', '{p}-choir-voice-original.wav', '']]],
+    ['Reference instruments (All parts only)', [
+      ['Synth', 'old', 'satb-synth.wav', 'ref'],
+      ['Pipe Organ', 'old', 'satb-pipe-organ.wav', 'ref']]]
+  ];
+  var body = document.querySelector('#grid tbody'), status = document.getElementById('status');
+  var playing = null;
+  window.__listenPlaying = function () { return playing && playing.audio; };
+  function stop() { if (playing) { playing.audio.pause(); playing.btn.classList.remove('on'); playing = null; } }
+  function player(url, label) {
+    var b = document.createElement('button'); b.textContent = '▶ Play'; b.setAttribute('aria-label', label); b.setAttribute('data-src', url);
+    b.onclick = function () {
+      if (playing && playing.btn === b) { stop(); return; }
+      stop();
+      var a = new Audio(url);
+      a.onended = function () { if (playing && playing.audio === a) stop(); };
+      a.onerror = function () { status.textContent = 'Could not load ' + url; stop(); };
+      playing = { audio: a, btn: b }; b.classList.add('on');
+      a.play().then(function () { status.innerHTML = '<small>Playing: ' + label + '</small>'; }).catch(function (e) { status.textContent = 'Could not play: ' + e.message; stop(); });
+    };
+    return b;
+  }
+  groups.forEach(function (g) {
+    var gr = document.createElement('tr'); gr.className = 'group';
+    var gh = document.createElement('th'); gh.colSpan = 6; gh.textContent = g[0]; gr.appendChild(gh); body.appendChild(gr);
+    g[1].forEach(function (r) {
+      var tr = document.createElement('tr'), th = document.createElement('td'); th.textContent = r[0]; tr.appendChild(th);
+      if (r[3]) tr.className = r[3];
+      cols.forEach(function (c) {
+        var td = document.createElement('td');
+        if (r[2].indexOf('{p}') < 0 && c !== 'satb') { td.textContent = '–'; }
+        else td.appendChild(player(BASE[r[1]] + r[2].replace('{p}', c), r[0] + ', ' + (c === 'satb' ? 'all parts' : c)));
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  });
+  var raw = document.querySelector('#raw tbody');
+  [['Male singer m3, about C4, as recorded (VocalSet)', 'reference-recording-vocalset-m3-C4.wav'], ['Female singer f3, about C5, as recorded (VocalSet)', 'reference-recording-vocalset-f3-C5.wav']].forEach(function (r) {
+    var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+    a.textContent = r[0]; b.appendChild(player(BASE.old + r[1], r[0])); tr.appendChild(a); tr.appendChild(b); raw.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>
