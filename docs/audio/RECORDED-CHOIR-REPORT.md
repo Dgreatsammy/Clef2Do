@@ -376,7 +376,10 @@ Notes:
 ## 12.9 Listening page and checks
 
 - Page: `docs/audio/listen/phrase.html`. Opened in headless Chromium at a 360 px viewport (`tools/listen-check-phrase.mjs`): **56 of 56 buttons play** from `file://`, no request errors, no horizontal page overflow.
-- Over http (the preview), decode check results are in the handoff. Safari support for Ogg Vorbis: Untested (use Chrome, Edge or Firefox for the page).
+- Preview branch `preview/phrase-choir` (listening page and audio under `public/listen-test/`, one-line service-worker skip for `listen-test/`; nothing else differs from the experiment branch). The production build of that branch, served locally over http and opened in headless Chromium at 360 px: **56 of 56 buttons play, all 56 files decode (32.7 to 52.4 s, none silent), no request errors, no horizontal overflow**. Decode time in headless Chromium on a server CPU: 133 ms at most per file, 5.6 s for all 56 (Observed; not a phone figure). The page does not preload audio: a file is fetched when its button is pressed.
+- Expected preview URL (Inference from the branch-slug pattern; not yet published): `https://preview-phrase-choir-solfa-studio.oluwaseunsdr.workers.dev/listen-test/`. The orchestrator pushes the branch. The page is not cached by the service worker, so it needs a network.
+- Safari support for Ogg Vorbis: Untested (use Chrome, Edge or Firefox for the page).
+- App checks on this branch (no `src/`, `build/`, `public/` or wrangler change): `tsc -b` clean, `eslint .` clean, `vitest` 2839 passed and 156 skipped (the baseline), `pnpm run build` passes.
 
 ## 12.10 What is still needed
 
