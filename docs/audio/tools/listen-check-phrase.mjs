@@ -1,6 +1,7 @@
 // Opens the phrase-choir listening page (file:// by default, or a URL given as the first argument), presses every button,
 // checks the audio element really plays (time advances) and, over http(s), that each file decodes through the Web Audio
-// decoder, has a plausible length and is not silent. Prints one JSON summary; exit code 1 if any button failed.
+// decoder, has a plausible length and is not silent (the audio element reports only the buffered length for a streamed Ogg, so the
+// decoded length is the one to trust). Prints one JSON summary; exit code 1 if any button failed.
 //   node docs/audio/tools/listen-check-phrase.mjs [url]
 import path from 'node:path';
 import { launch, repoRoot } from './pw.mjs';
@@ -20,7 +21,7 @@ for (let i = 0; i < n; i++) {
   await buttons.nth(i).click();
   await page.waitForTimeout(600);
   const r = await page.evaluate(() => { const a = window.__listenPlaying(); return a ? { t: a.currentTime, d: a.duration, paused: a.paused, err: !!a.error } : null; });
-  if (r && !r.paused && !r.err && r.t > 0.2 && r.d > 3) played++;
+  if (r && !r.paused && !r.err && r.t > 0.2 && r.d > 1) played++;
   else bad.push({ i, label: await buttons.nth(i).getAttribute('aria-label'), r });
   await buttons.nth(i).click();
 }
