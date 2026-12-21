@@ -1,0 +1,30 @@
+{
+ "isolated": {
+  "notes_measured": 80,
+  "median_abs_cents": 4.4,
+  "p90_abs_cents": 16.0,
+  "max_abs_cents": 30.0,
+  "max_step_over_rms": 1.13
+ },
+ "sustained": {
+  "notes_measured": 75,
+  "median_abs_cents": 31.0,
+  "p90_abs_cents": 197.2,
+  "max_abs_cents": 1129.0,
+  "max_step_over_rms": 2.98
+ },
+ "phrase": {
+  "notes_measured": 80,
+  "median_abs_cents": 10.4,
+  "p90_abs_cents": 25.5,
+  "max_abs_cents": 123.4,
+  "max_step_over_rms": 3.08
+ },
+ "hybrid": {
+  "notes_measured": 79,
+  "median_abs_cents": 9.9,
+  "p90_abs_cents": 27.0,
+  "max_abs_cents": 123.4,
+  "max_step_over_rms": 2.85
+ }
+}
