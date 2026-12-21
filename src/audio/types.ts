@@ -77,6 +77,10 @@ export interface ScheduledNote {
   frequency: number;
   startTime: number;
   duration: number;
+  /** Index of the note in its part's timeline (`Timeline.parts[partIndex].notes`). Lets an instrument look the note up in a plan. */
+  noteIndex?: number;
+  /** Seconds cut from the front of the note: it was already sounding at a pass start, or it was scheduled late. */
+  skipped?: number;
 }
 
 export interface NoteSink {
@@ -120,7 +124,7 @@ export interface Scheduler {
 }
 
 /** Playback voice: the original triangle synthesiser, the additive Pipe Organ (D-068) the Choir Voice prototype (D-105), the experimental Choir Voice 2 or the experimental Choir Samples (recorded singers). */
-export type InstrumentId = 'default' | 'pipe-organ' | 'choir-voice' | 'choir-voice-2' | 'choir-samples';
+export type InstrumentId = 'default' | 'pipe-organ' | 'choir-voice' | 'choir-voice-2' | 'choir-samples' | 'recorded-choir-baseline';
 
 /** Vowel of the Choir Voice instrument: Ah, Oo or a nasal Mm (D-105). */
 export type ChoirVowel = 'ah' | 'oo' | 'mm';

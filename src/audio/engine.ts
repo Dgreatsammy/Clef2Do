@@ -8,6 +8,7 @@ import { playOrganNote } from './organ.ts';
 import { playNote } from './synthesiser.ts';
 import type { NoteHandle } from './synthesiser.ts';
 import type { ChoirVoice } from './choirVoice.ts';
+import type { RecordedChoirVoice } from './recordedChoir/voice.ts';
 import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
 /**
@@ -23,6 +24,18 @@ const loadChoirModule = (id: ChoirId): Promise<ChoirModule> => {
   if (id === 'choir-samples') return import('./choirSamples.ts').then(async (module) => (await module.loadChoirSamples(), module));
   return import('./choirVoice.ts');
 };
+
+/**
+ * Recorded Choir (Baseline) is not one of the three synthesised or looped choir voices above: it plans whole parts, so it has its
+ * own path through this engine (below). Its chunk and its recordings (one cached file) load the first time it is chosen. If they
+ * cannot be loaded the engine says so and plays nothing; it never falls back to another instrument (owner rule).
+ */
+const RECORDED: InstrumentId = 'recorded-choir-baseline';
+/** After a tempo or loop change while playing, the recorded choir waits this long (ms) for further changes before it plans again. */
+const REPLAN_DELAY_MS = 250;
+/** More than this many waits for the planner within the window end playback with an error. */
+const MAX_REBUFFERS = 4;
+const REBUFFER_WINDOW_MS = 15000;
 
 const MASTER_GAIN = 0.8;
 /** Time constant of the gain ramp when the mix changes. */
@@ -60,6 +73,14 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   let choirId: ChoirId | null = null;
   let handles: NoteHandle[] = [];
   let disposed = false;
+  let recorded: RecordedChoirVoice | null = null;
+  let recordedLoading: Promise<void> | null = null;
+  /** Bumped by anything that cancels a Recorded Choir start that is still waiting (pause, stop, a new score, another instrument). */
+  let recordedEpoch = 0;
+  let replanTimer: ReturnType<typeof setTimeout> | null = null;
+  let rebuffering = false;
+  /** Times (ms) of recent stops to wait for the planner, so a planner that cannot keep up ends in an error instead of a loop. */
+  let rebufferTimes: number[] = [];
   const beatListeners = new Set<(position: BeatPosition | null) => void>();
   const endListeners = new Set<() => void>();
 
@@ -85,6 +106,14 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     if (ctx === null || node === undefined) return;
     const now = ctx.currentTime;
     handles = handles.filter((h) => h.endTime > now);
+    if (instrument === RECORDED) {
+      // Only the recorded voice may sound here. A note it cannot play is left silent, never played by another instrument.
+      if (recorded !== null && recorded.hasPlan()) {
+        handles.push(recorded.play(note));
+        if (recorded.takeMissed()) rebuffer();
+      }
+      return;
+    }
     if (isChoir(instrument) && choir !== null) {
       handles.push(choir.play(note.partIndex, note.frequency, note.startTime, note.duration));
       return;
@@ -126,6 +155,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     }
     nodesFresh = true;
     applyMix(true);
+    releaseRecorded();
     rebuildChoir();
   }
 
@@ -172,10 +202,119 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     choirId = null;
   }
 
+  function releaseRecorded(): void {
+    recordedEpoch += 1;
+    if (replanTimer !== null) clearTimeout(replanTimer);
+    replanTimer = null;
+    recorded?.dispose();
+    recorded = null;
+  }
+
+  /** Loads the Recorded Choir chunk and its recordings once and builds the voice on the current part nodes. Rejects with a clear error. */
+  function ensureRecorded(): Promise<void> {
+    if (recorded !== null) return Promise.resolve();
+    recordedLoading ??= (async () => {
+      let voiceModule: typeof import('./recordedChoir/voice.ts');
+      let loaderModule: typeof import('./recordedChoir/loader.ts');
+      let statusModule: typeof import('./recordedChoir/status.ts');
+      try {
+        [voiceModule, loaderModule, statusModule] = await Promise.all([import('./recordedChoir/voice.ts'), import('./recordedChoir/loader.ts'), import('./recordedChoir/status.ts')]);
+      } catch {
+        // The chunk itself did not load (offline before first use, or a failed deployment).
+        const status = await import('./recordedChoir/status.ts').catch(() => null);
+        const message = 'Recorded Choir (Baseline) could not be loaded: the instrument code could not be downloaded.';
+        status?.setRecordedStatus({ phase: 'failed', message });
+        throw status === null ? new Error(message) : new status.RecordedChoirError(message);
+      }
+      const bank = await loaderModule.loadRecordedBank();
+      if (disposed || ctx === null) throw new statusModule.RecordedChoirError('Recorded Choir (Baseline) was closed.');
+      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, bank);
+    })().finally(() => {
+      recordedLoading = null;
+    });
+    return recordedLoading;
+  }
+
+  /**
+   * Plans the pass (waiting until the first seconds of every voice are built) and starts the scheduler. Anything that goes wrong
+   * is thrown to the caller; nothing else plays instead.
+   */
+  async function startRecorded(fromBeat: number | undefined): Promise<void> {
+    const epoch = ++recordedEpoch;
+    instrument = RECORDED;
+    await ensureRecorded();
+    const sched = scheduler;
+    const voice = recorded;
+    const score = timeline;
+    if (disposed || epoch !== recordedEpoch || requested !== RECORDED || sched === null || voice === null || score === null) return;
+    if (sched.isPlaying() && fromBeat === undefined) return;
+    const want = fromBeat ?? sched.getPosition().beat;
+    await voice.prepare({ timeline: score, partVoices, bpm: tempo, loop, fromBeat: want });
+    if (disposed || epoch !== recordedEpoch || requested !== RECORDED) return;
+    voice.beginPass();
+    sched.play(fromBeat);
+  }
+
+  /** The same, started by the engine itself (tempo, loop or instrument change, planner behind): a failure ends playback. */
+  function restartRecorded(): void {
+    startRecorded(undefined).then(
+      () => {
+        rebuffering = false;
+      },
+      () => {
+        rebuffering = false;
+        scheduler?.stop();
+        cancelAll();
+        for (const listener of [...endListeners]) listener();
+      },
+    );
+  }
+
+  /** A note arrived that the plan could not play (the planner is behind, or the plan does not fit): stop, wait, resume here. */
+  function rebuffer(): void {
+    if (rebuffering || scheduler === null) return;
+    const nowMs = Date.now();
+    rebufferTimes = rebufferTimes.filter((t) => nowMs - t < REBUFFER_WINDOW_MS);
+    rebufferTimes.push(nowMs);
+    if (rebufferTimes.length > MAX_REBUFFERS) {
+      // Waiting did not help: say so, and stop. Nothing else plays in its place.
+      rebuffering = true;
+      queueMicrotask(() => {
+        scheduler?.stop();
+        cancelAll();
+        void import('./recordedChoir/status.ts').then((status) => status.setRecordedStatus({ phase: 'failed', message: 'Recorded Choir (Baseline) could not keep up on this device, so playback was stopped.' }));
+        for (const listener of [...endListeners]) listener();
+        rebuffering = false;
+      });
+      return;
+    }
+    rebuffering = true;
+    queueMicrotask(() => {
+      if (disposed || scheduler === null || requested !== RECORDED) {
+        rebuffering = false;
+        return;
+      }
+      scheduler.pause();
+      cancelAll();
+      restartRecorded();
+    });
+  }
+
+  /** Tempo or loop changed while the recorded choir plays: silence now, plan again once the changes stop, resume where it was. */
+  function replanRecorded(): void {
+    recordedEpoch += 1;
+    if (replanTimer !== null) clearTimeout(replanTimer);
+    replanTimer = setTimeout(() => {
+      replanTimer = null;
+      if (!disposed && requested === RECORDED) restartRecorded();
+    }, REPLAN_DELAY_MS);
+  }
+
   return {
     load(next: Timeline, count: number, voices?: readonly PartVoice[]): void {
       scheduler?.stop();
       cancelAll();
+      recordedEpoch += 1;
       timeline = next;
       partCount = count;
       partVoices = voices ?? [];
@@ -187,6 +326,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       if (disposed) return;
       // The caller has already called resume() in the gesture; a suspended context just holds the
       // audio clock still until it runs, and the scheduler follows that clock.
+      if (requested === RECORDED) {
+        await startRecorded(fromBeat);
+        return;
+      }
       if (isChoir(requested)) {
         await ensureChoir(requested);
         if (disposed) return;
@@ -199,22 +342,46 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     },
 
     pause(): void {
+      recordedEpoch += 1;
+      if (replanTimer !== null) clearTimeout(replanTimer);
+      replanTimer = null;
       scheduler?.pause();
       cancelAll();
+      recorded?.suspend();
     },
 
     stop(): void {
+      recordedEpoch += 1;
+      if (replanTimer !== null) clearTimeout(replanTimer);
+      replanTimer = null;
       scheduler?.stop();
       cancelAll();
+      recorded?.suspend();
     },
 
     setTempo(bpm: number): void {
+      const changed = bpm !== tempo;
       tempo = bpm;
+      if (instrument === RECORDED && scheduler?.isPlaying() === true && changed) {
+        // The plan is made for one tempo: stop the sound, plan again for the new one, resume from the same beat.
+        scheduler.pause();
+        cancelAll();
+        scheduler.setTempo(bpm);
+        replanRecorded();
+        return;
+      }
       scheduler?.setTempo(bpm);
     },
 
     setLoop(range: LoopRange | null): void {
       loop = range;
+      if (instrument === RECORDED && scheduler?.isPlaying() === true) {
+        scheduler.pause();
+        cancelAll();
+        scheduler.setLoop(range);
+        replanRecorded();
+        return;
+      }
       scheduler?.setLoop(range);
     },
 
@@ -225,7 +392,38 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     },
 
     setInstrument(next: InstrumentId): void {
+      const previous = requested;
       requested = next;
+      if (next === RECORDED) {
+        if (previous === RECORDED) return;
+        releaseChoir();
+        // Whatever was sounding stops now, and no note of the previous instrument is scheduled again.
+        const playing = scheduler?.isPlaying() === true;
+        if (playing) {
+          scheduler?.pause();
+          cancelAll();
+        }
+        instrument = RECORDED;
+        if (playing) restartRecorded();
+        return;
+      }
+      if (previous === RECORDED) {
+        // Leaving the recorded choir: its notes stop at once and the plan is dropped; playback resumes in the new instrument.
+        recordedEpoch += 1;
+        if (replanTimer !== null) clearTimeout(replanTimer);
+        replanTimer = null;
+        const playing = scheduler?.isPlaying() === true;
+        if (playing) scheduler?.pause();
+        cancelAll();
+        recorded?.discard();
+        instrument = 'default';
+        rebuffering = false;
+        if (playing) {
+          const resume = (): void => scheduler?.play();
+          // Resume once the new instrument is selected below.
+          queueMicrotask(resume);
+        }
+      }
       if (!isChoir(next)) {
         instrument = next;
         releaseChoir();
@@ -268,6 +466,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       scheduler = null;
       choir?.dispose();
       choir = null;
+      releaseRecorded();
       const closing = ctx;
       ctx = null;
       master = null;

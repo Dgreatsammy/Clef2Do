@@ -93,6 +93,7 @@ describe('instrument selector (D-068)', () => {
       ['choir-voice', 'Choir Voice (prototype)'],
       ['choir-voice-2', 'Choir Voice 2 (trial)'],
       ['choir-samples', 'Choir Samples (trial)'],
+      ['recorded-choir-baseline', 'Recorded Choir (Baseline)'],
     ]);
     expect(select().value).toBe('default');
   });

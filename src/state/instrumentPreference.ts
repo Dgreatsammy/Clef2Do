@@ -5,7 +5,7 @@ import type { ChoirVowel, InstrumentId } from '../audio/types.ts';
 
 export const INSTRUMENT_STORAGE_KEY = 'solfa-studio.instrument';
 
-export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice', 'choir-voice-2', 'choir-samples'] as const satisfies readonly InstrumentId[];
+export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice', 'choir-voice-2', 'choir-samples', 'recorded-choir-baseline'] as const satisfies readonly InstrumentId[];
 export const DEFAULT_INSTRUMENT: InstrumentId = 'default';
 
 export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
@@ -14,6 +14,7 @@ export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
   'choir-voice': 'Choir Voice (prototype)',
   'choir-voice-2': 'Choir Voice 2 (trial)',
   'choir-samples': 'Choir Samples (trial)',
+  'recorded-choir-baseline': 'Recorded Choir (Baseline)',
 };
 
 export function isInstrumentId(value: unknown): value is InstrumentId {
@@ -23,6 +24,11 @@ export function isInstrumentId(value: unknown): value is InstrumentId {
 /** The three choir instruments: voices only, each loaded lazily the first time it is chosen. */
 export function isChoirInstrument(id: InstrumentId): boolean {
   return id === 'choir-voice' || id === 'choir-voice-2' || id === 'choir-samples';
+}
+
+/** Recorded Choir (Baseline): recordings of two singers per part, planned and mixed by the approved baseline renderer. */
+export function isRecordedChoir(id: InstrumentId): boolean {
+  return id === 'recorded-choir-baseline';
 }
 
 /** The synthesised Choir Voices sing Ah, Oo or Mm. Choir Samples are recordings of "ah" only, so they have no vowel control. */
