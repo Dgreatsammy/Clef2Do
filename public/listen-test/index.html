@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phrase choir: long-passage listening comparison</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 60rem; margin: 1rem auto; padding: 0 1rem; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #bbb; padding: .4rem; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.new td:first-child { font-weight: bold; }
+  tr.new td { background: #eef5ff; }
+  tr.group th { background: #e8eef8; text-align: left; }
+  button { min-height: 44px; min-width: 4.6rem; font-size: 1rem; }
+  button.on { background: #1560d6; color: #fff; }
+  .note { background: #fff6d6; border: 1px solid #d9b84a; padding: .6rem .8rem; }
+  small { color: #555; }
+  h2 { margin-top: 2rem; }
+</style>
+</head>
+<body>
+<h1>Phrase choir: long-passage listening comparison</h1>
+<p style="background:#fde2e2;border:1px solid #c33;padding:.6rem .8rem"><strong>Temporary preview.</strong> This page is not part of the production app and will be removed.</p>
+<p class="note"><strong>Only a person can judge this.</strong> No measurement in the report shows that any of these sounds human. These are offline renders of what recorded singing (VocalSet, two singers per part) can do, not an app instrument. Human listening review: <strong>pending owner</strong>.</p>
+<p>Every file is mono, 16 kHz, Ogg Vorbis (about 70 kbit/s). <strong>Loudness is matched</strong> with the rule used in the earlier reports: all-parts files at -22 dBFS, single-part files at -28 dBFS (active-frame RMS). No Synth or Pipe Organ is in any file. Vowel "ah". No reverb in any row.</p>
+<p><small>Ogg Vorbis plays in Chrome, Edge and Firefox. Safari support for Ogg is untested here; if a button is silent in Safari, use another browser for this page.</small></p>
+<p id="status" role="status"><small>Ready. Press a button; press it again to stop.</small></p>
+
+<h2>What the rows are</h2>
+<ul>
+  <li><strong>Choir Voice (original)</strong> and <strong>Choir Voice 2</strong>: the app's synthesised choir voices.</li>
+  <li><strong>Choir Samples</strong>: the app trial that plays looped single recorded notes from VocalSet.</li>
+  <li><strong>Phrase (recorded transitions), baseline</strong>: the form the owner preferred, from <code>ceiling.py</code>, run unchanged on these long passages.</li>
+  <li><strong>Phrase, improved</strong>: the new offline renderer (report section 10): transitions chosen as units by interval from any recorded pitch, cross-fades inside held notes, real long tones and other recorded bodies instead of repeated pitch periods, a pitch glide for steps that were never recorded, a strict 1.5-semitone shift limit. A note that no recording of that singer can reach within the limit is <strong>left silent</strong> rather than stretched.</li>
+</ul>
+
+<h2>1. Lift Every Voice and Sing, whole hymn (52 s, 72 BPM)</h2>
+<p><small>Library score, CC0, four parts, 96 to 100 notes each, 20 to 23 repeated notes per part, notes up to 2 beats. Bass reaches A♭2. A note that a singer's recordings cannot reach within 1.5 semitones is silent for that singer in the improved row (4 notes for each soprano and each bass, 6 and 2 for the two tenors), so some low bass and tenor notes are missing or sung by one singer only. The alto here stays above C4, so this passage does not test the low alto.</small></p>
+<div class="wrap"><table id="g-lift"><thead><tr><th>Condition</th><th>All parts</th><th>Soprano</th><th>Alto</th><th>Tenor</th><th>Bass</th></tr></thead><tbody></tbody></table></div>
+
+<h2>2. Alleluia, long held notes and repeated notes (32 s, 60 BPM)</h2>
+<p><small>Importer sample score, an original composition for the app. Notes of 1 to 4 beats and 24 repeated notes. Bass C3 to G3, so it needs bass transitions below where VocalSet has any: expect the baseline and improved rows to build most bass steps from glides or single notes.</small></p>
+<div class="wrap"><table id="g-alleluia"><thead><tr><th>Condition</th><th>All parts</th><th>Soprano</th><th>Alto</th><th>Tenor</th><th>Bass</th></tr></thead><tbody></tbody></table></div>
+
+<h2>3. Low-alto probe (alto alone, 32 s)</h2>
+<p><small>The Alleluia alto line moved down 9 semitones (F3 to D4). <strong>This is a range test, not a score.</strong> The VocalSet altos have no scale or note below B3, so the strict improved row is nearly silent by design (22 of 23 notes are out of range). The last row lifts the limit to 7 semitones to show what stretching does; it is a diagnostic and is not an acceptable result.</small></p>
+<div class="wrap"><table id="g-lowalto"><thead><tr><th>Condition</th><th>Alto alone</th></tr></thead><tbody></tbody></table></div>
+
+<h2>Credit</h2>
+<p><small>Recorded rows: VocalSet, J. Wilkins, P. Seetharaman, A. Wahl, B. Pardo, ISMIR 2018, <a href="https://doi.org/10.5281/zenodo.1193957">doi:10.5281/zenodo.1193957</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes made: cut, pitch-shifted by resampling, cross-faded, joined, level-matched, summed and encoded. The singers' voice rights are not covered by CC BY and need a lawyer's check before any production use. Lift Every Voice and Sing score: CC0, from the app library. Alleluia: original sample score of the app.</small></p>
+<h2>Please note</h2>
+<ol>
+  <li>All parts: small a cappella choir, or a sampler? Does the improved row beat the baseline row?</li>
+  <li>Each part alone: does it sound like a soprano, alto, tenor, low bass? Are the two singers blended or do they sound like two people?</li>
+  <li>Long notes and repeated notes: audible loops, joins, wobble, a dip on repeated notes, or wrong-pitch notes?</li>
+  <li>Steps between notes: natural, or a slide or a splice? Rhythm still in time with the written score?</li>
+  <li>Where a note is silent (low bass, low alto) is the gap tolerable, or does it spoil the part?</li>
+</ol>
+<script>window.LISTEN_BASE = { phrase: 'audio/' };</script>
+<script>
+(function () {
+  var BASE = (window.LISTEN_BASE && window.LISTEN_BASE.phrase) || '../samples/phrase-choir/';
+  var cols = ['satb', 'soprano', 'alto', 'tenor', 'bass'];
+  var rows = [
+    ['Choir Voice (original)', 'choir-v1', ''],
+    ['Choir Voice 2', 'choir-v2', ''],
+    ['Choir Samples', 'choir-samples', ''],
+    ['Phrase (recorded transitions), baseline', 'phrase-baseline', ''],
+    ['Phrase, improved', 'phrase-improved', 'new']
+  ];
+  var status = document.getElementById('status');
+  var playing = null;
+  window.__listenPlaying = function () { return playing && playing.audio; };
+  function stop() { if (playing) { playing.audio.pause(); playing.btn.classList.remove('on'); playing = null; } }
+  function player(url, label) {
+    var b = document.createElement('button'); b.textContent = '▶ Play'; b.setAttribute('aria-label', label); b.setAttribute('data-src', url);
+    b.onclick = function () {
+      if (playing && playing.btn === b) { stop(); return; }
+      stop();
+      var a = new Audio(url);
+      a.onended = function () { if (playing && playing.audio === a) stop(); };
+      a.onerror = function () { status.textContent = 'Could not load ' + url; stop(); };
+      playing = { audio: a, btn: b }; b.classList.add('on');
+      a.play().then(function () { status.innerHTML = '<small>Playing: ' + label + '</small>'; }).catch(function (e) { status.textContent = 'Could not play: ' + e.message; stop(); });
+    };
+    return b;
+  }
+  function fill(id, passage, columns, extra) {
+    var body = document.querySelector('#g-' + id + ' tbody');
+    rows.concat(extra || []).forEach(function (r) {
+      var tr = document.createElement('tr'), t = document.createElement('td'); t.textContent = r[0]; tr.appendChild(t);
+      if (r[2]) tr.className = r[2];
+      columns.forEach(function (c) {
+        var td = document.createElement('td');
+        td.appendChild(player(BASE + passage + '__' + r[1] + '__' + c + '.ogg', r[0] + ', ' + (c === 'satb' ? 'all parts' : c) + ', ' + passage));
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+  fill('lift', 'lift', cols);
+  fill('alleluia', 'alleluia', cols);
+  fill('lowalto', 'lowalto', ['alto'], [['Phrase, improved, shift limit lifted to 7 semitones (diagnostic)', 'phrase-improved-ext7', 'new']]);
+})();
+</script>
+</body>
+</html>
