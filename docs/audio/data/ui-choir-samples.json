@@ -1,0 +1,137 @@
+{
+ "perInstrument": {
+  "default": {
+   "sourcesStarted": {
+    "osc:triangle (default)": 40
+   },
+   "distinctHighlightedCells": 5,
+   "clearedAfterStop": true,
+   "sourcesStartedAfterStop": {}
+  },
+  "pipe-organ": {
+   "sourcesStarted": {
+    "osc:sine (pipe-organ)": 160
+   },
+   "distinctHighlightedCells": 5,
+   "clearedAfterStop": true,
+   "sourcesStartedAfterStop": {}
+  },
+  "choir-voice": {
+   "sourcesStarted": {
+    "osc:sawtooth (choir-voice(-2))": 40
+   },
+   "distinctHighlightedCells": 5,
+   "clearedAfterStop": true,
+   "sourcesStartedAfterStop": {}
+  },
+  "choir-voice-2": {
+   "sourcesStarted": {
+    "osc:sawtooth (choir-voice(-2))": 120
+   },
+   "distinctHighlightedCells": 5,
+   "clearedAfterStop": true,
+   "sourcesStartedAfterStop": {}
+  },
+  "choir-samples": {
+   "sourcesStarted": {
+    "buffer (choir-samples)": 73
+   },
+   "distinctHighlightedCells": 5,
+   "clearedAfterStop": true,
+   "sourcesStartedAfterStop": {}
+  }
+ },
+ "switching": [
+  {
+   "from": "pipe-organ",
+   "to": "choir-samples",
+   "startedFrom1_2sAfterSwitch": {
+    "buffer": 36
+   }
+  },
+  {
+   "from": "choir-samples",
+   "to": "pipe-organ",
+   "startedFrom1_2sAfterSwitch": {
+    "osc:sine": 80
+   }
+  },
+  {
+   "from": "default",
+   "to": "choir-samples",
+   "startedFrom1_2sAfterSwitch": {
+    "buffer": 36
+   }
+  },
+  {
+   "from": "choir-samples",
+   "to": "default",
+   "startedFrom1_2sAfterSwitch": {
+    "osc:triangle": 20
+   }
+  },
+  {
+   "from": "choir-voice-2",
+   "to": "choir-samples",
+   "startedFrom1_2sAfterSwitch": {
+    "buffer": 36
+   }
+  },
+  {
+   "from": "choir-samples",
+   "to": "choir-voice",
+   "startedFrom1_2sAfterSwitch": {
+    "osc:sawtooth": 20
+   }
+  }
+ ],
+ "layout": {
+  "desktop": {
+   "options": [
+    "Synth (triangle)",
+    "Pipe Organ",
+    "Choir Voice (prototype)",
+    "Choir Voice 2 (trial)",
+    "Choir Samples (trial)"
+   ],
+   "creditShown": true,
+   "creditText": "Choir Samples (trial) uses recordings from VocalSet by J. Wilkins, P. Seetharama",
+   "vowelControlShown": false,
+   "selectWidthPx": 213,
+   "horizontalOverflow": false,
+   "pageErrors": []
+  },
+  "phone": {
+   "options": [
+    "Synth (triangle)",
+    "Pipe Organ",
+    "Choir Voice (prototype)",
+    "Choir Voice 2 (trial)",
+    "Choir Samples (trial)"
+   ],
+   "creditShown": true,
+   "creditText": "Choir Samples (trial) uses recordings from VocalSet by J. Wilkins, P. Seetharama",
+   "vowelControlShown": false,
+   "selectWidthPx": 213,
+   "horizontalOverflow": false,
+   "pageErrors": []
+  }
+ },
+ "offline": {
+  "caches": {
+   "solfa-studio-73c5848574f40450": [],
+   "solfa-choir-samples-v1": [
+    "/audio/choir-samples/choir-samples.bin"
+   ],
+   "solfa-library-v1": [
+    "/library/lift-every-voice-and-sing-7606a3f0.mxl"
+   ]
+  },
+  "controlled": true,
+  "selectedAfterOfflineReload": "choir-samples",
+  "startedWhileOffline": {
+   "buffer": 45
+  },
+  "loadFailureNotice": false
+ }
+}

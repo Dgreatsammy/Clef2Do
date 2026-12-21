@@ -11,14 +11,18 @@ import type { ChoirVoice } from './choirVoice.ts';
 import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
 /**
- * Choir Voice (D-105) and Choir Voice 2 (trial) are separate chunks: each is fetched the first time that
- * instrument is chosen. Both expose the same two functions.
+ * Choir Voice (D-105), Choir Voice 2 (trial) and Choir Samples (trial) are separate chunks: each is fetched the first
+ * time that instrument is chosen. All expose the same two functions.
  */
-type ChoirId = 'choir-voice' | 'choir-voice-2';
+type ChoirId = 'choir-voice' | 'choir-voice-2' | 'choir-samples';
 type ChoirModule = Pick<typeof import('./choirVoice.ts'), 'chooseVoiceType' | 'createChoirVoice'>;
-const isChoir = (id: InstrumentId): id is ChoirId => id === 'choir-voice' || id === 'choir-voice-2';
-const loadChoirModule = (id: ChoirId): Promise<ChoirModule> =>
-  id === 'choir-voice-2' ? import('./choirVoice2.ts') : import('./choirVoice.ts');
+const isChoir = (id: InstrumentId): id is ChoirId => id === 'choir-voice' || id === 'choir-voice-2' || id === 'choir-samples';
+const loadChoirModule = (id: ChoirId): Promise<ChoirModule> => {
+  if (id === 'choir-voice-2') return import('./choirVoice2.ts');
+  // Choir Samples: the chunk is small, the recordings (one file) are fetched and decoded here, once, before it counts as loaded.
+  if (id === 'choir-samples') return import('./choirSamples.ts').then(async (module) => (await module.loadChoirSamples(), module));
+  return import('./choirVoice.ts');
+};
 
 const MASTER_GAIN = 0.8;
 /** Time constant of the gain ramp when the mix changes. */

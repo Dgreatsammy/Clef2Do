@@ -17,9 +17,13 @@ function listFiles(dir: string): string[] {
   return found;
 }
 
-/** Library score files are fetched when chosen and cached by the worker then, so they are not precached. */
+/**
+ * Library score files are fetched when chosen and cached by the worker then, so they are not precached. The Choir
+ * Samples recordings are the same kind of lazy asset: the page fetches them when that instrument is chosen and keeps
+ * them in its own Cache API cache (src/audio/choirSamples.ts), so they are not part of every user's install.
+ */
 export function precacheFiles(files: readonly string[]): string[] {
-  return files.filter((name) => !/^library\/.+\.(mxl|musicxml)$/.test(name));
+  return files.filter((name) => !/^library\/.+\.(mxl|musicxml)$/.test(name) && !/^audio\/choir-samples\//.test(name));
 }
 
 export function serviceWorkerPlugin(): Plugin {

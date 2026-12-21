@@ -10,9 +10,13 @@ import { playNote } from '/src/audio/synthesiser.ts';
 import { playOrganNote } from '/src/audio/organ.ts';
 import * as choirNow from '/src/audio/choirVoice.ts';
 import * as choirV2 from '/src/audio/choirVoice2.ts';
+import * as choirSamples from '/src/audio/choirSamples.ts';
 import * as choirV1 from '/docs/audio/tools/legacy/choirVoiceV1.ts';
 
 export const MASTER_GAIN = 0.8; // engine.ts MASTER_GAIN
+
+/** Where the Choir Samples file comes from. The listening page replaces `load` (it embeds the file, see listen-entry.js). */
+export const sampleSource = { load: async () => (await fetch('/audio/choir-samples/choir-samples.bin')).arrayBuffer() };
 export const SATB = ['Soprano', 'Alto', 'Tenor', 'Bass'];
 
 /** Notes as the engine's scheduler would hand them to its sink, from beat `fromBeat` for `seconds`. */
@@ -41,7 +45,7 @@ export function collectNotes(timeline, { tempo = 72, fromBeat = 0, seconds = 8 }
     .map((n) => ({ ...n, duration: Math.min(n.duration, seconds - n.startTime) }));
 }
 
-/** 'synth' | 'organ' | 'choir-now' | 'choir-v1'. Returns mono Float32Array. */
+/** 'synth' | 'organ' | 'choir-now' | 'choir-v1' | 'choir-v2' | 'choir-samples'. Returns mono Float32Array. */
 export async function render({ instrument, notes, partVoices, parts = null, myPart = null, vowel = 'ah', sampleRate = 44100, seconds, tailSeconds = 0.6, choirOptions }) {
   const partCount = partVoices.length;
   const length = Math.ceil((seconds + tailSeconds) * sampleRate);
@@ -61,7 +65,8 @@ export async function render({ instrument, notes, partVoices, parts = null, myPa
   if (instrument === 'synth') for (const n of shifted) playNote(ctx, nodes[n.partIndex], n.frequency, n.startTime + 0.02, n.duration);
   else if (instrument === 'organ') for (const n of shifted) playOrganNote(ctx, nodes[n.partIndex], n.frequency, n.startTime + 0.02, n.duration);
   else {
-    const module = instrument === 'choir-v1' ? choirV1 : instrument === 'choir-v2' ? choirV2 : choirNow;
+    if (instrument === 'choir-samples') await choirSamples.loadChoirSamples(() => sampleSource.load());
+    const module = instrument === 'choir-v1' ? choirV1 : instrument === 'choir-v2' ? choirV2 : instrument === 'choir-samples' ? choirSamples : choirNow;
     const types = nodes.map((_, i) => module.chooseVoiceType(partVoices[i], notes.filter((n) => n.partIndex === i).map((n) => n.frequency)));
     const voice = choirOptions === undefined ? module.createChoirVoice(ctx, nodes, types, vowel) : module.createChoirVoice(ctx, nodes, types, vowel, choirOptions);
     for (const n of shifted) voice.play(n.partIndex, n.frequency, n.startTime + 0.02, n.duration);

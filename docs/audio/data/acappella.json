@@ -1,0 +1,202 @@
+{
+ "inventory": {
+  "default": {
+   "mostSoundingAtOnce": {
+    "oscillator:triangle": 8
+   },
+   "nodesCreatedByMethod": {
+    "createGain": 101,
+    "createOscillator": 48
+   },
+   "soundingSourcesNotReachingOutput": 0,
+   "aliveHalfSecondAfterStop": {},
+   "parts": 4
+  },
+  "pipe-organ": {
+   "mostSoundingAtOnce": {
+    "oscillator:sine": 32
+   },
+   "nodesCreatedByMethod": {
+    "createGain": 293,
+    "createOscillator": 192
+   },
+   "soundingSourcesNotReachingOutput": 0,
+   "aliveHalfSecondAfterStop": {},
+   "parts": 4
+  },
+  "choir-voice": {
+   "mostSoundingAtOnce": {
+    "oscillator:sine (vibrato LFO, below 20 Hz, silent control signal)": 4,
+    "oscillator:sawtooth": 8
+   },
+   "nodesCreatedByMethod": {
+    "createGain": 181,
+    "createBiquadFilter": 24,
+    "createOscillator": 52
+   },
+   "soundingSourcesNotReachingOutput": 0,
+   "aliveHalfSecondAfterStop": {
+    "oscillator:sine (vibrato LFO, below 20 Hz, silent control signal)": 4
+   },
+   "parts": 4
+  },
+  "choir-voice-2": {
+   "mostSoundingAtOnce": {
+    "oscillator:sine (vibrato LFO, below 20 Hz, silent control signal)": 12,
+    "oscillator:sawtooth": 24
+   },
+   "nodesCreatedByMethod": {
+    "createGain": 269,
+    "createBiquadFilter": 28,
+    "createOscillator": 156
+   },
+   "soundingSourcesNotReachingOutput": 0,
+   "aliveHalfSecondAfterStop": {
+    "oscillator:sine (vibrato LFO, below 20 Hz, silent control signal)": 12
+   },
+   "parts": 4
+  },
+  "choir-samples": {
+   "mostSoundingAtOnce": {
+    "bufferSource": 16
+   },
+   "nodesCreatedByMethod": {
+    "createGain": 53,
+    "createBufferSource": 89,
+    "createBuffer": 23
+   },
+   "soundingSourcesNotReachingOutput": 0,
+   "aliveHalfSecondAfterStop": {},
+   "parts": 4
+  }
+ },
+ "sumTest": {
+  "default": {
+   "allPartsPeak": 0.7411,
+   "maxAbsDifferenceAllMinusSumOfSolos": 1.1920928955078125e-7,
+   "residualRmsDbRelativeToSignal": -143.3,
+   "soloPeaks": [
+    0.1982,
+    0.1986,
+    0.1991,
+    0.1993
+   ]
+  },
+  "pipe-organ": {
+   "allPartsPeak": 0.4573,
+   "maxAbsDifferenceAllMinusSumOfSolos": 8.940696716308594e-8,
+   "residualRmsDbRelativeToSignal": -141.8,
+   "soloPeaks": [
+    0.1193,
+    0.1193,
+    0.1193,
+    0.1193
+   ]
+  },
+  "choir-voice": {
+   "allPartsPeak": 0.8341,
+   "maxAbsDifferenceAllMinusSumOfSolos": 1.1920928955078125e-7,
+   "residualRmsDbRelativeToSignal": -141.6,
+   "soloPeaks": [
+    0.2084,
+    0.2213,
+    0.26,
+    0.2619
+   ]
+  },
+  "choir-voice-2": {
+   "allPartsPeak": 0.5774,
+   "maxAbsDifferenceAllMinusSumOfSolos": 0.000007119029760360718,
+   "residualRmsDbRelativeToSignal": -103,
+   "soloPeaks": [
+    0.2079,
+    0.2009,
+    0.2666,
+    0.3003
+   ]
+  },
+  "choir-samples": {
+   "allPartsPeak": 0.4387,
+   "maxAbsDifferenceAllMinusSumOfSolos": 5.960464477539063e-8,
+   "residualRmsDbRelativeToSignal": -143.2,
+   "soloPeaks": [
+    0.1605,
+    0.1684,
+    0.1505,
+    0.1524
+   ]
+  }
+ },
+ "timbre": {
+  "default": {
+   "medianHz": 196,
+   "pitchStdCents": 0,
+   "pitchP5toP95Cents": 0,
+   "frameJitterCents": 0,
+   "medianHnrDb": 30,
+   "vibratoRateHz": 4,
+   "onsetMs": 10,
+   "spectralMotionDb": 0
+  },
+  "pipe-organ": {
+   "medianHz": 196,
+   "pitchStdCents": 0,
+   "pitchP5toP95Cents": 0,
+   "frameJitterCents": 0,
+   "medianHnrDb": 30,
+   "vibratoRateHz": 4,
+   "onsetMs": 50,
+   "spectralMotionDb": 0.02
+  },
+  "choir-voice": {
+   "medianHz": 196.1,
+   "pitchStdCents": 3.8,
+   "pitchP5toP95Cents": 10.7,
+   "frameJitterCents": 0.93,
+   "medianHnrDb": 28.9,
+   "vibratoRateHz": 5.6,
+   "onsetMs": 30,
+   "spectralMotionDb": 3.56
+  },
+  "choir-voice-2": {
+   "medianHz": 196.1,
+   "pitchStdCents": 2.4,
+   "pitchP5toP95Cents": 8.1,
+   "frameJitterCents": 0.51,
+   "medianHnrDb": 26,
+   "vibratoRateHz": null,
+   "onsetMs": 30,
+   "spectralMotionDb": 4.55
+  },
+  "choir-samples": {
+   "medianHz": 195.6,
+   "pitchStdCents": 10.1,
+   "pitchP5toP95Cents": 31.6,
+   "frameJitterCents": 2.98,
+   "medianHnrDb": 21.5,
+   "vibratoRateHz": null,
+   "onsetMs": 60,
+   "spectralMotionDb": 6.32
+  },
+  "recording:singer-m3-C4": {
+   "medianHz": 256.1,
+   "pitchStdCents": 21.1,
+   "pitchP5toP95Cents": 78.2,
+   "frameJitterCents": 5.02,
+   "medianHnrDb": 25.2,
+   "vibratoRateHz": 5.6,
+   "onsetMs": 710,
+   "spectralMotionDb": 8.19
+  },
+  "recording:singer-f3-C5": {
+   "medianHz": 542.9,
+   "pitchStdCents": 14.3,
+   "pitchP5toP95Cents": 48.9,
+   "frameJitterCents": 3.17,
+   "medianHnrDb": 28.7,
+   "vibratoRateHz": 4.8,
+   "onsetMs": 320,
+   "spectralMotionDb": 7.52
+  }
+ }
+}

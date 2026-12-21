@@ -895,6 +895,13 @@ h3 {
   font-weight: 600;
 }
 
+.playback__credit {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
 .playback__error {
   margin: 0;
   padding: 0.75rem;
