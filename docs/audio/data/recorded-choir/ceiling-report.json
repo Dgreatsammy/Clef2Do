@@ -1,0 +1,1478 @@
+{
+ "max_shift": 1.5,
+ "step_tol": 0.35,
+ "forms": {
+  "isolated": {
+   "soprano": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.23,
+    "shift_max_st": 1.1,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 2.09,
+    "material_repeated_s": 2.08,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "f3",
+      [
+       [
+        "f3_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_arpeggios_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "f1",
+      [
+       [
+        "f1_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.211,
+     "rms_db": -28.0
+    }
+   },
+   "alto": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.27,
+    "shift_max_st": 1.13,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 2.04,
+    "material_repeated_s": 2.03,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "f8",
+      [
+       [
+        "f8_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "f5",
+      [
+       [
+        "f5_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.165,
+     "rms_db": -28.0
+    }
+   },
+   "tenor": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.78,
+    "shift_max_st": 1.12,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 2.04,
+    "material_repeated_s": 2.02,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "m9",
+      [
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_arpeggios_vibrato_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "m7",
+      [
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.191,
+     "rms_db": -27.9
+    }
+   },
+   "bass": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.05,
+    "shift_max_st": 0.94,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 1.81,
+    "material_repeated_s": 1.8,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "m3",
+      [
+       [
+        "m3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_vibrato_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_arpeggios_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_scales_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "m10",
+      [
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.165,
+     "rms_db": -27.9
+    }
+   },
+   "satb": {
+    "peak": 0.384,
+    "rms_db": -22.0
+   }
+  },
+  "sustained": {
+   "soprano": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.65,
+    "shift_max_st": 5.65,
+    "notes_beyond_limit": 8,
+    "of": 20,
+    "material_spliced_s": 37.87,
+    "material_repeated_s": 0.0,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "f3",
+      [
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ]
+      ]
+     ],
+     [
+      "f1",
+      [
+       [
+        "f1_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_pp_a.wav",
+        "sustained"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.234,
+     "rms_db": -27.9
+    }
+   },
+   "alto": {
+    "notes_per_singer": 10,
+    "shift_median_st": 4.62,
+    "shift_max_st": 5.23,
+    "notes_beyond_limit": 20,
+    "of": 20,
+    "material_spliced_s": 50.53,
+    "material_repeated_s": 0.0,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "f8",
+      [
+       [
+        "f8_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f8_long_straight_a.wav",
+        "sustained"
+       ]
+      ]
+     ],
+     [
+      "f5",
+      [
+       [
+        "f5_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f5_long_straight_a.wav",
+        "sustained"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.259,
+     "rms_db": -28.0
+    }
+   },
+   "tenor": {
+    "notes_per_singer": 10,
+    "shift_median_st": 3.66,
+    "shift_max_st": 4.96,
+    "notes_beyond_limit": 18,
+    "of": 20,
+    "material_spliced_s": 48.59,
+    "material_repeated_s": 0.0,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "m9",
+      [
+       [
+        "m9_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m9_long_forte_a.wav",
+        "sustained"
+       ]
+      ]
+     ],
+     [
+      "m7",
+      [
+       [
+        "m7_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m7_long_straight_a.wav",
+        "sustained"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.211,
+     "rms_db": -27.9
+    }
+   },
+   "bass": {
+    "notes_per_singer": 10,
+    "shift_median_st": 5.12,
+    "shift_max_st": 5.36,
+    "notes_beyond_limit": 20,
+    "of": 20,
+    "material_spliced_s": 26.79,
+    "material_repeated_s": 0.0,
+    "recorded_transitions_used": 0,
+    "segments": [
+     [
+      "m3",
+      [
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ],
+       [
+        "m3_long_forte_a.wav",
+        "sustained"
+       ]
+      ]
+     ],
+     [
+      "m10",
+      [
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_pp_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "m10_long_straight_a.wav",
+        "sustained"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.201,
+     "rms_db": -27.9
+    }
+   },
+   "satb": {
+    "peak": 0.368,
+    "rms_db": -22.0
+   }
+  },
+  "phrase": {
+   "soprano": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.31,
+    "shift_max_st": 0.94,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 4.5,
+    "material_repeated_s": 1.73,
+    "recorded_transitions_used": 7,
+    "segments": [
+     [
+      "f3",
+      [
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "f3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "f1",
+      [
+       [
+        "f1_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "isolated"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.18,
+     "rms_db": -27.9
+    }
+   },
+   "alto": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.36,
+    "shift_max_st": 1.26,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 3.77,
+    "material_repeated_s": 1.57,
+    "recorded_transitions_used": 6,
+    "segments": [
+     [
+      "f8",
+      [
+       [
+        "f8_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_arpeggios_straight_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ],
+     [
+      "f5",
+      [
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f5_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_f_slow_forte_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.205,
+     "rms_db": -27.9
+    }
+   },
+   "tenor": {
+    "notes_per_singer": 10,
+    "shift_median_st": 1.14,
+    "shift_max_st": 1.27,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 3.4,
+    "material_repeated_s": 1.05,
+    "recorded_transitions_used": 9,
+    "segments": [
+     [
+      "m9",
+      [
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "phrase x4"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "m7",
+      [
+       [
+        "m7_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.165,
+     "rms_db": -27.9
+    }
+   },
+   "bass": {
+    "notes_per_singer": 10,
+    "shift_median_st": 1.05,
+    "shift_max_st": 1.43,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 5.56,
+    "material_repeated_s": 1.39,
+    "recorded_transitions_used": 9,
+    "segments": [
+     [
+      "m3",
+      [
+       [
+        "m3_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "m3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_scales_vibrato_a.wav",
+        "phrase x3"
+       ],
+       [
+        "m3_scales_vibrato_a.wav",
+        "phrase x3"
+       ]
+      ]
+     ],
+     [
+      "m10",
+      [
+       [
+        "m10_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m10_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.267,
+     "rms_db": -28.0
+    }
+   },
+   "satb": {
+    "peak": 0.392,
+    "rms_db": -21.9
+   }
+  },
+  "hybrid": {
+   "soprano": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.61,
+    "shift_max_st": 0.94,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 13.98,
+    "material_repeated_s": 0.08,
+    "recorded_transitions_used": 7,
+    "segments": [
+     [
+      "f3",
+      [
+       [
+        "f3_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ],
+       [
+        "f3_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "f3_long_straight_a.wav",
+        "sustained"
+       ]
+      ]
+     ],
+     [
+      "f1",
+      [
+       [
+        "f1_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ],
+       [
+        "f1_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "f1_long_messa_a.wav",
+        "sustained"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.262,
+     "rms_db": -27.9
+    }
+   },
+   "alto": {
+    "notes_per_singer": 10,
+    "shift_median_st": 0.41,
+    "shift_max_st": 1.26,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 3.79,
+    "material_repeated_s": 1.59,
+    "recorded_transitions_used": 6,
+    "segments": [
+     [
+      "f8",
+      [
+       [
+        "f8_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f8_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f8_arpeggios_straight_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ],
+     [
+      "f5",
+      [
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_c_slow_forte_a.wav",
+        "phrase x2"
+       ],
+       [
+        "f5_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "f5_scales_f_slow_forte_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.188,
+     "rms_db": -27.9
+    }
+   },
+   "tenor": {
+    "notes_per_singer": 10,
+    "shift_median_st": 1.14,
+    "shift_max_st": 1.27,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 3.27,
+    "material_repeated_s": 0.93,
+    "recorded_transitions_used": 9,
+    "segments": [
+     [
+      "m9",
+      [
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "phrase x4"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m9_scales_f_slow_forte_a.wav",
+        "isolated"
+       ]
+      ]
+     ],
+     [
+      "m7",
+      [
+       [
+        "m7_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m7_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m7_arpeggios_straight_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.169,
+     "rms_db": -28.0
+    }
+   },
+   "bass": {
+    "notes_per_singer": 10,
+    "shift_median_st": 1.05,
+    "shift_max_st": 1.43,
+    "notes_beyond_limit": 0,
+    "of": 20,
+    "material_spliced_s": 5.56,
+    "material_repeated_s": 1.39,
+    "recorded_transitions_used": 9,
+    "segments": [
+     [
+      "m3",
+      [
+       [
+        "m3_scales_straight_a.wav",
+        "phrase x3"
+       ],
+       [
+        "m3_scales_c_slow_forte_a.wav",
+        "isolated"
+       ],
+       [
+        "m3_scales_vibrato_a.wav",
+        "phrase x3"
+       ],
+       [
+        "m3_scales_vibrato_a.wav",
+        "phrase x3"
+       ]
+      ]
+     ],
+     [
+      "m10",
+      [
+       [
+        "m10_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m10_arpeggios_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "phrase x2"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "isolated"
+       ],
+       [
+        "m10_scales_straight_a.wav",
+        "phrase x2"
+       ]
+      ]
+     ]
+    ],
+    "file": {
+     "peak": 0.192,
+     "rms_db": -28.0
+    }
+   },
+   "satb": {
+    "peak": 0.379,
+    "rms_db": -21.9
+   }
+  }
+ }
+}

@@ -1,0 +1,968 @@
+{
+"checked": "2026-12-21",
+"queries": 20,
+"note": "Freesound search pages, license filter CC0 or Attribution. licence_urls_read_from_page present only for the 24 sounds whose page was fetched.",
+"sounds": {
+"669132": {
+"id": "669132",
+"user": "Orboram",
+"title": "Eerie Vocal Choir Phrase",
+"dur": 62.439,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir sustained"
+]
+},
+"864694": {
+"id": "864694",
+"user": "bassimat",
+"title": "Transcendent Choir Wavetable Drone by MANTICE",
+"dur": 300.0,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir sustained"
+]
+},
+"278903": {
+"id": "278903",
+"user": "syntheway",
+"title": "Guardians Of Limbo: Magnus Choir VST, VST3, Audio Unit Preset by Syntheway",
+"dur": 18.7178,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir sustained",
+"alto voice sustained",
+"singing vowel sustained",
+"choral sample",
+"men choir sustained"
+]
+},
+"178098": {
+"id": "178098",
+"user": "Housed1J",
+"title": "Voices for Sketch #2",
+"dur": 20.625,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir sustained"
+]
+},
+"361786": {
+"id": "361786",
+"user": "tec_studio",
+"title": "synthchorus_AH_G#_D#_G#.mp3",
+"dur": 5.95698,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir sustained",
+"choir ah"
+]
+},
+"856215": {
+"id": "856215",
+"user": "bassimat",
+"title": "Iron Choir Experimental Drone by Mantice",
+"dur": 300.0,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir sustained"
+]
+},
+"773750": {
+"id": "773750",
+"user": "qubodup",
+"title": "Throat Vocal Groan",
+"dur": 79.512,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"choir sustained"
+]
+},
+"848196": {
+"id": "848196",
+"user": "sonocrea",
+"title": "_singing_bowl_F",
+"dur": 14.8608,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir sustained"
+]
+},
+"444491": {
+"id": "444491",
+"user": "Breviceps",
+"title": "Short Choir",
+"dur": 2.37501,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir ah"
+]
+},
+"458144": {
+"id": "458144",
+"user": "DiArchangeli",
+"title": "Choir.aif",
+"dur": 13.5,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir ah"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"26719": {
+"id": "26719",
+"user": "Leady",
+"title": "rising AAAHh2 REV DEEP.wav",
+"dur": 105.737,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir ah"
+]
+},
+"636276": {
+"id": "636276",
+"user": "gmortizwavs",
+"title": "DrumSynth-01.wav",
+"dur": 4.0,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir oo"
+]
+},
+"37835": {
+"id": "37835",
+"user": "THE_bizniss",
+"title": "choir.wav",
+"dur": 0.557279,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir oo"
+]
+},
+"625399": {
+"id": "625399",
+"user": "drotzruhn",
+"title": "Female singing Ooo",
+"dur": 43.1787,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"choir oo"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/4.0"
+]
+},
+"557646": {
+"id": "557646",
+"user": "Thimblerig",
+"title": "Ah Poor Bird Simple A Cappella.mp3",
+"dur": 11.013,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"soprano ah"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/4.0"
+]
+},
+"374044": {
+"id": "374044",
+"user": "sgossner",
+"title": "Tenor Trombone - vibrato sustain - G3 (tenortbn_vib_G#2_v1_2.wav)",
+"dur": 5.56372,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"tenor sustained note"
+]
+},
+"374032": {
+"id": "374032",
+"user": "sgossner",
+"title": "Tenor Trombone - sustain - E#4 (tenortbn_sus_F3_v3_1.wav)",
+"dur": 7.36864,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"tenor sustained note"
+]
+},
+"880743": {
+"id": "880743",
+"user": "Sadiquecat",
+"title": "Vowels - 30s French Male L=Sternum R=Mouth",
+"dur": 111.522,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"vocal long tone"
+]
+},
+"785861": {
+"id": "785861",
+"user": "slackwareslacker",
+"title": "Voice attack",
+"dur": 12.5127,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"vocal long tone"
+]
+},
+"661435": {
+"id": "661435",
+"user": "Brazilio123",
+"title": "Defensible Twister",
+"dur": 433.0,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"vocal long tone"
+]
+},
+"335982": {
+"id": "335982",
+"user": "newagesoup",
+"title": "creepy-harmonic-ambience.wav",
+"dur": 98.4375,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"vocal long tone"
+]
+},
+"856225": {
+"id": "856225",
+"user": "bassimat",
+"title": "Delta Pulse Subharmonic Drone by Mantice",
+"dur": 300.0,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"singing vowel sustained"
+]
+},
+"679484": {
+"id": "679484",
+"user": "f-r-a-g-i-l-e",
+"title": "How Long Choir Middle 1",
+"dur": 33.0,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"878615": {
+"id": "878615",
+"user": "Qvantor",
+"title": "Treasure Chest Reveal",
+"dur": 3.70492,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+]
+},
+"783935": {
+"id": "783935",
+"user": "newlocknew",
+"title": "MUSCMisc_Breathing Choir Pad.Floating Pan 1 C4_EM",
+"dur": 21.3494,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+]
+},
+"747770": {
+"id": "747770",
+"user": "numerocuatro",
+"title": "dark and spicy trap beat",
+"dur": 15.2019,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+]
+},
+"746551": {
+"id": "746551",
+"user": "numerocuatro",
+"title": "Angelic Clock bell melody",
+"dur": 24.511,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+]
+},
+"785314": {
+"id": "785314",
+"user": "SecureSubset",
+"title": "Ambient Choir Patch - C",
+"dur": 8.06667,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+]
+},
+"729373": {
+"id": "729373",
+"user": "brotherandroid",
+"title": "Suiko VS-1 Choir C5",
+"dur": 2.46771,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"choir note C"
+]
+},
+"698957": {
+"id": "698957",
+"user": "Repeal",
+"title": "C note sung 21.wav",
+"dur": 1.2566,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/4.0"
+]
+},
+"144842": {
+"id": "144842",
+"user": "HuntersCrossbow",
+"title": "aah.wav",
+"dur": 2.97009,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/3.0"
+]
+},
+"843003": {
+"id": "843003",
+"user": "kevp888",
+"title": "008A_100111_0139-2_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 275.891,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"843409": {
+"id": "843409",
+"user": "kevp888",
+"title": "013A_100111_0210_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 62.3612,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"665142": {
+"id": "665142",
+"user": "kevp888",
+"title": "008A_170327_0615_FR_Gospel.mp3",
+"dur": 161.275,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C",
+"gospel choir"
+]
+},
+"665213": {
+"id": "665213",
+"user": "kevp888",
+"title": "010A_170327_0630_FR_Gospel.mp3",
+"dur": 188.186,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C",
+"gospel choir"
+]
+},
+"843451": {
+"id": "843451",
+"user": "kevp888",
+"title": "014A_100111_0216_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 390.51,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"665081": {
+"id": "665081",
+"user": "kevp888",
+"title": "007A_170327_0606_FR_Gospel.mp3",
+"dur": 220.974,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C",
+"gospel choir"
+]
+},
+"843257": {
+"id": "843257",
+"user": "kevp888",
+"title": "011A_100111_0158_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 74.4662,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"842153": {
+"id": "842153",
+"user": "kevp888",
+"title": "003A_100111_0106-2_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 75.813,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"665905": {
+"id": "665905",
+"user": "kevp888",
+"title": "013A_170327_0647_FR_Gospel.mp3",
+"dur": 151.193,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C",
+"gospel choir"
+]
+},
+"843975": {
+"id": "843975",
+"user": "kevp888",
+"title": "020A_100111_0243_FR_Music_Holy_Mass_with_church_bells_La_Lucerne",
+"dur": 1545.43,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"841901": {
+"id": "841901",
+"user": "kevp888",
+"title": "002A_100111_0102_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 247.693,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"842798": {
+"id": "842798",
+"user": "kevp888",
+"title": "007A_100111_0127_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 54.0375,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"842305": {
+"id": "842305",
+"user": "kevp888",
+"title": "003A_100111_0106-4_FR_Music_Holy_Mass_La_Lucerne",
+"dur": 188.125,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choir note C"
+]
+},
+"487243": {
+"id": "487243",
+"user": "PhonosUPF",
+"title": "female voice choral",
+"dur": 2.92744,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487389": {
+"id": "487389",
+"user": "PhonosUPF",
+"title": "female voice choral  18",
+"dur": 3.36263,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487388": {
+"id": "487388",
+"user": "PhonosUPF",
+"title": "female voice choral  17",
+"dur": 5.01757,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487387": {
+"id": "487387",
+"user": "PhonosUPF",
+"title": "female voice choral 16",
+"dur": 5.00955,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487378": {
+"id": "487378",
+"user": "PhonosUPF",
+"title": "demale voice choral  15",
+"dur": 8.01401,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487375": {
+"id": "487375",
+"user": "PhonosUPF",
+"title": "female voice choral 14",
+"dur": 3.00249,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487373": {
+"id": "487373",
+"user": "PhonosUPF",
+"title": "female voice choral  13",
+"dur": 11.1778,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487370": {
+"id": "487370",
+"user": "PhonosUPF",
+"title": "female voice choral 12",
+"dur": 6.68678,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487369": {
+"id": "487369",
+"user": "PhonosUPF",
+"title": "female voice choral  11",
+"dur": 19.2224,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487366": {
+"id": "487366",
+"user": "PhonosUPF",
+"title": "female voice choral  9",
+"dur": 4.77873,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487365": {
+"id": "487365",
+"user": "PhonosUPF",
+"title": "female voice choral  8",
+"dur": 11.5177,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487359": {
+"id": "487359",
+"user": "PhonosUPF",
+"title": "female voice choral 8",
+"dur": 21.7181,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487290": {
+"id": "487290",
+"user": "PhonosUPF",
+"title": "female voice choral 6",
+"dur": 4.77168,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"487266": {
+"id": "487266",
+"user": "PhonosUPF",
+"title": "female voice choral",
+"dur": 12.8732,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"31652": {
+"id": "31652",
+"user": "ERH",
+"title": "kadel 3.wav",
+"dur": 8.50009,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/4.0"
+]
+},
+"348352": {
+"id": "348352",
+"user": "InSintesi",
+"title": "Supernova Choir 1.wav",
+"dur": 31.5844,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+]
+},
+"862321": {
+"id": "862321",
+"user": "Valerie-Vivegnis",
+"title": "26-07-12 - Ethereal Choir Drone - ambient pad",
+"dur": 28.0393,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+]
+},
+"503254": {
+"id": "503254",
+"user": "memnosis",
+"title": "spiritual journey around the world",
+"dur": 706.484,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+]
+},
+"620497": {
+"id": "620497",
+"user": "nlux",
+"title": "Choir Of Weeping Angels Loop",
+"dur": 61.0015,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+]
+},
+"35899": {
+"id": "35899",
+"user": "ERH",
+"title": "redchalkyellowskin.wav",
+"dur": 57.6441,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+]
+},
+"505213": {
+"id": "505213",
+"user": "Casonika",
+"title": "Deep Under Ground.wav",
+"dur": 154.143,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"choral sample"
+]
+},
+"216503": {
+"id": "216503",
+"user": "tweedledee3",
+"title": "Soprano Riff Four",
+"dur": 6.25739,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"opera soprano note"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/3.0"
+]
+},
+"493717": {
+"id": "493717",
+"user": "bastianpusch",
+"title": "HandClap14.wav",
+"dur": 0.49932,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"gospel choir"
+]
+},
+"233872": {
+"id": "233872",
+"user": "felix.blume",
+"title": "Inside a church in Belgium, gospel choir rehearsal in background",
+"dur": 220.595,
+"sr": "48000.0",
+"lic": "CC0",
+"q": [
+"gospel choir"
+]
+},
+"126543": {
+"id": "126543",
+"user": "crapsghetti",
+"title": "GhostChoir.wav",
+"dur": 12.0,
+"sr": "44100.0",
+"lic": "CC0",
+"q": [
+"gospel choir"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/publicdomain/zero/1.0"
+]
+},
+"721354": {
+"id": "721354",
+"user": "kevp888",
+"title": "VOC_240126-2387_FR_Ladies_choir_with_walla",
+"dur": 121.005,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"665221": {
+"id": "665221",
+"user": "kevp888",
+"title": "011A_170327_0637_FR_Gospel.mp3",
+"dur": 125.623,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"664616": {
+"id": "664616",
+"user": "kevp888",
+"title": "005A_170327_0546_FR_Gospel.mp3",
+"dur": 206.944,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"665223": {
+"id": "665223",
+"user": "kevp888",
+"title": "012A_170327_0641_FR_Gospel.mp3",
+"dur": 180.832,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"665175": {
+"id": "665175",
+"user": "kevp888",
+"title": "009A_170327_0625_FR_Gospel.mp3",
+"dur": 213.124,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"664911": {
+"id": "664911",
+"user": "kevp888",
+"title": "006A_170327_0554_FR_Gospel.mp3",
+"dur": 277.995,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"653145": {
+"id": "653145",
+"user": "klankbeeld",
+"title": "gospel baptism Engelermeer 220730-103628.wav",
+"dur": 117.986,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"536878": {
+"id": "536878",
+"user": "XHALE303",
+"title": "CHOIR OOOH",
+"dur": 2.97215,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+],
+"licence_urls_read_from_page": [
+"https://creativecommons.org/licenses/by/4.0"
+]
+},
+"852678": {
+"id": "852678",
+"user": "Babadeda",
+"title": "Choir singing in a church",
+"dur": 156.5,
+"sr": "48000.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"98657": {
+"id": "98657",
+"user": "miastodzwiekow",
+"title": "before_Corpus Christi procession1_030610.mp3",
+"dur": 104.321,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+},
+"471892": {
+"id": "471892",
+"user": "Pax11",
+"title": "Psalm 51.wav",
+"dur": 160.978,
+"sr": "44100.0",
+"lic": "CC-BY",
+"q": [
+"gospel choir"
+]
+}
+}
+}

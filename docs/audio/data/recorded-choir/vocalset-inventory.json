@@ -1,0 +1,9951 @@
+{
+"f1_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"f1_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.35,
+"end": 0.62,
+"midi": 65.05,
+"std_cents": 48.8,
+"r": 0.952
+}
+]
+},
+"f1_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.67,
+"end": 1.22,
+"midi": 60.2,
+"std_cents": 18.5,
+"r": 0.994
+},
+{
+"start": 1.34,
+"end": 1.78,
+"midi": 64.08,
+"std_cents": 18.1,
+"r": 0.991
+},
+{
+"start": 2.03,
+"end": 2.71,
+"midi": 67.28,
+"std_cents": 23.9,
+"r": 0.99
+},
+{
+"start": 3.17,
+"end": 3.71,
+"midi": 72.53,
+"std_cents": 24.8,
+"r": 0.988
+},
+{
+"start": 3.86,
+"end": 4.4,
+"midi": 67.39,
+"std_cents": 25.2,
+"r": 0.989
+},
+{
+"start": 4.4,
+"end": 4.67,
+"midi": 67.23,
+"std_cents": 31.9,
+"r": 0.979
+},
+{
+"start": 4.76,
+"end": 5.65,
+"midi": 64.13,
+"std_cents": 21.6,
+"r": 0.989
+},
+{
+"start": 5.78,
+"end": 6.14,
+"midi": 60.07,
+"std_cents": 28.4,
+"r": 0.973
+},
+{
+"start": 6.21,
+"end": 6.46,
+"midi": 59.97,
+"std_cents": 36.3,
+"r": 0.946
+}
+]
+},
+"f1_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"f1_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.97,
+"end": 1.64,
+"midi": 74.23,
+"std_cents": 29.2,
+"r": 0.996
+},
+{
+"start": 1.8,
+"end": 2.34,
+"midi": 73.29,
+"std_cents": 17.9,
+"r": 0.997
+},
+{
+"start": 2.4,
+"end": 2.7,
+"midi": 71.24,
+"std_cents": 18.8,
+"r": 0.985
+},
+{
+"start": 2.86,
+"end": 4.21,
+"midi": 69.12,
+"std_cents": 20.7,
+"r": 0.988
+},
+{
+"start": 4.43,
+"end": 5.29,
+"midi": 71.28,
+"std_cents": 15.3,
+"r": 0.984
+},
+{
+"start": 5.37,
+"end": 5.99,
+"midi": 69.18,
+"std_cents": 18.2,
+"r": 0.993
+},
+{
+"start": 6.05,
+"end": 6.38,
+"midi": 66.79,
+"std_cents": 22.4,
+"r": 0.979
+},
+{
+"start": 6.38,
+"end": 7.41,
+"midi": 66.02,
+"std_cents": 22.1,
+"r": 0.985
+},
+{
+"start": 7.41,
+"end": 7.69,
+"midi": 66.46,
+"std_cents": 35.6,
+"r": 0.977
+},
+{
+"start": 8.57,
+"end": 9.28,
+"midi": 67.03,
+"std_cents": 17.1,
+"r": 0.995
+},
+{
+"start": 9.42,
+"end": 9.75,
+"midi": 66.32,
+"std_cents": 12.9,
+"r": 0.992
+},
+{
+"start": 9.86,
+"end": 10.21,
+"midi": 64.16,
+"std_cents": 17.5,
+"r": 0.994
+},
+{
+"start": 10.35,
+"end": 11.77,
+"midi": 69.14,
+"std_cents": 14.6,
+"r": 0.989
+},
+{
+"start": 11.91,
+"end": 12.49,
+"midi": 62.37,
+"std_cents": 20.7,
+"r": 0.991
+},
+{
+"start": 13.44,
+"end": 13.71,
+"midi": 62.54,
+"std_cents": 12.2,
+"r": 0.981
+},
+{
+"start": 14.08,
+"end": 14.74,
+"midi": 66.36,
+"std_cents": 12.3,
+"r": 0.997
+},
+{
+"start": 14.74,
+"end": 15.03,
+"midi": 66.13,
+"std_cents": 23.5,
+"r": 0.982
+},
+{
+"start": 15.08,
+"end": 15.5,
+"midi": 64.06,
+"std_cents": 11.4,
+"r": 0.991
+},
+{
+"start": 16.87,
+"end": 17.67,
+"midi": 74.25,
+"std_cents": 27.3,
+"r": 0.988
+},
+{
+"start": 17.89,
+"end": 18.26,
+"midi": 73.31,
+"std_cents": 18.9,
+"r": 0.995
+},
+{
+"start": 18.34,
+"end": 18.62,
+"midi": 70.9,
+"std_cents": 30.6,
+"r": 0.968
+},
+{
+"start": 18.71,
+"end": 20.04,
+"midi": 69.05,
+"std_cents": 20.5,
+"r": 0.993
+},
+{
+"start": 20.26,
+"end": 20.86,
+"midi": 70.98,
+"std_cents": 15.8,
+"r": 0.986
+},
+{
+"start": 21.13,
+"end": 21.69,
+"midi": 69.22,
+"std_cents": 18.5,
+"r": 0.989
+},
+{
+"start": 22.08,
+"end": 23.32,
+"midi": 66.06,
+"std_cents": 24.6,
+"r": 0.986
+},
+{
+"start": 24.17,
+"end": 24.98,
+"midi": 66.83,
+"std_cents": 20.0,
+"r": 0.987
+},
+{
+"start": 25.08,
+"end": 25.42,
+"midi": 66.07,
+"std_cents": 23.3,
+"r": 0.986
+},
+{
+"start": 25.52,
+"end": 25.79,
+"midi": 63.65,
+"std_cents": 25.6,
+"r": 0.987
+},
+{
+"start": 26.04,
+"end": 26.29,
+"midi": 68.98,
+"std_cents": 14.6,
+"r": 0.988
+},
+{
+"start": 26.65,
+"end": 26.92,
+"midi": 73.86,
+"std_cents": 23.9,
+"r": 0.986
+},
+{
+"start": 27.17,
+"end": 27.45,
+"midi": 61.94,
+"std_cents": 20.7,
+"r": 0.983
+},
+{
+"start": 28.15,
+"end": 29.01,
+"midi": 65.94,
+"std_cents": 10.6,
+"r": 0.997
+},
+{
+"start": 29.09,
+"end": 29.65,
+"midi": 64.08,
+"std_cents": 19.5,
+"r": 0.98
+},
+{
+"start": 30.19,
+"end": 30.86,
+"midi": 62.03,
+"std_cents": 18.7,
+"r": 0.996
+},
+{
+"start": 30.86,
+"end": 31.36,
+"midi": 62.24,
+"std_cents": 24.4,
+"r": 0.988
+}
+]
+},
+"f1_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.76,
+"end": 1.12,
+"midi": 74.39,
+"std_cents": 37.0,
+"r": 0.991
+},
+{
+"start": 2.33,
+"end": 2.6,
+"midi": 71.35,
+"std_cents": 26.9,
+"r": 0.993
+},
+{
+"start": 2.8,
+"end": 3.1,
+"midi": 69.0,
+"std_cents": 35.0,
+"r": 0.964
+},
+{
+"start": 6.39,
+"end": 6.75,
+"midi": 67.04,
+"std_cents": 26.8,
+"r": 0.985
+},
+{
+"start": 6.75,
+"end": 7.02,
+"midi": 66.12,
+"std_cents": 30.6,
+"r": 0.985
+},
+{
+"start": 10.04,
+"end": 10.34,
+"midi": 66.3,
+"std_cents": 17.2,
+"r": 0.987
+},
+{
+"start": 10.46,
+"end": 10.83,
+"midi": 64.51,
+"std_cents": 29.6,
+"r": 0.98
+},
+{
+"start": 22.66,
+"end": 22.91,
+"midi": 67.22,
+"std_cents": 41.0,
+"r": 0.958
+}
+]
+},
+"f1_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.61,
+"end": 0.93,
+"midi": 65.33,
+"std_cents": 24.9,
+"r": 0.987
+},
+{
+"start": 1.51,
+"end": 2.52,
+"midi": 69.08,
+"std_cents": 28.6,
+"r": 0.983
+},
+{
+"start": 2.76,
+"end": 3.18,
+"midi": 66.98,
+"std_cents": 24.1,
+"r": 0.985
+},
+{
+"start": 3.27,
+"end": 3.56,
+"midi": 60.61,
+"std_cents": 26.5,
+"r": 0.991
+},
+{
+"start": 3.73,
+"end": 4.34,
+"midi": 69.93,
+"std_cents": 24.1,
+"r": 0.983
+},
+{
+"start": 5.38,
+"end": 6.05,
+"midi": 68.98,
+"std_cents": 20.6,
+"r": 0.987
+},
+{
+"start": 6.11,
+"end": 6.61,
+"midi": 67.06,
+"std_cents": 18.2,
+"r": 0.994
+},
+{
+"start": 6.84,
+"end": 7.26,
+"midi": 65.05,
+"std_cents": 19.1,
+"r": 0.986
+},
+{
+"start": 7.56,
+"end": 8.0,
+"midi": 65.19,
+"std_cents": 15.9,
+"r": 0.99
+},
+{
+"start": 8.33,
+"end": 8.92,
+"midi": 64.1,
+"std_cents": 26.1,
+"r": 0.976
+},
+{
+"start": 9.86,
+"end": 10.13,
+"midi": 73.94,
+"std_cents": 11.3,
+"r": 0.998
+},
+{
+"start": 10.13,
+"end": 10.52,
+"midi": 74.27,
+"std_cents": 35.0,
+"r": 0.988
+},
+{
+"start": 10.61,
+"end": 10.94,
+"midi": 71.79,
+"std_cents": 11.3,
+"r": 0.989
+},
+{
+"start": 11.0,
+"end": 11.3,
+"midi": 70.3,
+"std_cents": 10.9,
+"r": 0.988
+},
+{
+"start": 11.34,
+"end": 11.69,
+"midi": 68.84,
+"std_cents": 14.9,
+"r": 0.988
+},
+{
+"start": 11.75,
+"end": 12.05,
+"midi": 66.95,
+"std_cents": 22.7,
+"r": 0.994
+},
+{
+"start": 12.17,
+"end": 12.77,
+"midi": 71.92,
+"std_cents": 24.8,
+"r": 0.994
+},
+{
+"start": 12.94,
+"end": 13.26,
+"midi": 71.86,
+"std_cents": 26.8,
+"r": 0.99
+},
+{
+"start": 13.33,
+"end": 13.7,
+"midi": 69.96,
+"std_cents": 24.3,
+"r": 0.986
+},
+{
+"start": 13.7,
+"end": 14.22,
+"midi": 69.08,
+"std_cents": 32.2,
+"r": 0.962
+},
+{
+"start": 14.81,
+"end": 15.21,
+"midi": 69.09,
+"std_cents": 18.2,
+"r": 0.99
+},
+{
+"start": 15.28,
+"end": 15.68,
+"midi": 66.87,
+"std_cents": 15.2,
+"r": 0.993
+},
+{
+"start": 15.72,
+"end": 16.52,
+"midi": 65.09,
+"std_cents": 14.8,
+"r": 0.994
+},
+{
+"start": 16.52,
+"end": 17.16,
+"midi": 64.17,
+"std_cents": 19.9,
+"r": 0.987
+},
+{
+"start": 17.51,
+"end": 18.26,
+"midi": 64.86,
+"std_cents": 28.5,
+"r": 0.986
+},
+{
+"start": 18.35,
+"end": 18.9,
+"midi": 65.0,
+"std_cents": 28.8,
+"r": 0.978
+}
+]
+},
+"f1_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.79,
+"end": 1.05,
+"midi": 64.95,
+"std_cents": 53.6,
+"r": 0.962
+},
+{
+"start": 1.77,
+"end": 2.06,
+"midi": 68.75,
+"std_cents": 27.8,
+"r": 0.974
+},
+{
+"start": 12.07,
+"end": 12.32,
+"midi": 69.72,
+"std_cents": 25.9,
+"r": 0.949
+},
+{
+"start": 12.43,
+"end": 12.71,
+"midi": 68.9,
+"std_cents": 23.3,
+"r": 0.983
+},
+{
+"start": 12.77,
+"end": 13.03,
+"midi": 66.86,
+"std_cents": 31.8,
+"r": 0.972
+},
+{
+"start": 15.84,
+"end": 16.09,
+"midi": 68.95,
+"std_cents": 34.9,
+"r": 0.975
+},
+{
+"start": 17.57,
+"end": 17.85,
+"midi": 63.92,
+"std_cents": 43.2,
+"r": 0.951
+}
+]
+},
+"f1_long_forte_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.87,
+"end": 2.7,
+"midi": 59.85,
+"std_cents": 39.9,
+"r": 0.964
+}
+]
+},
+"f1_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.65,
+"end": 1.74,
+"midi": 59.91,
+"std_cents": 24.7,
+"r": 0.988
+},
+{
+"start": 2.25,
+"end": 3.18,
+"midi": 59.99,
+"std_cents": 41.3,
+"r": 0.972
+},
+{
+"start": 6.89,
+"end": 8.04,
+"midi": 71.81,
+"std_cents": 53.9,
+"r": 0.96
+},
+{
+"start": 9.79,
+"end": 11.08,
+"midi": 76.95,
+"std_cents": 63.1,
+"r": 0.981
+},
+{
+"start": 11.24,
+"end": 12.59,
+"midi": 77.13,
+"std_cents": 60.0,
+"r": 0.986
+}
+]
+},
+"f1_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.73,
+"end": 2.68,
+"midi": 59.95,
+"std_cents": 49.3,
+"r": 0.974
+},
+{
+"start": 3.85,
+"end": 5.5,
+"midi": 72.02,
+"std_cents": 64.8,
+"r": 0.973
+},
+{
+"start": 8.03,
+"end": 9.4,
+"midi": 77.07,
+"std_cents": 67.7,
+"r": 0.984
+}
+]
+},
+"f1_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.02,
+"end": 3.43,
+"midi": 59.99,
+"std_cents": 29.2,
+"r": 0.979
+},
+{
+"start": 4.35,
+"end": 6.85,
+"midi": 72.14,
+"std_cents": 34.8,
+"r": 0.986
+},
+{
+"start": 7.64,
+"end": 10.65,
+"midi": 77.2,
+"std_cents": 31.4,
+"r": 0.995
+}
+]
+},
+"f1_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.7,
+"end": 1.23,
+"midi": 59.96,
+"std_cents": 20.1,
+"r": 0.994
+},
+{
+"start": 1.51,
+"end": 1.98,
+"midi": 60.02,
+"std_cents": 11.1,
+"r": 0.997
+},
+{
+"start": 2.17,
+"end": 2.59,
+"midi": 60.19,
+"std_cents": 21.3,
+"r": 0.993
+},
+{
+"start": 2.96,
+"end": 3.25,
+"midi": 64.26,
+"std_cents": 20.0,
+"r": 0.989
+},
+{
+"start": 4.18,
+"end": 4.53,
+"midi": 61.99,
+"std_cents": 35.6,
+"r": 0.97
+},
+{
+"start": 4.6,
+"end": 5.02,
+"midi": 64.31,
+"std_cents": 15.4,
+"r": 0.987
+},
+{
+"start": 5.42,
+"end": 6.5,
+"midi": 67.19,
+"std_cents": 19.6,
+"r": 0.981
+},
+{
+"start": 7.06,
+"end": 7.82,
+"midi": 72.33,
+"std_cents": 21.1,
+"r": 0.988
+},
+{
+"start": 7.97,
+"end": 8.35,
+"midi": 67.36,
+"std_cents": 22.0,
+"r": 0.973
+},
+{
+"start": 8.72,
+"end": 9.01,
+"midi": 63.92,
+"std_cents": 12.7,
+"r": 0.98
+},
+{
+"start": 9.01,
+"end": 9.49,
+"midi": 64.12,
+"std_cents": 22.2,
+"r": 0.974
+},
+{
+"start": 9.59,
+"end": 10.05,
+"midi": 60.05,
+"std_cents": 18.7,
+"r": 0.978
+},
+{
+"start": 11.32,
+"end": 11.71,
+"midi": 64.11,
+"std_cents": 12.5,
+"r": 0.989
+},
+{
+"start": 12.3,
+"end": 12.55,
+"midi": 59.89,
+"std_cents": 22.9,
+"r": 0.991
+},
+{
+"start": 12.55,
+"end": 13.3,
+"midi": 60.08,
+"std_cents": 20.3,
+"r": 0.993
+}
+]
+},
+"f1_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 3.55,
+"end": 3.83,
+"midi": 64.68,
+"std_cents": 25.9,
+"r": 0.969
+},
+{
+"start": 7.49,
+"end": 7.74,
+"midi": 72.33,
+"std_cents": 33.1,
+"r": 0.971
+},
+{
+"start": 13.04,
+"end": 13.29,
+"midi": 59.78,
+"std_cents": 56.7,
+"r": 0.967
+}
+]
+},
+"f1_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"f1_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.64,
+"end": 0.96,
+"midi": 65.09,
+"std_cents": 27.3,
+"r": 0.983
+}
+]
+},
+"f1_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.62,
+"end": 0.92,
+"midi": 60.2,
+"std_cents": 17.3,
+"r": 0.994
+},
+{
+"start": 1.13,
+"end": 1.47,
+"midi": 62.5,
+"std_cents": 13.5,
+"r": 0.996
+},
+{
+"start": 1.54,
+"end": 2.06,
+"midi": 63.98,
+"std_cents": 17.1,
+"r": 0.993
+},
+{
+"start": 2.13,
+"end": 2.63,
+"midi": 65.21,
+"std_cents": 12.2,
+"r": 0.996
+},
+{
+"start": 2.72,
+"end": 3.13,
+"midi": 67.02,
+"std_cents": 19.8,
+"r": 0.993
+},
+{
+"start": 3.23,
+"end": 3.72,
+"midi": 69.07,
+"std_cents": 27.0,
+"r": 0.985
+},
+{
+"start": 3.79,
+"end": 4.3,
+"midi": 71.1,
+"std_cents": 21.6,
+"r": 0.981
+},
+{
+"start": 4.3,
+"end": 4.81,
+"midi": 72.07,
+"std_cents": 22.0,
+"r": 0.99
+},
+{
+"start": 4.93,
+"end": 5.45,
+"midi": 74.29,
+"std_cents": 29.4,
+"r": 0.993
+},
+{
+"start": 5.51,
+"end": 6.02,
+"midi": 72.01,
+"std_cents": 12.6,
+"r": 0.994
+},
+{
+"start": 6.02,
+"end": 6.56,
+"midi": 70.96,
+"std_cents": 11.2,
+"r": 0.991
+},
+{
+"start": 6.62,
+"end": 7.15,
+"midi": 68.88,
+"std_cents": 16.4,
+"r": 0.992
+},
+{
+"start": 7.2,
+"end": 7.75,
+"midi": 67.07,
+"std_cents": 21.1,
+"r": 0.992
+},
+{
+"start": 7.83,
+"end": 8.1,
+"midi": 64.79,
+"std_cents": 25.1,
+"r": 0.984
+},
+{
+"start": 8.1,
+"end": 8.43,
+"midi": 65.22,
+"std_cents": 26.1,
+"r": 0.978
+},
+{
+"start": 8.46,
+"end": 8.98,
+"midi": 63.96,
+"std_cents": 21.1,
+"r": 0.987
+},
+{
+"start": 9.28,
+"end": 9.76,
+"midi": 61.93,
+"std_cents": 19.3,
+"r": 0.987
+},
+{
+"start": 9.8,
+"end": 10.5,
+"midi": 60.03,
+"std_cents": 32.8,
+"r": 0.972
+}
+]
+},
+"f1_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"f3_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.5,
+"end": 0.82,
+"midi": 60.0,
+"std_cents": 22.2,
+"r": 0.988
+}
+]
+},
+"f3_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 2.63,
+"end": 2.92,
+"midi": 69.75,
+"std_cents": 32.4,
+"r": 0.963
+}
+]
+},
+"f3_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.67,
+"end": 1.46,
+"midi": 60.13,
+"std_cents": 17.0,
+"r": 0.991
+},
+{
+"start": 1.68,
+"end": 2.41,
+"midi": 64.5,
+"std_cents": 14.8,
+"r": 0.997
+},
+{
+"start": 2.57,
+"end": 3.51,
+"midi": 67.46,
+"std_cents": 13.4,
+"r": 0.997
+},
+{
+"start": 4.0,
+"end": 4.66,
+"midi": 72.46,
+"std_cents": 23.2,
+"r": 0.996
+},
+{
+"start": 4.78,
+"end": 5.75,
+"midi": 67.31,
+"std_cents": 14.8,
+"r": 0.997
+},
+{
+"start": 5.87,
+"end": 6.81,
+"midi": 63.97,
+"std_cents": 9.9,
+"r": 0.997
+},
+{
+"start": 6.96,
+"end": 7.5,
+"midi": 59.73,
+"std_cents": 16.3,
+"r": 0.991
+},
+{
+"start": 7.5,
+"end": 7.97,
+"midi": 60.07,
+"std_cents": 21.5,
+"r": 0.985
+}
+]
+},
+"f3_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 5.93,
+"end": 6.18,
+"midi": 63.85,
+"std_cents": 22.7,
+"r": 0.988
+}
+]
+},
+"f3_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.92,
+"end": 1.22,
+"midi": 60.18,
+"std_cents": 22.6,
+"r": 0.987
+},
+{
+"start": 1.37,
+"end": 2.48,
+"midi": 69.36,
+"std_cents": 16.4,
+"r": 0.996
+},
+{
+"start": 2.68,
+"end": 2.94,
+"midi": 67.47,
+"std_cents": 17.9,
+"r": 0.996
+},
+{
+"start": 3.47,
+"end": 4.55,
+"midi": 70.61,
+"std_cents": 17.9,
+"r": 0.997
+},
+{
+"start": 4.73,
+"end": 5.44,
+"midi": 69.23,
+"std_cents": 19.1,
+"r": 0.995
+},
+{
+"start": 5.52,
+"end": 6.07,
+"midi": 67.4,
+"std_cents": 10.4,
+"r": 0.994
+},
+{
+"start": 6.22,
+"end": 6.87,
+"midi": 65.48,
+"std_cents": 12.2,
+"r": 0.993
+},
+{
+"start": 6.98,
+"end": 7.62,
+"midi": 65.2,
+"std_cents": 17.4,
+"r": 0.993
+},
+{
+"start": 8.12,
+"end": 8.67,
+"midi": 64.39,
+"std_cents": 24.8,
+"r": 0.982
+},
+{
+"start": 9.56,
+"end": 10.2,
+"midi": 74.39,
+"std_cents": 19.0,
+"r": 0.996
+},
+{
+"start": 10.26,
+"end": 10.6,
+"midi": 72.1,
+"std_cents": 9.3,
+"r": 0.995
+},
+{
+"start": 10.64,
+"end": 10.96,
+"midi": 70.39,
+"std_cents": 20.9,
+"r": 0.99
+},
+{
+"start": 11.03,
+"end": 11.3,
+"midi": 69.09,
+"std_cents": 17.1,
+"r": 0.991
+},
+{
+"start": 11.38,
+"end": 11.73,
+"midi": 67.39,
+"std_cents": 14.6,
+"r": 0.989
+},
+{
+"start": 11.81,
+"end": 12.76,
+"midi": 72.48,
+"std_cents": 9.7,
+"r": 0.998
+},
+{
+"start": 12.83,
+"end": 13.15,
+"midi": 70.39,
+"std_cents": 7.4,
+"r": 0.993
+},
+{
+"start": 13.15,
+"end": 13.77,
+"midi": 69.55,
+"std_cents": 18.1,
+"r": 0.993
+},
+{
+"start": 13.98,
+"end": 14.33,
+"midi": 69.29,
+"std_cents": 14.3,
+"r": 0.993
+},
+{
+"start": 14.41,
+"end": 14.74,
+"midi": 67.39,
+"std_cents": 9.6,
+"r": 0.994
+},
+{
+"start": 14.83,
+"end": 15.59,
+"midi": 65.33,
+"std_cents": 12.6,
+"r": 0.995
+},
+{
+"start": 15.59,
+"end": 16.3,
+"midi": 64.48,
+"std_cents": 17.7,
+"r": 0.991
+},
+{
+"start": 16.51,
+"end": 18.0,
+"midi": 65.35,
+"std_cents": 14.2,
+"r": 0.994
+}
+]
+},
+"f3_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 1.79,
+"end": 2.1,
+"midi": 73.57,
+"std_cents": 29.1,
+"r": 0.995
+},
+{
+"start": 2.52,
+"end": 2.77,
+"midi": 71.19,
+"std_cents": 18.7,
+"r": 0.976
+},
+{
+"start": 4.2,
+"end": 4.47,
+"midi": 68.99,
+"std_cents": 32.9,
+"r": 0.976
+},
+{
+"start": 4.83,
+"end": 5.09,
+"midi": 71.6,
+"std_cents": 22.9,
+"r": 0.981
+},
+{
+"start": 8.83,
+"end": 9.08,
+"midi": 67.16,
+"std_cents": 15.8,
+"r": 0.993
+},
+{
+"start": 17.37,
+"end": 17.64,
+"midi": 74.23,
+"std_cents": 30.0,
+"r": 0.995
+},
+{
+"start": 31.9,
+"end": 32.17,
+"midi": 61.91,
+"std_cents": 21.6,
+"r": 0.981
+}
+]
+},
+"f3_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 4.03,
+"end": 4.33,
+"midi": 60.18,
+"std_cents": 22.6,
+"r": 0.987
+},
+{
+"start": 4.48,
+"end": 5.59,
+"midi": 69.36,
+"std_cents": 16.4,
+"r": 0.996
+},
+{
+"start": 5.8,
+"end": 6.05,
+"midi": 67.46,
+"std_cents": 17.2,
+"r": 0.996
+},
+{
+"start": 6.58,
+"end": 7.66,
+"midi": 70.61,
+"std_cents": 17.9,
+"r": 0.997
+},
+{
+"start": 7.85,
+"end": 8.55,
+"midi": 69.24,
+"std_cents": 16.0,
+"r": 0.996
+},
+{
+"start": 8.63,
+"end": 9.18,
+"midi": 67.4,
+"std_cents": 10.5,
+"r": 0.994
+},
+{
+"start": 9.33,
+"end": 9.98,
+"midi": 65.48,
+"std_cents": 12.3,
+"r": 0.993
+},
+{
+"start": 10.09,
+"end": 10.73,
+"midi": 65.2,
+"std_cents": 17.4,
+"r": 0.993
+},
+{
+"start": 11.23,
+"end": 11.78,
+"midi": 64.39,
+"std_cents": 24.6,
+"r": 0.982
+},
+{
+"start": 12.66,
+"end": 13.31,
+"midi": 74.39,
+"std_cents": 19.2,
+"r": 0.996
+},
+{
+"start": 13.37,
+"end": 13.71,
+"midi": 72.1,
+"std_cents": 8.5,
+"r": 0.996
+},
+{
+"start": 13.74,
+"end": 14.07,
+"midi": 70.41,
+"std_cents": 23.6,
+"r": 0.986
+},
+{
+"start": 14.14,
+"end": 14.41,
+"midi": 69.1,
+"std_cents": 17.1,
+"r": 0.991
+},
+{
+"start": 14.49,
+"end": 14.84,
+"midi": 67.39,
+"std_cents": 14.8,
+"r": 0.989
+},
+{
+"start": 14.92,
+"end": 15.87,
+"midi": 72.48,
+"std_cents": 9.8,
+"r": 0.998
+},
+{
+"start": 15.94,
+"end": 16.26,
+"midi": 70.39,
+"std_cents": 7.4,
+"r": 0.993
+},
+{
+"start": 16.26,
+"end": 16.88,
+"midi": 69.55,
+"std_cents": 18.3,
+"r": 0.993
+},
+{
+"start": 17.1,
+"end": 17.46,
+"midi": 69.26,
+"std_cents": 16.7,
+"r": 0.989
+},
+{
+"start": 17.51,
+"end": 17.86,
+"midi": 67.38,
+"std_cents": 10.9,
+"r": 0.992
+},
+{
+"start": 17.94,
+"end": 18.7,
+"midi": 65.33,
+"std_cents": 12.7,
+"r": 0.995
+},
+{
+"start": 18.7,
+"end": 19.41,
+"midi": 64.48,
+"std_cents": 17.8,
+"r": 0.991
+},
+{
+"start": 19.62,
+"end": 21.11,
+"midi": 65.35,
+"std_cents": 14.1,
+"r": 0.994
+}
+]
+},
+"f3_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.19,
+"end": 0.55,
+"midi": 65.37,
+"std_cents": 20.8,
+"r": 0.993
+},
+{
+"start": 0.66,
+"end": 0.96,
+"midi": 60.99,
+"std_cents": 23.4,
+"r": 0.981
+},
+{
+"start": 2.61,
+"end": 3.01,
+"midi": 67.36,
+"std_cents": 17.2,
+"r": 0.994
+},
+{
+"start": 3.12,
+"end": 3.41,
+"midi": 62.33,
+"std_cents": 24.7,
+"r": 0.981
+},
+{
+"start": 3.54,
+"end": 3.88,
+"midi": 70.35,
+"std_cents": 18.3,
+"r": 0.99
+},
+{
+"start": 6.99,
+"end": 7.3,
+"midi": 65.38,
+"std_cents": 35.2,
+"r": 0.965
+},
+{
+"start": 12.03,
+"end": 12.39,
+"midi": 67.19,
+"std_cents": 16.7,
+"r": 0.989
+},
+{
+"start": 13.39,
+"end": 13.68,
+"midi": 72.36,
+"std_cents": 35.3,
+"r": 0.986
+},
+{
+"start": 13.83,
+"end": 14.08,
+"midi": 70.3,
+"std_cents": 19.1,
+"r": 0.986
+},
+{
+"start": 15.0,
+"end": 15.4,
+"midi": 69.36,
+"std_cents": 18.6,
+"r": 0.992
+},
+{
+"start": 15.48,
+"end": 15.83,
+"midi": 67.45,
+"std_cents": 13.1,
+"r": 0.991
+},
+{
+"start": 16.44,
+"end": 16.75,
+"midi": 65.31,
+"std_cents": 25.8,
+"r": 0.973
+}
+]
+},
+"f3_long_forte_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.03,
+"end": 2.65,
+"midi": 60.32,
+"std_cents": 47.8,
+"r": 0.965
+}
+]
+},
+"f3_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.87,
+"end": 3.45,
+"midi": 60.32,
+"std_cents": 44.4,
+"r": 0.961
+},
+{
+"start": 11.19,
+"end": 12.23,
+"midi": 77.4,
+"std_cents": 56.0,
+"r": 0.985
+}
+]
+},
+"f3_long_pp_a.wav": {
+"kind": "long",
+"notes": []
+},
+"f3_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.85,
+"end": 3.32,
+"midi": 60.17,
+"std_cents": 17.6,
+"r": 0.993
+},
+{
+"start": 3.99,
+"end": 6.77,
+"midi": 72.65,
+"std_cents": 19.5,
+"r": 0.997
+},
+{
+"start": 7.41,
+"end": 10.2,
+"midi": 77.52,
+"std_cents": 11.1,
+"r": 0.999
+}
+]
+},
+"f3_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.29,
+"end": 0.77,
+"midi": 59.81,
+"std_cents": 25.9,
+"r": 0.988
+},
+{
+"start": 0.77,
+"end": 1.11,
+"midi": 60.13,
+"std_cents": 20.4,
+"r": 0.994
+},
+{
+"start": 1.3,
+"end": 2.55,
+"midi": 60.17,
+"std_cents": 16.2,
+"r": 0.992
+},
+{
+"start": 3.01,
+"end": 3.28,
+"midi": 64.33,
+"std_cents": 10.7,
+"r": 0.994
+},
+{
+"start": 4.53,
+"end": 4.98,
+"midi": 64.16,
+"std_cents": 12.8,
+"r": 0.992
+},
+{
+"start": 5.37,
+"end": 6.46,
+"midi": 67.35,
+"std_cents": 13.7,
+"r": 0.995
+},
+{
+"start": 6.95,
+"end": 7.84,
+"midi": 72.44,
+"std_cents": 19.3,
+"r": 0.992
+},
+{
+"start": 8.12,
+"end": 8.63,
+"midi": 67.42,
+"std_cents": 17.6,
+"r": 0.993
+},
+{
+"start": 8.72,
+"end": 9.03,
+"midi": 64.14,
+"std_cents": 19.0,
+"r": 0.984
+},
+{
+"start": 9.03,
+"end": 9.43,
+"midi": 64.48,
+"std_cents": 20.2,
+"r": 0.98
+},
+{
+"start": 9.5,
+"end": 10.2,
+"midi": 60.36,
+"std_cents": 22.5,
+"r": 0.985
+},
+{
+"start": 10.41,
+"end": 10.77,
+"midi": 67.7,
+"std_cents": 10.8,
+"r": 0.995
+},
+{
+"start": 11.24,
+"end": 11.64,
+"midi": 64.15,
+"std_cents": 16.5,
+"r": 0.989
+},
+{
+"start": 12.09,
+"end": 12.86,
+"midi": 60.33,
+"std_cents": 16.5,
+"r": 0.985
+}
+]
+},
+"f3_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.21,
+"end": 0.54,
+"midi": 59.66,
+"std_cents": 27.4,
+"r": 0.987
+},
+{
+"start": 0.54,
+"end": 1.26,
+"midi": 60.14,
+"std_cents": 24.6,
+"r": 0.986
+},
+{
+"start": 1.78,
+"end": 2.25,
+"midi": 60.12,
+"std_cents": 29.8,
+"r": 0.987
+},
+{
+"start": 3.5,
+"end": 3.76,
+"midi": 64.42,
+"std_cents": 25.3,
+"r": 0.981
+},
+{
+"start": 4.23,
+"end": 4.67,
+"midi": 64.43,
+"std_cents": 19.2,
+"r": 0.982
+},
+{
+"start": 6.46,
+"end": 7.26,
+"midi": 72.34,
+"std_cents": 18.6,
+"r": 0.99
+},
+{
+"start": 7.32,
+"end": 7.94,
+"midi": 67.54,
+"std_cents": 18.2,
+"r": 0.992
+},
+{
+"start": 8.02,
+"end": 8.58,
+"midi": 64.46,
+"std_cents": 13.2,
+"r": 0.984
+},
+{
+"start": 8.85,
+"end": 9.26,
+"midi": 60.52,
+"std_cents": 16.7,
+"r": 0.99
+},
+{
+"start": 10.16,
+"end": 10.45,
+"midi": 64.11,
+"std_cents": 23.1,
+"r": 0.987
+}
+]
+},
+"f3_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 1.99,
+"end": 2.26,
+"midi": 65.34,
+"std_cents": 46.1,
+"r": 0.953
+},
+{
+"start": 5.62,
+"end": 5.96,
+"midi": 71.86,
+"std_cents": 41.6,
+"r": 0.971
+},
+{
+"start": 7.41,
+"end": 7.86,
+"midi": 65.4,
+"std_cents": 36.8,
+"r": 0.959
+}
+]
+},
+"f3_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.64,
+"end": 0.89,
+"midi": 65.06,
+"std_cents": 11.5,
+"r": 0.994
+}
+]
+},
+"f3_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.62,
+"end": 1.12,
+"midi": 60.15,
+"std_cents": 21.9,
+"r": 0.987
+},
+{
+"start": 1.24,
+"end": 1.6,
+"midi": 62.55,
+"std_cents": 15.4,
+"r": 0.994
+},
+{
+"start": 1.69,
+"end": 2.21,
+"midi": 64.39,
+"std_cents": 10.8,
+"r": 0.994
+},
+{
+"start": 2.21,
+"end": 2.63,
+"midi": 65.26,
+"std_cents": 22.3,
+"r": 0.99
+},
+{
+"start": 2.76,
+"end": 3.23,
+"midi": 67.31,
+"std_cents": 13.2,
+"r": 0.995
+},
+{
+"start": 3.33,
+"end": 3.76,
+"midi": 69.56,
+"std_cents": 15.3,
+"r": 0.993
+},
+{
+"start": 3.94,
+"end": 4.34,
+"midi": 71.68,
+"std_cents": 15.0,
+"r": 0.997
+},
+{
+"start": 4.4,
+"end": 4.9,
+"midi": 72.84,
+"std_cents": 16.4,
+"r": 0.997
+},
+{
+"start": 4.96,
+"end": 5.44,
+"midi": 74.79,
+"std_cents": 22.0,
+"r": 0.996
+},
+{
+"start": 5.53,
+"end": 5.99,
+"midi": 72.63,
+"std_cents": 14.8,
+"r": 0.997
+},
+{
+"start": 5.99,
+"end": 6.56,
+"midi": 71.69,
+"std_cents": 10.7,
+"r": 0.995
+},
+{
+"start": 6.63,
+"end": 7.11,
+"midi": 69.65,
+"std_cents": 7.8,
+"r": 0.995
+},
+{
+"start": 7.2,
+"end": 7.71,
+"midi": 67.47,
+"std_cents": 15.9,
+"r": 0.993
+},
+{
+"start": 7.79,
+"end": 8.25,
+"midi": 65.44,
+"std_cents": 15.4,
+"r": 0.996
+},
+{
+"start": 8.25,
+"end": 8.78,
+"midi": 64.5,
+"std_cents": 22.4,
+"r": 0.997
+},
+{
+"start": 8.84,
+"end": 9.37,
+"midi": 62.06,
+"std_cents": 12.4,
+"r": 0.992
+},
+{
+"start": 9.41,
+"end": 9.74,
+"midi": 60.06,
+"std_cents": 21.1,
+"r": 0.987
+},
+{
+"start": 9.94,
+"end": 10.65,
+"midi": 60.2,
+"std_cents": 24.3,
+"r": 0.989
+}
+]
+},
+"f3_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 10.08,
+"end": 10.4,
+"midi": 62.29,
+"std_cents": 33.2,
+"r": 0.961
+}
+]
+},
+"f5_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"f5_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"f5_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.98,
+"end": 1.58,
+"midi": 60.0,
+"std_cents": 15.1,
+"r": 0.995
+},
+{
+"start": 1.7,
+"end": 2.47,
+"midi": 63.76,
+"std_cents": 13.8,
+"r": 0.995
+},
+{
+"start": 2.56,
+"end": 3.33,
+"midi": 67.25,
+"std_cents": 18.3,
+"r": 0.996
+},
+{
+"start": 3.41,
+"end": 4.19,
+"midi": 72.07,
+"std_cents": 15.6,
+"r": 0.996
+},
+{
+"start": 4.27,
+"end": 5.08,
+"midi": 66.99,
+"std_cents": 12.7,
+"r": 0.996
+},
+{
+"start": 5.16,
+"end": 5.97,
+"midi": 63.93,
+"std_cents": 10.9,
+"r": 0.996
+},
+{
+"start": 6.06,
+"end": 6.81,
+"midi": 59.86,
+"std_cents": 11.4,
+"r": 0.991
+}
+]
+},
+"f5_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"f5_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.49,
+"end": 1.74,
+"midi": 73.17,
+"std_cents": 15.4,
+"r": 0.997
+},
+{
+"start": 1.74,
+"end": 2.72,
+"midi": 72.29,
+"std_cents": 13.7,
+"r": 0.997
+},
+{
+"start": 2.78,
+"end": 3.09,
+"midi": 70.23,
+"std_cents": 13.8,
+"r": 0.994
+},
+{
+"start": 3.15,
+"end": 5.01,
+"midi": 68.41,
+"std_cents": 12.2,
+"r": 0.996
+},
+{
+"start": 6.0,
+"end": 7.41,
+"midi": 70.25,
+"std_cents": 14.1,
+"r": 0.986
+},
+{
+"start": 7.47,
+"end": 8.43,
+"midi": 68.27,
+"std_cents": 9.0,
+"r": 0.998
+},
+{
+"start": 8.49,
+"end": 8.86,
+"midi": 65.99,
+"std_cents": 12.7,
+"r": 0.993
+},
+{
+"start": 8.86,
+"end": 10.76,
+"midi": 65.26,
+"std_cents": 16.4,
+"r": 0.996
+},
+{
+"start": 12.09,
+"end": 12.89,
+"midi": 65.79,
+"std_cents": 15.0,
+"r": 0.996
+},
+{
+"start": 13.28,
+"end": 13.84,
+"midi": 65.26,
+"std_cents": 19.6,
+"r": 0.992
+},
+{
+"start": 13.95,
+"end": 14.46,
+"midi": 63.16,
+"std_cents": 18.1,
+"r": 0.992
+},
+{
+"start": 14.62,
+"end": 16.25,
+"midi": 68.34,
+"std_cents": 15.4,
+"r": 0.995
+},
+{
+"start": 17.28,
+"end": 18.02,
+"midi": 61.04,
+"std_cents": 20.1,
+"r": 0.991
+},
+{
+"start": 18.56,
+"end": 18.84,
+"midi": 59.97,
+"std_cents": 18.3,
+"r": 0.995
+},
+{
+"start": 19.04,
+"end": 19.53,
+"midi": 61.25,
+"std_cents": 17.4,
+"r": 0.99
+},
+{
+"start": 19.7,
+"end": 21.09,
+"midi": 65.22,
+"std_cents": 12.8,
+"r": 0.998
+},
+{
+"start": 21.15,
+"end": 21.43,
+"midi": 62.85,
+"std_cents": 18.7,
+"r": 0.997
+},
+{
+"start": 21.43,
+"end": 22.11,
+"midi": 63.07,
+"std_cents": 18.0,
+"r": 0.985
+},
+{
+"start": 23.03,
+"end": 24.36,
+"midi": 73.44,
+"std_cents": 13.2,
+"r": 0.996
+},
+{
+"start": 24.36,
+"end": 25.35,
+"midi": 72.33,
+"std_cents": 17.4,
+"r": 0.995
+},
+{
+"start": 25.4,
+"end": 25.7,
+"midi": 70.12,
+"std_cents": 9.0,
+"r": 0.994
+},
+{
+"start": 25.74,
+"end": 27.53,
+"midi": 68.42,
+"std_cents": 15.4,
+"r": 0.995
+},
+{
+"start": 28.65,
+"end": 30.09,
+"midi": 70.29,
+"std_cents": 13.8,
+"r": 0.991
+},
+{
+"start": 30.15,
+"end": 31.08,
+"midi": 68.32,
+"std_cents": 5.4,
+"r": 0.998
+},
+{
+"start": 31.14,
+"end": 31.52,
+"midi": 65.92,
+"std_cents": 16.7,
+"r": 0.992
+},
+{
+"start": 31.52,
+"end": 33.51,
+"midi": 65.2,
+"std_cents": 19.4,
+"r": 0.995
+},
+{
+"start": 35.07,
+"end": 36.12,
+"midi": 65.82,
+"std_cents": 16.0,
+"r": 0.997
+},
+{
+"start": 36.28,
+"end": 36.83,
+"midi": 65.04,
+"std_cents": 18.0,
+"r": 0.993
+},
+{
+"start": 36.95,
+"end": 37.43,
+"midi": 63.09,
+"std_cents": 8.0,
+"r": 0.994
+},
+{
+"start": 37.6,
+"end": 38.2,
+"midi": 68.0,
+"std_cents": 14.7,
+"r": 0.996
+},
+{
+"start": 39.05,
+"end": 39.57,
+"midi": 61.02,
+"std_cents": 19.2,
+"r": 0.984
+},
+{
+"start": 39.75,
+"end": 40.34,
+"midi": 65.88,
+"std_cents": 18.2,
+"r": 0.995
+},
+{
+"start": 40.34,
+"end": 41.78,
+"midi": 65.21,
+"std_cents": 14.2,
+"r": 0.997
+},
+{
+"start": 41.84,
+"end": 42.67,
+"midi": 63.1,
+"std_cents": 8.9,
+"r": 0.997
+},
+{
+"start": 42.87,
+"end": 43.14,
+"midi": 61.01,
+"std_cents": 24.1,
+"r": 0.982
+},
+{
+"start": 43.25,
+"end": 43.9,
+"midi": 61.23,
+"std_cents": 10.7,
+"r": 0.998
+}
+]
+},
+"f5_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 1.69,
+"end": 1.98,
+"midi": 73.15,
+"std_cents": 48.9,
+"r": 0.958
+},
+{
+"start": 8.94,
+"end": 9.24,
+"midi": 66.12,
+"std_cents": 15.3,
+"r": 0.986
+},
+{
+"start": 11.03,
+"end": 11.38,
+"midi": 64.87,
+"std_cents": 61.3,
+"r": 0.982
+},
+{
+"start": 19.88,
+"end": 20.28,
+"midi": 61.28,
+"std_cents": 17.8,
+"r": 0.99
+},
+{
+"start": 24.17,
+"end": 24.59,
+"midi": 73.1,
+"std_cents": 15.4,
+"r": 0.996
+},
+{
+"start": 25.56,
+"end": 25.88,
+"midi": 72.66,
+"std_cents": 16.4,
+"r": 0.963
+},
+{
+"start": 26.79,
+"end": 27.17,
+"midi": 69.76,
+"std_cents": 12.3,
+"r": 0.99
+},
+{
+"start": 29.0,
+"end": 29.28,
+"midi": 67.69,
+"std_cents": 78.6,
+"r": 0.963
+},
+{
+"start": 29.98,
+"end": 30.34,
+"midi": 69.93,
+"std_cents": 21.3,
+"r": 0.952
+},
+{
+"start": 32.6,
+"end": 32.94,
+"midi": 66.02,
+"std_cents": 13.0,
+"r": 0.989
+}
+]
+},
+"f5_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.53,
+"end": 0.86,
+"midi": 64.63,
+"std_cents": 19.5,
+"r": 0.996
+},
+{
+"start": 1.05,
+"end": 1.35,
+"midi": 60.45,
+"std_cents": 16.6,
+"r": 0.993
+},
+{
+"start": 1.51,
+"end": 2.97,
+"midi": 68.74,
+"std_cents": 10.8,
+"r": 0.996
+},
+{
+"start": 3.03,
+"end": 3.46,
+"midi": 66.61,
+"std_cents": 9.5,
+"r": 0.995
+},
+{
+"start": 4.0,
+"end": 5.12,
+"midi": 69.73,
+"std_cents": 12.5,
+"r": 0.997
+},
+{
+"start": 5.79,
+"end": 6.61,
+"midi": 69.02,
+"std_cents": 13.1,
+"r": 0.995
+},
+{
+"start": 6.67,
+"end": 7.41,
+"midi": 66.95,
+"std_cents": 14.4,
+"r": 0.995
+},
+{
+"start": 7.58,
+"end": 8.39,
+"midi": 64.77,
+"std_cents": 15.3,
+"r": 0.994
+},
+{
+"start": 8.54,
+"end": 9.26,
+"midi": 64.94,
+"std_cents": 12.9,
+"r": 0.993
+},
+{
+"start": 9.46,
+"end": 10.36,
+"midi": 63.84,
+"std_cents": 17.3,
+"r": 0.993
+},
+{
+"start": 11.67,
+"end": 12.61,
+"midi": 73.9,
+"std_cents": 16.6,
+"r": 0.997
+},
+{
+"start": 12.67,
+"end": 13.01,
+"midi": 71.64,
+"std_cents": 7.6,
+"r": 0.998
+},
+{
+"start": 13.1,
+"end": 13.46,
+"midi": 69.77,
+"std_cents": 10.1,
+"r": 0.993
+},
+{
+"start": 13.51,
+"end": 13.93,
+"midi": 68.59,
+"std_cents": 8.9,
+"r": 0.993
+},
+{
+"start": 14.01,
+"end": 14.36,
+"midi": 66.43,
+"std_cents": 10.7,
+"r": 0.993
+},
+{
+"start": 14.51,
+"end": 15.79,
+"midi": 71.82,
+"std_cents": 10.3,
+"r": 0.998
+},
+{
+"start": 15.83,
+"end": 16.22,
+"midi": 70.03,
+"std_cents": 16.0,
+"r": 0.997
+},
+{
+"start": 16.22,
+"end": 16.73,
+"midi": 68.88,
+"std_cents": 33.8,
+"r": 0.987
+},
+{
+"start": 17.4,
+"end": 17.82,
+"midi": 68.76,
+"std_cents": 14.5,
+"r": 0.991
+},
+{
+"start": 17.86,
+"end": 18.27,
+"midi": 66.69,
+"std_cents": 13.6,
+"r": 0.992
+},
+{
+"start": 18.31,
+"end": 19.2,
+"midi": 64.8,
+"std_cents": 12.6,
+"r": 0.994
+},
+{
+"start": 19.2,
+"end": 19.96,
+"midi": 63.98,
+"std_cents": 10.6,
+"r": 0.994
+},
+{
+"start": 20.14,
+"end": 20.72,
+"midi": 64.81,
+"std_cents": 15.0,
+"r": 0.995
+}
+]
+},
+"f5_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.42,
+"end": 0.73,
+"midi": 64.68,
+"std_cents": 25.9,
+"r": 0.984
+}
+]
+},
+"f5_long_forte_a.wav": {
+"kind": "long",
+"notes": []
+},
+"f5_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.58,
+"end": 3.42,
+"midi": 59.94,
+"std_cents": 34.5,
+"r": 0.98
+},
+{
+"start": 6.04,
+"end": 9.33,
+"midi": 72.12,
+"std_cents": 32.0,
+"r": 0.993
+},
+{
+"start": 12.26,
+"end": 13.33,
+"midi": 77.32,
+"std_cents": 18.9,
+"r": 0.998
+},
+{
+"start": 13.33,
+"end": 14.14,
+"midi": 77.12,
+"std_cents": 49.4,
+"r": 0.991
+}
+]
+},
+"f5_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.04,
+"end": 4.05,
+"midi": 60.06,
+"std_cents": 36.8,
+"r": 0.973
+},
+{
+"start": 4.81,
+"end": 6.52,
+"midi": 72.02,
+"std_cents": 31.3,
+"r": 0.995
+},
+{
+"start": 8.91,
+"end": 13.32,
+"midi": 77.23,
+"std_cents": 34.3,
+"r": 0.995
+}
+]
+},
+"f5_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.52,
+"end": 2.04,
+"midi": 59.78,
+"std_cents": 19.2,
+"r": 0.985
+},
+{
+"start": 2.04,
+"end": 2.88,
+"midi": 59.7,
+"std_cents": 30.1,
+"r": 0.976
+},
+{
+"start": 4.37,
+"end": 7.67,
+"midi": 72.2,
+"std_cents": 9.4,
+"r": 0.998
+},
+{
+"start": 9.13,
+"end": 11.7,
+"midi": 77.21,
+"std_cents": 20.5,
+"r": 0.998
+}
+]
+},
+"f5_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.64,
+"end": 1.15,
+"midi": 60.15,
+"std_cents": 27.7,
+"r": 0.995
+},
+{
+"start": 1.15,
+"end": 2.62,
+"midi": 59.76,
+"std_cents": 16.5,
+"r": 0.993
+},
+{
+"start": 2.62,
+"end": 3.36,
+"midi": 59.69,
+"std_cents": 28.1,
+"r": 0.987
+},
+{
+"start": 3.75,
+"end": 4.06,
+"midi": 64.38,
+"std_cents": 18.3,
+"r": 0.997
+},
+{
+"start": 4.06,
+"end": 4.43,
+"midi": 63.99,
+"std_cents": 11.0,
+"r": 0.993
+},
+{
+"start": 4.82,
+"end": 5.28,
+"midi": 63.77,
+"std_cents": 20.1,
+"r": 0.993
+},
+{
+"start": 5.82,
+"end": 6.4,
+"midi": 63.9,
+"std_cents": 13.4,
+"r": 0.994
+},
+{
+"start": 6.89,
+"end": 8.31,
+"midi": 67.2,
+"std_cents": 19.3,
+"r": 0.998
+},
+{
+"start": 9.12,
+"end": 10.01,
+"midi": 72.01,
+"std_cents": 15.8,
+"r": 0.995
+},
+{
+"start": 10.1,
+"end": 10.98,
+"midi": 67.12,
+"std_cents": 17.7,
+"r": 0.992
+},
+{
+"start": 11.06,
+"end": 11.92,
+"midi": 64.04,
+"std_cents": 17.2,
+"r": 0.992
+},
+{
+"start": 12.01,
+"end": 12.86,
+"midi": 60.16,
+"std_cents": 17.6,
+"r": 0.988
+},
+{
+"start": 13.36,
+"end": 13.73,
+"midi": 67.15,
+"std_cents": 11.7,
+"r": 0.992
+},
+{
+"start": 14.23,
+"end": 14.75,
+"midi": 64.02,
+"std_cents": 6.9,
+"r": 0.993
+},
+{
+"start": 15.25,
+"end": 16.24,
+"midi": 59.99,
+"std_cents": 20.9,
+"r": 0.997
+}
+]
+},
+"f5_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 8.49,
+"end": 8.85,
+"midi": 66.79,
+"std_cents": 51.3,
+"r": 0.968
+},
+{
+"start": 9.57,
+"end": 10.04,
+"midi": 72.23,
+"std_cents": 27.7,
+"r": 0.985
+},
+{
+"start": 10.04,
+"end": 10.48,
+"midi": 71.72,
+"std_cents": 38.9,
+"r": 0.967
+},
+{
+"start": 16.49,
+"end": 16.77,
+"midi": 60.15,
+"std_cents": 48.3,
+"r": 0.984
+}
+]
+},
+"f5_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.4,
+"end": 0.68,
+"midi": 60.02,
+"std_cents": 22.2,
+"r": 0.989
+},
+{
+"start": 0.95,
+"end": 1.21,
+"midi": 62.33,
+"std_cents": 25.9,
+"r": 0.991
+},
+{
+"start": 1.44,
+"end": 1.83,
+"midi": 64.18,
+"std_cents": 17.7,
+"r": 0.99
+},
+{
+"start": 1.87,
+"end": 2.35,
+"midi": 65.43,
+"std_cents": 17.7,
+"r": 0.988
+},
+{
+"start": 2.41,
+"end": 2.83,
+"midi": 67.52,
+"std_cents": 17.8,
+"r": 0.991
+},
+{
+"start": 2.9,
+"end": 3.32,
+"midi": 69.55,
+"std_cents": 12.2,
+"r": 0.994
+},
+{
+"start": 3.4,
+"end": 3.84,
+"midi": 71.35,
+"std_cents": 11.7,
+"r": 0.998
+},
+{
+"start": 3.93,
+"end": 4.28,
+"midi": 84.39,
+"std_cents": 6.5,
+"r": 0.915
+},
+{
+"start": 4.38,
+"end": 4.8,
+"midi": 74.51,
+"std_cents": 14.3,
+"r": 0.995
+},
+{
+"start": 5.39,
+"end": 5.83,
+"midi": 71.27,
+"std_cents": 10.6,
+"r": 0.998
+},
+{
+"start": 5.87,
+"end": 6.33,
+"midi": 69.37,
+"std_cents": 16.3,
+"r": 0.993
+},
+{
+"start": 6.39,
+"end": 6.84,
+"midi": 67.24,
+"std_cents": 13.8,
+"r": 0.992
+},
+{
+"start": 6.9,
+"end": 7.36,
+"midi": 65.24,
+"std_cents": 13.3,
+"r": 0.992
+},
+{
+"start": 7.36,
+"end": 7.87,
+"midi": 64.24,
+"std_cents": 17.6,
+"r": 0.989
+},
+{
+"start": 7.95,
+"end": 8.36,
+"midi": 61.91,
+"std_cents": 18.0,
+"r": 0.984
+},
+{
+"start": 8.48,
+"end": 8.89,
+"midi": 60.1,
+"std_cents": 22.6,
+"r": 0.976
+}
+]
+},
+"f5_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.78,
+"end": 1.07,
+"midi": 64.73,
+"std_cents": 20.8,
+"r": 0.994
+},
+{
+"start": 1.27,
+"end": 1.69,
+"midi": 67.39,
+"std_cents": 15.4,
+"r": 0.992
+},
+{
+"start": 1.73,
+"end": 2.15,
+"midi": 68.9,
+"std_cents": 13.6,
+"r": 0.992
+},
+{
+"start": 2.37,
+"end": 2.63,
+"midi": 70.61,
+"std_cents": 15.0,
+"r": 0.994
+},
+{
+"start": 2.66,
+"end": 2.93,
+"midi": 72.99,
+"std_cents": 307.6,
+"r": 0.987
+},
+{
+"start": 3.18,
+"end": 3.56,
+"midi": 74.33,
+"std_cents": 13.3,
+"r": 0.998
+},
+{
+"start": 3.63,
+"end": 4.08,
+"midi": 76.41,
+"std_cents": 17.7,
+"r": 0.995
+},
+{
+"start": 4.08,
+"end": 4.43,
+"midi": 77.11,
+"std_cents": 20.5,
+"r": 0.997
+},
+{
+"start": 4.59,
+"end": 5.07,
+"midi": 78.95,
+"std_cents": 17.3,
+"r": 0.996
+},
+{
+"start": 5.1,
+"end": 5.56,
+"midi": 77.22,
+"std_cents": 12.3,
+"r": 0.998
+},
+{
+"start": 5.56,
+"end": 6.06,
+"midi": 75.93,
+"std_cents": 17.9,
+"r": 0.997
+},
+{
+"start": 6.12,
+"end": 6.55,
+"midi": 73.63,
+"std_cents": 8.6,
+"r": 0.998
+},
+{
+"start": 6.59,
+"end": 7.02,
+"midi": 71.96,
+"std_cents": 8.1,
+"r": 0.997
+},
+{
+"start": 7.06,
+"end": 7.55,
+"midi": 70.17,
+"std_cents": 13.0,
+"r": 0.995
+},
+{
+"start": 7.55,
+"end": 7.99,
+"midi": 69.26,
+"std_cents": 15.4,
+"r": 0.993
+},
+{
+"start": 8.06,
+"end": 8.47,
+"midi": 67.15,
+"std_cents": 13.6,
+"r": 0.991
+}
+]
+},
+"f5_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.92,
+"end": 1.2,
+"midi": 60.71,
+"std_cents": 15.1,
+"r": 0.997
+},
+{
+"start": 1.25,
+"end": 1.63,
+"midi": 62.31,
+"std_cents": 18.6,
+"r": 0.995
+},
+{
+"start": 1.68,
+"end": 1.99,
+"midi": 63.95,
+"std_cents": 18.5,
+"r": 0.994
+},
+{
+"start": 2.1,
+"end": 2.49,
+"midi": 65.22,
+"std_cents": 22.3,
+"r": 0.992
+},
+{
+"start": 2.56,
+"end": 2.92,
+"midi": 67.39,
+"std_cents": 16.9,
+"r": 0.995
+},
+{
+"start": 2.99,
+"end": 3.36,
+"midi": 69.63,
+"std_cents": 15.9,
+"r": 0.996
+},
+{
+"start": 3.44,
+"end": 3.85,
+"midi": 71.54,
+"std_cents": 13.3,
+"r": 0.997
+},
+{
+"start": 3.85,
+"end": 4.28,
+"midi": 72.31,
+"std_cents": 16.6,
+"r": 0.997
+},
+{
+"start": 4.38,
+"end": 4.75,
+"midi": 74.3,
+"std_cents": 16.4,
+"r": 0.997
+},
+{
+"start": 4.81,
+"end": 5.22,
+"midi": 72.2,
+"std_cents": 9.9,
+"r": 0.997
+},
+{
+"start": 5.22,
+"end": 5.62,
+"midi": 71.22,
+"std_cents": 18.9,
+"r": 0.996
+},
+{
+"start": 5.66,
+"end": 6.11,
+"midi": 69.37,
+"std_cents": 17.0,
+"r": 0.995
+},
+{
+"start": 6.17,
+"end": 6.56,
+"midi": 67.05,
+"std_cents": 11.3,
+"r": 0.994
+},
+{
+"start": 6.62,
+"end": 7.05,
+"midi": 65.14,
+"std_cents": 11.5,
+"r": 0.993
+},
+{
+"start": 7.05,
+"end": 7.51,
+"midi": 64.11,
+"std_cents": 18.9,
+"r": 0.989
+},
+{
+"start": 7.57,
+"end": 8.02,
+"midi": 61.78,
+"std_cents": 12.6,
+"r": 0.993
+},
+{
+"start": 8.11,
+"end": 8.54,
+"midi": 59.67,
+"std_cents": 25.1,
+"r": 0.976
+}
+]
+},
+"f5_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"f8_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 1.14,
+"end": 1.39,
+"midi": 60.2,
+"std_cents": 14.4,
+"r": 0.984
+}
+]
+},
+"f8_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 5.9,
+"end": 6.15,
+"midi": 71.99,
+"std_cents": 36.0,
+"r": 0.958
+}
+]
+},
+"f8_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.18,
+"end": 1.03,
+"midi": 59.81,
+"std_cents": 18.3,
+"r": 0.993
+},
+{
+"start": 1.27,
+"end": 2.15,
+"midi": 63.85,
+"std_cents": 11.6,
+"r": 0.997
+},
+{
+"start": 2.23,
+"end": 3.16,
+"midi": 66.63,
+"std_cents": 12.7,
+"r": 0.996
+},
+{
+"start": 3.25,
+"end": 4.13,
+"midi": 71.69,
+"std_cents": 17.7,
+"r": 0.995
+},
+{
+"start": 4.23,
+"end": 5.2,
+"midi": 66.68,
+"std_cents": 11.1,
+"r": 0.997
+},
+{
+"start": 5.26,
+"end": 6.22,
+"midi": 63.66,
+"std_cents": 15.3,
+"r": 0.996
+},
+{
+"start": 6.32,
+"end": 7.74,
+"midi": 59.69,
+"std_cents": 10.8,
+"r": 0.992
+}
+]
+},
+"f8_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"f8_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.43,
+"end": 1.52,
+"midi": 73.9,
+"std_cents": 9.5,
+"r": 0.998
+},
+{
+"start": 1.52,
+"end": 2.41,
+"midi": 72.96,
+"std_cents": 15.8,
+"r": 0.997
+},
+{
+"start": 2.47,
+"end": 2.76,
+"midi": 70.77,
+"std_cents": 16.1,
+"r": 0.99
+},
+{
+"start": 2.79,
+"end": 4.7,
+"midi": 68.99,
+"std_cents": 14.9,
+"r": 0.997
+},
+{
+"start": 5.25,
+"end": 6.34,
+"midi": 70.95,
+"std_cents": 10.7,
+"r": 0.994
+},
+{
+"start": 6.39,
+"end": 7.11,
+"midi": 68.92,
+"std_cents": 27.7,
+"r": 0.992
+},
+{
+"start": 7.17,
+"end": 7.55,
+"midi": 66.74,
+"std_cents": 14.6,
+"r": 0.991
+},
+{
+"start": 7.55,
+"end": 9.32,
+"midi": 65.97,
+"std_cents": 17.1,
+"r": 0.993
+},
+{
+"start": 9.92,
+"end": 10.83,
+"midi": 66.86,
+"std_cents": 17.4,
+"r": 0.994
+},
+{
+"start": 11.13,
+"end": 11.53,
+"midi": 66.02,
+"std_cents": 11.2,
+"r": 0.989
+},
+{
+"start": 12.17,
+"end": 13.67,
+"midi": 68.82,
+"std_cents": 15.2,
+"r": 0.993
+},
+{
+"start": 14.33,
+"end": 14.99,
+"midi": 62.0,
+"std_cents": 19.1,
+"r": 0.995
+},
+{
+"start": 15.68,
+"end": 16.02,
+"midi": 61.01,
+"std_cents": 14.4,
+"r": 0.993
+},
+{
+"start": 16.23,
+"end": 16.72,
+"midi": 62.02,
+"std_cents": 20.4,
+"r": 0.985
+},
+{
+"start": 16.86,
+"end": 17.99,
+"midi": 66.02,
+"std_cents": 19.8,
+"r": 0.997
+},
+{
+"start": 18.06,
+"end": 18.73,
+"midi": 63.97,
+"std_cents": 8.4,
+"r": 0.995
+},
+{
+"start": 19.67,
+"end": 20.61,
+"midi": 74.12,
+"std_cents": 7.8,
+"r": 0.999
+},
+{
+"start": 20.61,
+"end": 21.38,
+"midi": 73.07,
+"std_cents": 14.3,
+"r": 0.998
+},
+{
+"start": 21.45,
+"end": 21.76,
+"midi": 71.03,
+"std_cents": 11.3,
+"r": 0.991
+},
+{
+"start": 21.95,
+"end": 23.28,
+"midi": 68.95,
+"std_cents": 12.3,
+"r": 0.997
+},
+{
+"start": 24.28,
+"end": 25.35,
+"midi": 71.13,
+"std_cents": 11.2,
+"r": 0.996
+},
+{
+"start": 25.42,
+"end": 26.14,
+"midi": 69.0,
+"std_cents": 13.3,
+"r": 0.994
+},
+{
+"start": 26.19,
+"end": 26.55,
+"midi": 67.01,
+"std_cents": 23.0,
+"r": 0.991
+},
+{
+"start": 26.55,
+"end": 28.27,
+"midi": 66.0,
+"std_cents": 16.3,
+"r": 0.995
+},
+{
+"start": 28.92,
+"end": 29.9,
+"midi": 67.14,
+"std_cents": 16.5,
+"r": 0.996
+},
+{
+"start": 30.06,
+"end": 30.57,
+"midi": 66.22,
+"std_cents": 15.8,
+"r": 0.988
+},
+{
+"start": 30.62,
+"end": 31.09,
+"midi": 64.29,
+"std_cents": 17.7,
+"r": 0.991
+},
+{
+"start": 31.21,
+"end": 31.76,
+"midi": 69.0,
+"std_cents": 15.9,
+"r": 0.992
+},
+{
+"start": 31.84,
+"end": 32.21,
+"midi": 73.88,
+"std_cents": 12.2,
+"r": 0.996
+},
+{
+"start": 32.34,
+"end": 32.89,
+"midi": 61.6,
+"std_cents": 23.3,
+"r": 0.989
+},
+{
+"start": 33.01,
+"end": 33.42,
+"midi": 67.09,
+"std_cents": 23.3,
+"r": 0.992
+},
+{
+"start": 33.52,
+"end": 34.63,
+"midi": 66.12,
+"std_cents": 17.7,
+"r": 0.996
+},
+{
+"start": 34.72,
+"end": 35.34,
+"midi": 63.96,
+"std_cents": 10.1,
+"r": 0.993
+},
+{
+"start": 35.54,
+"end": 35.81,
+"midi": 61.92,
+"std_cents": 30.8,
+"r": 0.974
+},
+{
+"start": 35.95,
+"end": 37.62,
+"midi": 61.99,
+"std_cents": 13.7,
+"r": 0.996
+}
+]
+},
+"f8_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 1.25,
+"end": 1.5,
+"midi": 74.13,
+"std_cents": 31.5,
+"r": 0.983
+},
+{
+"start": 1.58,
+"end": 1.97,
+"midi": 72.85,
+"std_cents": 30.2,
+"r": 0.986
+},
+{
+"start": 2.04,
+"end": 2.32,
+"midi": 73.16,
+"std_cents": 35.9,
+"r": 0.978
+},
+{
+"start": 2.38,
+"end": 2.76,
+"midi": 70.94,
+"std_cents": 15.7,
+"r": 0.989
+},
+{
+"start": 2.8,
+"end": 3.21,
+"midi": 68.77,
+"std_cents": 36.2,
+"r": 0.979
+},
+{
+"start": 3.28,
+"end": 3.56,
+"midi": 68.74,
+"std_cents": 37.6,
+"r": 0.972
+},
+{
+"start": 4.3,
+"end": 4.68,
+"midi": 68.97,
+"std_cents": 26.1,
+"r": 0.987
+},
+{
+"start": 6.67,
+"end": 7.02,
+"midi": 69.2,
+"std_cents": 40.1,
+"r": 0.938
+},
+{
+"start": 7.09,
+"end": 7.49,
+"midi": 66.83,
+"std_cents": 21.8,
+"r": 0.989
+},
+{
+"start": 7.49,
+"end": 8.09,
+"midi": 66.09,
+"std_cents": 32.1,
+"r": 0.968
+},
+{
+"start": 10.61,
+"end": 11.16,
+"midi": 66.8,
+"std_cents": 31.4,
+"r": 0.966
+},
+{
+"start": 11.16,
+"end": 11.56,
+"midi": 66.05,
+"std_cents": 31.0,
+"r": 0.956
+},
+{
+"start": 14.26,
+"end": 14.61,
+"midi": 61.79,
+"std_cents": 23.1,
+"r": 0.964
+},
+{
+"start": 15.42,
+"end": 15.94,
+"midi": 60.97,
+"std_cents": 32.4,
+"r": 0.97
+},
+{
+"start": 17.54,
+"end": 17.83,
+"midi": 65.99,
+"std_cents": 28.2,
+"r": 0.944
+},
+{
+"start": 18.22,
+"end": 18.6,
+"midi": 63.93,
+"std_cents": 25.7,
+"r": 0.944
+},
+{
+"start": 19.23,
+"end": 19.66,
+"midi": 74.24,
+"std_cents": 24.5,
+"r": 0.994
+},
+{
+"start": 20.31,
+"end": 20.66,
+"midi": 73.06,
+"std_cents": 22.8,
+"r": 0.992
+},
+{
+"start": 20.84,
+"end": 21.16,
+"midi": 72.72,
+"std_cents": 31.9,
+"r": 0.983
+},
+{
+"start": 21.2,
+"end": 21.56,
+"midi": 71.0,
+"std_cents": 14.2,
+"r": 0.992
+},
+{
+"start": 21.63,
+"end": 21.89,
+"midi": 69.01,
+"std_cents": 22.2,
+"r": 0.994
+},
+{
+"start": 22.91,
+"end": 23.4,
+"midi": 68.76,
+"std_cents": 32.2,
+"r": 0.978
+},
+{
+"start": 24.06,
+"end": 24.34,
+"midi": 70.81,
+"std_cents": 26.2,
+"r": 0.991
+},
+{
+"start": 24.85,
+"end": 25.15,
+"midi": 70.93,
+"std_cents": 23.0,
+"r": 0.974
+},
+{
+"start": 25.2,
+"end": 25.45,
+"midi": 68.68,
+"std_cents": 25.2,
+"r": 0.987
+},
+{
+"start": 25.45,
+"end": 25.94,
+"midi": 69.05,
+"std_cents": 33.8,
+"r": 0.971
+},
+{
+"start": 26.0,
+"end": 26.35,
+"midi": 66.92,
+"std_cents": 21.3,
+"r": 0.986
+},
+{
+"start": 26.35,
+"end": 26.66,
+"midi": 66.05,
+"std_cents": 31.7,
+"r": 0.97
+},
+{
+"start": 28.63,
+"end": 28.88,
+"midi": 67.12,
+"std_cents": 29.4,
+"r": 0.971
+},
+{
+"start": 29.34,
+"end": 29.71,
+"midi": 67.03,
+"std_cents": 27.1,
+"r": 0.967
+},
+{
+"start": 30.88,
+"end": 31.34,
+"midi": 68.7,
+"std_cents": 44.1,
+"r": 0.953
+},
+{
+"start": 31.46,
+"end": 31.81,
+"midi": 73.65,
+"std_cents": 31.3,
+"r": 0.972
+},
+{
+"start": 31.93,
+"end": 32.24,
+"midi": 61.56,
+"std_cents": 27.6,
+"r": 0.956
+},
+{
+"start": 35.17,
+"end": 35.48,
+"midi": 61.94,
+"std_cents": 23.1,
+"r": 0.964
+},
+{
+"start": 35.61,
+"end": 36.05,
+"midi": 61.9,
+"std_cents": 28.7,
+"r": 0.973
+},
+{
+"start": 36.47,
+"end": 36.72,
+"midi": 61.89,
+"std_cents": 37.0,
+"r": 0.934
+}
+]
+},
+"f8_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.63,
+"end": 1.02,
+"midi": 65.1,
+"std_cents": 18.2,
+"r": 0.997
+},
+{
+"start": 1.13,
+"end": 1.48,
+"midi": 59.8,
+"std_cents": 23.8,
+"r": 0.989
+},
+{
+"start": 1.63,
+"end": 2.14,
+"midi": 69.45,
+"std_cents": 22.5,
+"r": 0.996
+},
+{
+"start": 2.14,
+"end": 3.03,
+"midi": 69.11,
+"std_cents": 9.8,
+"r": 0.996
+},
+{
+"start": 3.09,
+"end": 3.49,
+"midi": 67.0,
+"std_cents": 21.1,
+"r": 0.993
+},
+{
+"start": 3.65,
+"end": 3.95,
+"midi": 60.11,
+"std_cents": 21.0,
+"r": 0.991
+},
+{
+"start": 4.08,
+"end": 5.46,
+"midi": 70.0,
+"std_cents": 13.1,
+"r": 0.995
+},
+{
+"start": 5.66,
+"end": 6.44,
+"midi": 69.02,
+"std_cents": 11.4,
+"r": 0.997
+},
+{
+"start": 6.51,
+"end": 7.22,
+"midi": 66.91,
+"std_cents": 10.7,
+"r": 0.996
+},
+{
+"start": 7.37,
+"end": 8.18,
+"midi": 64.85,
+"std_cents": 14.6,
+"r": 0.996
+},
+{
+"start": 8.32,
+"end": 9.07,
+"midi": 65.02,
+"std_cents": 14.3,
+"r": 0.993
+},
+{
+"start": 9.24,
+"end": 10.1,
+"midi": 64.02,
+"std_cents": 8.4,
+"r": 0.997
+},
+{
+"start": 11.08,
+"end": 11.86,
+"midi": 74.26,
+"std_cents": 17.1,
+"r": 0.998
+},
+{
+"start": 12.08,
+"end": 12.33,
+"midi": 71.97,
+"std_cents": 11.4,
+"r": 0.995
+},
+{
+"start": 12.39,
+"end": 12.76,
+"midi": 70.07,
+"std_cents": 7.3,
+"r": 0.994
+},
+{
+"start": 12.76,
+"end": 13.15,
+"midi": 69.15,
+"std_cents": 15.0,
+"r": 0.994
+},
+{
+"start": 13.24,
+"end": 13.59,
+"midi": 67.11,
+"std_cents": 21.4,
+"r": 0.992
+},
+{
+"start": 13.79,
+"end": 14.85,
+"midi": 72.24,
+"std_cents": 17.2,
+"r": 0.998
+},
+{
+"start": 14.93,
+"end": 15.31,
+"midi": 70.15,
+"std_cents": 12.0,
+"r": 0.994
+},
+{
+"start": 15.37,
+"end": 16.03,
+"midi": 69.13,
+"std_cents": 6.6,
+"r": 0.996
+},
+{
+"start": 16.25,
+"end": 16.61,
+"midi": 69.25,
+"std_cents": 7.8,
+"r": 0.996
+},
+{
+"start": 16.69,
+"end": 17.0,
+"midi": 67.11,
+"std_cents": 7.9,
+"r": 0.995
+},
+{
+"start": 17.08,
+"end": 17.95,
+"midi": 65.03,
+"std_cents": 11.3,
+"r": 0.991
+},
+{
+"start": 17.95,
+"end": 18.67,
+"midi": 64.12,
+"std_cents": 14.4,
+"r": 0.992
+},
+{
+"start": 18.84,
+"end": 20.37,
+"midi": 65.18,
+"std_cents": 13.0,
+"r": 0.997
+}
+]
+},
+"f8_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.25,
+"end": 0.5,
+"midi": 65.47,
+"std_cents": 20.8,
+"r": 0.987
+},
+{
+"start": 0.96,
+"end": 1.35,
+"midi": 59.93,
+"std_cents": 36.7,
+"r": 0.962
+},
+{
+"start": 2.47,
+"end": 2.86,
+"midi": 69.1,
+"std_cents": 40.8,
+"r": 0.964
+},
+{
+"start": 2.92,
+"end": 3.21,
+"midi": 66.88,
+"std_cents": 21.3,
+"r": 0.99
+},
+{
+"start": 4.0,
+"end": 4.32,
+"midi": 69.66,
+"std_cents": 36.0,
+"r": 0.99
+},
+{
+"start": 4.75,
+"end": 5.29,
+"midi": 69.78,
+"std_cents": 31.6,
+"r": 0.974
+},
+{
+"start": 5.93,
+"end": 6.36,
+"midi": 69.24,
+"std_cents": 22.1,
+"r": 0.987
+},
+{
+"start": 6.64,
+"end": 7.18,
+"midi": 67.15,
+"std_cents": 33.3,
+"r": 0.957
+},
+{
+"start": 7.32,
+"end": 7.75,
+"midi": 65.04,
+"std_cents": 28.7,
+"r": 0.971
+},
+{
+"start": 7.75,
+"end": 8.2,
+"midi": 65.04,
+"std_cents": 30.2,
+"r": 0.956
+},
+{
+"start": 8.25,
+"end": 8.55,
+"midi": 65.4,
+"std_cents": 46.1,
+"r": 0.966
+},
+{
+"start": 12.48,
+"end": 12.88,
+"midi": 69.77,
+"std_cents": 31.0,
+"r": 0.972
+},
+{
+"start": 13.39,
+"end": 13.64,
+"midi": 66.91,
+"std_cents": 30.4,
+"r": 0.972
+},
+{
+"start": 14.55,
+"end": 14.97,
+"midi": 72.12,
+"std_cents": 44.0,
+"r": 0.954
+},
+{
+"start": 15.43,
+"end": 15.78,
+"midi": 69.08,
+"std_cents": 34.4,
+"r": 0.957
+},
+{
+"start": 15.78,
+"end": 16.18,
+"midi": 68.98,
+"std_cents": 34.9,
+"r": 0.949
+},
+{
+"start": 16.5,
+"end": 16.91,
+"midi": 68.94,
+"std_cents": 18.3,
+"r": 0.991
+},
+{
+"start": 18.0,
+"end": 18.25,
+"midi": 65.0,
+"std_cents": 21.5,
+"r": 0.954
+},
+{
+"start": 18.34,
+"end": 18.82,
+"midi": 63.96,
+"std_cents": 22.8,
+"r": 0.944
+},
+{
+"start": 19.34,
+"end": 19.68,
+"midi": 65.19,
+"std_cents": 29.1,
+"r": 0.97
+},
+{
+"start": 19.93,
+"end": 20.36,
+"midi": 64.74,
+"std_cents": 36.7,
+"r": 0.945
+},
+{
+"start": 20.46,
+"end": 20.99,
+"midi": 64.98,
+"std_cents": 29.0,
+"r": 0.972
+}
+]
+},
+"f8_long_forte_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 2.88,
+"end": 4.19,
+"midi": 59.82,
+"std_cents": 33.0,
+"r": 0.951
+},
+{
+"start": 10.2,
+"end": 11.78,
+"midi": 77.01,
+"std_cents": 1.7,
+"r": 0.976
+},
+{
+"start": 12.84,
+"end": 13.71,
+"midi": 76.94,
+"std_cents": 58.7,
+"r": 0.982
+},
+{
+"start": 13.8,
+"end": 16.57,
+"midi": 77.06,
+"std_cents": 52.1,
+"r": 0.984
+}
+]
+},
+"f8_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.81,
+"end": 4.93,
+"midi": 60.38,
+"std_cents": 18.4,
+"r": 0.993
+},
+{
+"start": 5.59,
+"end": 9.56,
+"midi": 72.39,
+"std_cents": 15.0,
+"r": 0.997
+},
+{
+"start": 10.52,
+"end": 14.92,
+"midi": 77.25,
+"std_cents": 19.4,
+"r": 0.999
+}
+]
+},
+"f8_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.51,
+"end": 4.45,
+"midi": 59.86,
+"std_cents": 30.7,
+"r": 0.991
+},
+{
+"start": 6.06,
+"end": 7.3,
+"midi": 71.97,
+"std_cents": 42.5,
+"r": 0.994
+},
+{
+"start": 7.81,
+"end": 9.57,
+"midi": 71.95,
+"std_cents": 34.9,
+"r": 0.995
+},
+{
+"start": 11.4,
+"end": 14.74,
+"midi": 77.02,
+"std_cents": 46.0,
+"r": 0.996
+}
+]
+},
+"f8_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.98,
+"end": 4.64,
+"midi": 60.31,
+"std_cents": 14.1,
+"r": 0.996
+},
+{
+"start": 5.24,
+"end": 9.38,
+"midi": 72.23,
+"std_cents": 11.9,
+"r": 0.998
+},
+{
+"start": 10.07,
+"end": 14.63,
+"midi": 77.38,
+"std_cents": 12.4,
+"r": 0.995
+}
+]
+},
+"f8_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.58,
+"end": 1.74,
+"midi": 60.19,
+"std_cents": 20.8,
+"r": 0.998
+},
+{
+"start": 1.74,
+"end": 2.14,
+"midi": 60.71,
+"std_cents": 29.1,
+"r": 0.996
+},
+{
+"start": 2.14,
+"end": 3.64,
+"midi": 60.2,
+"std_cents": 11.7,
+"r": 0.998
+},
+{
+"start": 4.0,
+"end": 4.89,
+"midi": 64.39,
+"std_cents": 28.9,
+"r": 0.995
+},
+{
+"start": 5.21,
+"end": 5.89,
+"midi": 64.35,
+"std_cents": 20.0,
+"r": 0.992
+},
+{
+"start": 6.34,
+"end": 7.05,
+"midi": 64.47,
+"std_cents": 12.9,
+"r": 0.995
+},
+{
+"start": 7.49,
+"end": 9.14,
+"midi": 67.08,
+"std_cents": 11.1,
+"r": 0.996
+},
+{
+"start": 9.83,
+"end": 10.88,
+"midi": 72.24,
+"std_cents": 23.7,
+"r": 0.991
+},
+{
+"start": 10.97,
+"end": 11.87,
+"midi": 67.2,
+"std_cents": 16.0,
+"r": 0.989
+},
+{
+"start": 11.95,
+"end": 12.37,
+"midi": 64.08,
+"std_cents": 16.4,
+"r": 0.989
+},
+{
+"start": 12.37,
+"end": 12.85,
+"midi": 64.22,
+"std_cents": 17.4,
+"r": 0.979
+},
+{
+"start": 12.93,
+"end": 13.28,
+"midi": 59.84,
+"std_cents": 20.0,
+"r": 0.989
+},
+{
+"start": 13.28,
+"end": 13.96,
+"midi": 60.12,
+"std_cents": 16.5,
+"r": 0.988
+},
+{
+"start": 14.23,
+"end": 14.71,
+"midi": 66.92,
+"std_cents": 9.0,
+"r": 0.99
+},
+{
+"start": 15.17,
+"end": 15.81,
+"midi": 63.91,
+"std_cents": 14.8,
+"r": 0.992
+},
+{
+"start": 16.3,
+"end": 17.89,
+"midi": 59.99,
+"std_cents": 10.8,
+"r": 0.997
+}
+]
+},
+"f8_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.62,
+"end": 0.88,
+"midi": 59.66,
+"std_cents": 13.2,
+"r": 0.995
+},
+{
+"start": 0.88,
+"end": 1.35,
+"midi": 60.3,
+"std_cents": 28.0,
+"r": 0.989
+},
+{
+"start": 2.36,
+"end": 2.89,
+"midi": 60.29,
+"std_cents": 25.5,
+"r": 0.99
+},
+{
+"start": 9.91,
+"end": 10.2,
+"midi": 72.0,
+"std_cents": 51.0,
+"r": 0.939
+},
+{
+"start": 10.75,
+"end": 11.16,
+"midi": 66.75,
+"std_cents": 21.0,
+"r": 0.957
+},
+{
+"start": 12.43,
+"end": 12.69,
+"midi": 60.19,
+"std_cents": 34.6,
+"r": 0.944
+},
+{
+"start": 12.69,
+"end": 13.1,
+"midi": 59.84,
+"std_cents": 50.0,
+"r": 0.937
+},
+{
+"start": 15.48,
+"end": 15.75,
+"midi": 59.94,
+"std_cents": 29.8,
+"r": 0.97
+},
+{
+"start": 16.43,
+"end": 16.72,
+"midi": 60.16,
+"std_cents": 33.6,
+"r": 0.955
+}
+]
+},
+"f8_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 1.27,
+"end": 1.58,
+"midi": 60.07,
+"std_cents": 26.5,
+"r": 0.973
+},
+{
+"start": 6.84,
+"end": 7.11,
+"midi": 70.85,
+"std_cents": 24.3,
+"r": 0.981
+}
+]
+},
+"f8_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 5.52,
+"end": 5.86,
+"midi": 77.25,
+"std_cents": 46.7,
+"r": 0.983
+},
+{
+"start": 7.01,
+"end": 7.31,
+"midi": 75.98,
+"std_cents": 34.7,
+"r": 0.992
+},
+{
+"start": 9.5,
+"end": 9.79,
+"midi": 68.96,
+"std_cents": 32.9,
+"r": 0.968
+}
+]
+},
+"f8_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.38,
+"end": 0.67,
+"midi": 59.85,
+"std_cents": 8.6,
+"r": 0.986
+},
+{
+"start": 0.75,
+"end": 1.15,
+"midi": 62.12,
+"std_cents": 8.1,
+"r": 0.992
+},
+{
+"start": 1.23,
+"end": 1.64,
+"midi": 63.78,
+"std_cents": 17.8,
+"r": 0.991
+},
+{
+"start": 1.64,
+"end": 2.08,
+"midi": 64.82,
+"std_cents": 16.4,
+"r": 0.993
+},
+{
+"start": 2.16,
+"end": 2.51,
+"midi": 66.75,
+"std_cents": 17.7,
+"r": 0.995
+},
+{
+"start": 2.63,
+"end": 3.0,
+"midi": 69.13,
+"std_cents": 17.9,
+"r": 0.989
+},
+{
+"start": 3.08,
+"end": 3.47,
+"midi": 71.18,
+"std_cents": 12.8,
+"r": 0.989
+},
+{
+"start": 3.47,
+"end": 3.9,
+"midi": 72.06,
+"std_cents": 14.8,
+"r": 0.985
+},
+{
+"start": 4.0,
+"end": 4.36,
+"midi": 74.06,
+"std_cents": 15.4,
+"r": 0.99
+},
+{
+"start": 4.41,
+"end": 4.87,
+"midi": 72.04,
+"std_cents": 8.2,
+"r": 0.988
+},
+{
+"start": 4.87,
+"end": 5.25,
+"midi": 71.09,
+"std_cents": 15.8,
+"r": 0.986
+},
+{
+"start": 5.31,
+"end": 5.76,
+"midi": 68.88,
+"std_cents": 8.1,
+"r": 0.996
+},
+{
+"start": 5.82,
+"end": 6.24,
+"midi": 66.75,
+"std_cents": 7.7,
+"r": 0.993
+},
+{
+"start": 6.3,
+"end": 6.71,
+"midi": 64.72,
+"std_cents": 11.0,
+"r": 0.998
+},
+{
+"start": 6.71,
+"end": 7.19,
+"midi": 63.81,
+"std_cents": 16.5,
+"r": 0.994
+},
+{
+"start": 7.27,
+"end": 7.64,
+"midi": 61.76,
+"std_cents": 7.3,
+"r": 0.994
+},
+{
+"start": 7.72,
+"end": 8.65,
+"midi": 59.77,
+"std_cents": 16.1,
+"r": 0.987
+}
+]
+},
+"f8_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.18,
+"end": 0.51,
+"midi": 59.67,
+"std_cents": 20.9,
+"r": 0.975
+},
+{
+"start": 6.52,
+"end": 6.89,
+"midi": 66.66,
+"std_cents": 14.5,
+"r": 0.978
+},
+{
+"start": 7.59,
+"end": 8.01,
+"midi": 63.86,
+"std_cents": 20.8,
+"r": 0.958
+},
+{
+"start": 8.87,
+"end": 9.26,
+"midi": 59.59,
+"std_cents": 31.3,
+"r": 0.941
+}
+]
+},
+"m10_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"m10_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"m10_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.46,
+"end": 1.15,
+"midi": 47.89,
+"std_cents": 14.7,
+"r": 0.966
+},
+{
+"start": 1.46,
+"end": 2.08,
+"midi": 51.77,
+"std_cents": 13.2,
+"r": 0.987
+},
+{
+"start": 2.25,
+"end": 2.93,
+"midi": 54.62,
+"std_cents": 15.4,
+"r": 0.991
+},
+{
+"start": 3.16,
+"end": 3.88,
+"midi": 59.79,
+"std_cents": 14.6,
+"r": 0.991
+},
+{
+"start": 4.04,
+"end": 4.82,
+"midi": 54.64,
+"std_cents": 19.3,
+"r": 0.981
+},
+{
+"start": 5.96,
+"end": 7.03,
+"midi": 47.79,
+"std_cents": 13.4,
+"r": 0.969
+}
+]
+},
+"m10_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"m10_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.41,
+"end": 1.22,
+"midi": 61.57,
+"std_cents": 15.1,
+"r": 0.997
+},
+{
+"start": 1.38,
+"end": 1.97,
+"midi": 60.66,
+"std_cents": 9.5,
+"r": 0.994
+},
+{
+"start": 2.03,
+"end": 2.29,
+"midi": 58.51,
+"std_cents": 16.3,
+"r": 0.976
+},
+{
+"start": 2.32,
+"end": 3.3,
+"midi": 56.75,
+"std_cents": 20.7,
+"r": 0.987
+},
+{
+"start": 3.58,
+"end": 4.04,
+"midi": 56.67,
+"std_cents": 23.0,
+"r": 0.974
+},
+{
+"start": 4.24,
+"end": 4.54,
+"midi": 58.77,
+"std_cents": 18.1,
+"r": 0.993
+},
+{
+"start": 4.54,
+"end": 5.07,
+"midi": 58.59,
+"std_cents": 13.6,
+"r": 0.994
+},
+{
+"start": 5.44,
+"end": 5.78,
+"midi": 56.88,
+"std_cents": 20.9,
+"r": 0.953
+},
+{
+"start": 5.87,
+"end": 6.25,
+"midi": 54.73,
+"std_cents": 16.3,
+"r": 0.962
+},
+{
+"start": 6.25,
+"end": 6.68,
+"midi": 53.8,
+"std_cents": 14.4,
+"r": 0.97
+},
+{
+"start": 7.0,
+"end": 7.37,
+"midi": 53.58,
+"std_cents": 23.7,
+"r": 0.945
+},
+{
+"start": 8.18,
+"end": 9.0,
+"midi": 54.78,
+"std_cents": 21.7,
+"r": 0.97
+},
+{
+"start": 10.05,
+"end": 11.16,
+"midi": 56.92,
+"std_cents": 13.1,
+"r": 0.991
+},
+{
+"start": 11.39,
+"end": 11.79,
+"midi": 56.68,
+"std_cents": 21.4,
+"r": 0.965
+},
+{
+"start": 12.08,
+"end": 12.52,
+"midi": 49.69,
+"std_cents": 19.2,
+"r": 0.979
+},
+{
+"start": 12.9,
+"end": 13.22,
+"midi": 48.51,
+"std_cents": 25.7,
+"r": 0.953
+},
+{
+"start": 13.92,
+"end": 14.91,
+"midi": 53.56,
+"std_cents": 20.4,
+"r": 0.986
+},
+{
+"start": 16.22,
+"end": 16.6,
+"midi": 61.75,
+"std_cents": 10.6,
+"r": 0.988
+},
+{
+"start": 16.83,
+"end": 17.09,
+"midi": 73.61,
+"std_cents": 4.4,
+"r": 0.928
+},
+{
+"start": 17.17,
+"end": 17.8,
+"midi": 60.45,
+"std_cents": 15.3,
+"r": 0.993
+},
+{
+"start": 17.85,
+"end": 18.11,
+"midi": 58.5,
+"std_cents": 13.7,
+"r": 0.978
+},
+{
+"start": 18.15,
+"end": 19.84,
+"midi": 56.68,
+"std_cents": 16.7,
+"r": 0.986
+},
+{
+"start": 20.1,
+"end": 21.04,
+"midi": 58.65,
+"std_cents": 11.4,
+"r": 0.99
+},
+{
+"start": 21.1,
+"end": 21.43,
+"midi": 56.55,
+"std_cents": 17.5,
+"r": 0.961
+},
+{
+"start": 22.02,
+"end": 22.45,
+"midi": 53.48,
+"std_cents": 23.3,
+"r": 0.955
+},
+{
+"start": 22.63,
+"end": 22.94,
+"midi": 53.51,
+"std_cents": 23.8,
+"r": 0.955
+},
+{
+"start": 24.14,
+"end": 24.47,
+"midi": 54.73,
+"std_cents": 20.1,
+"r": 0.974
+},
+{
+"start": 24.59,
+"end": 24.89,
+"midi": 54.87,
+"std_cents": 19.1,
+"r": 0.963
+},
+{
+"start": 27.19,
+"end": 27.52,
+"midi": 49.65,
+"std_cents": 13.8,
+"r": 0.971
+},
+{
+"start": 28.07,
+"end": 28.7,
+"midi": 53.77,
+"std_cents": 28.7,
+"r": 0.947
+},
+{
+"start": 30.55,
+"end": 31.03,
+"midi": 49.52,
+"std_cents": 24.4,
+"r": 0.962
+},
+{
+"start": 31.03,
+"end": 31.31,
+"midi": 49.5,
+"std_cents": 30.9,
+"r": 0.953
+},
+{
+"start": 31.62,
+"end": 31.9,
+"midi": 49.42,
+"std_cents": 24.4,
+"r": 0.971
+},
+{
+"start": 32.28,
+"end": 32.56,
+"midi": 84.76,
+"std_cents": 71.0,
+"r": 0.906
+}
+]
+},
+"m10_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 1.19,
+"end": 2.55,
+"midi": 56.78,
+"std_cents": 14.7,
+"r": 0.992
+},
+{
+"start": 2.64,
+"end": 2.93,
+"midi": 54.6,
+"std_cents": 10.0,
+"r": 0.993
+},
+{
+"start": 3.59,
+"end": 4.78,
+"midi": 57.95,
+"std_cents": 8.9,
+"r": 0.994
+},
+{
+"start": 5.01,
+"end": 5.75,
+"midi": 56.55,
+"std_cents": 9.3,
+"r": 0.99
+},
+{
+"start": 6.16,
+"end": 6.44,
+"midi": 54.24,
+"std_cents": 34.0,
+"r": 0.945
+},
+{
+"start": 6.61,
+"end": 7.04,
+"midi": 52.59,
+"std_cents": 16.9,
+"r": 0.982
+},
+{
+"start": 9.97,
+"end": 10.6,
+"midi": 73.76,
+"std_cents": 9.7,
+"r": 0.926
+},
+{
+"start": 10.7,
+"end": 11.05,
+"midi": 59.75,
+"std_cents": 15.4,
+"r": 0.985
+},
+{
+"start": 11.12,
+"end": 11.5,
+"midi": 57.56,
+"std_cents": 21.0,
+"r": 0.982
+},
+{
+"start": 11.5,
+"end": 11.79,
+"midi": 56.66,
+"std_cents": 18.7,
+"r": 0.984
+},
+{
+"start": 12.28,
+"end": 12.96,
+"midi": 59.8,
+"std_cents": 12.8,
+"r": 0.991
+},
+{
+"start": 13.38,
+"end": 13.76,
+"midi": 57.85,
+"std_cents": 12.4,
+"r": 0.984
+},
+{
+"start": 13.84,
+"end": 14.4,
+"midi": 56.97,
+"std_cents": 14.4,
+"r": 0.978
+},
+{
+"start": 14.66,
+"end": 14.97,
+"midi": 56.99,
+"std_cents": 8.0,
+"r": 0.996
+},
+{
+"start": 15.08,
+"end": 15.33,
+"midi": 54.26,
+"std_cents": 20.4,
+"r": 0.985
+},
+{
+"start": 15.49,
+"end": 16.05,
+"midi": 52.41,
+"std_cents": 17.9,
+"r": 0.98
+},
+{
+"start": 16.59,
+"end": 16.89,
+"midi": 51.48,
+"std_cents": 18.0,
+"r": 0.971
+},
+{
+"start": 17.2,
+"end": 18.36,
+"midi": 52.46,
+"std_cents": 21.0,
+"r": 0.986
+}
+]
+},
+"m10_long_forte_a.wav": {
+"kind": "long",
+"notes": []
+},
+"m10_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 3.98,
+"end": 5.0,
+"midi": 59.98,
+"std_cents": 20.8,
+"r": 0.992
+}
+]
+},
+"m10_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 3.26,
+"end": 4.08,
+"midi": 60.1,
+"std_cents": 189.3,
+"r": 0.947
+}
+]
+},
+"m10_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.91,
+"end": 2.48,
+"midi": 47.64,
+"std_cents": 23.5,
+"r": 0.949
+},
+{
+"start": 2.76,
+"end": 3.83,
+"midi": 59.86,
+"std_cents": 22.7,
+"r": 0.978
+},
+{
+"start": 3.94,
+"end": 4.82,
+"midi": 59.83,
+"std_cents": 25.1,
+"r": 0.967
+},
+{
+"start": 5.3,
+"end": 7.28,
+"midi": 65.17,
+"std_cents": 26.7,
+"r": 0.977
+}
+]
+},
+"m10_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.57,
+"end": 0.86,
+"midi": 47.17,
+"std_cents": 18.9,
+"r": 0.963
+},
+{
+"start": 0.86,
+"end": 1.12,
+"midi": 47.49,
+"std_cents": 36.8,
+"r": 0.93
+},
+{
+"start": 1.12,
+"end": 1.59,
+"midi": 47.58,
+"std_cents": 25.9,
+"r": 0.978
+},
+{
+"start": 1.81,
+"end": 2.1,
+"midi": 47.52,
+"std_cents": 23.1,
+"r": 0.972
+},
+{
+"start": 2.59,
+"end": 2.95,
+"midi": 51.61,
+"std_cents": 20.0,
+"r": 0.982
+},
+{
+"start": 3.3,
+"end": 3.61,
+"midi": 52.08,
+"std_cents": 29.3,
+"r": 0.964
+},
+{
+"start": 4.16,
+"end": 4.46,
+"midi": 51.71,
+"std_cents": 19.7,
+"r": 0.975
+},
+{
+"start": 5.08,
+"end": 5.92,
+"midi": 54.96,
+"std_cents": 21.6,
+"r": 0.982
+},
+{
+"start": 6.46,
+"end": 6.96,
+"midi": 59.84,
+"std_cents": 17.2,
+"r": 0.994
+},
+{
+"start": 7.14,
+"end": 7.73,
+"midi": 54.94,
+"std_cents": 21.4,
+"r": 0.984
+},
+{
+"start": 7.82,
+"end": 8.44,
+"midi": 52.01,
+"std_cents": 10.3,
+"r": 0.986
+},
+{
+"start": 8.63,
+"end": 9.16,
+"midi": 47.7,
+"std_cents": 13.1,
+"r": 0.973
+},
+{
+"start": 9.42,
+"end": 9.7,
+"midi": 54.92,
+"std_cents": 26.7,
+"r": 0.977
+},
+{
+"start": 10.16,
+"end": 10.52,
+"midi": 51.53,
+"std_cents": 17.7,
+"r": 0.969
+},
+{
+"start": 11.06,
+"end": 12.36,
+"midi": 47.96,
+"std_cents": 18.4,
+"r": 0.98
+}
+]
+},
+"m10_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"m10_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"m10_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.57,
+"end": 0.99,
+"midi": 47.82,
+"std_cents": 17.7,
+"r": 0.961
+},
+{
+"start": 1.08,
+"end": 1.5,
+"midi": 49.77,
+"std_cents": 17.7,
+"r": 0.978
+},
+{
+"start": 1.67,
+"end": 1.93,
+"midi": 51.64,
+"std_cents": 15.6,
+"r": 0.98
+},
+{
+"start": 2.29,
+"end": 2.62,
+"midi": 52.59,
+"std_cents": 11.3,
+"r": 0.987
+},
+{
+"start": 3.17,
+"end": 3.62,
+"midi": 56.94,
+"std_cents": 17.7,
+"r": 0.989
+},
+{
+"start": 3.71,
+"end": 4.17,
+"midi": 58.85,
+"std_cents": 17.5,
+"r": 0.991
+},
+{
+"start": 4.22,
+"end": 4.7,
+"midi": 59.98,
+"std_cents": 16.7,
+"r": 0.991
+},
+{
+"start": 5.32,
+"end": 5.78,
+"midi": 59.66,
+"std_cents": 16.8,
+"r": 0.99
+},
+{
+"start": 5.78,
+"end": 6.23,
+"midi": 58.84,
+"std_cents": 17.0,
+"r": 0.985
+},
+{
+"start": 6.31,
+"end": 6.73,
+"midi": 56.9,
+"std_cents": 18.3,
+"r": 0.988
+},
+{
+"start": 6.85,
+"end": 7.28,
+"midi": 54.75,
+"std_cents": 13.2,
+"r": 0.988
+},
+{
+"start": 7.44,
+"end": 7.81,
+"midi": 53.0,
+"std_cents": 12.2,
+"r": 0.992
+},
+{
+"start": 7.98,
+"end": 8.33,
+"midi": 51.83,
+"std_cents": 9.9,
+"r": 0.978
+},
+{
+"start": 8.44,
+"end": 8.92,
+"midi": 49.85,
+"std_cents": 10.9,
+"r": 0.983
+},
+{
+"start": 9.14,
+"end": 9.44,
+"midi": 47.74,
+"std_cents": 22.0,
+"r": 0.931
+}
+]
+},
+"m10_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"m3_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 1.27,
+"end": 1.62,
+"midi": 48.05,
+"std_cents": 14.5,
+"r": 0.977
+},
+{
+"start": 2.41,
+"end": 2.74,
+"midi": 51.79,
+"std_cents": 14.0,
+"r": 0.971
+},
+{
+"start": 3.48,
+"end": 3.85,
+"midi": 54.72,
+"std_cents": 15.2,
+"r": 0.965
+},
+{
+"start": 4.05,
+"end": 4.33,
+"midi": 59.59,
+"std_cents": 29.1,
+"r": 0.968
+},
+{
+"start": 4.66,
+"end": 4.99,
+"midi": 59.4,
+"std_cents": 25.2,
+"r": 0.975
+},
+{
+"start": 5.81,
+"end": 6.1,
+"midi": 54.8,
+"std_cents": 23.5,
+"r": 0.969
+}
+]
+},
+"m3_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 1.01,
+"end": 1.42,
+"midi": 52.64,
+"std_cents": 21.6,
+"r": 0.964
+},
+{
+"start": 2.95,
+"end": 3.39,
+"midi": 60.15,
+"std_cents": 20.1,
+"r": 0.972
+},
+{
+"start": 4.61,
+"end": 4.92,
+"midi": 60.06,
+"std_cents": 19.9,
+"r": 0.986
+},
+{
+"start": 6.61,
+"end": 7.04,
+"midi": 53.0,
+"std_cents": 18.7,
+"r": 0.97
+}
+]
+},
+"m3_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.66,
+"end": 1.27,
+"midi": 47.68,
+"std_cents": 10.9,
+"r": 0.994
+},
+{
+"start": 1.61,
+"end": 2.45,
+"midi": 51.7,
+"std_cents": 12.5,
+"r": 0.99
+},
+{
+"start": 2.55,
+"end": 3.48,
+"midi": 54.74,
+"std_cents": 16.9,
+"r": 0.994
+},
+{
+"start": 3.69,
+"end": 4.51,
+"midi": 59.49,
+"std_cents": 19.7,
+"r": 0.989
+},
+{
+"start": 4.62,
+"end": 5.01,
+"midi": 55.17,
+"std_cents": 16.7,
+"r": 0.996
+},
+{
+"start": 5.01,
+"end": 5.52,
+"midi": 54.8,
+"std_cents": 5.2,
+"r": 0.998
+},
+{
+"start": 5.64,
+"end": 6.5,
+"midi": 51.62,
+"std_cents": 20.6,
+"r": 0.993
+},
+{
+"start": 6.64,
+"end": 7.43,
+"midi": 47.7,
+"std_cents": 14.2,
+"r": 0.986
+},
+{
+"start": 7.43,
+"end": 8.03,
+"midi": 47.52,
+"std_cents": 22.9,
+"r": 0.957
+}
+]
+},
+"m3_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 1.22,
+"end": 1.54,
+"midi": 48.13,
+"std_cents": 24.1,
+"r": 0.972
+},
+{
+"start": 3.53,
+"end": 3.89,
+"midi": 55.09,
+"std_cents": 19.0,
+"r": 0.981
+}
+]
+},
+"m3_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.32,
+"end": 1.16,
+"midi": 61.68,
+"std_cents": 25.8,
+"r": 0.99
+},
+{
+"start": 1.16,
+"end": 1.44,
+"midi": 60.97,
+"std_cents": 23.6,
+"r": 0.988
+},
+{
+"start": 1.66,
+"end": 2.06,
+"midi": 61.0,
+"std_cents": 26.3,
+"r": 0.988
+},
+{
+"start": 2.12,
+"end": 2.47,
+"midi": 59.22,
+"std_cents": 23.3,
+"r": 0.992
+},
+{
+"start": 2.56,
+"end": 4.05,
+"midi": 56.31,
+"std_cents": 28.2,
+"r": 0.982
+},
+{
+"start": 4.71,
+"end": 5.66,
+"midi": 58.44,
+"std_cents": 13.3,
+"r": 0.992
+},
+{
+"start": 5.72,
+"end": 6.12,
+"midi": 56.47,
+"std_cents": 20.6,
+"r": 0.972
+},
+{
+"start": 6.55,
+"end": 6.99,
+"midi": 54.44,
+"std_cents": 23.4,
+"r": 0.967
+},
+{
+"start": 7.06,
+"end": 8.61,
+"midi": 53.47,
+"std_cents": 18.7,
+"r": 0.985
+},
+{
+"start": 9.37,
+"end": 9.93,
+"midi": 54.15,
+"std_cents": 20.0,
+"r": 0.98
+},
+{
+"start": 9.98,
+"end": 10.36,
+"midi": 54.09,
+"std_cents": 20.2,
+"r": 0.973
+},
+{
+"start": 10.51,
+"end": 10.96,
+"midi": 53.73,
+"std_cents": 14.5,
+"r": 0.989
+},
+{
+"start": 11.02,
+"end": 11.5,
+"midi": 51.42,
+"std_cents": 16.0,
+"r": 0.97
+},
+{
+"start": 11.71,
+"end": 13.31,
+"midi": 56.1,
+"std_cents": 19.2,
+"r": 0.988
+},
+{
+"start": 14.09,
+"end": 14.64,
+"midi": 49.57,
+"std_cents": 12.6,
+"r": 0.991
+},
+{
+"start": 15.13,
+"end": 15.54,
+"midi": 48.22,
+"std_cents": 13.7,
+"r": 0.988
+},
+{
+"start": 15.76,
+"end": 16.22,
+"midi": 49.59,
+"std_cents": 13.6,
+"r": 0.988
+},
+{
+"start": 16.67,
+"end": 17.59,
+"midi": 53.44,
+"std_cents": 8.8,
+"r": 0.997
+},
+{
+"start": 17.68,
+"end": 18.55,
+"midi": 51.59,
+"std_cents": 23.5,
+"r": 0.978
+},
+{
+"start": 19.51,
+"end": 20.69,
+"midi": 61.48,
+"std_cents": 26.7,
+"r": 0.988
+},
+{
+"start": 20.69,
+"end": 21.53,
+"midi": 60.68,
+"std_cents": 22.5,
+"r": 0.993
+},
+{
+"start": 21.59,
+"end": 21.84,
+"midi": 58.6,
+"std_cents": 15.9,
+"r": 0.994
+},
+{
+"start": 22.05,
+"end": 23.84,
+"midi": 56.08,
+"std_cents": 20.7,
+"r": 0.991
+},
+{
+"start": 24.7,
+"end": 25.53,
+"midi": 57.96,
+"std_cents": 12.7,
+"r": 0.994
+},
+{
+"start": 25.69,
+"end": 26.08,
+"midi": 56.15,
+"std_cents": 20.3,
+"r": 0.966
+},
+{
+"start": 26.27,
+"end": 26.53,
+"midi": 56.29,
+"std_cents": 21.9,
+"r": 0.955
+},
+{
+"start": 26.61,
+"end": 27.02,
+"midi": 54.15,
+"std_cents": 25.3,
+"r": 0.973
+},
+{
+"start": 27.07,
+"end": 27.44,
+"midi": 53.23,
+"std_cents": 20.6,
+"r": 0.986
+},
+{
+"start": 27.44,
+"end": 28.61,
+"midi": 53.55,
+"std_cents": 16.5,
+"r": 0.984
+},
+{
+"start": 29.28,
+"end": 29.6,
+"midi": 54.51,
+"std_cents": 29.8,
+"r": 0.972
+},
+{
+"start": 29.66,
+"end": 30.32,
+"midi": 54.58,
+"std_cents": 28.4,
+"r": 0.971
+},
+{
+"start": 30.45,
+"end": 30.92,
+"midi": 53.75,
+"std_cents": 10.2,
+"r": 0.995
+},
+{
+"start": 31.07,
+"end": 31.33,
+"midi": 51.73,
+"std_cents": 19.3,
+"r": 0.997
+},
+{
+"start": 31.95,
+"end": 32.2,
+"midi": 56.15,
+"std_cents": 12.8,
+"r": 0.961
+},
+{
+"start": 32.32,
+"end": 32.73,
+"midi": 61.27,
+"std_cents": 16.8,
+"r": 0.991
+},
+{
+"start": 32.91,
+"end": 33.26,
+"midi": 49.37,
+"std_cents": 23.4,
+"r": 0.983
+},
+{
+"start": 33.54,
+"end": 33.86,
+"midi": 53.94,
+"std_cents": 21.0,
+"r": 0.993
+},
+{
+"start": 34.05,
+"end": 34.32,
+"midi": 53.23,
+"std_cents": 36.5,
+"r": 0.963
+},
+{
+"start": 34.76,
+"end": 35.33,
+"midi": 53.36,
+"std_cents": 9.2,
+"r": 0.975
+},
+{
+"start": 35.43,
+"end": 36.15,
+"midi": 51.37,
+"std_cents": 20.5,
+"r": 0.962
+},
+{
+"start": 36.45,
+"end": 36.71,
+"midi": 48.92,
+"std_cents": 20.5,
+"r": 0.974
+},
+{
+"start": 36.84,
+"end": 38.25,
+"midi": 49.39,
+"std_cents": 12.9,
+"r": 0.994
+}
+]
+},
+"m3_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.74,
+"end": 1.02,
+"midi": 61.58,
+"std_cents": 39.4,
+"r": 0.974
+},
+{
+"start": 1.02,
+"end": 1.45,
+"midi": 61.71,
+"std_cents": 311.6,
+"r": 0.949
+},
+{
+"start": 2.78,
+"end": 3.07,
+"midi": 58.2,
+"std_cents": 14.7,
+"r": 0.986
+},
+{
+"start": 3.38,
+"end": 3.7,
+"midi": 55.97,
+"std_cents": 21.6,
+"r": 0.968
+},
+{
+"start": 5.37,
+"end": 6.08,
+"midi": 58.13,
+"std_cents": 36.1,
+"r": 0.954
+},
+{
+"start": 6.24,
+"end": 6.55,
+"midi": 58.54,
+"std_cents": 12.4,
+"r": 0.982
+},
+{
+"start": 7.43,
+"end": 7.96,
+"midi": 54.21,
+"std_cents": 15.4,
+"r": 0.969
+},
+{
+"start": 8.01,
+"end": 8.63,
+"midi": 53.16,
+"std_cents": 29.3,
+"r": 0.957
+},
+{
+"start": 10.44,
+"end": 10.91,
+"midi": 53.48,
+"std_cents": 33.8,
+"r": 0.951
+},
+{
+"start": 11.56,
+"end": 12.09,
+"midi": 53.05,
+"std_cents": 14.3,
+"r": 0.989
+},
+{
+"start": 12.39,
+"end": 12.71,
+"midi": 51.46,
+"std_cents": 14.9,
+"r": 0.974
+},
+{
+"start": 13.46,
+"end": 13.71,
+"midi": 55.81,
+"std_cents": 33.5,
+"r": 0.925
+},
+{
+"start": 14.22,
+"end": 14.47,
+"midi": 55.9,
+"std_cents": 23.8,
+"r": 0.956
+},
+{
+"start": 14.84,
+"end": 15.53,
+"midi": 48.89,
+"std_cents": 24.3,
+"r": 0.982
+},
+{
+"start": 15.99,
+"end": 16.43,
+"midi": 48.27,
+"std_cents": 15.0,
+"r": 0.981
+},
+{
+"start": 16.68,
+"end": 17.08,
+"midi": 49.15,
+"std_cents": 19.5,
+"r": 0.969
+},
+{
+"start": 18.14,
+"end": 18.43,
+"midi": 53.04,
+"std_cents": 17.9,
+"r": 0.982
+},
+{
+"start": 18.47,
+"end": 19.17,
+"midi": 51.01,
+"std_cents": 21.7,
+"r": 0.974
+},
+{
+"start": 20.13,
+"end": 20.74,
+"midi": 61.11,
+"std_cents": 27.9,
+"r": 0.985
+},
+{
+"start": 20.74,
+"end": 21.14,
+"midi": 60.99,
+"std_cents": 28.5,
+"r": 0.98
+},
+{
+"start": 22.27,
+"end": 22.68,
+"midi": 58.3,
+"std_cents": 16.8,
+"r": 0.981
+},
+{
+"start": 22.99,
+"end": 23.29,
+"midi": 56.19,
+"std_cents": 36.3,
+"r": 0.939
+},
+{
+"start": 23.46,
+"end": 24.63,
+"midi": 55.97,
+"std_cents": 32.0,
+"r": 0.95
+},
+{
+"start": 26.01,
+"end": 26.32,
+"midi": 57.92,
+"std_cents": 26.5,
+"r": 0.956
+},
+{
+"start": 27.32,
+"end": 27.68,
+"midi": 54.59,
+"std_cents": 200.8,
+"r": 0.967
+},
+{
+"start": 28.42,
+"end": 28.69,
+"midi": 53.41,
+"std_cents": 28.5,
+"r": 0.945
+},
+{
+"start": 30.83,
+"end": 31.21,
+"midi": 53.8,
+"std_cents": 25.4,
+"r": 0.957
+},
+{
+"start": 31.42,
+"end": 31.68,
+"midi": 53.29,
+"std_cents": 27.6,
+"r": 0.968
+},
+{
+"start": 32.28,
+"end": 32.57,
+"midi": 51.36,
+"std_cents": 10.0,
+"r": 0.979
+},
+{
+"start": 33.46,
+"end": 33.86,
+"midi": 60.83,
+"std_cents": 22.8,
+"r": 0.988
+},
+{
+"start": 34.03,
+"end": 34.34,
+"midi": 48.87,
+"std_cents": 22.3,
+"r": 0.962
+},
+{
+"start": 34.34,
+"end": 34.62,
+"midi": 49.29,
+"std_cents": 18.4,
+"r": 0.985
+},
+{
+"start": 34.87,
+"end": 35.21,
+"midi": 54.15,
+"std_cents": 13.1,
+"r": 0.991
+},
+{
+"start": 35.25,
+"end": 35.55,
+"midi": 53.04,
+"std_cents": 24.9,
+"r": 0.979
+},
+{
+"start": 36.12,
+"end": 36.46,
+"midi": 53.22,
+"std_cents": 11.9,
+"r": 0.97
+},
+{
+"start": 38.5,
+"end": 38.77,
+"midi": 49.33,
+"std_cents": 22.7,
+"r": 0.981
+},
+{
+"start": 39.07,
+"end": 40.05,
+"midi": 49.12,
+"std_cents": 26.8,
+"r": 0.977
+}
+]
+},
+"m3_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.67,
+"end": 0.95,
+"midi": 52.42,
+"std_cents": 9.1,
+"r": 0.995
+},
+{
+"start": 1.06,
+"end": 1.34,
+"midi": 47.82,
+"std_cents": 10.1,
+"r": 0.993
+},
+{
+"start": 1.58,
+"end": 2.9,
+"midi": 56.31,
+"std_cents": 21.1,
+"r": 0.987
+},
+{
+"start": 3.05,
+"end": 3.34,
+"midi": 53.98,
+"std_cents": 16.3,
+"r": 0.993
+},
+{
+"start": 3.46,
+"end": 3.81,
+"midi": 47.92,
+"std_cents": 18.3,
+"r": 0.986
+},
+{
+"start": 4.06,
+"end": 5.4,
+"midi": 57.29,
+"std_cents": 14.1,
+"r": 0.988
+},
+{
+"start": 5.63,
+"end": 6.36,
+"midi": 56.24,
+"std_cents": 11.7,
+"r": 0.995
+},
+{
+"start": 6.64,
+"end": 7.06,
+"midi": 54.2,
+"std_cents": 14.6,
+"r": 0.989
+},
+{
+"start": 7.23,
+"end": 7.8,
+"midi": 52.29,
+"std_cents": 22.0,
+"r": 0.99
+},
+{
+"start": 8.09,
+"end": 8.78,
+"midi": 52.5,
+"std_cents": 14.2,
+"r": 0.986
+},
+{
+"start": 8.97,
+"end": 9.86,
+"midi": 51.37,
+"std_cents": 24.5,
+"r": 0.967
+},
+{
+"start": 10.89,
+"end": 11.6,
+"midi": 61.22,
+"std_cents": 18.2,
+"r": 0.995
+},
+{
+"start": 11.69,
+"end": 11.95,
+"midi": 59.07,
+"std_cents": 19.0,
+"r": 0.996
+},
+{
+"start": 11.99,
+"end": 12.35,
+"midi": 57.22,
+"std_cents": 17.1,
+"r": 0.993
+},
+{
+"start": 12.39,
+"end": 12.66,
+"midi": 55.8,
+"std_cents": 14.3,
+"r": 0.989
+},
+{
+"start": 12.72,
+"end": 13.05,
+"midi": 53.63,
+"std_cents": 14.4,
+"r": 0.992
+},
+{
+"start": 13.53,
+"end": 14.22,
+"midi": 59.22,
+"std_cents": 20.0,
+"r": 0.991
+},
+{
+"start": 14.28,
+"end": 14.57,
+"midi": 57.3,
+"std_cents": 10.5,
+"r": 0.995
+},
+{
+"start": 14.7,
+"end": 15.16,
+"midi": 56.37,
+"std_cents": 11.7,
+"r": 0.984
+},
+{
+"start": 15.65,
+"end": 16.0,
+"midi": 56.36,
+"std_cents": 18.7,
+"r": 0.992
+},
+{
+"start": 16.09,
+"end": 16.42,
+"midi": 54.03,
+"std_cents": 10.3,
+"r": 0.995
+},
+{
+"start": 16.46,
+"end": 17.23,
+"midi": 52.25,
+"std_cents": 15.1,
+"r": 0.991
+},
+{
+"start": 17.27,
+"end": 17.98,
+"midi": 51.26,
+"std_cents": 12.9,
+"r": 0.99
+},
+{
+"start": 18.2,
+"end": 19.81,
+"midi": 52.18,
+"std_cents": 16.2,
+"r": 0.989
+}
+]
+},
+"m3_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.98,
+"end": 1.37,
+"midi": 47.27,
+"std_cents": 19.4,
+"r": 0.963
+},
+{
+"start": 2.77,
+"end": 3.21,
+"midi": 54.18,
+"std_cents": 20.9,
+"r": 0.98
+},
+{
+"start": 3.48,
+"end": 3.73,
+"midi": 48.03,
+"std_cents": 16.3,
+"r": 0.974
+},
+{
+"start": 5.39,
+"end": 5.65,
+"midi": 56.17,
+"std_cents": 33.7,
+"r": 0.949
+},
+{
+"start": 7.37,
+"end": 7.63,
+"midi": 52.35,
+"std_cents": 35.6,
+"r": 0.96
+},
+{
+"start": 7.73,
+"end": 8.0,
+"midi": 52.25,
+"std_cents": 14.0,
+"r": 0.966
+},
+{
+"start": 8.57,
+"end": 8.85,
+"midi": 51.02,
+"std_cents": 24.6,
+"r": 0.97
+},
+{
+"start": 10.51,
+"end": 11.08,
+"midi": 61.06,
+"std_cents": 28.2,
+"r": 0.983
+},
+{
+"start": 11.54,
+"end": 11.93,
+"midi": 56.84,
+"std_cents": 22.3,
+"r": 0.954
+},
+{
+"start": 11.98,
+"end": 12.25,
+"midi": 55.86,
+"std_cents": 11.8,
+"r": 0.991
+},
+{
+"start": 12.35,
+"end": 12.72,
+"midi": 53.74,
+"std_cents": 18.1,
+"r": 0.989
+},
+{
+"start": 12.95,
+"end": 13.26,
+"midi": 59.3,
+"std_cents": 26.1,
+"r": 0.971
+},
+{
+"start": 13.49,
+"end": 13.88,
+"midi": 59.07,
+"std_cents": 18.7,
+"r": 0.977
+},
+{
+"start": 13.98,
+"end": 14.27,
+"midi": 56.98,
+"std_cents": 15.2,
+"r": 0.983
+},
+{
+"start": 15.33,
+"end": 15.58,
+"midi": 55.92,
+"std_cents": 10.2,
+"r": 0.991
+},
+{
+"start": 15.68,
+"end": 16.01,
+"midi": 53.65,
+"std_cents": 22.9,
+"r": 0.967
+}
+]
+},
+"m3_long_forte_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.51,
+"end": 2.51,
+"midi": 47.87,
+"std_cents": 15.5,
+"r": 0.979
+},
+{
+"start": 2.95,
+"end": 4.68,
+"midi": 59.91,
+"std_cents": 33.6,
+"r": 0.977
+},
+{
+"start": 5.03,
+"end": 5.95,
+"midi": 64.94,
+"std_cents": 27.1,
+"r": 0.989
+},
+{
+"start": 5.95,
+"end": 7.02,
+"midi": 64.91,
+"std_cents": 31.6,
+"r": 0.986
+}
+]
+},
+"m3_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.6,
+"end": 5.09,
+"midi": 47.54,
+"std_cents": 22.1,
+"r": 0.995
+},
+{
+"start": 8.29,
+"end": 14.07,
+"midi": 59.41,
+"std_cents": 17.6,
+"r": 0.996
+},
+{
+"start": 15.62,
+"end": 18.61,
+"midi": 64.55,
+"std_cents": 26.0,
+"r": 0.997
+}
+]
+},
+"m3_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.38,
+"end": 2.28,
+"midi": 47.5,
+"std_cents": 30.5,
+"r": 0.956
+},
+{
+"start": 3.34,
+"end": 5.09,
+"midi": 59.49,
+"std_cents": 36.4,
+"r": 0.968
+},
+{
+"start": 5.2,
+"end": 7.37,
+"midi": 64.95,
+"std_cents": 20.7,
+"r": 0.993
+}
+]
+},
+"m3_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.39,
+"end": 3.68,
+"midi": 47.49,
+"std_cents": 19.9,
+"r": 0.987
+},
+{
+"start": 4.37,
+"end": 7.6,
+"midi": 59.59,
+"std_cents": 23.0,
+"r": 0.993
+},
+{
+"start": 8.22,
+"end": 11.33,
+"midi": 64.82,
+"std_cents": 19.0,
+"r": 0.996
+}
+]
+},
+"m3_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.06,
+"end": 2.27,
+"midi": 47.53,
+"std_cents": 18.1,
+"r": 0.987
+},
+{
+"start": 2.91,
+"end": 3.32,
+"midi": 51.81,
+"std_cents": 29.5,
+"r": 0.971
+},
+{
+"start": 3.54,
+"end": 3.86,
+"midi": 52.04,
+"std_cents": 6.1,
+"r": 0.979
+},
+{
+"start": 4.29,
+"end": 4.73,
+"midi": 51.98,
+"std_cents": 21.2,
+"r": 0.978
+},
+{
+"start": 5.17,
+"end": 6.28,
+"midi": 54.77,
+"std_cents": 12.7,
+"r": 0.987
+},
+{
+"start": 6.98,
+"end": 7.56,
+"midi": 59.51,
+"std_cents": 9.0,
+"r": 0.982
+},
+{
+"start": 8.76,
+"end": 9.15,
+"midi": 51.75,
+"std_cents": 5.0,
+"r": 0.982
+},
+{
+"start": 9.57,
+"end": 10.04,
+"midi": 47.77,
+"std_cents": 17.0,
+"r": 0.964
+},
+{
+"start": 10.16,
+"end": 10.56,
+"midi": 54.45,
+"std_cents": 17.5,
+"r": 0.983
+},
+{
+"start": 11.01,
+"end": 11.31,
+"midi": 51.32,
+"std_cents": 18.6,
+"r": 0.978
+},
+{
+"start": 11.9,
+"end": 12.91,
+"midi": 47.5,
+"std_cents": 26.4,
+"r": 0.951
+}
+]
+},
+"m3_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 6.89,
+"end": 7.36,
+"midi": 59.57,
+"std_cents": 21.3,
+"r": 0.969
+},
+{
+"start": 8.08,
+"end": 8.35,
+"midi": 54.67,
+"std_cents": 10.8,
+"r": 0.981
+},
+{
+"start": 8.86,
+"end": 9.16,
+"midi": 51.45,
+"std_cents": 15.5,
+"r": 0.96
+},
+{
+"start": 9.59,
+"end": 9.97,
+"midi": 47.43,
+"std_cents": 17.3,
+"r": 0.942
+}
+]
+},
+"m3_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.4,
+"end": 0.9,
+"midi": 47.46,
+"std_cents": 15.0,
+"r": 0.983
+},
+{
+"start": 2.39,
+"end": 2.75,
+"midi": 52.39,
+"std_cents": 10.5,
+"r": 0.985
+},
+{
+"start": 4.0,
+"end": 4.34,
+"midi": 58.47,
+"std_cents": 32.9,
+"r": 0.93
+},
+{
+"start": 4.61,
+"end": 5.2,
+"midi": 59.56,
+"std_cents": 23.4,
+"r": 0.988
+},
+{
+"start": 6.48,
+"end": 6.96,
+"midi": 58.57,
+"std_cents": 24.6,
+"r": 0.966
+},
+{
+"start": 7.05,
+"end": 7.55,
+"midi": 56.28,
+"std_cents": 24.8,
+"r": 0.968
+},
+{
+"start": 8.93,
+"end": 9.43,
+"midi": 51.44,
+"std_cents": 19.6,
+"r": 0.942
+},
+{
+"start": 9.54,
+"end": 10.07,
+"midi": 49.45,
+"std_cents": 22.7,
+"r": 0.948
+},
+{
+"start": 11.25,
+"end": 11.52,
+"midi": 47.66,
+"std_cents": 21.2,
+"r": 0.956
+}
+]
+},
+"m3_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.53,
+"end": 0.8,
+"midi": 52.32,
+"std_cents": 12.1,
+"r": 0.989
+},
+{
+"start": 0.92,
+"end": 1.36,
+"midi": 52.29,
+"std_cents": 20.1,
+"r": 0.963
+},
+{
+"start": 1.97,
+"end": 2.24,
+"midi": 54.09,
+"std_cents": 21.6,
+"r": 0.955
+},
+{
+"start": 2.92,
+"end": 3.18,
+"midi": 56.24,
+"std_cents": 30.5,
+"r": 0.959
+},
+{
+"start": 3.25,
+"end": 3.53,
+"midi": 57.2,
+"std_cents": 29.2,
+"r": 0.966
+},
+{
+"start": 3.9,
+"end": 4.15,
+"midi": 56.95,
+"std_cents": 24.4,
+"r": 0.967
+},
+{
+"start": 4.25,
+"end": 4.55,
+"midi": 59.38,
+"std_cents": 24.1,
+"r": 0.965
+},
+{
+"start": 4.68,
+"end": 5.08,
+"midi": 59.35,
+"std_cents": 19.8,
+"r": 0.968
+},
+{
+"start": 5.21,
+"end": 5.68,
+"midi": 61.4,
+"std_cents": 17.7,
+"r": 0.986
+},
+{
+"start": 6.05,
+"end": 6.43,
+"midi": 75.41,
+"std_cents": 41.5,
+"r": 0.97
+},
+{
+"start": 6.66,
+"end": 7.0,
+"midi": 75.5,
+"std_cents": 34.4,
+"r": 0.976
+},
+{
+"start": 9.51,
+"end": 9.76,
+"midi": 76.24,
+"std_cents": 23.9,
+"r": 0.964
+},
+{
+"start": 9.76,
+"end": 10.05,
+"midi": 75.34,
+"std_cents": 24.3,
+"r": 0.981
+},
+{
+"start": 11.59,
+"end": 12.19,
+"midi": 59.05,
+"std_cents": 21.5,
+"r": 0.973
+},
+{
+"start": 13.37,
+"end": 13.78,
+"midi": 56.08,
+"std_cents": 17.9,
+"r": 0.99
+},
+{
+"start": 14.39,
+"end": 14.69,
+"midi": 53.81,
+"std_cents": 24.0,
+"r": 0.958
+},
+{
+"start": 14.97,
+"end": 15.23,
+"midi": 53.79,
+"std_cents": 22.9,
+"r": 0.961
+},
+{
+"start": 15.32,
+"end": 15.57,
+"midi": 51.79,
+"std_cents": 21.6,
+"r": 0.972
+},
+{
+"start": 16.45,
+"end": 16.81,
+"midi": 52.19,
+"std_cents": 20.3,
+"r": 0.975
+}
+]
+},
+"m3_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.66,
+"end": 1.34,
+"midi": 47.37,
+"std_cents": 17.7,
+"r": 0.977
+},
+{
+"start": 1.44,
+"end": 2.01,
+"midi": 49.06,
+"std_cents": 20.2,
+"r": 0.988
+},
+{
+"start": 2.01,
+"end": 2.31,
+"midi": 49.57,
+"std_cents": 8.5,
+"r": 0.992
+},
+{
+"start": 2.43,
+"end": 3.34,
+"midi": 51.42,
+"std_cents": 13.4,
+"r": 0.98
+},
+{
+"start": 3.34,
+"end": 4.32,
+"midi": 52.24,
+"std_cents": 11.7,
+"r": 0.992
+},
+{
+"start": 4.41,
+"end": 5.27,
+"midi": 54.49,
+"std_cents": 10.0,
+"r": 0.994
+},
+{
+"start": 5.37,
+"end": 6.24,
+"midi": 56.56,
+"std_cents": 12.9,
+"r": 0.995
+},
+{
+"start": 6.46,
+"end": 7.29,
+"midi": 58.21,
+"std_cents": 13.2,
+"r": 0.993
+},
+{
+"start": 7.36,
+"end": 8.22,
+"midi": 59.4,
+"std_cents": 11.1,
+"r": 0.997
+},
+{
+"start": 9.64,
+"end": 10.05,
+"midi": 59.36,
+"std_cents": 4.9,
+"r": 0.997
+},
+{
+"start": 10.32,
+"end": 11.24,
+"midi": 58.53,
+"std_cents": 9.1,
+"r": 0.996
+},
+{
+"start": 11.33,
+"end": 12.2,
+"midi": 56.38,
+"std_cents": 14.5,
+"r": 0.992
+},
+{
+"start": 12.29,
+"end": 13.09,
+"midi": 54.2,
+"std_cents": 8.9,
+"r": 0.993
+},
+{
+"start": 13.18,
+"end": 14.15,
+"midi": 52.24,
+"std_cents": 12.0,
+"r": 0.992
+},
+{
+"start": 14.15,
+"end": 15.07,
+"midi": 51.39,
+"std_cents": 9.8,
+"r": 0.993
+},
+{
+"start": 15.17,
+"end": 16.07,
+"midi": 49.3,
+"std_cents": 9.6,
+"r": 0.988
+},
+{
+"start": 16.19,
+"end": 17.56,
+"midi": 47.26,
+"std_cents": 16.6,
+"r": 0.988
+}
+]
+},
+"m3_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 2.66,
+"end": 2.98,
+"midi": 49.27,
+"std_cents": 19.4,
+"r": 0.974
+},
+{
+"start": 4.09,
+"end": 4.38,
+"midi": 51.94,
+"std_cents": 21.2,
+"r": 0.961
+},
+{
+"start": 4.71,
+"end": 5.08,
+"midi": 52.11,
+"std_cents": 15.5,
+"r": 0.979
+},
+{
+"start": 5.7,
+"end": 6.23,
+"midi": 54.21,
+"std_cents": 25.6,
+"r": 0.953
+},
+{
+"start": 6.78,
+"end": 7.29,
+"midi": 56.42,
+"std_cents": 27.9,
+"r": 0.955
+},
+{
+"start": 7.38,
+"end": 7.76,
+"midi": 58.37,
+"std_cents": 19.3,
+"r": 0.974
+},
+{
+"start": 8.18,
+"end": 8.43,
+"midi": 58.39,
+"std_cents": 13.2,
+"r": 0.98
+},
+{
+"start": 8.94,
+"end": 9.48,
+"midi": 59.34,
+"std_cents": 26.1,
+"r": 0.966
+},
+{
+"start": 9.61,
+"end": 10.08,
+"midi": 61.43,
+"std_cents": 19.1,
+"r": 0.988
+},
+{
+"start": 11.8,
+"end": 12.1,
+"midi": 58.21,
+"std_cents": 21.1,
+"r": 0.973
+},
+{
+"start": 12.16,
+"end": 12.45,
+"midi": 58.28,
+"std_cents": 41.1,
+"r": 0.931
+},
+{
+"start": 13.55,
+"end": 13.89,
+"midi": 55.85,
+"std_cents": 28.3,
+"r": 0.964
+},
+{
+"start": 13.94,
+"end": 14.35,
+"midi": 54.04,
+"std_cents": 28.8,
+"r": 0.958
+},
+{
+"start": 14.53,
+"end": 14.98,
+"midi": 54.1,
+"std_cents": 31.9,
+"r": 0.961
+},
+{
+"start": 15.05,
+"end": 15.45,
+"midi": 52.18,
+"std_cents": 23.6,
+"r": 0.977
+},
+{
+"start": 15.82,
+"end": 16.19,
+"midi": 52.03,
+"std_cents": 22.9,
+"r": 0.98
+},
+{
+"start": 16.19,
+"end": 16.55,
+"midi": 51.17,
+"std_cents": 21.1,
+"r": 0.965
+},
+{
+"start": 18.34,
+"end": 18.73,
+"midi": 47.12,
+"std_cents": 23.5,
+"r": 0.957
+},
+{
+"start": 19.1,
+"end": 19.38,
+"midi": 47.17,
+"std_cents": 24.8,
+"r": 0.926
+}
+]
+},
+"m7_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"m7_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"m7_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.84,
+"end": 1.15,
+"midi": 47.73,
+"std_cents": 21.8,
+"r": 0.955
+},
+{
+"start": 2.71,
+"end": 3.01,
+"midi": 54.98,
+"std_cents": 22.6,
+"r": 0.963
+},
+{
+"start": 3.01,
+"end": 3.51,
+"midi": 54.77,
+"std_cents": 16.3,
+"r": 0.983
+},
+{
+"start": 3.92,
+"end": 4.32,
+"midi": 60.33,
+"std_cents": 23.9,
+"r": 0.99
+},
+{
+"start": 4.32,
+"end": 4.83,
+"midi": 59.93,
+"std_cents": 17.3,
+"r": 0.986
+},
+{
+"start": 4.95,
+"end": 5.36,
+"midi": 54.73,
+"std_cents": 14.5,
+"r": 0.985
+},
+{
+"start": 5.36,
+"end": 5.98,
+"midi": 55.05,
+"std_cents": 15.1,
+"r": 0.982
+},
+{
+"start": 6.4,
+"end": 7.33,
+"midi": 52.0,
+"std_cents": 18.0,
+"r": 0.981
+},
+{
+"start": 7.6,
+"end": 8.37,
+"midi": 48.1,
+"std_cents": 16.6,
+"r": 0.966
+},
+{
+"start": 8.37,
+"end": 8.63,
+"midi": 47.97,
+"std_cents": 28.0,
+"r": 0.954
+}
+]
+},
+"m7_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": []
+},
+"m7_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.02,
+"end": 1.14,
+"midi": 61.84,
+"std_cents": 16.5,
+"r": 0.993
+},
+{
+"start": 1.14,
+"end": 1.93,
+"midi": 60.76,
+"std_cents": 24.1,
+"r": 0.991
+},
+{
+"start": 1.99,
+"end": 2.29,
+"midi": 58.6,
+"std_cents": 19.1,
+"r": 0.985
+},
+{
+"start": 2.52,
+"end": 2.95,
+"midi": 56.57,
+"std_cents": 24.7,
+"r": 0.951
+},
+{
+"start": 3.46,
+"end": 3.75,
+"midi": 56.69,
+"std_cents": 23.8,
+"r": 0.946
+},
+{
+"start": 4.79,
+"end": 5.73,
+"midi": 58.65,
+"std_cents": 17.0,
+"r": 0.991
+},
+{
+"start": 6.13,
+"end": 6.74,
+"midi": 56.77,
+"std_cents": 15.5,
+"r": 0.976
+},
+{
+"start": 6.92,
+"end": 7.19,
+"midi": 54.94,
+"std_cents": 14.3,
+"r": 0.984
+},
+{
+"start": 7.19,
+"end": 7.55,
+"midi": 53.84,
+"std_cents": 24.3,
+"r": 0.988
+},
+{
+"start": 7.55,
+"end": 8.96,
+"midi": 53.45,
+"std_cents": 15.1,
+"r": 0.985
+},
+{
+"start": 9.81,
+"end": 10.38,
+"midi": 54.53,
+"std_cents": 20.3,
+"r": 0.991
+},
+{
+"start": 10.38,
+"end": 10.84,
+"midi": 54.81,
+"std_cents": 23.3,
+"r": 0.989
+},
+{
+"start": 11.1,
+"end": 11.49,
+"midi": 53.6,
+"std_cents": 10.6,
+"r": 0.99
+},
+{
+"start": 11.69,
+"end": 12.03,
+"midi": 51.79,
+"std_cents": 10.7,
+"r": 0.974
+},
+{
+"start": 12.22,
+"end": 13.32,
+"midi": 56.67,
+"std_cents": 14.7,
+"r": 0.982
+},
+{
+"start": 13.53,
+"end": 14.38,
+"midi": 56.89,
+"std_cents": 24.4,
+"r": 0.97
+},
+{
+"start": 14.48,
+"end": 14.94,
+"midi": 50.01,
+"std_cents": 20.4,
+"r": 0.968
+},
+{
+"start": 15.86,
+"end": 16.19,
+"midi": 48.42,
+"std_cents": 25.3,
+"r": 0.968
+},
+{
+"start": 16.39,
+"end": 16.9,
+"midi": 49.25,
+"std_cents": 19.7,
+"r": 0.964
+},
+{
+"start": 17.01,
+"end": 17.3,
+"midi": 53.32,
+"std_cents": 24.8,
+"r": 0.979
+},
+{
+"start": 17.71,
+"end": 18.3,
+"midi": 53.53,
+"std_cents": 28.9,
+"r": 0.97
+},
+{
+"start": 18.39,
+"end": 18.73,
+"midi": 51.44,
+"std_cents": 26.9,
+"r": 0.974
+},
+{
+"start": 19.93,
+"end": 21.12,
+"midi": 61.73,
+"std_cents": 15.4,
+"r": 0.991
+},
+{
+"start": 21.12,
+"end": 21.84,
+"midi": 60.75,
+"std_cents": 15.5,
+"r": 0.993
+},
+{
+"start": 21.9,
+"end": 22.21,
+"midi": 58.61,
+"std_cents": 13.8,
+"r": 0.983
+},
+{
+"start": 22.29,
+"end": 23.89,
+"midi": 56.52,
+"std_cents": 16.6,
+"r": 0.973
+},
+{
+"start": 24.03,
+"end": 24.35,
+"midi": 56.66,
+"std_cents": 20.1,
+"r": 0.968
+},
+{
+"start": 24.52,
+"end": 25.75,
+"midi": 58.9,
+"std_cents": 16.1,
+"r": 0.985
+},
+{
+"start": 25.81,
+"end": 26.32,
+"midi": 56.6,
+"std_cents": 26.2,
+"r": 0.98
+},
+{
+"start": 26.66,
+"end": 27.01,
+"midi": 54.55,
+"std_cents": 21.2,
+"r": 0.973
+},
+{
+"start": 27.01,
+"end": 27.79,
+"midi": 53.6,
+"std_cents": 22.0,
+"r": 0.97
+},
+{
+"start": 27.79,
+"end": 28.76,
+"midi": 53.74,
+"std_cents": 19.4,
+"r": 0.972
+},
+{
+"start": 29.56,
+"end": 30.26,
+"midi": 54.46,
+"std_cents": 15.0,
+"r": 0.976
+},
+{
+"start": 30.9,
+"end": 31.44,
+"midi": 53.56,
+"std_cents": 13.7,
+"r": 0.99
+},
+{
+"start": 31.52,
+"end": 31.92,
+"midi": 51.59,
+"std_cents": 13.1,
+"r": 0.966
+},
+{
+"start": 32.44,
+"end": 32.72,
+"midi": 56.25,
+"std_cents": 26.7,
+"r": 0.965
+},
+{
+"start": 32.93,
+"end": 33.46,
+"midi": 61.69,
+"std_cents": 18.4,
+"r": 0.993
+},
+{
+"start": 34.41,
+"end": 34.66,
+"midi": 54.51,
+"std_cents": 28.3,
+"r": 0.966
+},
+{
+"start": 34.9,
+"end": 36.01,
+"midi": 53.77,
+"std_cents": 20.1,
+"r": 0.962
+},
+{
+"start": 36.25,
+"end": 37.11,
+"midi": 51.85,
+"std_cents": 20.5,
+"r": 0.975
+},
+{
+"start": 37.7,
+"end": 38.45,
+"midi": 49.48,
+"std_cents": 22.5,
+"r": 0.979
+},
+{
+"start": 38.45,
+"end": 39.07,
+"midi": 49.64,
+"std_cents": 19.2,
+"r": 0.982
+}
+]
+},
+"m7_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 6.9,
+"end": 7.25,
+"midi": 54.56,
+"std_cents": 20.9,
+"r": 0.97
+},
+{
+"start": 21.79,
+"end": 22.13,
+"midi": 58.69,
+"std_cents": 22.0,
+"r": 0.955
+}
+]
+},
+"m7_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.76,
+"end": 1.07,
+"midi": 52.95,
+"std_cents": 16.8,
+"r": 0.992
+},
+{
+"start": 1.64,
+"end": 3.05,
+"midi": 56.95,
+"std_cents": 19.1,
+"r": 0.986
+},
+{
+"start": 3.11,
+"end": 3.58,
+"midi": 55.13,
+"std_cents": 14.9,
+"r": 0.992
+},
+{
+"start": 4.33,
+"end": 4.7,
+"midi": 58.23,
+"std_cents": 15.2,
+"r": 0.993
+},
+{
+"start": 4.7,
+"end": 4.98,
+"midi": 58.42,
+"std_cents": 23.8,
+"r": 0.974
+},
+{
+"start": 4.98,
+"end": 5.45,
+"midi": 57.77,
+"std_cents": 32.7,
+"r": 0.954
+},
+{
+"start": 5.91,
+"end": 6.63,
+"midi": 57.0,
+"std_cents": 22.0,
+"r": 0.991
+},
+{
+"start": 6.8,
+"end": 7.37,
+"midi": 54.95,
+"std_cents": 23.6,
+"r": 0.979
+},
+{
+"start": 7.94,
+"end": 8.28,
+"midi": 52.95,
+"std_cents": 18.5,
+"r": 0.979
+},
+{
+"start": 8.56,
+"end": 9.07,
+"midi": 52.71,
+"std_cents": 18.3,
+"r": 0.99
+},
+{
+"start": 9.34,
+"end": 10.03,
+"midi": 51.89,
+"std_cents": 16.2,
+"r": 0.982
+},
+{
+"start": 11.17,
+"end": 12.05,
+"midi": 61.92,
+"std_cents": 17.0,
+"r": 0.996
+},
+{
+"start": 12.11,
+"end": 12.5,
+"midi": 60.04,
+"std_cents": 19.5,
+"r": 0.992
+},
+{
+"start": 12.66,
+"end": 12.96,
+"midi": 58.11,
+"std_cents": 18.7,
+"r": 0.988
+},
+{
+"start": 13.08,
+"end": 13.43,
+"midi": 56.98,
+"std_cents": 23.4,
+"r": 0.979
+},
+{
+"start": 13.51,
+"end": 13.77,
+"midi": 54.73,
+"std_cents": 10.3,
+"r": 0.99
+},
+{
+"start": 14.05,
+"end": 15.22,
+"midi": 60.23,
+"std_cents": 10.0,
+"r": 0.997
+},
+{
+"start": 15.31,
+"end": 15.72,
+"midi": 58.12,
+"std_cents": 22.1,
+"r": 0.973
+},
+{
+"start": 15.95,
+"end": 16.23,
+"midi": 57.09,
+"std_cents": 27.2,
+"r": 0.958
+},
+{
+"start": 16.94,
+"end": 17.29,
+"midi": 56.97,
+"std_cents": 24.0,
+"r": 0.988
+},
+{
+"start": 17.4,
+"end": 17.75,
+"midi": 54.81,
+"std_cents": 15.4,
+"r": 0.987
+},
+{
+"start": 17.85,
+"end": 18.78,
+"midi": 52.95,
+"std_cents": 18.3,
+"r": 0.992
+},
+{
+"start": 18.78,
+"end": 19.55,
+"midi": 52.06,
+"std_cents": 18.5,
+"r": 0.99
+},
+{
+"start": 19.76,
+"end": 21.74,
+"midi": 52.88,
+"std_cents": 16.0,
+"r": 0.987
+}
+]
+},
+"m7_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": []
+},
+"m7_long_forte_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 2.35,
+"end": 3.51,
+"midi": 47.9,
+"std_cents": 27.7,
+"r": 0.94
+}
+]
+},
+"m7_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 4.2,
+"end": 5.47,
+"midi": 47.72,
+"std_cents": 40.4,
+"r": 0.952
+},
+{
+"start": 8.28,
+"end": 9.19,
+"midi": 60.05,
+"std_cents": 23.1,
+"r": 0.989
+},
+{
+"start": 9.8,
+"end": 10.73,
+"midi": 60.18,
+"std_cents": 42.7,
+"r": 0.968
+},
+{
+"start": 12.32,
+"end": 13.96,
+"midi": 60.2,
+"std_cents": 47.5,
+"r": 0.978
+},
+{
+"start": 16.88,
+"end": 18.11,
+"midi": 65.08,
+"std_cents": 33.4,
+"r": 0.991
+},
+{
+"start": 19.38,
+"end": 20.26,
+"midi": 77.0,
+"std_cents": 42.3,
+"r": 0.949
+},
+{
+"start": 22.97,
+"end": 24.04,
+"midi": 65.21,
+"std_cents": 41.7,
+"r": 0.988
+}
+]
+},
+"m7_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 1.0,
+"end": 2.17,
+"midi": 47.8,
+"std_cents": 38.2,
+"r": 0.98
+},
+{
+"start": 2.17,
+"end": 3.35,
+"midi": 47.48,
+"std_cents": 41.5,
+"r": 0.97
+},
+{
+"start": 3.64,
+"end": 4.77,
+"midi": 60.11,
+"std_cents": 45.8,
+"r": 0.988
+},
+{
+"start": 5.72,
+"end": 6.62,
+"midi": 59.94,
+"std_cents": 50.6,
+"r": 0.982
+},
+{
+"start": 6.96,
+"end": 8.37,
+"midi": 65.26,
+"std_cents": 44.0,
+"r": 0.987
+},
+{
+"start": 8.46,
+"end": 9.55,
+"midi": 65.22,
+"std_cents": 48.2,
+"r": 0.983
+}
+]
+},
+"m7_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.4,
+"end": 3.68,
+"midi": 59.96,
+"std_cents": 15.1,
+"r": 0.994
+},
+{
+"start": 4.01,
+"end": 6.9,
+"midi": 76.96,
+"std_cents": 8.8,
+"r": 0.925
+}
+]
+},
+"m7_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.2,
+"end": 0.5,
+"midi": 47.54,
+"std_cents": 30.5,
+"r": 0.967
+},
+{
+"start": 0.5,
+"end": 0.79,
+"midi": 48.08,
+"std_cents": 11.0,
+"r": 0.981
+},
+{
+"start": 1.15,
+"end": 2.28,
+"midi": 47.83,
+"std_cents": 21.5,
+"r": 0.974
+},
+{
+"start": 2.63,
+"end": 3.06,
+"midi": 51.96,
+"std_cents": 16.4,
+"r": 0.984
+},
+{
+"start": 3.35,
+"end": 3.8,
+"midi": 51.82,
+"std_cents": 17.8,
+"r": 0.968
+},
+{
+"start": 4.34,
+"end": 4.64,
+"midi": 51.92,
+"std_cents": 14.1,
+"r": 0.974
+},
+{
+"start": 4.9,
+"end": 5.94,
+"midi": 54.94,
+"std_cents": 11.7,
+"r": 0.992
+},
+{
+"start": 6.49,
+"end": 7.25,
+"midi": 60.03,
+"std_cents": 21.6,
+"r": 0.986
+},
+{
+"start": 7.36,
+"end": 8.04,
+"midi": 54.83,
+"std_cents": 13.1,
+"r": 0.99
+},
+{
+"start": 8.18,
+"end": 8.82,
+"midi": 51.89,
+"std_cents": 13.7,
+"r": 0.979
+},
+{
+"start": 8.99,
+"end": 9.55,
+"midi": 47.98,
+"std_cents": 20.6,
+"r": 0.965
+},
+{
+"start": 9.89,
+"end": 10.14,
+"midi": 54.76,
+"std_cents": 13.4,
+"r": 0.963
+},
+{
+"start": 11.54,
+"end": 12.8,
+"midi": 47.96,
+"std_cents": 19.0,
+"r": 0.973
+}
+]
+},
+"m7_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 1.02,
+"end": 1.31,
+"midi": 48.34,
+"std_cents": 46.8,
+"r": 0.938
+},
+{
+"start": 10.37,
+"end": 10.72,
+"midi": 47.63,
+"std_cents": 31.8,
+"r": 0.929
+},
+{
+"start": 14.06,
+"end": 14.32,
+"midi": 47.5,
+"std_cents": 31.7,
+"r": 0.955
+}
+]
+},
+"m7_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 4.95,
+"end": 5.31,
+"midi": 59.21,
+"std_cents": 31.8,
+"r": 0.953
+},
+{
+"start": 6.41,
+"end": 6.69,
+"midi": 53.53,
+"std_cents": 452.8,
+"r": 0.931
+}
+]
+},
+"m7_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"m7_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.94,
+"end": 1.34,
+"midi": 50.08,
+"std_cents": 22.7,
+"r": 0.969
+},
+{
+"start": 1.53,
+"end": 1.79,
+"midi": 51.73,
+"std_cents": 16.4,
+"r": 0.992
+},
+{
+"start": 2.08,
+"end": 2.41,
+"midi": 52.59,
+"std_cents": 16.4,
+"r": 0.992
+},
+{
+"start": 2.51,
+"end": 2.92,
+"midi": 54.67,
+"std_cents": 17.7,
+"r": 0.988
+},
+{
+"start": 3.03,
+"end": 3.42,
+"midi": 57.12,
+"std_cents": 15.5,
+"r": 0.992
+},
+{
+"start": 3.56,
+"end": 3.94,
+"midi": 59.23,
+"std_cents": 20.5,
+"r": 0.994
+},
+{
+"start": 4.19,
+"end": 4.53,
+"midi": 60.09,
+"std_cents": 12.4,
+"r": 0.994
+},
+{
+"start": 4.65,
+"end": 5.21,
+"midi": 62.29,
+"std_cents": 23.0,
+"r": 0.992
+},
+{
+"start": 5.3,
+"end": 5.86,
+"midi": 59.83,
+"std_cents": 15.2,
+"r": 0.991
+},
+{
+"start": 5.86,
+"end": 6.4,
+"midi": 58.97,
+"std_cents": 15.8,
+"r": 0.985
+},
+{
+"start": 6.48,
+"end": 6.95,
+"midi": 56.84,
+"std_cents": 17.7,
+"r": 0.989
+},
+{
+"start": 7.05,
+"end": 7.57,
+"midi": 54.76,
+"std_cents": 16.8,
+"r": 0.98
+},
+{
+"start": 7.69,
+"end": 8.13,
+"midi": 52.58,
+"std_cents": 27.1,
+"r": 0.985
+},
+{
+"start": 8.25,
+"end": 8.82,
+"midi": 51.75,
+"std_cents": 15.9,
+"r": 0.973
+},
+{
+"start": 8.94,
+"end": 9.59,
+"midi": 49.69,
+"std_cents": 17.6,
+"r": 0.985
+},
+{
+"start": 9.7,
+"end": 10.03,
+"midi": 47.54,
+"std_cents": 17.7,
+"r": 0.946
+},
+{
+"start": 10.03,
+"end": 10.75,
+"midi": 47.87,
+"std_cents": 23.0,
+"r": 0.949
+}
+]
+},
+"m7_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": []
+},
+"m9_arpeggios_c_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.37,
+"end": 0.62,
+"midi": 59.63,
+"std_cents": 17.3,
+"r": 0.985
+},
+{
+"start": 0.95,
+"end": 1.24,
+"midi": 59.74,
+"std_cents": 21.9,
+"r": 0.985
+},
+{
+"start": 2.3,
+"end": 3.02,
+"midi": 67.03,
+"std_cents": 27.3,
+"r": 0.99
+},
+{
+"start": 3.18,
+"end": 4.35,
+"midi": 72.33,
+"std_cents": 18.4,
+"r": 0.996
+},
+{
+"start": 4.55,
+"end": 5.48,
+"midi": 66.85,
+"std_cents": 19.9,
+"r": 0.993
+},
+{
+"start": 5.56,
+"end": 6.36,
+"midi": 64.13,
+"std_cents": 217.5,
+"r": 0.994
+},
+{
+"start": 6.54,
+"end": 8.03,
+"midi": 59.75,
+"std_cents": 30.1,
+"r": 0.977
+}
+]
+},
+"m9_arpeggios_f_slow_forte_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.95,
+"end": 1.26,
+"midi": 64.89,
+"std_cents": 24.1,
+"r": 0.99
+},
+{
+"start": 1.39,
+"end": 1.82,
+"midi": 68.71,
+"std_cents": 16.7,
+"r": 0.995
+},
+{
+"start": 1.82,
+"end": 2.19,
+"midi": 68.94,
+"std_cents": 22.5,
+"r": 0.99
+},
+{
+"start": 2.28,
+"end": 3.22,
+"midi": 71.92,
+"std_cents": 21.6,
+"r": 0.996
+},
+{
+"start": 3.42,
+"end": 3.77,
+"midi": 76.68,
+"std_cents": 22.8,
+"r": 0.998
+},
+{
+"start": 3.97,
+"end": 4.26,
+"midi": 76.95,
+"std_cents": 28.7,
+"r": 0.994
+},
+{
+"start": 4.65,
+"end": 5.03,
+"midi": 72.1,
+"std_cents": 7.5,
+"r": 0.998
+},
+{
+"start": 5.85,
+"end": 6.81,
+"midi": 68.92,
+"std_cents": 22.3,
+"r": 0.994
+},
+{
+"start": 6.91,
+"end": 8.52,
+"midi": 64.82,
+"std_cents": 28.8,
+"r": 0.986
+}
+]
+},
+"m9_arpeggios_straight_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.74,
+"end": 1.39,
+"midi": 59.95,
+"std_cents": 19.5,
+"r": 0.99
+},
+{
+"start": 1.51,
+"end": 1.96,
+"midi": 63.5,
+"std_cents": 21.0,
+"r": 0.994
+},
+{
+"start": 1.96,
+"end": 2.4,
+"midi": 64.03,
+"std_cents": 18.2,
+"r": 0.997
+},
+{
+"start": 2.5,
+"end": 3.39,
+"midi": 66.76,
+"std_cents": 13.3,
+"r": 0.997
+},
+{
+"start": 3.53,
+"end": 4.55,
+"midi": 71.93,
+"std_cents": 10.0,
+"r": 0.998
+},
+{
+"start": 4.7,
+"end": 5.69,
+"midi": 66.71,
+"std_cents": 10.3,
+"r": 0.998
+},
+{
+"start": 5.81,
+"end": 6.92,
+"midi": 63.74,
+"std_cents": 19.3,
+"r": 0.996
+},
+{
+"start": 7.01,
+"end": 8.41,
+"midi": 59.75,
+"std_cents": 21.2,
+"r": 0.986
+}
+]
+},
+"m9_arpeggios_vibrato_a.wav": {
+"kind": "arp",
+"notes": [
+{
+"start": 0.57,
+"end": 1.3,
+"midi": 60.53,
+"std_cents": 386.0,
+"r": 0.969
+},
+{
+"start": 1.43,
+"end": 1.79,
+"midi": 63.87,
+"std_cents": 23.4,
+"r": 0.987
+},
+{
+"start": 4.18,
+"end": 4.47,
+"midi": 72.25,
+"std_cents": 28.3,
+"r": 0.993
+},
+{
+"start": 4.87,
+"end": 5.32,
+"midi": 66.59,
+"std_cents": 19.1,
+"r": 0.995
+},
+{
+"start": 5.64,
+"end": 5.92,
+"midi": 66.52,
+"std_cents": 25.7,
+"r": 0.991
+},
+{
+"start": 6.08,
+"end": 6.93,
+"midi": 63.8,
+"std_cents": 21.5,
+"r": 0.993
+},
+{
+"start": 7.29,
+"end": 7.55,
+"midi": 60.78,
+"std_cents": 448.0,
+"r": 0.973
+},
+{
+"start": 7.64,
+"end": 8.08,
+"midi": 59.82,
+"std_cents": 31.8,
+"r": 0.967
+}
+]
+},
+"m9_caro_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.46,
+"end": 1.63,
+"midi": 73.58,
+"std_cents": 15.7,
+"r": 0.996
+},
+{
+"start": 1.63,
+"end": 2.42,
+"midi": 72.6,
+"std_cents": 12.5,
+"r": 0.997
+},
+{
+"start": 2.53,
+"end": 2.83,
+"midi": 70.13,
+"std_cents": 8.4,
+"r": 0.988
+},
+{
+"start": 2.87,
+"end": 4.95,
+"midi": 68.34,
+"std_cents": 21.1,
+"r": 0.994
+},
+{
+"start": 5.38,
+"end": 6.66,
+"midi": 70.5,
+"std_cents": 9.1,
+"r": 0.996
+},
+{
+"start": 6.72,
+"end": 7.59,
+"midi": 68.38,
+"std_cents": 6.8,
+"r": 0.996
+},
+{
+"start": 7.65,
+"end": 7.98,
+"midi": 66.45,
+"std_cents": 11.3,
+"r": 0.991
+},
+{
+"start": 7.98,
+"end": 10.3,
+"midi": 65.51,
+"std_cents": 11.8,
+"r": 0.995
+},
+{
+"start": 10.97,
+"end": 12.12,
+"midi": 66.31,
+"std_cents": 9.6,
+"r": 0.996
+},
+{
+"start": 12.25,
+"end": 12.79,
+"midi": 65.36,
+"std_cents": 9.9,
+"r": 0.996
+},
+{
+"start": 12.85,
+"end": 13.41,
+"midi": 63.44,
+"std_cents": 10.5,
+"r": 0.991
+},
+{
+"start": 13.52,
+"end": 16.02,
+"midi": 68.43,
+"std_cents": 15.6,
+"r": 0.996
+},
+{
+"start": 16.43,
+"end": 17.43,
+"midi": 61.25,
+"std_cents": 16.8,
+"r": 0.992
+},
+{
+"start": 17.92,
+"end": 18.44,
+"midi": 60.45,
+"std_cents": 19.1,
+"r": 0.994
+},
+{
+"start": 18.59,
+"end": 19.08,
+"midi": 61.2,
+"std_cents": 18.5,
+"r": 0.99
+},
+{
+"start": 19.22,
+"end": 20.56,
+"midi": 65.22,
+"std_cents": 14.3,
+"r": 0.997
+},
+{
+"start": 20.84,
+"end": 21.77,
+"midi": 63.29,
+"std_cents": 12.9,
+"r": 0.992
+},
+{
+"start": 22.71,
+"end": 23.98,
+"midi": 73.24,
+"std_cents": 10.6,
+"r": 0.997
+},
+{
+"start": 23.98,
+"end": 24.8,
+"midi": 72.28,
+"std_cents": 16.9,
+"r": 0.997
+},
+{
+"start": 24.88,
+"end": 25.13,
+"midi": 69.98,
+"std_cents": 19.9,
+"r": 0.994
+},
+{
+"start": 25.18,
+"end": 27.46,
+"midi": 68.05,
+"std_cents": 16.6,
+"r": 0.995
+},
+{
+"start": 27.9,
+"end": 29.16,
+"midi": 70.16,
+"std_cents": 5.8,
+"r": 0.997
+},
+{
+"start": 29.25,
+"end": 30.04,
+"midi": 68.08,
+"std_cents": 14.0,
+"r": 0.996
+},
+{
+"start": 30.15,
+"end": 30.48,
+"midi": 66.01,
+"std_cents": 14.5,
+"r": 0.989
+},
+{
+"start": 30.48,
+"end": 32.73,
+"midi": 65.28,
+"std_cents": 12.8,
+"r": 0.995
+},
+{
+"start": 33.36,
+"end": 34.51,
+"midi": 66.27,
+"std_cents": 11.4,
+"r": 0.996
+},
+{
+"start": 34.64,
+"end": 35.14,
+"midi": 65.26,
+"std_cents": 11.3,
+"r": 0.993
+},
+{
+"start": 35.18,
+"end": 35.69,
+"midi": 63.27,
+"std_cents": 20.7,
+"r": 0.975
+},
+{
+"start": 35.78,
+"end": 36.35,
+"midi": 68.34,
+"std_cents": 19.2,
+"r": 0.998
+},
+{
+"start": 36.52,
+"end": 36.97,
+"midi": 73.61,
+"std_cents": 18.2,
+"r": 0.996
+},
+{
+"start": 37.12,
+"end": 37.37,
+"midi": 60.92,
+"std_cents": 34.1,
+"r": 0.973
+},
+{
+"start": 37.37,
+"end": 37.67,
+"midi": 61.16,
+"std_cents": 20.0,
+"r": 0.985
+},
+{
+"start": 37.83,
+"end": 38.29,
+"midi": 66.1,
+"std_cents": 14.1,
+"r": 0.996
+},
+{
+"start": 38.29,
+"end": 38.72,
+"midi": 65.55,
+"std_cents": 23.4,
+"r": 0.993
+},
+{
+"start": 38.72,
+"end": 39.59,
+"midi": 65.12,
+"std_cents": 13.7,
+"r": 0.998
+},
+{
+"start": 39.71,
+"end": 40.45,
+"midi": 63.09,
+"std_cents": 16.1,
+"r": 0.985
+},
+{
+"start": 40.59,
+"end": 40.91,
+"midi": 61.08,
+"std_cents": 20.4,
+"r": 0.989
+},
+{
+"start": 41.06,
+"end": 42.36,
+"midi": 61.14,
+"std_cents": 20.3,
+"r": 0.991
+}
+]
+},
+"m9_caro_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.09,
+"end": 1.26,
+"midi": 73.28,
+"std_cents": 19.8,
+"r": 0.997
+},
+{
+"start": 1.45,
+"end": 1.75,
+"midi": 72.14,
+"std_cents": 20.1,
+"r": 0.995
+},
+{
+"start": 1.75,
+"end": 2.25,
+"midi": 72.51,
+"std_cents": 28.9,
+"r": 0.992
+},
+{
+"start": 2.57,
+"end": 3.28,
+"midi": 68.11,
+"std_cents": 22.6,
+"r": 0.988
+},
+{
+"start": 3.89,
+"end": 4.16,
+"midi": 68.03,
+"std_cents": 35.8,
+"r": 0.983
+},
+{
+"start": 5.09,
+"end": 6.5,
+"midi": 70.52,
+"std_cents": 18.3,
+"r": 0.988
+},
+{
+"start": 6.58,
+"end": 7.47,
+"midi": 68.18,
+"std_cents": 27.0,
+"r": 0.99
+},
+{
+"start": 7.5,
+"end": 7.82,
+"midi": 66.38,
+"std_cents": 26.3,
+"r": 0.976
+},
+{
+"start": 7.97,
+"end": 9.25,
+"midi": 65.22,
+"std_cents": 25.8,
+"r": 0.984
+},
+{
+"start": 9.25,
+"end": 10.06,
+"midi": 65.07,
+"std_cents": 34.7,
+"r": 0.972
+},
+{
+"start": 10.76,
+"end": 11.79,
+"midi": 65.97,
+"std_cents": 21.8,
+"r": 0.989
+},
+{
+"start": 11.93,
+"end": 12.38,
+"midi": 65.26,
+"std_cents": 21.3,
+"r": 0.988
+},
+{
+"start": 12.49,
+"end": 12.74,
+"midi": 63.18,
+"std_cents": 29.7,
+"r": 0.959
+},
+{
+"start": 13.04,
+"end": 13.81,
+"midi": 68.3,
+"std_cents": 18.6,
+"r": 0.996
+},
+{
+"start": 13.9,
+"end": 14.8,
+"midi": 68.31,
+"std_cents": 27.9,
+"r": 0.992
+},
+{
+"start": 15.63,
+"end": 16.57,
+"midi": 60.73,
+"std_cents": 22.6,
+"r": 0.98
+},
+{
+"start": 16.97,
+"end": 17.44,
+"midi": 60.48,
+"std_cents": 18.4,
+"r": 0.991
+},
+{
+"start": 17.66,
+"end": 18.06,
+"midi": 61.4,
+"std_cents": 17.3,
+"r": 0.977
+},
+{
+"start": 18.48,
+"end": 19.01,
+"midi": 65.17,
+"std_cents": 32.1,
+"r": 0.988
+},
+{
+"start": 19.07,
+"end": 19.52,
+"midi": 64.75,
+"std_cents": 27.8,
+"r": 0.99
+},
+{
+"start": 19.56,
+"end": 19.98,
+"midi": 63.27,
+"std_cents": 34.1,
+"r": 0.975
+},
+{
+"start": 19.98,
+"end": 20.24,
+"midi": 62.95,
+"std_cents": 38.8,
+"r": 0.974
+},
+{
+"start": 21.2,
+"end": 22.03,
+"midi": 73.24,
+"std_cents": 21.8,
+"r": 0.998
+},
+{
+"start": 22.03,
+"end": 22.49,
+"midi": 73.26,
+"std_cents": 25.4,
+"r": 0.991
+},
+{
+"start": 22.49,
+"end": 23.41,
+"midi": 72.29,
+"std_cents": 24.6,
+"r": 0.994
+},
+{
+"start": 23.94,
+"end": 25.93,
+"midi": 68.02,
+"std_cents": 18.1,
+"r": 0.994
+},
+{
+"start": 26.42,
+"end": 27.06,
+"midi": 69.89,
+"std_cents": 20.7,
+"r": 0.99
+},
+{
+"start": 27.06,
+"end": 27.78,
+"midi": 69.98,
+"std_cents": 23.3,
+"r": 0.99
+},
+{
+"start": 27.82,
+"end": 28.78,
+"midi": 68.03,
+"std_cents": 27.0,
+"r": 0.984
+},
+{
+"start": 28.82,
+"end": 29.15,
+"midi": 66.27,
+"std_cents": 23.4,
+"r": 0.992
+},
+{
+"start": 29.15,
+"end": 30.38,
+"midi": 65.25,
+"std_cents": 25.1,
+"r": 0.984
+},
+{
+"start": 30.49,
+"end": 30.97,
+"midi": 65.03,
+"std_cents": 29.9,
+"r": 0.978
+},
+{
+"start": 31.86,
+"end": 32.57,
+"midi": 66.2,
+"std_cents": 20.6,
+"r": 0.993
+},
+{
+"start": 32.57,
+"end": 32.98,
+"midi": 66.26,
+"std_cents": 35.8,
+"r": 0.976
+},
+{
+"start": 33.1,
+"end": 33.57,
+"midi": 65.09,
+"std_cents": 18.9,
+"r": 0.992
+},
+{
+"start": 33.65,
+"end": 34.08,
+"midi": 62.96,
+"std_cents": 30.1,
+"r": 0.957
+},
+{
+"start": 34.18,
+"end": 34.43,
+"midi": 68.09,
+"std_cents": 21.8,
+"r": 0.994
+},
+{
+"start": 34.85,
+"end": 35.44,
+"midi": 73.1,
+"std_cents": 18.8,
+"r": 0.993
+},
+{
+"start": 36.57,
+"end": 36.87,
+"midi": 65.46,
+"std_cents": 32.0,
+"r": 0.976
+},
+{
+"start": 36.87,
+"end": 37.95,
+"midi": 65.04,
+"std_cents": 25.8,
+"r": 0.988
+},
+{
+"start": 38.05,
+"end": 38.56,
+"midi": 62.93,
+"std_cents": 26.4,
+"r": 0.972
+},
+{
+"start": 39.61,
+"end": 40.31,
+"midi": 61.99,
+"std_cents": 376.6,
+"r": 0.98
+},
+{
+"start": 41.3,
+"end": 41.63,
+"midi": 60.98,
+"std_cents": 38.0,
+"r": 0.96
+}
+]
+},
+"m9_dona_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.23,
+"end": 0.56,
+"midi": 64.39,
+"std_cents": 8.5,
+"r": 0.996
+},
+{
+"start": 0.66,
+"end": 0.94,
+"midi": 59.59,
+"std_cents": 22.9,
+"r": 0.98
+},
+{
+"start": 1.12,
+"end": 2.49,
+"midi": 68.54,
+"std_cents": 13.8,
+"r": 0.996
+},
+{
+"start": 2.56,
+"end": 2.91,
+"midi": 66.25,
+"std_cents": 16.7,
+"r": 0.992
+},
+{
+"start": 3.55,
+"end": 4.88,
+"midi": 69.68,
+"std_cents": 10.7,
+"r": 0.998
+},
+{
+"start": 5.07,
+"end": 5.85,
+"midi": 68.63,
+"std_cents": 12.5,
+"r": 0.995
+},
+{
+"start": 5.93,
+"end": 6.52,
+"midi": 66.68,
+"std_cents": 11.4,
+"r": 0.994
+},
+{
+"start": 6.64,
+"end": 7.37,
+"midi": 64.62,
+"std_cents": 16.5,
+"r": 0.994
+},
+{
+"start": 7.46,
+"end": 8.16,
+"midi": 64.7,
+"std_cents": 17.4,
+"r": 0.991
+},
+{
+"start": 8.3,
+"end": 9.04,
+"midi": 63.69,
+"std_cents": 18.9,
+"r": 0.988
+},
+{
+"start": 10.5,
+"end": 11.26,
+"midi": 73.68,
+"std_cents": 9.5,
+"r": 0.997
+},
+{
+"start": 11.32,
+"end": 11.71,
+"midi": 71.19,
+"std_cents": 22.6,
+"r": 0.994
+},
+{
+"start": 11.8,
+"end": 12.16,
+"midi": 69.17,
+"std_cents": 10.1,
+"r": 0.989
+},
+{
+"start": 12.16,
+"end": 12.56,
+"midi": 68.33,
+"std_cents": 13.6,
+"r": 0.996
+},
+{
+"start": 12.64,
+"end": 12.97,
+"midi": 66.42,
+"std_cents": 11.2,
+"r": 0.995
+},
+{
+"start": 13.14,
+"end": 14.36,
+"midi": 71.78,
+"std_cents": 18.9,
+"r": 0.998
+},
+{
+"start": 14.43,
+"end": 14.85,
+"midi": 69.52,
+"std_cents": 19.1,
+"r": 0.995
+},
+{
+"start": 14.85,
+"end": 15.56,
+"midi": 68.68,
+"std_cents": 14.4,
+"r": 0.996
+},
+{
+"start": 15.77,
+"end": 16.21,
+"midi": 68.31,
+"std_cents": 11.5,
+"r": 0.993
+},
+{
+"start": 16.29,
+"end": 16.67,
+"midi": 66.24,
+"std_cents": 8.3,
+"r": 0.996
+},
+{
+"start": 16.71,
+"end": 17.6,
+"midi": 64.48,
+"std_cents": 16.4,
+"r": 0.994
+},
+{
+"start": 17.68,
+"end": 18.48,
+"midi": 63.49,
+"std_cents": 14.2,
+"r": 0.995
+},
+{
+"start": 18.61,
+"end": 20.47,
+"midi": 64.42,
+"std_cents": 16.6,
+"r": 0.995
+},
+{
+"start": 20.92,
+"end": 21.21,
+"midi": 84.45,
+"std_cents": 42.3,
+"r": 0.954
+}
+]
+},
+"m9_dona_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.14,
+"end": 0.55,
+"midi": 64.41,
+"std_cents": 13.7,
+"r": 0.996
+},
+{
+"start": 0.66,
+"end": 0.91,
+"midi": 59.21,
+"std_cents": 33.7,
+"r": 0.96
+},
+{
+"start": 1.22,
+"end": 2.44,
+"midi": 68.37,
+"std_cents": 23.1,
+"r": 0.993
+},
+{
+"start": 2.44,
+"end": 2.78,
+"midi": 68.12,
+"std_cents": 18.9,
+"r": 0.993
+},
+{
+"start": 2.87,
+"end": 3.25,
+"midi": 65.93,
+"std_cents": 16.3,
+"r": 0.993
+},
+{
+"start": 3.78,
+"end": 5.54,
+"midi": 69.58,
+"std_cents": 17.7,
+"r": 0.997
+},
+{
+"start": 5.75,
+"end": 6.66,
+"midi": 68.51,
+"std_cents": 13.8,
+"r": 0.995
+},
+{
+"start": 6.73,
+"end": 7.42,
+"midi": 66.38,
+"std_cents": 15.1,
+"r": 0.992
+},
+{
+"start": 7.54,
+"end": 8.31,
+"midi": 64.35,
+"std_cents": 12.5,
+"r": 0.994
+},
+{
+"start": 8.5,
+"end": 9.24,
+"midi": 64.52,
+"std_cents": 20.2,
+"r": 0.99
+},
+{
+"start": 9.36,
+"end": 9.8,
+"midi": 63.9,
+"std_cents": 25.3,
+"r": 0.99
+},
+{
+"start": 9.8,
+"end": 10.09,
+"midi": 63.74,
+"std_cents": 31.3,
+"r": 0.986
+},
+{
+"start": 11.27,
+"end": 12.41,
+"midi": 73.75,
+"std_cents": 21.7,
+"r": 0.995
+},
+{
+"start": 12.52,
+"end": 12.84,
+"midi": 71.09,
+"std_cents": 9.9,
+"r": 0.995
+},
+{
+"start": 12.88,
+"end": 13.23,
+"midi": 69.55,
+"std_cents": 15.5,
+"r": 0.99
+},
+{
+"start": 13.23,
+"end": 13.56,
+"midi": 68.46,
+"std_cents": 22.3,
+"r": 0.985
+},
+{
+"start": 13.6,
+"end": 13.99,
+"midi": 66.86,
+"std_cents": 20.8,
+"r": 0.987
+},
+{
+"start": 14.17,
+"end": 14.51,
+"midi": 71.79,
+"std_cents": 18.1,
+"r": 0.997
+},
+{
+"start": 15.07,
+"end": 15.72,
+"midi": 71.73,
+"std_cents": 17.9,
+"r": 0.997
+},
+{
+"start": 15.8,
+"end": 16.17,
+"midi": 69.51,
+"std_cents": 16.0,
+"r": 0.997
+},
+{
+"start": 16.17,
+"end": 16.74,
+"midi": 68.53,
+"std_cents": 15.3,
+"r": 0.994
+},
+{
+"start": 17.14,
+"end": 17.59,
+"midi": 68.46,
+"std_cents": 16.4,
+"r": 0.993
+},
+{
+"start": 17.66,
+"end": 18.11,
+"midi": 66.19,
+"std_cents": 14.8,
+"r": 0.993
+},
+{
+"start": 18.16,
+"end": 18.95,
+"midi": 64.56,
+"std_cents": 18.2,
+"r": 0.995
+},
+{
+"start": 18.95,
+"end": 19.76,
+"midi": 63.63,
+"std_cents": 17.4,
+"r": 0.995
+},
+{
+"start": 19.9,
+"end": 20.96,
+"midi": 64.46,
+"std_cents": 18.0,
+"r": 0.991
+},
+{
+"start": 21.19,
+"end": 21.84,
+"midi": 64.33,
+"std_cents": 27.6,
+"r": 0.988
+}
+]
+},
+"m9_long_forte_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.51,
+"end": 2.65,
+"midi": 59.7,
+"std_cents": 30.4,
+"r": 0.974
+},
+{
+"start": 3.07,
+"end": 5.43,
+"midi": 72.0,
+"std_cents": 16.0,
+"r": 0.998
+},
+{
+"start": 5.56,
+"end": 8.03,
+"midi": 64.81,
+"std_cents": 22.6,
+"r": 0.993
+}
+]
+},
+"m9_long_messa_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.63,
+"end": 4.63,
+"midi": 59.59,
+"std_cents": 24.5,
+"r": 0.987
+},
+{
+"start": 5.17,
+"end": 6.14,
+"midi": 71.98,
+"std_cents": 8.2,
+"r": 0.998
+},
+{
+"start": 6.84,
+"end": 8.23,
+"midi": 83.81,
+"std_cents": 7.4,
+"r": 0.942
+},
+{
+"start": 8.41,
+"end": 10.0,
+"midi": 71.74,
+"std_cents": 14.0,
+"r": 0.998
+},
+{
+"start": 10.43,
+"end": 11.69,
+"midi": 64.98,
+"std_cents": 14.1,
+"r": 0.993
+},
+{
+"start": 13.85,
+"end": 15.1,
+"midi": 64.85,
+"std_cents": 18.0,
+"r": 0.98
+}
+]
+},
+"m9_long_pp_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.21,
+"end": 2.43,
+"midi": 59.62,
+"std_cents": 39.6,
+"r": 0.965
+},
+{
+"start": 2.77,
+"end": 3.93,
+"midi": 71.91,
+"std_cents": 10.7,
+"r": 0.997
+},
+{
+"start": 6.34,
+"end": 7.69,
+"midi": 65.0,
+"std_cents": 19.0,
+"r": 0.992
+}
+]
+},
+"m9_long_straight_a.wav": {
+"kind": "long",
+"notes": [
+{
+"start": 0.23,
+"end": 2.64,
+"midi": 59.98,
+"std_cents": 17.1,
+"r": 0.991
+},
+{
+"start": 4.04,
+"end": 5.13,
+"midi": 83.85,
+"std_cents": 8.2,
+"r": 0.925
+},
+{
+"start": 5.25,
+"end": 7.27,
+"midi": 83.86,
+"std_cents": 11.7,
+"r": 0.964
+}
+]
+},
+"m9_row_straight.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.23,
+"end": 2.17,
+"midi": 59.72,
+"std_cents": 19.0,
+"r": 0.996
+},
+{
+"start": 2.55,
+"end": 3.14,
+"midi": 63.86,
+"std_cents": 12.7,
+"r": 0.995
+},
+{
+"start": 3.46,
+"end": 3.74,
+"midi": 63.91,
+"std_cents": 8.7,
+"r": 0.99
+},
+{
+"start": 4.1,
+"end": 4.58,
+"midi": 64.21,
+"std_cents": 26.2,
+"r": 0.988
+},
+{
+"start": 4.9,
+"end": 6.24,
+"midi": 66.92,
+"std_cents": 22.8,
+"r": 0.995
+},
+{
+"start": 7.05,
+"end": 7.3,
+"midi": 72.44,
+"std_cents": 17.0,
+"r": 0.967
+},
+{
+"start": 7.3,
+"end": 7.82,
+"midi": 71.94,
+"std_cents": 14.4,
+"r": 0.992
+},
+{
+"start": 7.9,
+"end": 8.55,
+"midi": 66.74,
+"std_cents": 14.3,
+"r": 0.993
+},
+{
+"start": 8.66,
+"end": 9.3,
+"midi": 63.81,
+"std_cents": 19.3,
+"r": 0.982
+},
+{
+"start": 9.38,
+"end": 10.04,
+"midi": 60.05,
+"std_cents": 19.0,
+"r": 0.987
+},
+{
+"start": 10.96,
+"end": 11.37,
+"midi": 63.87,
+"std_cents": 11.9,
+"r": 0.995
+},
+{
+"start": 11.7,
+"end": 13.53,
+"midi": 59.97,
+"std_cents": 18.4,
+"r": 0.99
+}
+]
+},
+"m9_row_vibrato.wav": {
+"kind": "excerpt",
+"notes": [
+{
+"start": 0.52,
+"end": 1.11,
+"midi": 59.82,
+"std_cents": 25.0,
+"r": 0.991
+},
+{
+"start": 1.29,
+"end": 1.71,
+"midi": 59.8,
+"std_cents": 36.9,
+"r": 0.99
+},
+{
+"start": 1.71,
+"end": 2.09,
+"midi": 60.03,
+"std_cents": 31.2,
+"r": 0.991
+},
+{
+"start": 2.4,
+"end": 2.98,
+"midi": 63.78,
+"std_cents": 23.8,
+"r": 0.987
+},
+{
+"start": 3.19,
+"end": 3.57,
+"midi": 63.72,
+"std_cents": 22.3,
+"r": 0.984
+},
+{
+"start": 4.7,
+"end": 5.7,
+"midi": 66.97,
+"std_cents": 25.9,
+"r": 0.995
+},
+{
+"start": 5.7,
+"end": 5.96,
+"midi": 67.38,
+"std_cents": 32.1,
+"r": 0.979
+},
+{
+"start": 6.49,
+"end": 7.23,
+"midi": 72.12,
+"std_cents": 19.8,
+"r": 0.994
+},
+{
+"start": 7.42,
+"end": 8.03,
+"midi": 66.6,
+"std_cents": 14.7,
+"r": 0.989
+},
+{
+"start": 8.1,
+"end": 8.72,
+"midi": 63.91,
+"std_cents": 18.0,
+"r": 0.984
+},
+{
+"start": 8.82,
+"end": 9.24,
+"midi": 59.55,
+"std_cents": 33.6,
+"r": 0.978
+},
+{
+"start": 9.73,
+"end": 10.0,
+"midi": 66.94,
+"std_cents": 25.9,
+"r": 0.988
+},
+{
+"start": 10.54,
+"end": 10.93,
+"midi": 64.04,
+"std_cents": 19.9,
+"r": 0.993
+},
+{
+"start": 11.37,
+"end": 12.35,
+"midi": 59.62,
+"std_cents": 19.7,
+"r": 0.99
+}
+]
+},
+"m9_scales_c_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.79,
+"end": 1.06,
+"midi": 59.34,
+"std_cents": 24.2,
+"r": 0.968
+},
+{
+"start": 1.66,
+"end": 2.15,
+"midi": 64.01,
+"std_cents": 31.7,
+"r": 0.981
+},
+{
+"start": 2.15,
+"end": 2.63,
+"midi": 64.81,
+"std_cents": 27.9,
+"r": 0.983
+},
+{
+"start": 3.26,
+"end": 3.76,
+"midi": 68.72,
+"std_cents": 23.2,
+"r": 0.992
+},
+{
+"start": 4.98,
+"end": 5.78,
+"midi": 73.71,
+"std_cents": 19.4,
+"r": 0.997
+},
+{
+"start": 6.36,
+"end": 6.87,
+"midi": 70.65,
+"std_cents": 22.1,
+"r": 0.995
+},
+{
+"start": 6.95,
+"end": 7.4,
+"midi": 68.59,
+"std_cents": 14.0,
+"r": 0.996
+},
+{
+"start": 7.46,
+"end": 7.94,
+"midi": 66.55,
+"std_cents": 15.8,
+"r": 0.989
+},
+{
+"start": 7.97,
+"end": 8.45,
+"midi": 64.83,
+"std_cents": 21.6,
+"r": 0.985
+},
+{
+"start": 8.45,
+"end": 8.95,
+"midi": 63.87,
+"std_cents": 23.3,
+"r": 0.988
+},
+{
+"start": 9.03,
+"end": 9.4,
+"midi": 61.46,
+"std_cents": 40.6,
+"r": 0.969
+}
+]
+},
+"m9_scales_f_slow_forte_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.48,
+"end": 0.96,
+"midi": 52.09,
+"std_cents": 19.2,
+"r": 0.967
+},
+{
+"start": 1.05,
+"end": 1.46,
+"midi": 54.09,
+"std_cents": 23.7,
+"r": 0.975
+},
+{
+"start": 1.52,
+"end": 2.0,
+"midi": 56.18,
+"std_cents": 17.7,
+"r": 0.984
+},
+{
+"start": 2.07,
+"end": 2.51,
+"midi": 57.24,
+"std_cents": 10.4,
+"r": 0.996
+},
+{
+"start": 2.59,
+"end": 2.99,
+"midi": 59.41,
+"std_cents": 22.3,
+"r": 0.99
+},
+{
+"start": 3.16,
+"end": 3.43,
+"midi": 61.25,
+"std_cents": 28.4,
+"r": 0.99
+},
+{
+"start": 3.88,
+"end": 4.21,
+"midi": 82.39,
+"std_cents": 20.7,
+"r": 0.948
+},
+{
+"start": 4.31,
+"end": 4.68,
+"midi": 64.16,
+"std_cents": 12.2,
+"r": 0.995
+},
+{
+"start": 4.91,
+"end": 5.3,
+"midi": 66.12,
+"std_cents": 19.9,
+"r": 0.994
+},
+{
+"start": 5.8,
+"end": 6.15,
+"midi": 64.15,
+"std_cents": 10.1,
+"r": 0.998
+},
+{
+"start": 6.15,
+"end": 6.65,
+"midi": 63.13,
+"std_cents": 22.7,
+"r": 0.993
+},
+{
+"start": 6.69,
+"end": 7.15,
+"midi": 61.21,
+"std_cents": 23.0,
+"r": 0.985
+},
+{
+"start": 7.28,
+"end": 7.58,
+"midi": 59.27,
+"std_cents": 20.3,
+"r": 0.981
+},
+{
+"start": 7.85,
+"end": 8.27,
+"midi": 57.2,
+"std_cents": 13.7,
+"r": 0.988
+},
+{
+"start": 8.63,
+"end": 8.99,
+"midi": 55.97,
+"std_cents": 11.4,
+"r": 0.984
+},
+{
+"start": 9.08,
+"end": 9.36,
+"midi": 53.91,
+"std_cents": 19.8,
+"r": 0.974
+},
+{
+"start": 9.36,
+"end": 9.65,
+"midi": 53.58,
+"std_cents": 19.0,
+"r": 0.982
+},
+{
+"start": 9.73,
+"end": 10.88,
+"midi": 52.16,
+"std_cents": 30.9,
+"r": 0.959
+}
+]
+},
+"m9_scales_straight_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 0.62,
+"end": 1.1,
+"midi": 59.99,
+"std_cents": 21.9,
+"r": 0.984
+},
+{
+"start": 1.34,
+"end": 1.72,
+"midi": 61.6,
+"std_cents": 22.5,
+"r": 0.994
+},
+{
+"start": 1.98,
+"end": 2.49,
+"midi": 63.68,
+"std_cents": 17.1,
+"r": 0.996
+},
+{
+"start": 2.49,
+"end": 2.92,
+"midi": 64.64,
+"std_cents": 19.9,
+"r": 0.996
+},
+{
+"start": 3.24,
+"end": 3.92,
+"midi": 66.79,
+"std_cents": 17.2,
+"r": 0.993
+},
+{
+"start": 3.99,
+"end": 4.64,
+"midi": 68.77,
+"std_cents": 18.6,
+"r": 0.994
+},
+{
+"start": 4.7,
+"end": 5.25,
+"midi": 71.01,
+"std_cents": 13.6,
+"r": 0.997
+},
+{
+"start": 5.35,
+"end": 5.99,
+"midi": 83.85,
+"std_cents": 11.3,
+"r": 0.922
+},
+{
+"start": 6.09,
+"end": 6.73,
+"midi": 73.71,
+"std_cents": 18.2,
+"r": 0.998
+},
+{
+"start": 6.96,
+"end": 7.38,
+"midi": 83.76,
+"std_cents": 5.0,
+"r": 0.931
+},
+{
+"start": 7.48,
+"end": 8.06,
+"midi": 70.84,
+"std_cents": 16.1,
+"r": 0.999
+},
+{
+"start": 8.11,
+"end": 8.66,
+"midi": 68.92,
+"std_cents": 20.8,
+"r": 0.997
+},
+{
+"start": 8.73,
+"end": 9.29,
+"midi": 67.0,
+"std_cents": 27.0,
+"r": 0.997
+},
+{
+"start": 9.55,
+"end": 9.88,
+"midi": 83.91,
+"std_cents": 5.9,
+"r": 0.941
+},
+{
+"start": 10.05,
+"end": 10.62,
+"midi": 63.83,
+"std_cents": 16.2,
+"r": 0.995
+},
+{
+"start": 10.68,
+"end": 11.22,
+"midi": 61.81,
+"std_cents": 34.0,
+"r": 0.993
+},
+{
+"start": 11.38,
+"end": 12.44,
+"midi": 59.79,
+"std_cents": 21.2,
+"r": 0.978
+}
+]
+},
+"m9_scales_vibrato_a.wav": {
+"kind": "scale",
+"notes": [
+{
+"start": 3.57,
+"end": 4.06,
+"midi": 68.82,
+"std_cents": 27.9,
+"r": 0.991
+},
+{
+"start": 5.36,
+"end": 6.11,
+"midi": 73.7,
+"std_cents": 24.0,
+"r": 0.997
+},
+{
+"start": 6.36,
+"end": 6.7,
+"midi": 83.82,
+"std_cents": 6.0,
+"r": 0.952
+},
+{
+"start": 6.8,
+"end": 7.29,
+"midi": 70.95,
+"std_cents": 16.0,
+"r": 0.998
+},
+{
+"start": 7.42,
+"end": 7.78,
+"midi": 68.82,
+"std_cents": 23.3,
+"r": 0.989
+},
+{
+"start": 8.49,
+"end": 8.8,
+"midi": 66.5,
+"std_cents": 29.2,
+"r": 0.983
+},
+{
+"start": 9.52,
+"end": 10.0,
+"midi": 63.91,
+"std_cents": 15.0,
+"r": 0.995
+},
+{
+"start": 10.71,
+"end": 11.21,
+"midi": 59.8,
+"std_cents": 22.7,
+"r": 0.979
+}
+]
+}
+}
