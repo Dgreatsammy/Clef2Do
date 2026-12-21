@@ -1,0 +1,11 @@
+[
+{"id":"A-alleluia-closed","file":"src/import/__tests__/fixtures/alleluia-closed-score.musicxml","paper":"A4","scale":85,"kind":"SATB closed"},
+{"id":"B-evening-closed","file":"src/import/__tests__/fixtures/evening-song-closed-score.musicxml","paper":"A4","scale":85,"kind":"SATB closed"},
+{"id":"C-morning-closed","file":"src/import/__tests__/fixtures/hark-style-closed-score.musicxml","paper":"A4","scale":85,"kind":"SATB closed, 3 voices, tie, accidental"},
+{"id":"D-amazing-grace","file":"public/library/amazing-grace-bb9eb274.musicxml","paper":"A4","scale":85,"kind":"melody+piano grand staff"},
+{"id":"F-wenceslas","file":"public/library/good-king-wenceslas-dfc9c0d0.musicxml","paper":"A4","scale":85,"kind":"piano hymn"},
+{"id":"E-at-calvary","file":"public/library/at-calvary-0a1954a2.musicxml","paper":"A5","scale":85,"kind":"melody w/ lyrics, ties, multipage"},
+{"id":"G-levs","file":"public/library/lift-every-voice-and-sing-7606a3f0.mxl","paper":"A4","scale":70,"kind":"SATB open score, 6/8, 4 flats, accidentals, ties, multipage"},
+{"id":"H-meter-synth","file":"withheld:synthetic-meter-change.musicxml","paper":"A4","scale":85,"kind":"SYNTHETIC meter+key change, ties, accidental, 2 verses (WITHHELD)"},
+{"id":"I-thousand-tongues","file":"public/library/for-a-thousand-tongues-2c60d5e3.musicxml","paper":"A5","scale":85,"kind":"chords, ties, 6/8, multipage"}
+]
