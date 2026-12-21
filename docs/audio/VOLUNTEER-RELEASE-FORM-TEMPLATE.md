@@ -4,6 +4,22 @@
 > the owner's jurisdiction (and, if singers live elsewhere, theirs) review and adapt it. Points that need particular attention are
 > marked **[LAWYER]**. Replace every text in [square brackets].
 
+**Review status (fill in before use):** reviewed by [LAWYER NAME / FIRM] on [DATE] for [JURISDICTION]. **Until this line is filled in, do not ask anyone to sign and do not use any
+recording in a released version of the App.** (Revision 2 of this template added sections 0, 3A, 3B, 3C and 11A and the transfer sentence in section 3; none of the additions has been reviewed.)
+
+---
+
+## 0. In plain words (read this first; the full terms follow)
+
+- You sing short notes, scales, steps between notes and short tunes. Those recordings are "the Recordings".
+- We cut them into small pieces and join, shift and layer the pieces so the App can sing **any** tune with your voice, including tunes you never sang (section 3A).
+- Your voice can be heard in the App, which may be sold or paid for. We may earn money from it. You are not paid unless section 8 says so (section 3).
+- The App contains **small processed pieces, not your original files**. We do not sell your recordings on their own, and we do not train AI on them or make a copy of your voice (section 4).
+- You choose how you are credited, or no credit (section 5).
+- You can stop at any time and take back permission for the future. Copies already in released apps cannot be recalled (section 6).
+- Under 18: a parent or guardian must also sign (section 13).
+- You get a copy of this form (section 11A). Ask us anything before you sign.
+
 ---
 
 ## 1. Parties
@@ -14,7 +30,7 @@
 
 ## 2. What is being recorded
 
-The Singer will sing short notes, scales, intervals, vowels and optionally hymn parts, as described in the recording plan. The audio the
+The Singer will sing held notes, scales, steps between notes, repeated notes, short tunes, vowels and optionally hymn parts, as described in the recording plan (`RECORDING-PLAN.md`). The audio the
 Singer records, and anything made from it by editing, is called "the Recordings".
 
 ## 3. Permission the Singer gives
@@ -29,6 +45,28 @@ The Singer gives the Owner a **worldwide, non-exclusive, royalty-free licence**,
 
 The Singer keeps ownership of their voice and of any rights the Singer has in the Recordings, apart from this licence. **[LAWYER]**: check
 whether a licence or an assignment suits the jurisdiction, and whether performers' rights and neighbouring rights are covered.
+
+**Transfer.** The Owner may transfer this licence to a person or company that takes over the App, on the same terms (including sections 4, 5 and 6). **[LAWYER]**: check that a transfer of this kind is valid and fair in the jurisdiction.
+
+## 3A. How your recordings will be processed and turned into derived samples
+
+1. **Checking.** We listen to every take, delete the unusable ones, and measure the pitch of each note with software. We do not correct your pitch.
+2. **Cutting.** We cut the takes into short pieces: held notes (the steady middle), the movement from one note to the next, starts and ends of notes.
+3. **Changing.** The App may raise or lower a piece by a small amount (up to about one and a half semitones), make a held note longer by joining other pieces of your voice, shorten it, blend the joins, change its loudness, and play it with other singers' pieces at the same time.
+4. **Derived samples.** The cut, changed and compressed pieces are stored in a sound bank that the App uses. A person listening may hear your voice, but not the whole of any take. The App can use the pieces to sing melodies and notes you never sang. It cannot make you say or sing words.
+5. **Originals.** Your original files are kept privately by the Owner as the source material. They are not published and are not part of the App. They are kept for [PERIOD] and then deleted or kept only if you agree in writing.
+6. **Listening tests.** Short mixes may be played to the Owner and to test listeners to check how the App sounds. They will not be published without your agreement. **[LAWYER]**: confirm what test listeners may be told and shown.
+
+## 3B. How the derived samples are distributed
+
+1. The sound bank is part of the App's files. It is downloaded by users from the App's web hosting and stored on their devices so the App works offline. The Owner uses [HOSTING PROVIDER(S)].
+2. The Owner will not publish the sound bank, or your original files, as a separate download or in a **public source-code repository**, unless you agree in writing. **[LAWYER]**: the project's code repository is currently public; decide whether the sound bank must be kept in private storage, and say so here.
+3. Anyone with the App can, with technical effort, extract the pieces from their own device. The Owner cannot fully prevent this and will state in the App's terms that the pieces may not be copied or reused.
+4. The Owner will tell you if the App is sold or if its distribution changes in a way that matters for your recordings.
+
+## 3C. No obligation to use
+
+The Owner does not have to use any of the Recordings or to release them. Recording does not create any right to be featured, paid or credited beyond this form.
 
 ## 4. What the Owner will NOT do
 
@@ -83,6 +121,10 @@ The Singer confirms that:
 ## 11. General
 
 Governing law: [JURISDICTION]. If any part is invalid, the rest remains. This form is the whole agreement about the Recordings. Changes must be in writing.
+
+## 11A. Your copy
+
+The Owner gives the Singer (and the guardian, if section 13 applies) a signed copy of this form and a copy of the recording plan before the session. The Singer was given at least [24 hours] to read it before signing. **[LAWYER]**: check any cooling-off or minimum-reading-time rules.
 
 ## 12. Signatures
 

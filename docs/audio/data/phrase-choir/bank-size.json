@@ -1,0 +1,90 @@
+{
+ "f3": {
+  "part": "soprano",
+  "source_files": 11,
+  "source_seconds": 115,
+  "bodies_s": 17.2,
+  "glide_units": 21,
+  "glides_s": 3.6,
+  "long_tone_middle_s": 6.5,
+  "used_s": 27
+ },
+ "f1": {
+  "part": "soprano",
+  "source_files": 8,
+  "source_seconds": 87,
+  "bodies_s": 13.6,
+  "glide_units": 21,
+  "glides_s": 3.8,
+  "long_tone_middle_s": 6.4,
+  "used_s": 24
+ },
+ "f8": {
+  "part": "alto",
+  "source_files": 11,
+  "source_seconds": 137,
+  "bodies_s": 17.7,
+  "glide_units": 22,
+  "glides_s": 3.4,
+  "long_tone_middle_s": 10.9,
+  "used_s": 32
+ },
+ "f5": {
+  "part": "alto",
+  "source_files": 7,
+  "source_seconds": 80,
+  "bodies_s": 25.1,
+  "glide_units": 51,
+  "glides_s": 8.0,
+  "long_tone_middle_s": 5.9,
+  "used_s": 39
+ },
+ "m9": {
+  "part": "tenor",
+  "source_files": 12,
+  "source_seconds": 123,
+  "bodies_s": 48.2,
+  "glide_units": 55,
+  "glides_s": 10.7,
+  "long_tone_middle_s": 4.0,
+  "used_s": 63
+ },
+ "m7": {
+  "part": "tenor",
+  "source_files": 7,
+  "source_seconds": 83,
+  "bodies_s": 13.5,
+  "glide_units": 17,
+  "glides_s": 3.7,
+  "long_tone_middle_s": 5.2,
+  "used_s": 22
+ },
+ "m3": {
+  "part": "bass",
+  "source_files": 12,
+  "source_seconds": 150,
+  "bodies_s": 42.3,
+  "glide_units": 34,
+  "glides_s": 6.3,
+  "long_tone_middle_s": 8.1,
+  "used_s": 57
+ },
+ "m10": {
+  "part": "bass",
+  "source_files": 5,
+  "source_seconds": 47,
+  "bodies_s": 10.6,
+  "glide_units": 14,
+  "glides_s": 2.9,
+  "long_tone_middle_s": 3.1,
+  "used_s": 17
+ },
+ "total": {
+  "files": 73,
+  "source_s": 822,
+  "used_s": 281,
+  "est_MB_vorbis_64kbps_mono": 2.2,
+  "est_MB_adpcm_22k_mono": 3.1,
+  "est_MB_pcm16_22k_mono": 12.4
+ }
+}

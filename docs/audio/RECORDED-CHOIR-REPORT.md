@@ -6,6 +6,8 @@ Pipe Organ and the default instrument are untouched.
 
 **Human listening review: pending owner.** I cannot hear audio. Nothing below says any render sounds human or natural.
 
+**Update:** section 12 (end of this file) covers the phrase prototype on `experiment/phrase-choir`: long-passage diagnosis of the baseline, the improved offline renderer, and the comparison renders.
+
 Evidence labels:
 - **Observed**: measured or run here (Python/numpy analysis, headless Chromium 151, Linux, no speakers).
 - **Documented**: stated by a source, with a link.
@@ -217,3 +219,184 @@ python docs/audio/tools/recorded/check_pitch.py VS inventory.json pitch-check.js
 node docs/audio/tools/listen-check-recorded.mjs
 python docs/audio/tools/recorded/freesound_survey.py     # Freesound page search, no key
 ```
+
+---
+
+# 12. Phrase prototype: improving "Phrase (recorded transitions)" (branch `experiment/phrase-choir`)
+
+Branch `experiment/phrase-choir`, from `experiment/recorded-choir` (cc2af50). Nothing in `src/`, `build/`, `public/` or the wrangler
+config changed on this branch. **No app instrument was built** (section 12.7). Choir Voice, Choir Voice 2, Choir Samples, Synth,
+Pipe Organ and the default instrument (Synth) are untouched.
+
+**Human listening review: pending owner.** I cannot hear audio. Every statement about how something sounds is Inference or Untested.
+The measurements describe the signal, not the sound.
+
+Labels: **Observed** (run here: Python/numpy, headless Chromium, no speakers), **Documented** (a source says so),
+**Inference** (my reasoning), **Untested**.
+
+## 12.1 Summary
+
+1. **Observed:** the baseline phrase form does not scale to whole hymns. On *Lift Every Voice and Sing* (52 s) 28% of each voice
+   is repeated pitch periods (115 s of 415 s over the 8 singer voices), and on the Alleluia (long notes) 51%. Only 35% and 27% of
+   legato steps are recorded transitions. 26 of 776 notes were shifted beyond 1.5 semitones (up to 4.7).
+2. **Observed:** the improved offline renderer removes most of that: repeated material falls to 1.0% (Lift) and 9.2% (Alleluia),
+   no shift exceeds 1.5 semitones (notes that cannot be reached are left silent and listed), and recorded-transition coverage rises
+   only from 35% to 42% (Lift) and 27% to 29% (Alleluia).
+3. **Observed, and the main finding:** coverage cannot go much higher with VocalSet. The recorded bank has **14 to 55 two-note
+   transitions per singer**, most of them whole-tone or semitone steps from a few pitches (section 12.3). Even at a 3-semitone shift limit,
+   coverage reaches only 40 to 55% (Lift). 21% of the hymn's steps are repeated notes, which VocalSet never records as a re-articulation.
+4. **Observed:** VocalSet cannot cover the low alto (nothing below B3: the 22 of 23 notes of the F3 to D4 probe are out of range) or the
+   low bass (4 notes per bass singer in Lift are below range; the Alleluia bass C3 to G3 has almost no recorded transitions).
+5. **Inference:** the improved renders are a better test of the approach than the baseline, but no one has heard them. Whether
+   they sound like a choir is **pending the owner**. The recording pilot (alto and bass) is prepared and updated for this engine
+   (`RECORDING-PLAN.md`, `VOLUNTEER-RECORDING-CHECKLIST.md`).
+
+## 12.2 Passages
+
+Chosen from scores that are in the repo and free to use. Notes come from the app's own scheduler (`render-app.mjs`), so the timing is what Play schedules.
+
+| Id | Score | Length | What it tests |
+|---|---|---|---|
+| `lift` | *Lift Every Voice and Sing*, library, CC0 | 51.8 s at 72 BPM, 96 to 100 notes per part | long notes (up to 2 beats), 20 to 23 repeated notes per part, bass down to A♭2 (44) |
+| `alleluia` | `src/import/samples/alleluia.musicxml`, original for the app | 32.1 s at 60 BPM, 23 notes per part | notes of 1 to 4 beats, 24 repeated notes, bass C3 to G3 (48 to 55) |
+| `lowalto` | the Alleluia alto line moved down 9 semitones | 32.1 s, alto only | F3 to D4. **A range probe, not a score.** No library or sample score has an alto below C4, so the F3 to A3 case needs this probe |
+
+Step sizes in `lift` (all parts, 384 legato steps): 57% are 1 to 2 semitones, 21% repeated notes, 18% are 3 to 5 semitones, 4% larger.
+Public-domain Bach chorales were found locally but come from a corpus licensed CC BY-NC-SA, so none was used.
+
+## 12.3 Diagnosis of the baseline (Observed)
+
+`ceiling.py` builds the "phrase" form as follows: for each note it looks for a recorded scale or arpeggio run, starting at some recorded note
+within 1.5 semitones, whose consecutive steps match the hymn's next steps (within 0.35 semitone, gap at most 0.3 s). The longest run wins
+(greedy), so the recorded glides between those notes are kept. Every other note is an isolated recorded note cut from the middle of a scale
+note, fitted to its length by removing or repeating whole pitch periods in splices of up to 0.12 s, with 30 ms fades, level-normalised per segment.
+
+Run unchanged on the long passages (`tools/phrase/render_baseline.py`, 8 singer voices per passage):
+
+| Measure | Lift (51.8 s) | Alleluia (32.1 s) | Low-alto probe |
+|---|---|---|---|
+| Legato steps taken from a recorded transition | 35.0% (269 of 768); per voice 23 to 46% | 27.4% (46 of 168); per voice 0 to 62% | 0% |
+| Material made by repeating pitch periods | 115 s of 415 s = **27.9%** (per voice 10 to 16 s) | 132 s of 257 s = **51.3%** (per voice 14 to 18 s) | 43.5% |
+| Notes shifted beyond 1.5 semitones | 26 of 776 (max 4.71 st) | 8 of 184 (max 1.71 st) | 44 of 46 (max 6.86 st) |
+| Click detector hits (`pmetrics.clicks_per_minute`, mean per voice) | 0.9 per minute | 0.0 | 0.0 |
+
+What each failure means:
+
+- **Interval coverage.** The step must exist in a recording. The bank (every consecutive pair of held notes in the scale and arpeggio files, 0.2 s
+  or longer, step 0.5 semitone or more) has 21, 21, 22, 51, 55, 17, 34, 14 transitions for f3, f1, f8, f5, m9, m7, m3, m10. Per direction there are
+  3 to 16 whole-tone entries, 1 to 5 semitone entries, 0 to 3 for each of 3, 4 and 5 semitones, and none for repeated notes (Observed). A semitone step exists
+  at only a few pitch locations per key (a major scale has E to F and B to C), so a hymn's semitone step is often more than 1.5 semitones from any recorded one (Inference).
+- **Repeated notes.** About 21% of the hymn's steps. The inventory contains 2 to 8 adjacent pairs per singer with a step of 0 semitones (Observed). They are a held note that the plateau detector split in two (a vibrato wobble), so
+  there is no re-articulation in them (Inference). The baseline's matcher can use them for a repeated note and counts them as recorded transitions; the improved renderer ignores them.
+- **Long notes.** Notes of 1 to 4 s are made from 0.3 to 0.7 s recorded notes by repeating pitch periods. That is the 28 to 51% above. (Inference: this is where an
+  audible loop or buzz is most likely; Untested by ear.)
+- **Joins.** A recorded run meets its neighbour (an isolated note) with only the fades, no cross-fade of matching phase and no level match. The click
+  detector does not flag this (0 to 5 per minute), because the fades hide it. Whether the joins are audible is Untested.
+- **Pitch shift.** The 1.5-semitone limit holds for the run's first note, but the single-note fallback ignores it: 26 notes in Lift and 44 of 46 in the low-alto probe are beyond it.
+- **Tempo.** Not handled: the run length and the splice amounts follow the note length. The quality drops as notes get longer or shorter than the recorded ones.
+- **Low alto / low bass.** Nothing is recorded below B3 (alto) or about B2 (bass); the baseline stretches the nearest material instead of saying so.
+
+## 12.4 What the improved renderer does (`tools/phrase/phrase_engine.py`)
+
+Offline, Python with numpy and scipy only (analysis tooling, not an app dependency), seeded and repeatable.
+
+1. **Transitions as units.** Each recorded step *a to b* is a candidate for any hymn step of the same size (within 0.35 semitone), from any pitch where both notes shift by at most 1.5 semitones. No whole matching run is needed.
+2. **One Viterbi search per voice** over all steps. Cost: interval error, shift squared, a join penalty when two units are not contiguous in the source, and the body time no recording is long enough for.
+3. **Joins inside held notes.** Source-contiguous material is cut once and not joined. Two different recordings of one note are joined by a 60 ms cross-fade at the best-correlation offset (within two periods), level-matched to the outgoing audio.
+   Cut points are snapped to the resampler's input step, so the glide, body and next glide meet exactly with no filter edge (this removed all click-detector hits that the first version had).
+4. **Long notes.** A note longer than its body takes, in order: a recorded long tone of the same singer within the shift limit, further recorded bodies of the same singer (distinct recordings, each joined by a cross-fade), and only then repeated pitch periods (counted).
+5. **Steps that were never recorded** (leaps, anything not in the bank): a pitch glide of the singer's own held note, read at a rate that moves smoothly from one pitch to the other over 50 to 120 ms, cross-faded into the next body. Counted as "constructed".
+6. **Repeated notes:** a different recorded body for the second note, joined by a 70 ms cross-fade with a 6 dB level dip.
+7. **Phrase edges:** 60 ms fade in, 160 ms fade out at a rest or breath (gap over 0.1 s in the part).
+8. **Strict shift limit.** A note that none of a singer's held-note recordings reaches within 1.5 semitones is silent for that singer and listed (`out_of_range_note_indices` in the report JSON).
+9. **Blend.** Per singer: a constant timing offset of up to 12 ms, per phrase 8 ms random, detune up to 6 cents. Two singers per part, summed. No reverb.
+10. **Timing.** Each note body is sized so that the next glide lands on the written beat (closed loop), so the drift does not build up. Recorded glides are never stretched.
+
+Choices that are guesses (Untested by ear): the 6 dB repeated-note dip, the portamento for unrecorded steps, the 60 ms cross-fade length, the one-take level matching.
+Not addressed: vibrato style (VocalSet mixes straight and vibrato files, and the renderer does not match them), loudness expression (every file is normalised to one body level, so there is no crescendo or pp to ff), and breathing sounds (none exist in the data).
+
+## 12.5 Measured effect (Observed; `docs/audio/data/phrase-choir/`)
+
+Same passages, same seeds, 8 singer voices per passage.
+
+| Measure | Lift base | Lift improved | Alleluia base | Alleluia improved |
+|---|---|---|---|---|
+| Legato steps from a recorded transition | 35.0% | **42.3%** (325 of 768) | 27.4% | **29.2%** (49 of 168) |
+| Repeated pitch-period material | 27.9% (115 s) | **1.0%** (4.0 s) | 51.3% (132 s) | **9.2%** (23.5 s) |
+| Long-tone material used | 0 | 30 s | 0 | 22 s |
+| Other recorded bodies chained into long notes | 0 | 257 | 0 | 255 |
+| Notes beyond 1.5 semitones | 26 | **0** (max 1.47); 24 silent as out of range | 8 | **0** (max 1.5); 8 silent |
+| Constructed glides / repeated-note joins | n/a | 256 / 150 | n/a | 59 / 46 |
+| Body-length error over 50 ms (notes) | n/a | 18 of 776 | n/a | 8 of 184 |
+| Cross-fade joins, median best-correlation | n/a | 1724, 0.66 | n/a | 610, 0.58 |
+
+Notes:
+- The coverage gain is small because the bank is small (section 12.3). Per-voice coverage of the improved form is 25 to 52% (Lift) and 0 to 67% (Alleluia: one alto and one tenor singer have none).
+- Sweep of the shift limit (`coverage_sweep.py`, Lift, planning only): coverage at 1.0 / 1.5 / 2.0 / 3.0 semitones is soprano 38 / 50 / 51 / 55%, alto 26 / 42 / 42 / 45%, tenor 26 / 42 / 44 / 48%, bass 25 / 35 / 38 / 40%. Going from 1.0 to 1.5 helps; going beyond 1.5 helps little and costs timbre. **1.5 stays.**
+- Tempo sweep (`tempo_sweep.py`, Lift re-timed, recordings never stretched): coverage stays 42%. Notes too short to hold the recorded glides on both sides: 11 of 776 at 72 BPM, 56 at 96 BPM (7%), 119 at 120 BPM (15%). A recorded glide lasts 0.1 to 0.2 s, so fast tempi need faster recorded transitions. The plan now asks for three tempi. Slow tempo (54 BPM) raises repeated material to 9.5 s (long notes outrun the long tones).
+- Pitch error against the written notes (median, the two-singer sum, `final_measure.py`): improved 4 to 7 cents, baseline 4 to 7, app synthesised voices 1 to 2. This is a rough check (the tracker measures 89 to 100% of the phrase notes and 6 to 12 of 94 for the synthesised engines). It says nothing about how in tune the singing sounds.
+- Click detector (second difference above 8 times its 40 ms RMS): mean 0.6 per minute (Lift) and 1.9 (Alleluia) for the improved voices; the raw VocalSet files give 0 to 7 per minute, so the detector hits are within what the source files themselves contain. It cannot hear a splice that is smooth but wrong.
+- Level step across note starts (p90, rests skipped): 3 to 11 dB for the phrase engines, 0.5 to 1 dB for Choir Voice (original), 3 to 7 dB for Choir Voice 2 and Choir Samples. Natural recorded notes differ in level, so a higher value is not itself a fault.
+- Loudness matching is checked: all 56 files are within 0.6 dB of -22 dBFS (all parts) or -28 dBFS (single part).
+
+## 12.6 A cappella evidence
+
+- **Observed:** every file in `samples/phrase-choir/` for the phrase engines is built from VocalSet recordings only; the code has no Synth or Pipe Organ path (`phrase_engine.py` imports no instrument). The three app rows are rendered with `choir-v1`, `choir-v2` and `choir-samples` only (`render-app.mjs` builds the note list and calls one engine per file). The earlier a cappella tests of `src/` still stand: no code under `src/` changed.
+- **Observed:** all-parts files are the sum of the four part files before loudness matching (`write_outputs` in `common.py`), so All Parts is the four vocal parts only.
+- **Untested:** the same check for an app instrument, because none was built.
+
+## 12.7 Real-time instrument: not built, and a design
+
+**Decision: no `choir-phrase` instrument.** Reasons (Observed unless marked):
+1. 58% of legato steps in Lift, and 71% in Alleluia, are not recorded transitions, so they use my constructed glide or repeated-note dip. Those are guesses nobody has heard.
+2. 3% of Lift's notes and all of the low-alto probe are out of range for the available singers and would be silent in the app.
+3. The owner asked not to build an instrument merely to report progress, and has not heard these renders. A real-time engine on an unheard method risks wasted work. The decision should follow the listening review and the volunteer pilot.
+
+**Design for the real-time engine (Inference).**
+- *Bank:* per singer, a manifest of held-note bodies (file offset, length, measured pitch in cents, vibrato flag) and transition units (a, b, glide), plus long tones; one Ogg/ADPCM blob per voice type, loaded lazily on first choice of the instrument and stored with the Cache API as Choir Samples does. Size for the 8 VocalSet singers: the engine draws on 281 s of audio (`bank-size.json`), about 2.2 MB as 64 kbit/s Vorbis or 3.1 MB as 22 kHz ADPCM (Choir Samples now: 377 KB). A volunteer set of 4 parts by 3 singers at the plan's size would be roughly 6 to 10 MB (Inference).
+- *Planning:* the scheduler already hands the engine the whole timeline. On Play, on a tempo change and on each loop pass, run the Viterbi plan per part (about 100 notes by 40 candidates: milliseconds) and cache it. Rendering is one voice graph per singer, scheduled as `AudioBufferSourceNode`s with gain ramps for the cross-fades, one node per unit, so no AudioWorklet is needed. The pitch-aligned cross-fade offset is chosen at planning time (a correlation search of about 1 million multiply-adds per join, about 30 joins per second at worst across eight voices).
+- *Pitch:* `playbackRate` per unit, limited to 1.5 semitones, so no per-sample processing. The variable-rate glide can be one `playbackRate` automation ramp.
+- *Existing features:* Solo and My Part use the existing per-part gain nodes; highlighting follows the scheduler, not the audio; loop re-plans at the loop start as a phrase boundary (attack and release); stop cancels all nodes; tempo re-plans (and chooses faster recorded transitions where they exist). Cap on live nodes: about 10 per voice.
+- *Isolation test:* as in the earlier reports: assert that no Synth or Organ source node is created when the instrument is selected, and that All Parts equals the sum of the four part renders.
+- *Labelled to fit 360 px:* "Phrase choir" (12 characters), the same width class as "Choir Voice 2".
+
+## 12.8 Resources (the figures that exist)
+
+| Item | Figure | Label |
+|---|---|---|
+| Listening material, 56 files, Ogg Vorbis 16 kHz | 6.5 MB total; 11 KB to 298 KB each; one hymn file about 294 KB | Observed |
+| Decoded size of one 52 s hymn file | 3.3 MB (16 kHz, float32) | Inference (arithmetic) |
+| Browser memory and decode time of the preview page | decode times in section 12.9 | see 12.9 |
+| Offline renderer CPU | about 30 s for the 52 s hymn (8 singer voices), 16 s for the 32 s Alleluia, one Python thread on a 8-core server | Observed. Not a phone figure |
+| Real-time engine bank (VocalSet material) | 281 s of audio; about 2.2 to 3.1 MB | Inference from Observed duration |
+| Real-time memory | 281 s decoded at 22.05 kHz int16 about 12 MB, float32 about 25 MB; one voice type per part kept | Inference |
+| Real-time CPU on a phone | not measured | Untested |
+| Loading and offline | the bank would be cached with the Cache API like Choir Samples; the preview page is online-only and is not cached by the service worker | Inference / Observed |
+
+## 12.9 Listening page and checks
+
+- Page: `docs/audio/listen/phrase.html`. Opened in headless Chromium at a 360 px viewport (`tools/listen-check-phrase.mjs`): **56 of 56 buttons play** from `file://`, no request errors, no horizontal page overflow.
+- Preview branch `preview/phrase-choir` (listening page and audio under `public/listen-test/`, one-line service-worker skip for `listen-test/`; nothing else differs from the experiment branch). The production build of that branch, served locally over http and opened in headless Chromium at 360 px: **56 of 56 buttons play, all 56 files decode (32.7 to 52.4 s, none silent), no request errors, no horizontal overflow**. Decode time in headless Chromium on a server CPU: 133 ms at most per file, 5.6 s for all 56 (Observed; not a phone figure). The page does not preload audio: a file is fetched when its button is pressed.
+- Expected preview URL (Inference from the branch-slug pattern; not yet published): `https://preview-phrase-choir-solfa-studio.oluwaseunsdr.workers.dev/listen-test/`. The orchestrator pushes the branch. The page is not cached by the service worker, so it needs a network.
+- Safari support for Ogg Vorbis: Untested (use Chrome, Edge or Firefox for the page).
+- App checks on this branch (no `src/`, `build/`, `public/` or wrangler change): `tsc -b` clean, `eslint .` clean, `vitest` 2839 passed and 156 skipped (the baseline), `pnpm run build` passes.
+
+## 12.10 What is still needed
+
+**From real singers (Observed gaps in VocalSet, recorded plan in `RECORDING-PLAN.md`):**
+a true low alto to F3 (E3); a bass to A♭2 or lower (G2, F2, E2 preferred); recorded steps of 1 to 5, 7 and 12 semitones, up and down, starting every 1 to 2 semitones across the range, at three tempi; repeated notes at many pitches; long tones at pp, mf and ff; short hymn-like phrases (also used to test the engine); attacks and releases; several singers per part.
+**From the owner's listening:** whether the improved renders are closer than the baseline; whether the constructed glide, repeated-note dip and cross-fades are acceptable; whether single voices and All Parts sound like a choir; whether silent out-of-range notes are tolerable for the pilot; whether the two-singer blend works without a room.
+**From a lawyer:** VocalSet singers' voice rights, and the volunteer release form.
+
+## 12.11 Reproduction
+
+```
+node docs/audio/tools/phrase/render-app.mjs WORK                       # passages.json and the Choir Voice, Voice 2, Samples renders
+python docs/audio/tools/phrase/render_baseline.py VS INV WORK/passages.json WORK/base
+python docs/audio/tools/phrase/phrase_engine.py VS INV WORK/passages.json WORK/imp
+python docs/audio/tools/phrase/phrase_engine.py VS INV WORK/passages.json WORK/ext --max-shift 7 --tag phrase-improved-ext7 lowalto
+PY=python sh docs/audio/tools/phrase/package.sh WORK VS SNDFILE_LIB_DIR   # Ogg files, measurements, coverage sweep, bank size
+python docs/audio/tools/phrase/tempo_sweep.py VS INV WORK/passages.json docs/audio/data/phrase-choir/tempo-sweep.json
+node docs/audio/tools/listen-check-phrase.mjs [url]
+```
+`VS` is the VocalSet folder from section 11, `INV` is `docs/audio/data/recorded-choir/vocalset-inventory.json`. `encode_ogg.py` needs a libsndfile build with Vorbis (build step only).
