@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choir Voice listening test</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 56rem; margin: 1rem auto; padding: 0 1rem; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #bbb; padding: .4rem; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.ref td { background: #f2f2f2; }
+  tr.new td:first-child { font-weight: bold; }
+  button { min-height: 44px; min-width: 4.6rem; font-size: 1rem; }
+  button.on { background: #1560d6; color: #fff; }
+  .note { background: #fff6d6; border: 1px solid #d9b84a; padding: .6rem .8rem; }
+  .ok { background: #e6f4e6; border: 1px solid #5a9e5a; padding: .6rem .8rem; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<h1>Choir Voice listening test</h1>
+<p style="background:#fde2e2;border:1px solid #c33;padding:.6rem .8rem"><strong>Temporary preview.</strong> This page is not part of the production app and will be removed.</p>
+<p class="note"><strong>Only a person can judge this.</strong> Nothing on this page, and no test or measurement in the report, shows that a voice sounds human or pleasant. Please listen and decide. Headphones or laptop speakers at an ordinary level are fine.</p>
+<p>Passage: <span id="title"></span>, first <span id="secs"></span> seconds at <span id="tempo"></span> BPM, vowel "Ah". Every sound is made in your browser by the same audio code the app uses. Nothing is uploaded.</p>
+<p><label><input type="checkbox" id="match" checked> Match loudness (all conditions at the same average level, so a louder one does not seem better)</label></p>
+<h2>The three choir options</h2>
+<div class="wrap"><table id="grid"><thead><tr><th>Instrument</th><th>All parts</th><th>Soprano</th><th>Alto</th><th>Tenor</th><th>Bass</th></tr></thead><tbody></tbody></table></div>
+<p id="status" role="status"><small>Loading…</small></p>
+<p class="ok"><strong>A cappella:</strong> with any choir option, "All parts" is the four choir parts and nothing else. Measured: the All-parts sound minus the sum of the four single-part sounds leaves a remainder about 100-140 dB below the music, which is numerically zero. No Synth, Pipe Organ or other instrument is added. Synth and Pipe Organ are in the grey rows only for comparison.</p>
+<h2>About Choir Samples (trial)</h2>
+<p>This is <strong>recordings of real singers</strong> (eight singers from VocalSet, two per part, all singing "ah"), cut into held notes and loops and retuned to each written note. Choir Voice and Choir Voice 2 are computer-generated voices with no recording in them.</p>
+<p><small>Known limits of this trial: a long note repeats a 0.3-1.2 s piece of one recorded note, so a slow, regular pulse may be heard; the attack is a fade-in rather than a real sung start; there are no consonants or words; two singers per part is a small group, not a full choir. Recordings: VocalSet, J. Wilkins, P. Seetharaman, A. Wahl, B. Pardo, ISMIR 2018, <a href="https://doi.org/10.5281/zenodo.1193957">doi:10.5281/zenodo.1193957</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: cut, looped, level-matched, re-encoded and pitch-shifted.</small></p>
+<h2>Please note</h2>
+<ol>
+  <li>Does <em>Choir Samples</em> sound more like people singing than <em>Choir Voice 2</em> and the original <em>Choir Voice</em>? Better, worse, or the same?</li>
+  <li>Are Soprano, Alto, Tenor and Bass each easy to follow alone, and balanced together?</li>
+  <li>Is anything harsh, buzzy, pulsing, muffled or metallic? Does anything seem to play along with the voices?</li>
+  <li>Would you practise a hymn with it repeatedly? If not, what is the main thing missing?</li>
+</ol>
+<script src="choir-samples-data.js"></script>
+<script src="listen.js"></script>
+<script>
+(function () {
+  var T = window.ListenTest, p = T.passage;
+  document.getElementById('title').textContent = p.title;
+  document.getElementById('secs').textContent = p.seconds;
+  document.getElementById('tempo').textContent = p.tempo;
+  var rows = [
+    ['choir-samples', 'Choir Samples (trial): recorded singers', 'new'],
+    ['choir-v2', 'Choir Voice 2 (trial): synthesised', ''],
+    ['choir-v1', 'Choir Voice (original): synthesised', ''],
+    ['synth', 'Synth (reference instrument)', 'ref'],
+    ['organ', 'Pipe Organ (reference instrument)', 'ref']
+  ];
+  var cols = [['all parts', null], ['soprano', [0]], ['alto', [1]], ['tenor', [2]], ['bass', [3]]];
+  var body = document.querySelector('#grid tbody'), status = document.getElementById('status');
+  var ctx = null, playing = null, cache = {};
+  function stop() { if (playing) { try { playing.src.stop(); } catch (e) {} playing.btn.classList.remove('on'); playing = null; } }
+  function pcm(impl, parts) {
+    var key = impl + '|' + (parts ? parts[0] : 'all');
+    if (cache[key]) return cache[key];
+    cache[key] = T.render({ instrument: impl, notes: p.notes, partVoices: p.voices, parts: parts, seconds: p.seconds, sampleRate: 44100 }).then(function (sig) {
+      var a = T.analyse(sig, 44100); return { sig: sig, rms: a.rmsDbfs };
+    });
+    return cache[key];
+  }
+  rows.forEach(function (r) {
+    var tr = document.createElement('tr'), th = document.createElement('td'); th.textContent = r[1]; tr.appendChild(th);
+    if (r[2]) tr.className = r[2];
+    cols.forEach(function (c) {
+      var td = document.createElement('td'), b = document.createElement('button'); b.textContent = '▶ Play'; b.setAttribute('aria-label', r[1] + ', ' + c[0]);
+      b.onclick = function () {
+        if (playing && playing.btn === b) { stop(); return; }
+        stop(); ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+        status.textContent = 'Rendering…';
+        pcm(r[0], c[1]).then(function (res) {
+          return pcm('choir-v2', null).then(function (refRes) {
+            var match = document.getElementById('match').checked;
+            // Level matching: every condition to the average level of the all-parts Choir Voice 2 rendering,
+            // single parts to a level 6 dB lower (one part instead of four).
+            var target = refRes.rms - (c[1] ? 6 : 0);
+            var gain = match ? Math.pow(10, (target - res.rms) / 20) : 1;
+            var buf = ctx.createBuffer(1, res.sig.length, 44100), d = buf.getChannelData(0);
+            for (var i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, res.sig[i] * gain));
+            var src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+            src.onended = function () { if (playing && playing.src === src) stop(); };
+            src.start(); playing = { src: src, btn: b }; b.classList.add('on');
+            status.innerHTML = '<small>Playing: ' + r[1] + ', ' + c[0] + (match ? ' (loudness matched)' : ' (as the app plays it)') + '</small>';
+          });
+        }).catch(function (e) { status.textContent = 'Could not render: ' + e.message; });
+      };
+      td.appendChild(b); tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  status.innerHTML = '<small>Ready. Press a button; press it again to stop.</small>';
+})();
+</script>
+</body>
+</html>
