@@ -1,0 +1,458 @@
+{
+ "lift": {
+  "soprano": [
+   {
+    "singer": "f3",
+    "notes": 96,
+    "note_pairs_legato": 95,
+    "recorded_transitions": 32,
+    "transition_coverage_pct": 33.7,
+    "isolated_notes": 38,
+    "shift_median_st": 0.45,
+    "shift_p95_st": 1.47,
+    "shift_max_st": 2.21,
+    "notes_beyond_1.5st": 4,
+    "material_spliced_s": 23.6,
+    "material_repeated_s": 14.4,
+    "clicks": 2,
+    "clicks_per_min": 2.4,
+    "pitch_notes_measured": 94,
+    "pitch_err_median_cents": 6.5,
+    "pitch_err_p90_cents": 17.0,
+    "level_step_p90_db": 132.6,
+    "level_step_max_db": 158.8
+   },
+   {
+    "singer": "f1",
+    "notes": 96,
+    "note_pairs_legato": 95,
+    "recorded_transitions": 44,
+    "transition_coverage_pct": 46.3,
+    "isolated_notes": 24,
+    "shift_median_st": 0.95,
+    "shift_p95_st": 1.09,
+    "shift_max_st": 2.71,
+    "notes_beyond_1.5st": 4,
+    "material_spliced_s": 27.9,
+    "material_repeated_s": 15.0,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 94,
+    "pitch_err_median_cents": 9.2,
+    "pitch_err_p90_cents": 34.3,
+    "level_step_p90_db": 46.0,
+    "level_step_max_db": 156.4
+   }
+  ],
+  "alto": [
+   {
+    "singer": "f8",
+    "notes": 96,
+    "note_pairs_legato": 95,
+    "recorded_transitions": 31,
+    "transition_coverage_pct": 32.6,
+    "isolated_notes": 37,
+    "shift_median_st": 0.76,
+    "shift_p95_st": 1.23,
+    "shift_max_st": 1.26,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 22.2,
+    "material_repeated_s": 15.6,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 84,
+    "pitch_err_median_cents": 5.7,
+    "pitch_err_p90_cents": 13.5,
+    "level_step_p90_db": 156.8,
+    "level_step_max_db": 161.4
+   },
+   {
+    "singer": "f5",
+    "notes": 96,
+    "note_pairs_legato": 95,
+    "recorded_transitions": 31,
+    "transition_coverage_pct": 32.6,
+    "isolated_notes": 37,
+    "shift_median_st": 0.68,
+    "shift_p95_st": 1.13,
+    "shift_max_st": 1.31,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 22.8,
+    "material_repeated_s": 15.8,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 84,
+    "pitch_err_median_cents": 7.9,
+    "pitch_err_p90_cents": 24.6,
+    "level_step_p90_db": 120.5,
+    "level_step_max_db": 160.2
+   }
+  ],
+  "tenor": [
+   {
+    "singer": "m9",
+    "notes": 96,
+    "note_pairs_legato": 95,
+    "recorded_transitions": 28,
+    "transition_coverage_pct": 29.5,
+    "isolated_notes": 46,
+    "shift_median_st": 0.73,
+    "shift_p95_st": 3.09,
+    "shift_max_st": 4.16,
+    "notes_beyond_1.5st": 6,
+    "material_spliced_s": 24.2,
+    "material_repeated_s": 14.8,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 89,
+    "pitch_err_median_cents": 7.4,
+    "pitch_err_p90_cents": 27.6,
+    "level_step_p90_db": 147.8,
+    "level_step_max_db": 162.0
+   },
+   {
+    "singer": "m7",
+    "notes": 96,
+    "note_pairs_legato": 95,
+    "recorded_transitions": 37,
+    "transition_coverage_pct": 38.9,
+    "isolated_notes": 30,
+    "shift_median_st": 1.09,
+    "shift_p95_st": 1.28,
+    "shift_max_st": 4.71,
+    "notes_beyond_1.5st": 2,
+    "material_spliced_s": 27.7,
+    "material_repeated_s": 15.1,
+    "clicks": 4,
+    "clicks_per_min": 4.7,
+    "pitch_notes_measured": 89,
+    "pitch_err_median_cents": 8.4,
+    "pitch_err_p90_cents": 20.6,
+    "level_step_p90_db": 15.6,
+    "level_step_max_db": 156.0
+   }
+  ],
+  "bass": [
+   {
+    "singer": "m3",
+    "notes": 100,
+    "note_pairs_legato": 99,
+    "recorded_transitions": 43,
+    "transition_coverage_pct": 43.4,
+    "isolated_notes": 22,
+    "shift_median_st": 1.0,
+    "shift_p95_st": 1.53,
+    "shift_max_st": 3.26,
+    "notes_beyond_1.5st": 6,
+    "material_spliced_s": 39.3,
+    "material_repeated_s": 10.4,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 86,
+    "pitch_err_median_cents": 6.6,
+    "pitch_err_p90_cents": 27.6,
+    "level_step_p90_db": 155.1,
+    "level_step_max_db": 160.1
+   },
+   {
+    "singer": "m10",
+    "notes": 100,
+    "note_pairs_legato": 99,
+    "recorded_transitions": 23,
+    "transition_coverage_pct": 23.2,
+    "isolated_notes": 57,
+    "shift_median_st": 0.8,
+    "shift_p95_st": 1.29,
+    "shift_max_st": 3.89,
+    "notes_beyond_1.5st": 4,
+    "material_spliced_s": 19.9,
+    "material_repeated_s": 14.3,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 87,
+    "pitch_err_median_cents": 5.3,
+    "pitch_err_p90_cents": 13.8,
+    "level_step_p90_db": 154.8,
+    "level_step_max_db": 159.4
+   }
+  ],
+  "files": {
+   "soprano": {
+    "peak": 0.205,
+    "rms_db": -28.0
+   },
+   "alto": {
+    "peak": 0.234,
+    "rms_db": -28.0
+   },
+   "tenor": {
+    "peak": 0.195,
+    "rms_db": -28.0
+   },
+   "bass": {
+    "peak": 0.212,
+    "rms_db": -28.0
+   },
+   "satb": {
+    "peak": 0.383,
+    "rms_db": -22.0
+   }
+  }
+ },
+ "alleluia": {
+  "soprano": [
+   {
+    "singer": "f3",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 13,
+    "transition_coverage_pct": 59.1,
+    "isolated_notes": 1,
+    "shift_median_st": 0.69,
+    "shift_p95_st": 0.76,
+    "shift_max_st": 0.76,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 16.7,
+    "material_repeated_s": 16.5,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 6.2,
+    "pitch_err_p90_cents": 21.7,
+    "level_step_p90_db": 155.1,
+    "level_step_max_db": 159.0
+   },
+   {
+    "singer": "f1",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 13,
+    "transition_coverage_pct": 59.1,
+    "isolated_notes": 1,
+    "shift_median_st": 0.08,
+    "shift_p95_st": 0.09,
+    "shift_max_st": 0.1,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 17.4,
+    "material_repeated_s": 17.2,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 7.2,
+    "pitch_err_p90_cents": 13.7,
+    "level_step_p90_db": 155.0,
+    "level_step_max_db": 158.0
+   }
+  ],
+  "alto": [
+   {
+    "singer": "f8",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 1,
+    "transition_coverage_pct": 4.5,
+    "isolated_notes": 21,
+    "shift_median_st": 0.34,
+    "shift_p95_st": 0.74,
+    "shift_max_st": 0.75,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 16.0,
+    "material_repeated_s": 16.0,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 22,
+    "pitch_err_median_cents": 5.7,
+    "pitch_err_p90_cents": 18.6,
+    "level_step_p90_db": 159.1,
+    "level_step_max_db": 159.8
+   },
+   {
+    "singer": "f5",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 1,
+    "transition_coverage_pct": 4.5,
+    "isolated_notes": 21,
+    "shift_median_st": 0.15,
+    "shift_p95_st": 1.13,
+    "shift_max_st": 1.16,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 17.5,
+    "material_repeated_s": 17.5,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 22,
+    "pitch_err_median_cents": 4.2,
+    "pitch_err_p90_cents": 10.3,
+    "level_step_p90_db": 159.2,
+    "level_step_max_db": 159.8
+   }
+  ],
+  "tenor": [
+   {
+    "singer": "m9",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 7,
+    "transition_coverage_pct": 31.8,
+    "isolated_notes": 9,
+    "shift_median_st": 0.36,
+    "shift_p95_st": 0.79,
+    "shift_max_st": 0.83,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 16.1,
+    "material_repeated_s": 15.8,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 22,
+    "pitch_err_median_cents": 10.4,
+    "pitch_err_p90_cents": 16.0,
+    "level_step_p90_db": 158.7,
+    "level_step_max_db": 163.0
+   },
+   {
+    "singer": "m7",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 0,
+    "transition_coverage_pct": 0.0,
+    "isolated_notes": 23,
+    "shift_median_st": 0.29,
+    "shift_p95_st": 1.71,
+    "shift_max_st": 1.71,
+    "notes_beyond_1.5st": 8,
+    "material_spliced_s": 18.0,
+    "material_repeated_s": 18.0,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 5.7,
+    "pitch_err_p90_cents": 7.9,
+    "level_step_p90_db": 148.6,
+    "level_step_max_db": 149.8
+   }
+  ],
+  "bass": [
+   {
+    "singer": "m3",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 6,
+    "transition_coverage_pct": 27.3,
+    "isolated_notes": 11,
+    "shift_median_st": 0.39,
+    "shift_p95_st": 0.92,
+    "shift_max_st": 0.93,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 14.6,
+    "material_repeated_s": 14.3,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 10.6,
+    "pitch_err_p90_cents": 17.0,
+    "level_step_p90_db": 158.3,
+    "level_step_max_db": 161.0
+   },
+   {
+    "singer": "m10",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 5,
+    "transition_coverage_pct": 22.7,
+    "isolated_notes": 13,
+    "shift_median_st": 0.21,
+    "shift_p95_st": 0.38,
+    "shift_max_st": 0.38,
+    "notes_beyond_1.5st": 0,
+    "material_spliced_s": 16.5,
+    "material_repeated_s": 16.5,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 6.7,
+    "pitch_err_p90_cents": 12.3,
+    "level_step_p90_db": 155.6,
+    "level_step_max_db": 159.9
+   }
+  ],
+  "files": {
+   "soprano": {
+    "peak": 0.199,
+    "rms_db": -27.9
+   },
+   "alto": {
+    "peak": 0.18,
+    "rms_db": -28.0
+   },
+   "tenor": {
+    "peak": 0.169,
+    "rms_db": -28.0
+   },
+   "bass": {
+    "peak": 0.172,
+    "rms_db": -28.0
+   },
+   "satb": {
+    "peak": 0.414,
+    "rms_db": -22.0
+   }
+  }
+ },
+ "lowalto": {
+  "alto": [
+   {
+    "singer": "f8",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 0,
+    "transition_coverage_pct": 0.0,
+    "isolated_notes": 23,
+    "shift_median_st": 1.77,
+    "shift_p95_st": 2.81,
+    "shift_max_st": 6.81,
+    "notes_beyond_1.5st": 22,
+    "material_spliced_s": 12.7,
+    "material_repeated_s": 12.7,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 5.5,
+    "pitch_err_p90_cents": 8.6,
+    "level_step_p90_db": 157.0,
+    "level_step_max_db": 159.4
+   },
+   {
+    "singer": "f5",
+    "notes": 23,
+    "note_pairs_legato": 21,
+    "recorded_transitions": 0,
+    "transition_coverage_pct": 0.0,
+    "isolated_notes": 23,
+    "shift_median_st": 1.86,
+    "shift_p95_st": 2.86,
+    "shift_max_st": 6.86,
+    "notes_beyond_1.5st": 22,
+    "material_spliced_s": 15.2,
+    "material_repeated_s": 15.2,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 7.9,
+    "pitch_err_p90_cents": 9.5,
+    "level_step_p90_db": 158.0,
+    "level_step_max_db": 158.2
+   }
+  ],
+  "files": {
+   "alto": {
+    "peak": 0.186,
+    "rms_db": -28.0
+   },
+   "satb": {
+    "peak": 0.371,
+    "rms_db": -22.0
+   }
+  }
+ }
+}

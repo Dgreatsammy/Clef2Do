@@ -1,0 +1,82 @@
+{
+ "lowalto": {
+  "alto": [
+   {
+    "singer": "f8",
+    "notes": 23,
+    "notes_out_of_range_silent": 0,
+    "out_of_range_note_indices": [],
+    "steps": {
+     "rec": 1,
+     "cons": 10,
+     "rep": 10,
+     "brk": 1
+    },
+    "note_pairs_legato": 21,
+    "recorded_transition_pct_of_legato_pairs": 4.8,
+    "joins": 67,
+    "join_corr_median": 0.811,
+    "shift_median_st": 2.31,
+    "shift_p95_st": 3.31,
+    "shift_max_st": 6.69,
+    "material_repeated_s": 0.1,
+    "long_tone_s": 9.4,
+    "chained_bodies": 3,
+    "notes_too_short_for_glides": 0,
+    "body_length_error_over_50ms": 0,
+    "body_length_error_ms_p95": 8.5,
+    "trimmed_s": 5.5,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 5.7,
+    "pitch_err_p90_cents": 10.5,
+    "level_step_p90_db": 4.0,
+    "level_step_max_db": 4.8
+   },
+   {
+    "singer": "f5",
+    "notes": 23,
+    "notes_out_of_range_silent": 0,
+    "out_of_range_note_indices": [],
+    "steps": {
+     "rec": 1,
+     "cons": 10,
+     "rep": 10,
+     "brk": 1
+    },
+    "note_pairs_legato": 21,
+    "recorded_transition_pct_of_legato_pairs": 4.8,
+    "joins": 84,
+    "join_corr_median": 0.682,
+    "shift_median_st": 1.86,
+    "shift_p95_st": 3.18,
+    "shift_max_st": 6.86,
+    "material_repeated_s": 0.3,
+    "long_tone_s": 15.7,
+    "chained_bodies": 12,
+    "notes_too_short_for_glides": 0,
+    "body_length_error_over_50ms": 0,
+    "body_length_error_ms_p95": 9.5,
+    "trimmed_s": 0.4,
+    "clicks": 0,
+    "clicks_per_min": 0.0,
+    "pitch_notes_measured": 23,
+    "pitch_err_median_cents": 2.1,
+    "pitch_err_p90_cents": 5.2,
+    "level_step_p90_db": 5.0,
+    "level_step_max_db": 11.1
+   }
+  ],
+  "files": {
+   "alto": {
+    "peak": 0.267,
+    "rms_db": -28.0
+   },
+   "satb": {
+    "peak": 0.533,
+    "rms_db": -22.0
+   }
+  }
+ }
+}

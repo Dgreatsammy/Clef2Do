@@ -229,10 +229,10 @@ def phrase_run(sg, recs, st, durs, rng, stat):
     return level(fade(seg, int(0.03 * SR), int(0.10 * SR)))
 
 
-def build_voice(sg, notes, form, seed):
-    """notes: list of (midi, start, dur). Returns the voice signal (float64, length 4.6 s)."""
+def build_voice(sg, notes, form, seed, length=4.6):
+    """notes: list of (midi, start, dur). Returns the voice signal (float64, `length` seconds, 4.6 s for the ceiling passage)."""
     rng = random.Random(seed)
-    out = np.zeros(int(4.6 * SR))
+    out = np.zeros(int(length * SR))
     stat = {'shifts': [], 'spliced': 0.0, 'repeated': 0.0, 'transitions': 0, 'segments': [], 'beyond': 0, 'notes': len(notes)}
     targets = [(n[0], n[1], n[2]) for n in notes]
     i = 0

@@ -1,0 +1,42 @@
+{
+ "54": {
+  "pairs": 768,
+  "rec": 325,
+  "short": 8,
+  "over50": 15,
+  "rep_s": 9.5,
+  "notes": 776,
+  "seconds": 69.0,
+  "rec_pct": 42.3
+ },
+ "72": {
+  "pairs": 768,
+  "rec": 325,
+  "short": 11,
+  "over50": 18,
+  "rep_s": 3.9,
+  "notes": 776,
+  "seconds": 51.8,
+  "rec_pct": 42.3
+ },
+ "96": {
+  "pairs": 768,
+  "rec": 323,
+  "short": 56,
+  "over50": 27,
+  "rep_s": 3.2,
+  "notes": 776,
+  "seconds": 38.8,
+  "rec_pct": 42.1
+ },
+ "120": {
+  "pairs": 768,
+  "rec": 323,
+  "short": 119,
+  "over50": 68,
+  "rep_s": 3.2,
+  "notes": 776,
+  "seconds": 31.1,
+  "rec_pct": 42.1
+ }
+}
