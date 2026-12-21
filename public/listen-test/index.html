@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Recorded Choir (Baseline): in-app version against the approved renders</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 60rem; margin: 1rem auto; padding: 0 1rem; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #bbb; padding: .4rem; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.new td { background: #eef5ff; }
+  tr.new td:first-child, tr.ref td:first-child { font-weight: bold; }
+  tr.ref td { background: #f2fbef; }
+  button { min-height: 44px; min-width: 4.6rem; font-size: 1rem; }
+  button.on { background: #1560d6; color: #fff; }
+  .note { background: #fff6d6; border: 1px solid #d9b84a; padding: .6rem .8rem; }
+  small { color: #555; }
+  h2 { margin-top: 2rem; }
+</style>
+</head>
+<body>
+<p style="background:#fde2e2;border:1px solid #c33;padding:.6rem .8rem"><strong>Temporary preview.</strong> This page is not part of the production app and will be removed. It needs a network connection.</p>
+<h1>Recorded Choir (Baseline): in-app version against the approved renders</h1>
+<p class="note"><strong>Only a person can judge this.</strong> Please compare the blue row (what the app now plays) with the green row (the files you approved). They should sound the same. Human listening review: <strong>pending owner</strong>.</p>
+<p>Every file is mono, 16 kHz, Ogg Vorbis, <strong>loudness-matched</strong>: all parts at −22 dBFS, one part at −28 dBFS (active RMS), the rule of the earlier comparisons. No Synth or Pipe Organ is in any recorded-choir file. Vowel "ah". No reverb.</p>
+<p><small>The blue rows were rendered by the app's own code (the real scheduler, the Recorded Choir voice and its Web Worker) with an OfflineAudioContext in Chromium. Measured against the original renderer on the same notes, the recordings, runs and pitch shifts are identical for every note. The waveforms differ slightly: sub-millisecond onsets from the approved files' rounded note times, and a few splice points that fall a fraction of a pitch period apart (report section 13.2). Ogg Vorbis plays in Chrome, Edge and Firefox; Safari support is untested.</small></p>
+<p id="status" role="status"><small>Ready. Press a button; press it again to stop.</small></p>
+
+<h2>1. Lift Every Voice and Sing, whole hymn (52 s, 72 BPM)</h2>
+<p><small>Library score, CC0. Bass reaches A♭2. In the app, the notice says: Soprano 4 of 96 notes, Tenor 8 of 96 and Bass 4 of 100 are outside the recorded range and are pitch-shifted (up to about 2.7, 4.7 and 3.7 semitones).</small></p>
+<div class="wrap"><table data-passage="lift" data-parts="satb,soprano,alto,tenor,bass"><thead><tr><th>Version</th><th>All parts</th><th>Soprano</th><th>Alto</th><th>Tenor</th><th>Bass</th></tr></thead><tbody></tbody></table></div>
+
+<h2>2. Low-alto probe (alto alone, F3 to D4, 60 BPM)</h2>
+<p><small>The Alleluia alto line moved down 9 semitones: a range test, not a score (no library score has an alto this low). VocalSet has no alto below B3, so the baseline reaches 22 of the 23 notes by pitch shifts of up to 6.9 semitones. The app shows this as a notice; it does not change the sound.</small></p>
+<div class="wrap"><table data-passage="lowalto" data-parts="alto"><thead><tr><th>Version</th><th>Alto</th></tr></thead><tbody></tbody></table></div>
+
+<h2>3. The app at other tempi (All Parts, Lift Every Voice and Sing)</h2>
+<p><small>No approved file exists at these tempi. The baseline has no tempo handling: it fits the same recordings to the new note lengths.</small></p>
+<div class="wrap"><table><thead><tr><th>Tempo</th><th>All parts</th></tr></thead><tbody id="tempi"></tbody></table></div>
+
+<h2>What the rows are</h2>
+<ul>
+  <li><strong>Recorded Choir (Baseline), in the app</strong>: the new instrument, as it plays in the app.</li>
+  <li><strong>Approved baseline</strong>: "Phrase (recorded transitions), baseline", the files you heard and chose.</li>
+  <li><strong>Improved Phrase</strong> (not chosen): the improved offline renderer; it leaves out-of-range notes silent.</li>
+  <li><strong>Choir Samples</strong>, <strong>Choir Voice 2</strong>, <strong>Choir Voice</strong>: the app's existing instruments.</li>
+</ul>
+<p><small>Recordings: VocalSet by J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo (ISMIR 2018), <a href="https://doi.org/10.5281/zenodo.1193957">VocalSet</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: cut, resampled, pitch-shifted, joined, lengthened by repeating pitch periods, mixed.</small></p>
+
+<script>
+const ROWS = [
+  ['recorded-app', 'Recorded Choir (Baseline), in the app', 'new'],
+  ['phrase-baseline', 'Approved baseline (the files you heard)', 'ref'],
+  ['phrase-improved', 'Improved Phrase (not chosen)', ''],
+  ['phrase-improved-ext7', 'Improved Phrase, 7-semitone limit (not chosen)', ''],
+  ['choir-samples', 'Choir Samples (trial)', ''],
+  ['choir-v2', 'Choir Voice 2 (trial)', ''],
+  ['choir-v1', 'Choir Voice (prototype)', ''],
+];
+const AVAILABLE = new Set(["lift120__recorded-app__satb.ogg", "lift60__recorded-app__satb.ogg", "lift__choir-samples__alto.ogg", "lift__choir-samples__bass.ogg", "lift__choir-samples__satb.ogg", "lift__choir-samples__soprano.ogg", "lift__choir-samples__tenor.ogg", "lift__choir-v1__alto.ogg", "lift__choir-v1__bass.ogg", "lift__choir-v1__satb.ogg", "lift__choir-v1__soprano.ogg", "lift__choir-v1__tenor.ogg", "lift__choir-v2__alto.ogg", "lift__choir-v2__bass.ogg", "lift__choir-v2__satb.ogg", "lift__choir-v2__soprano.ogg", "lift__choir-v2__tenor.ogg", "lift__phrase-baseline__alto.ogg", "lift__phrase-baseline__bass.ogg", "lift__phrase-baseline__satb.ogg", "lift__phrase-baseline__soprano.ogg", "lift__phrase-baseline__tenor.ogg", "lift__phrase-improved__alto.ogg", "lift__phrase-improved__bass.ogg", "lift__phrase-improved__satb.ogg", "lift__phrase-improved__soprano.ogg", "lift__phrase-improved__tenor.ogg", "lift__recorded-app__alto.ogg", "lift__recorded-app__bass.ogg", "lift__recorded-app__satb.ogg", "lift__recorded-app__soprano.ogg", "lift__recorded-app__tenor.ogg", "lowalto__choir-samples__alto.ogg", "lowalto__choir-v1__alto.ogg", "lowalto__choir-v2__alto.ogg", "lowalto__phrase-baseline__alto.ogg", "lowalto__phrase-improved-ext7__alto.ogg", "lowalto__phrase-improved__alto.ogg", "lowalto__recorded-app__alto.ogg"]);
+const audio = new Audio();
+audio.preload = 'none';
+let current = null;
+const status = document.getElementById('status');
+function button(file, label) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Play';
+  b.setAttribute('aria-label', label);
+  b.dataset.file = file;
+  b.addEventListener('click', () => {
+    if (current === b) { audio.pause(); b.classList.remove('on'); b.textContent = 'Play'; current = null; status.innerHTML = '<small>Stopped.</small>'; return; }
+    if (current) { current.classList.remove('on'); current.textContent = 'Play'; }
+    current = b; b.classList.add('on'); b.textContent = 'Stop';
+    audio.src = 'audio/' + file; audio.currentTime = 0;
+    audio.play().then(() => { status.innerHTML = '<small>Playing: ' + label + '</small>'; }, () => { status.innerHTML = '<small>Could not play ' + file + '.</small>'; });
+  });
+  return b;
+}
+audio.addEventListener('ended', () => { if (current) { current.classList.remove('on'); current.textContent = 'Play'; current = null; } });
+for (const table of document.querySelectorAll('table[data-passage]')) {
+  const passage = table.dataset.passage, parts = table.dataset.parts.split(',');
+  for (const [id, label, cls] of ROWS) {
+    if (!parts.some((p) => AVAILABLE.has(`${passage}__${id}__${p}.ogg`))) continue;
+    const tr = document.createElement('tr');
+    if (cls) tr.className = cls;
+    const th = document.createElement('td'); th.textContent = label; tr.appendChild(th);
+    for (const p of parts) {
+      const td = document.createElement('td');
+      const file = `${passage}__${id}__${p}.ogg`;
+      if (AVAILABLE.has(file)) td.appendChild(button(file, `${label}, ${p === 'satb' ? 'all parts' : p}`)); else td.textContent = '–';
+      tr.appendChild(td);
+    }
+    table.tBodies[0].appendChild(tr);
+  }
+}
+for (const [id, label] of [['lift60', '60 BPM'], ['lift', '72 BPM (approved tempo)'], ['lift120', '120 BPM']]) {
+  const tr = document.createElement('tr'); tr.className = 'new';
+  const td0 = document.createElement('td'); td0.textContent = label; tr.appendChild(td0);
+  const td = document.createElement('td'); td.appendChild(button(`${id}__recorded-app__satb.ogg`, `Recorded Choir (Baseline), in the app, ${label}`)); tr.appendChild(td);
+  document.getElementById('tempi').appendChild(tr);
+}
+</script>
+</body>
+</html>
