@@ -10,7 +10,7 @@ Defaults are inside the repo, under flat-omr/work/ (git-ignored): stage, degrade
   --include-unconfirmed-licence   also stage the two cross-staff items whose licence is unconfirmed (W3C 43d, Aloha Oe).
                                   Off by default. Do not publish or upload them until the licence is confirmed.
 Items whose source is missing are reported and skipped, never invented. A SHA-256 mismatch is an error (exit 1), except for
-regenerated simulated images, which are reported as DRIFT because browser builds can change pixels (exit 0 unless --strict-hash).
+regenerated simulated files, which are reported as DRIFT (scan PDFs embed a creation date; images can differ between browser builds). Exit 0 unless --strict-hash.
 """
 import argparse, hashlib, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +38,7 @@ for it in m['items']:
         simulated = True; p = os.path.join(a.degraded, src[len('stage:degraded/'):])
         data = open(p, 'rb').read() if os.path.exists(p) else None
     else:
-        p = resolve(src, a.withheld, a.unconfirmed_dir)
+        p = resolve(src, a.withheld, a.unconfirmed_dir, repo=ROOT)   # inputs/ paths are relative to flat-omr/
         data = open(p, 'rb').read() if os.path.exists(p) else None
     if data is None:
         why = 'withheld pending owner confirmation, not supplied' if src.startswith('withheld:') else 'source not available'
@@ -46,7 +46,7 @@ for it in m['items']:
     want = it['input_sha256'].split()[0]
     if not sha(data).startswith(want):
         if simulated and not a.strict_hash:
-            print(f'DRIFT {it["id"]}: regenerated image differs from the recorded SHA-256 (staged anyway; browser build differences)'); drift += 1
+            print(f'DRIFT {it["id"]}: regenerated file differs from the recorded SHA-256 ({"PDFs embed a creation timestamp" if name.endswith(".pdf") else "browser build difference?"}); staged anyway'); drift += 1
         else:
             print(f'BAD   {it["id"]}: sha256 mismatch (expected {want})'); bad += 1; continue
     d = os.path.join(a.out, it['id']); os.makedirs(d, exist_ok=True)

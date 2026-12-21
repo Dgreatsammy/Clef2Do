@@ -79,4 +79,10 @@ class Gates(unittest.TestCase):
         self.assertIn('EXCL  X1-xstaff', stage()); self.assertNotIn('SKIP  X1', stage())
         self.assertIn('SKIP  X1-xstaff', stage('--include-unconfirmed-licence'))   # opted in, but the files are not there
 
+class StageCommitted(unittest.TestCase):
+    def test_committed_inputs_stage_with_matching_hash(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run([sys.executable, os.path.join(HERE, 'stage.py'), '--out', d, '--degraded', d, '--withheld', d, '--git-repo', d, '--only', 'A-pdf,MP9-combined,I-pdf'], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout); self.assertEqual(r.stdout.count('\nOK ') + r.stdout.startswith('OK '), 3, r.stdout)
+
 if __name__ == '__main__': unittest.main(verbosity=2)
