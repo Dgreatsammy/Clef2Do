@@ -1,0 +1,66 @@
+{
+ "cpuThrottle1x": {
+  "fileBytes": 376989,
+  "samples": 53,
+  "decodedFrames": 743432,
+  "decodedFloat32Bytes": 2973728,
+  "note": "Memory: the decoded Float32 copy, plus one AudioBuffer copy per context while Choir Samples is selected (same size).",
+  "decodeMs": 17,
+  "notesInPassage": 388,
+  "passageSeconds": 60,
+  "render": {
+   "synth": {
+    "ms": 3308,
+    "xRealTime": 18.1
+   },
+   "organ": {
+    "ms": 16172,
+    "xRealTime": 3.7
+   },
+   "choir-v1": {
+    "ms": 300,
+    "xRealTime": 200.2
+   },
+   "choir-v2": {
+    "ms": 451,
+    "xRealTime": 133.1
+   },
+   "choir-samples": {
+    "ms": 88,
+    "xRealTime": 679.5
+   }
+  }
+ },
+ "cpuThrottle6x": {
+  "fileBytes": 376989,
+  "samples": 53,
+  "decodedFrames": 743432,
+  "decodedFloat32Bytes": 2973728,
+  "note": "Memory: the decoded Float32 copy, plus one AudioBuffer copy per context while Choir Samples is selected (same size).",
+  "decodeMs": 87,
+  "notesInPassage": 388,
+  "passageSeconds": 60,
+  "render": {
+   "synth": {
+    "ms": 3522,
+    "xRealTime": 17
+   },
+   "organ": {
+    "ms": 16875,
+    "xRealTime": 3.6
+   },
+   "choir-v1": {
+    "ms": 346,
+    "xRealTime": 173.7
+   },
+   "choir-v2": {
+    "ms": 577,
+    "xRealTime": 104
+   },
+   "choir-samples": {
+    "ms": 110,
+    "xRealTime": 547.4
+   }
+  }
+ }
+}

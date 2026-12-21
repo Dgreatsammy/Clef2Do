@@ -1,0 +1,694 @@
+{
+ "Soprano": [
+  {
+   "midi": 60,
+   "layers": 2,
+   "maxShiftSemitones": 0.09,
+   "outOfRange": false,
+   "medianErrorCents": 1.8
+  },
+  {
+   "midi": 61,
+   "layers": 2,
+   "maxShiftSemitones": 0.96,
+   "outOfRange": false,
+   "medianErrorCents": 2
+  },
+  {
+   "midi": 62,
+   "layers": 2,
+   "maxShiftSemitones": 0.04,
+   "outOfRange": false,
+   "medianErrorCents": -0.4
+  },
+  {
+   "midi": 63,
+   "layers": 2,
+   "maxShiftSemitones": 1,
+   "outOfRange": false,
+   "medianErrorCents": 0.4
+  },
+  {
+   "midi": 64,
+   "layers": 2,
+   "maxShiftSemitones": 0.31,
+   "outOfRange": false,
+   "medianErrorCents": -1.7
+  },
+  {
+   "midi": 65,
+   "layers": 2,
+   "maxShiftSemitones": 1.04,
+   "outOfRange": false,
+   "medianErrorCents": -2.1
+  },
+  {
+   "midi": 66,
+   "layers": 2,
+   "maxShiftSemitones": 1.27,
+   "outOfRange": false,
+   "medianErrorCents": 1
+  },
+  {
+   "midi": 67,
+   "layers": 2,
+   "maxShiftSemitones": 0.27,
+   "outOfRange": false,
+   "medianErrorCents": -2.6
+  },
+  {
+   "midi": 68,
+   "layers": 2,
+   "maxShiftSemitones": 0.84,
+   "outOfRange": false,
+   "medianErrorCents": -4.6
+  },
+  {
+   "midi": 69,
+   "layers": 2,
+   "maxShiftSemitones": 0.62,
+   "outOfRange": false,
+   "medianErrorCents": -0.4
+  },
+  {
+   "midi": 70,
+   "layers": 2,
+   "maxShiftSemitones": 1.16,
+   "outOfRange": false,
+   "medianErrorCents": -2.1
+  },
+  {
+   "midi": 71,
+   "layers": 2,
+   "maxShiftSemitones": 1.38,
+   "outOfRange": false,
+   "medianErrorCents": -1
+  },
+  {
+   "midi": 72,
+   "layers": 2,
+   "maxShiftSemitones": 0.66,
+   "outOfRange": false,
+   "medianErrorCents": 2.8
+  },
+  {
+   "midi": 73,
+   "layers": 2,
+   "maxShiftSemitones": 0.77,
+   "outOfRange": false,
+   "medianErrorCents": 1.7
+  },
+  {
+   "midi": 74,
+   "layers": 2,
+   "maxShiftSemitones": 0.72,
+   "outOfRange": false,
+   "medianErrorCents": 0.5
+  },
+  {
+   "midi": 75,
+   "layers": 2,
+   "maxShiftSemitones": 0.8,
+   "outOfRange": false,
+   "medianErrorCents": -0.4
+  },
+  {
+   "midi": 76,
+   "layers": 2,
+   "maxShiftSemitones": 1.28,
+   "outOfRange": false,
+   "medianErrorCents": 1.4
+  },
+  {
+   "midi": 77,
+   "layers": 2,
+   "maxShiftSemitones": 0.53,
+   "outOfRange": false,
+   "medianErrorCents": -1.9
+  },
+  {
+   "midi": 78,
+   "layers": 2,
+   "maxShiftSemitones": 0.83,
+   "outOfRange": false,
+   "medianErrorCents": -1.4
+  },
+  {
+   "midi": 79,
+   "layers": 2,
+   "maxShiftSemitones": 1.83,
+   "outOfRange": false,
+   "medianErrorCents": 1.6
+  }
+ ],
+ "Alto": [
+  {
+   "midi": 55,
+   "layers": 1,
+   "maxShiftSemitones": 4.78,
+   "outOfRange": true,
+   "medianErrorCents": -4.4
+  },
+  {
+   "midi": 56,
+   "layers": 1,
+   "maxShiftSemitones": 3.78,
+   "outOfRange": true,
+   "medianErrorCents": 3.7
+  },
+  {
+   "midi": 57,
+   "layers": 1,
+   "maxShiftSemitones": 2.78,
+   "outOfRange": false,
+   "medianErrorCents": 0.8
+  },
+  {
+   "midi": 58,
+   "layers": 2,
+   "maxShiftSemitones": 2.3,
+   "outOfRange": false,
+   "medianErrorCents": 0.9
+  },
+  {
+   "midi": 59,
+   "layers": 2,
+   "maxShiftSemitones": 1.3,
+   "outOfRange": false,
+   "medianErrorCents": 0.4
+  },
+  {
+   "midi": 60,
+   "layers": 2,
+   "maxShiftSemitones": 0.3,
+   "outOfRange": false,
+   "medianErrorCents": 1.8
+  },
+  {
+   "midi": 61,
+   "layers": 2,
+   "maxShiftSemitones": 0.76,
+   "outOfRange": false,
+   "medianErrorCents": 2
+  },
+  {
+   "midi": 62,
+   "layers": 2,
+   "maxShiftSemitones": 1.7,
+   "outOfRange": false,
+   "medianErrorCents": 1.4
+  },
+  {
+   "midi": 63,
+   "layers": 2,
+   "maxShiftSemitones": 1.1,
+   "outOfRange": false,
+   "medianErrorCents": 1.5
+  },
+  {
+   "midi": 64,
+   "layers": 2,
+   "maxShiftSemitones": 0.18,
+   "outOfRange": false,
+   "medianErrorCents": -0.7
+  },
+  {
+   "midi": 65,
+   "layers": 2,
+   "maxShiftSemitones": 1.18,
+   "outOfRange": false,
+   "medianErrorCents": -0.1
+  },
+  {
+   "midi": 66,
+   "layers": 2,
+   "maxShiftSemitones": 2.18,
+   "outOfRange": false,
+   "medianErrorCents": 1
+  },
+  {
+   "midi": 67,
+   "layers": 2,
+   "maxShiftSemitones": 2.34,
+   "outOfRange": false,
+   "medianErrorCents": -2.2
+  },
+  {
+   "midi": 68,
+   "layers": 2,
+   "maxShiftSemitones": 1.34,
+   "outOfRange": false,
+   "medianErrorCents": -0.9
+  },
+  {
+   "midi": 69,
+   "layers": 2,
+   "maxShiftSemitones": 0.34,
+   "outOfRange": false,
+   "medianErrorCents": 0
+  },
+  {
+   "midi": 70,
+   "layers": 2,
+   "maxShiftSemitones": 1.17,
+   "outOfRange": false,
+   "medianErrorCents": 0.9
+  },
+  {
+   "midi": 71,
+   "layers": 2,
+   "maxShiftSemitones": 1.3,
+   "outOfRange": false,
+   "medianErrorCents": -1.7
+  },
+  {
+   "midi": 72,
+   "layers": 2,
+   "maxShiftSemitones": 0.3,
+   "outOfRange": false,
+   "medianErrorCents": 1.2
+  },
+  {
+   "midi": 73,
+   "layers": 2,
+   "maxShiftSemitones": 0.8,
+   "outOfRange": false,
+   "medianErrorCents": 1
+  },
+  {
+   "midi": 74,
+   "layers": 2,
+   "maxShiftSemitones": 1.8,
+   "outOfRange": false,
+   "medianErrorCents": 1.1
+  }
+ ],
+ "Tenor": [
+  {
+   "midi": 48,
+   "layers": 1,
+   "maxShiftSemitones": 0.14,
+   "outOfRange": false,
+   "medianErrorCents": -10.8
+  },
+  {
+   "midi": 49,
+   "layers": 1,
+   "maxShiftSemitones": 0.72,
+   "outOfRange": false,
+   "medianErrorCents": -2.4
+  },
+  {
+   "midi": 50,
+   "layers": 1,
+   "maxShiftSemitones": 0.28,
+   "outOfRange": false,
+   "medianErrorCents": -1.6
+  },
+  {
+   "midi": 51,
+   "layers": 1,
+   "maxShiftSemitones": 0.8,
+   "outOfRange": false,
+   "medianErrorCents": -0.7
+  },
+  {
+   "midi": 52,
+   "layers": 1,
+   "maxShiftSemitones": 0.2,
+   "outOfRange": false,
+   "medianErrorCents": -1.2
+  },
+  {
+   "midi": 53,
+   "layers": 1,
+   "maxShiftSemitones": 1.2,
+   "outOfRange": false,
+   "medianErrorCents": -0.1
+  },
+  {
+   "midi": 54,
+   "layers": 1,
+   "maxShiftSemitones": 0.75,
+   "outOfRange": false,
+   "medianErrorCents": -3.7
+  },
+  {
+   "midi": 55,
+   "layers": 1,
+   "maxShiftSemitones": 0.25,
+   "outOfRange": false,
+   "medianErrorCents": -4.4
+  },
+  {
+   "midi": 56,
+   "layers": 1,
+   "maxShiftSemitones": 0.84,
+   "outOfRange": false,
+   "medianErrorCents": -0.4
+  },
+  {
+   "midi": 57,
+   "layers": 2,
+   "maxShiftSemitones": 2.98,
+   "outOfRange": false,
+   "medianErrorCents": 0.8
+  },
+  {
+   "midi": 58,
+   "layers": 2,
+   "maxShiftSemitones": 1.98,
+   "outOfRange": false,
+   "medianErrorCents": 1.6
+  },
+  {
+   "midi": 59,
+   "layers": 2,
+   "maxShiftSemitones": 0.98,
+   "outOfRange": false,
+   "medianErrorCents": 0.4
+  },
+  {
+   "midi": 60,
+   "layers": 2,
+   "maxShiftSemitones": 0.05,
+   "outOfRange": false,
+   "medianErrorCents": 1.8
+  },
+  {
+   "midi": 61,
+   "layers": 2,
+   "maxShiftSemitones": 1.05,
+   "outOfRange": false,
+   "medianErrorCents": 1.4
+  },
+  {
+   "midi": 62,
+   "layers": 2,
+   "maxShiftSemitones": 0.21,
+   "outOfRange": false,
+   "medianErrorCents": 0.2
+  },
+  {
+   "midi": 63,
+   "layers": 2,
+   "maxShiftSemitones": 0.79,
+   "outOfRange": false,
+   "medianErrorCents": 3.2
+  },
+  {
+   "midi": 64,
+   "layers": 2,
+   "maxShiftSemitones": 1.79,
+   "outOfRange": false,
+   "medianErrorCents": -0.7
+  },
+  {
+   "midi": 65,
+   "layers": 2,
+   "maxShiftSemitones": 2.79,
+   "outOfRange": false,
+   "medianErrorCents": 0.4
+  },
+  {
+   "midi": 66,
+   "layers": 1,
+   "maxShiftSemitones": 0.75,
+   "outOfRange": false,
+   "medianErrorCents": 3.3
+  },
+  {
+   "midi": 67,
+   "layers": 1,
+   "maxShiftSemitones": 0.25,
+   "outOfRange": false,
+   "medianErrorCents": 0
+  }
+ ],
+ "Bass": [
+  {
+   "midi": 40,
+   "layers": 1,
+   "maxShiftSemitones": 7.53,
+   "outOfRange": true,
+   "medianErrorCents": 6.1
+  },
+  {
+   "midi": 41,
+   "layers": 1,
+   "maxShiftSemitones": 6.53,
+   "outOfRange": true,
+   "medianErrorCents": 5.8
+  },
+  {
+   "midi": 42,
+   "layers": 1,
+   "maxShiftSemitones": 5.53,
+   "outOfRange": true,
+   "medianErrorCents": 5.6
+  },
+  {
+   "midi": 43,
+   "layers": 1,
+   "maxShiftSemitones": 4.53,
+   "outOfRange": true,
+   "medianErrorCents": 5.3
+  },
+  {
+   "midi": 44,
+   "layers": 1,
+   "maxShiftSemitones": 3.53,
+   "outOfRange": true,
+   "medianErrorCents": 1.2
+  },
+  {
+   "midi": 45,
+   "layers": 2,
+   "maxShiftSemitones": 2.65,
+   "outOfRange": false,
+   "medianErrorCents": -1.6
+  },
+  {
+   "midi": 46,
+   "layers": 2,
+   "maxShiftSemitones": 1.65,
+   "outOfRange": false,
+   "medianErrorCents": 2.4
+  },
+  {
+   "midi": 47,
+   "layers": 2,
+   "maxShiftSemitones": 0.65,
+   "outOfRange": false,
+   "medianErrorCents": -2.4
+  },
+  {
+   "midi": 48,
+   "layers": 2,
+   "maxShiftSemitones": 0.47,
+   "outOfRange": false,
+   "medianErrorCents": -2.8
+  },
+  {
+   "midi": 49,
+   "layers": 2,
+   "maxShiftSemitones": 0.89,
+   "outOfRange": false,
+   "medianErrorCents": -1.1
+  },
+  {
+   "midi": 50,
+   "layers": 2,
+   "maxShiftSemitones": 0.69,
+   "outOfRange": false,
+   "medianErrorCents": -1.6
+  },
+  {
+   "midi": 51,
+   "layers": 2,
+   "maxShiftSemitones": 1.11,
+   "outOfRange": false,
+   "medianErrorCents": -0.7
+  },
+  {
+   "midi": 52,
+   "layers": 2,
+   "maxShiftSemitones": 2.11,
+   "outOfRange": false,
+   "medianErrorCents": -1.2
+  },
+  {
+   "midi": 53,
+   "layers": 2,
+   "maxShiftSemitones": 1.73,
+   "outOfRange": false,
+   "medianErrorCents": 0.9
+  },
+  {
+   "midi": 54,
+   "layers": 2,
+   "maxShiftSemitones": 0.73,
+   "outOfRange": false,
+   "medianErrorCents": 0
+  },
+  {
+   "midi": 55,
+   "layers": 2,
+   "maxShiftSemitones": 0.78,
+   "outOfRange": false,
+   "medianErrorCents": -1.7
+  },
+  {
+   "midi": 56,
+   "layers": 2,
+   "maxShiftSemitones": 0.89,
+   "outOfRange": false,
+   "medianErrorCents": 0.4
+  },
+  {
+   "midi": 57,
+   "layers": 2,
+   "maxShiftSemitones": 0.64,
+   "outOfRange": false,
+   "medianErrorCents": 0
+  },
+  {
+   "midi": 58,
+   "layers": 2,
+   "maxShiftSemitones": 1.62,
+   "outOfRange": false,
+   "medianErrorCents": 1.6
+  },
+  {
+   "midi": 59,
+   "layers": 2,
+   "maxShiftSemitones": 0.84,
+   "outOfRange": false,
+   "medianErrorCents": -1.7
+  },
+  {
+   "midi": 60,
+   "layers": 2,
+   "maxShiftSemitones": 0.38,
+   "outOfRange": false,
+   "medianErrorCents": -1.5
+  },
+  {
+   "midi": 61,
+   "layers": 2,
+   "maxShiftSemitones": 1.38,
+   "outOfRange": false,
+   "medianErrorCents": -1.1
+  },
+  {
+   "midi": 62,
+   "layers": 2,
+   "maxShiftSemitones": 2.38,
+   "outOfRange": false,
+   "medianErrorCents": 0.8
+  }
+ ],
+ "recordedPitches": {
+  "soprano": [
+   {
+    "singer": "f3",
+    "midi": [
+     60.1,
+     62,
+     64.3,
+     67.3,
+     69.6,
+     72.7,
+     74.7,
+     77.5
+    ]
+   },
+   {
+    "singer": "f1",
+    "midi": [
+     60,
+     62,
+     64,
+     67.1,
+     68.8,
+     72.2,
+     74.2,
+     77.2
+    ]
+   }
+  ],
+  "alto": [
+   {
+    "singer": "f8",
+    "midi": [
+     60.3,
+     63.8,
+     68.8,
+     72.3,
+     77.4
+    ]
+   },
+   {
+    "singer": "f5",
+    "midi": [
+     59.8,
+     61.8,
+     64.1,
+     69.3,
+     72.2
+    ]
+   }
+  ],
+  "tenor": [
+   {
+    "singer": "m9",
+    "midi": [
+     60,
+     61.9,
+     63.7,
+     66.8,
+     68.9,
+     70.8,
+     73.8
+    ]
+   },
+   {
+    "singer": "m7",
+    "midi": [
+     47.9,
+     49.7,
+     51.8,
+     54.7,
+     56.8,
+     59.9,
+     62.2
+    ]
+   }
+  ],
+  "bass": [
+   {
+    "singer": "m3",
+    "midi": [
+     47.5,
+     49.3,
+     51.4,
+     54.2,
+     56.4,
+     59.6,
+     64.8
+    ]
+   },
+   {
+    "singer": "m10",
+    "midi": [
+     47.6,
+     49.9,
+     54.7,
+     56.9,
+     59.8,
+     65.2
+    ]
+   }
+  ]
+ }
+}

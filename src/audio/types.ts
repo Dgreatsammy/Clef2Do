@@ -119,8 +119,8 @@ export interface Scheduler {
   isPlaying(): boolean;
 }
 
-/** Playback voice: the original triangle synthesiser, the additive Pipe Organ (D-068) the Choir Voice prototype (D-105) or the experimental Choir Voice 2. */
-export type InstrumentId = 'default' | 'pipe-organ' | 'choir-voice' | 'choir-voice-2';
+/** Playback voice: the original triangle synthesiser, the additive Pipe Organ (D-068) the Choir Voice prototype (D-105), the experimental Choir Voice 2 or the experimental Choir Samples (recorded singers). */
+export type InstrumentId = 'default' | 'pipe-organ' | 'choir-voice' | 'choir-voice-2' | 'choir-samples';
 
 /** Vowel of the Choir Voice instrument: Ah, Oo or a nasal Mm (D-105). */
 export type ChoirVowel = 'ah' | 'oo' | 'mm';

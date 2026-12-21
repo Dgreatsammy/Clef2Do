@@ -6,7 +6,8 @@ import { buildTimeline } from '../../audio/timeline.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
-import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, INSTRUMENT_IDS, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
+import { CC_BY_4_URL, CHOIR_SAMPLES_CREDIT_TEXT, VOCALSET_URL } from '../../audio/choirSamplesCredit.ts'
+import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, hasVowelChoice, INSTRUMENT_IDS, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
 import PartMixer from './PartMixer.tsx'
@@ -101,7 +102,14 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   // the next Play tries the fetch again (see checkChoirChunk, called from startPlayback, and the engine).
   const checkChoirChunk = useCallback((): (() => void) => {
     let current = true
-    const chunk = instrumentRef.current === 'choir-voice-2' ? import('../../audio/choirVoice2.ts') : import('../../audio/choirVoice.ts')
+    const which = instrumentRef.current
+    // Choir Samples also fetch their recordings here, so they are cached for offline use before the first Play.
+    const chunk =
+      which === 'choir-voice-2'
+        ? import('../../audio/choirVoice2.ts')
+        : which === 'choir-samples'
+          ? import('../../audio/choirSamples.ts').then((module) => module.loadChoirSamples())
+          : import('../../audio/choirVoice.ts')
     chunk.then(
       () => {
         if (current && mountedRef.current) setVoiceLoadFailed(false)
@@ -390,7 +398,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
           </select>
         </div>
 
-        {isChoirInstrument(instrument) ? (
+        {hasVowelChoice(instrument) ? (
           <div className="pb-select">
             <label htmlFor={vowelId}>Choir vowel</label>
             <select
@@ -409,9 +417,22 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
             </select>
           </div>
         ) : null}
+        {instrument === 'choir-samples' ? (
+          <p className="playback__credit">
+            {CHOIR_SAMPLES_CREDIT_TEXT}{' '}
+            <a href={VOCALSET_URL} target="_blank" rel="noopener noreferrer">
+              VocalSet
+            </a>
+            {' · '}
+            <a href={CC_BY_4_URL} target="_blank" rel="noopener noreferrer">
+              CC BY 4.0
+            </a>
+          </p>
+        ) : null}
         {isChoirInstrument(instrument) && voiceLoadFailed ? (
           <p className="playback__error" role="status">
-            Choir Voice could not be loaded (it needs to be downloaded once). Playing with Synth this time; it will try again next time you press Play.
+            {instrument === 'choir-samples' ? 'Choir Samples' : 'Choir Voice'} could not be loaded (it needs to be downloaded once
+            {instrument === 'choir-samples' ? ', about 0.4 MB' : ''}). Playing with Synth this time; it will try again next time you press Play.
           </p>
         ) : null}
 
