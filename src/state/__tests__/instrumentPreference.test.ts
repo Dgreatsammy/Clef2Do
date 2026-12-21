@@ -36,8 +36,8 @@ const throwing = (): Storage =>
 describe('instrument preference (D-068)', () => {
   it('uses its own key and offers the four instruments (Choir Voice added by D-105, experimental Choir Voice 2 after it)', () => {
     expect(INSTRUMENT_STORAGE_KEY).toBe('solfa-studio.instrument');
-    expect([...INSTRUMENT_IDS]).toEqual(['default', 'pipe-organ', 'choir-voice', 'choir-voice-2', 'choir-samples']);
-    expect(INSTRUMENT_LABELS).toEqual({ default: 'Synth (triangle)', 'pipe-organ': 'Pipe Organ', 'choir-voice': 'Choir Voice (prototype)', 'choir-voice-2': 'Choir Voice 2 (trial)', 'choir-samples': 'Choir Samples (trial)' });
+    expect([...INSTRUMENT_IDS]).toEqual(['default', 'pipe-organ', 'choir-voice', 'choir-voice-2', 'choir-samples', 'recorded-choir-baseline']);
+    expect(INSTRUMENT_LABELS).toEqual({ default: 'Synth (triangle)', 'pipe-organ': 'Pipe Organ', 'choir-voice': 'Choir Voice (prototype)', 'choir-voice-2': 'Choir Voice 2 (trial)', 'choir-samples': 'Choir Samples (trial)', 'recorded-choir-baseline': 'Recorded Choir (Baseline)' });
   });
   it('defaults to the original sound when nothing is stored', () => {
     expect(readInstrument(memoryStore())).toBe('default');

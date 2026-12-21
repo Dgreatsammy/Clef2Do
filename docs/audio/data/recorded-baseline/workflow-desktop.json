@@ -1,0 +1,496 @@
+{
+ "desktop": {
+  "layout": {
+   "horizontalOverflow": false,
+   "scrollWidth": 1280,
+   "innerWidth": 1280,
+   "selectWidth": 233,
+   "selectedLabel": "Recorded Choir (Baseline)",
+   "selectTextFits": true,
+   "creditVisible": true,
+   "creditText": "Recorded Choir (Baseline) uses recordings from VocalSet by J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo (ISMIR 2018)",
+   "statusLines": [
+    "Recorded Choir (Baseline) uses recordings from VocalSet by J. Wilkins,",
+    "Recorded Choir (Baseline) is ready."
+   ],
+   "rangeNotice": null,
+   "workers": [
+    "http://localhost:5240/assets/worker-CJWId82U.js"
+   ]
+  },
+  "heapMB": {
+   "beforeChoosing": 5.8,
+   "afterBankDecoded": 6.7,
+   "afterHymnAndStop": 9.1
+  },
+  "hymn": {
+   "tempo": 72,
+   "timeToFirstHighlightMs": 743,
+   "wallSeconds": 52.5,
+   "startsRecorded": 507,
+   "otherKinds": [],
+   "level": {
+    "rms": 0.06370981055815618,
+    "peak": 0.31141993403434753
+   },
+   "longtasks": [
+    {
+     "start": 201.40000000037253,
+     "duration": 66
+    },
+    {
+     "start": 269.20000000018626,
+     "duration": 106
+    },
+    {
+     "start": 1231.5,
+     "duration": 51
+    }
+   ],
+   "highlights": 59,
+   "mainThreadBusySeconds": 1.19,
+   "scriptSeconds": 0.43,
+   "heapMBAfter": 9.1,
+   "errors": []
+  },
+  "highlightSync": {
+   "changes": 57,
+   "tempo": 72,
+   "firstSourceAudioTime": 0.7001587301587302,
+   "firstHighlightAudioTime": 0.6617687074829932,
+   "medianLagMs": 53.6,
+   "p95AbsLagMs": 66.5,
+   "maxAbsLagMs": 67.5
+  },
+  "highlightVsSounds": {
+   "kind": "recorded",
+   "matched": 53,
+   "medianMs": 7.7,
+   "p05Ms": -3.5,
+   "p95Ms": 24
+  },
+  "partsAlone": {
+   "Soprano": {
+    "kinds": {
+     "recorded": 75
+    },
+    "parts": {
+     "0": {
+      "sources": 16,
+      "gain": 1
+     },
+     "1": {
+      "sources": 22,
+      "gain": 0
+     },
+     "2": {
+      "sources": 18,
+      "gain": 0
+     },
+     "3": {
+      "sources": 19,
+      "gain": 0
+     }
+    }
+   },
+   "Alto": {
+    "kinds": {
+     "recorded": 75
+    },
+    "parts": {
+     "0": {
+      "sources": 16,
+      "gain": 0
+     },
+     "1": {
+      "sources": 22,
+      "gain": 1
+     },
+     "2": {
+      "sources": 18,
+      "gain": 0
+     },
+     "3": {
+      "sources": 19,
+      "gain": 0
+     }
+    }
+   },
+   "Tenor": {
+    "kinds": {
+     "recorded": 75
+    },
+    "parts": {
+     "0": {
+      "sources": 16,
+      "gain": 0
+     },
+     "1": {
+      "sources": 22,
+      "gain": 0
+     },
+     "2": {
+      "sources": 18,
+      "gain": 1
+     },
+     "3": {
+      "sources": 19,
+      "gain": 0
+     }
+    }
+   },
+   "Bass": {
+    "kinds": {
+     "recorded": 75
+    },
+    "parts": {
+     "0": {
+      "sources": 16,
+      "gain": 0
+     },
+     "1": {
+      "sources": 22,
+      "gain": 0
+     },
+     "2": {
+      "sources": 18,
+      "gain": 0
+     },
+     "3": {
+      "sources": 19,
+      "gain": 1
+     }
+    }
+   }
+  },
+  "myPart": {
+   "Alto": {
+    "kinds": {
+     "recorded": 56
+    },
+    "parts": {
+     "0": {
+      "sources": 13,
+      "gain": 0
+     },
+     "1": {
+      "sources": 16,
+      "gain": 1
+     },
+     "2": {
+      "sources": 13,
+      "gain": 0
+     },
+     "3": {
+      "sources": 14,
+      "gain": 0
+     }
+    }
+   },
+   "Bass": {
+    "kinds": {
+     "recorded": 56
+    },
+    "parts": {
+     "0": {
+      "sources": 13,
+      "gain": 0
+     },
+     "1": {
+      "sources": 16,
+      "gain": 0
+     },
+     "2": {
+      "sources": 13,
+      "gain": 0
+     },
+     "3": {
+      "sources": 14,
+      "gain": 1
+     }
+    }
+   }
+  },
+  "tempos": {
+   "60": {
+    "timeToFirstHighlightMs": 1103,
+    "sourcesIn6s": 55,
+    "other": [],
+    "preparingShownAfterStart": false
+   },
+   "72": {
+    "timeToFirstHighlightMs": 1529,
+    "sourcesIn6s": 66,
+    "other": [],
+    "preparingShownAfterStart": false
+   },
+   "96": {
+    "timeToFirstHighlightMs": 1493,
+    "sourcesIn6s": 87,
+    "other": [],
+    "preparingShownAfterStart": false
+   },
+   "120": {
+    "timeToFirstHighlightMs": 1463,
+    "sourcesIn6s": 95,
+    "other": [],
+    "preparingShownAfterStart": false
+   }
+  },
+  "loop": {
+   "sources": 258,
+   "passesVisible": 258,
+   "firstStart": 31.59140589569161,
+   "secondPassFirst": 32.59609977324263,
+   "errors": []
+  },
+  "switching": [
+   {
+    "from": "default",
+    "to": "recorded-choir-baseline",
+    "startedAfterSettle": {
+     "recorded": 75
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "recorded-choir-baseline",
+    "to": "default",
+    "startedAfterSettle": {
+     "osc:triangle": 21
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "pipe-organ",
+    "to": "recorded-choir-baseline",
+    "startedAfterSettle": {
+     "recorded": 75
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "recorded-choir-baseline",
+    "to": "pipe-organ",
+    "startedAfterSettle": {
+     "osc:sine": 84
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "choir-samples",
+    "to": "recorded-choir-baseline",
+    "startedAfterSettle": {
+     "recorded": 75
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "recorded-choir-baseline",
+    "to": "choir-samples",
+    "startedAfterSettle": {
+     "buffer@22050": 119
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "choir-voice",
+    "to": "recorded-choir-baseline",
+    "startedAfterSettle": {
+     "recorded": 75
+    },
+    "onlyNewInstrument": true
+   },
+   {
+    "from": "recorded-choir-baseline",
+    "to": "choir-voice-2",
+    "startedAfterSettle": {
+     "osc:sawtooth": 63
+    },
+    "onlyNewInstrument": true
+   }
+  ],
+  "loudnessAfterCycles": {
+   "beforeDb": -23.64,
+   "afterDb": -23.61,
+   "differenceDb": 0.03,
+   "peakBefore": 0.366,
+   "peakAfter": 0.366
+  },
+  "errorsSoFar": [],
+  "alleluia": {
+   "longAndRepeatedNotes": {
+    "kinds": {
+     "recorded": 104
+    },
+    "parts": {
+     "0": {
+      "sources": 16,
+      "gain": 1
+     },
+     "1": {
+      "sources": 32,
+      "gain": 1
+     },
+     "2": {
+      "sources": 29,
+      "gain": 1
+     },
+     "3": {
+      "sources": 27,
+      "gain": 1
+     }
+    }
+   }
+  },
+  "lowAlto": {
+   "title": true,
+   "soloAlto": {
+    "kinds": {
+     "recorded": 89
+    },
+    "parts": {
+     "108": {
+      "sources": 14,
+      "gain": 0
+     },
+     "109": {
+      "sources": 28,
+      "gain": 1
+     },
+     "110": {
+      "sources": 24,
+      "gain": 0
+     },
+     "111": {
+      "sources": 23,
+      "gain": 0
+     }
+    }
+   },
+   "rangeNotice": "Outside the recorded range (more than 1.5 semitones from any note the singers recorded; these notes are played pitch-shifted, so they sound less natural): Alto 22 of 23 notes (up to about 6.7 semitones); Tenor 8 of 23 notes (up to about 1.7 semitones).",
+   "errors": []
+  },
+  "lowBass": {
+   "soloBass": {
+    "kinds": {
+     "recorded": 507
+    },
+    "parts": {
+     "0": {
+      "sources": 116,
+      "gain": 0
+     },
+     "1": {
+      "sources": 130,
+      "gain": 0
+     },
+     "2": {
+      "sources": 127,
+      "gain": 0
+     },
+     "3": {
+      "sources": 134,
+      "gain": 1
+     }
+    }
+   },
+   "note": "Bass alone through the hymn; its lowest note is A-flat 2 (44). The shift amounts of that note are in the fidelity table (report 13.5)."
+  },
+  "offline": {
+   "serviceWorker": {
+    "registered": true,
+    "active": true
+   },
+   "cache": {
+    "cacheNames": [
+     "solfa-studio-33f9eda4279a0a9f",
+     "solfa-recorded-choir-baseline-v1",
+     "solfa-library-v1",
+     "solfa-choir-samples-v1"
+    ],
+    "entries": [
+     "http://localhost:5240/audio/recorded-choir/recorded-choir-baseline.bin"
+    ],
+    "bytes": 8257334
+   },
+   "instrumentRestoredAfterReload": true,
+   "playedOffline": 80,
+   "binRequestsWhileOffline": [],
+   "errors": []
+  },
+  "failurePath": {
+   "shown": [
+    "Recorded Choir (Baseline) could not be loaded: Failed to fetch Nothing will play until it loads; no other instrument is used in its place. Try again"
+   ],
+   "alertAfterPlay": [
+    "Recorded Choir (Baseline) could not be loaded: Failed to fetch Nothing will play until it loads; no other instrument is used in its place. Try again",
+    "Recorded Choir (Baseline) could not be loaded: Failed to fetch"
+   ],
+   "sourcesStarted": {}
+  },
+  "assetsBlocked": {
+   "shown": [
+    "Recorded Choir (Baseline) could not be loaded: Failed to fetch Nothing will play until it loads; no other instrument is used in its place. Try again"
+   ],
+   "alertAfterPlay": [
+    "Recorded Choir (Baseline) could not be loaded: Failed to fetch Nothing will play until it loads; no other instrument is used in its place. Try again",
+    "Recorded Choir (Baseline) could not be loaded: Failed to fetch"
+   ],
+   "sourcesStarted": {},
+   "selectionAfter": "recorded-choir-baseline",
+   "errors": [
+    "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector",
+    "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector"
+   ]
+  },
+  "throttle": {
+   "4x": {
+    "workerThrottle": [
+     {
+      "url": "worker-CJWId82U.js",
+      "ok": false,
+      "error": "Operation is only supported for pages, not workers"
+     }
+    ],
+    "timeToFirstHighlightMs": 848,
+    "longTasks": 0,
+    "longestMs": 0,
+    "longTasksMs": [],
+    "recordedSourcesIn12s": 101,
+    "statusAfter": [
+     "Recorded Choir (Baseline) uses recordings from VocalSet by J",
+     "Recorded Choir (Baseline) is ready.",
+     "Outside the recorded range (more than 1.5 semitones from any"
+    ],
+    "errors": []
+   },
+   "6x": {
+    "workerThrottle": [
+     {
+      "url": "worker-CJWId82U.js",
+      "ok": false,
+      "error": "Operation is only supported for pages, not workers"
+     }
+    ],
+    "timeToFirstHighlightMs": 878,
+    "longTasks": 1,
+    "longestMs": 50,
+    "longTasksMs": [
+     50
+    ],
+    "recordedSourcesIn12s": 101,
+    "statusAfter": [
+     "Recorded Choir (Baseline) uses recordings from VocalSet by J",
+     "Recorded Choir (Baseline) is ready.",
+     "Outside the recorded range (more than 1.5 semitones from any"
+    ],
+    "errors": []
+   }
+  }
+ },
+ "phone": {},
+ "shared": {
+  "assetBytes": 8257334
+ }
+}

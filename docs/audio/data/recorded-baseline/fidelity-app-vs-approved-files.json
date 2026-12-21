@@ -1,0 +1,197 @@
+{
+ "lift": {
+  "seconds": 52.36666666666515,
+  "notes": 388,
+  "ctxRate": 16000,
+  "prepareMsAllParts": 7981,
+  "offlineRenderMs": 1112,
+  "missed": false,
+  "stats": {
+   "buffers": 507,
+   "bufferSeconds": 427.9335625000005,
+   "bufferBytes": 13693874,
+   "liveBuffers": 0,
+   "peakLiveBuffers": 507,
+   "nodes": 1014,
+   "unitsBuilt": 507,
+   "missed": 0
+  },
+  "rows": {
+   "soprano": {
+    "frames": 803,
+    "frameSnrMedianDb": 13.2,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 1.712,
+    "lsdP95Db": 4.24,
+    "lsdMaxDb": 6.32,
+    "toneDiffDb": {
+     "100-250": -0.3,
+     "250-500": -0.26,
+     "500-1k": -0.26,
+     "1k-2k": -0.26,
+     "2k-4k": -0.27,
+     "4k-6k": -0.27,
+     "6k-7.5k": -0.23
+    },
+    "gainApplied": 0.9643,
+    "snrDb": 12.3,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28.26,
+    "activeRmsDbRef": -27.99
+   },
+   "alto": {
+    "frames": 793,
+    "frameSnrMedianDb": 15.2,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 0.618,
+    "lsdP95Db": 4.3,
+    "lsdMaxDb": 7.45,
+    "toneDiffDb": {
+     "100-250": -0.3,
+     "250-500": -0.27,
+     "500-1k": -0.26,
+     "1k-2k": -0.26,
+     "2k-4k": -0.29,
+     "4k-6k": -0.3,
+     "6k-7.5k": -0.29
+    },
+    "gainApplied": 0.9556,
+    "snrDb": 12.4,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28.23,
+    "activeRmsDbRef": -27.97
+   },
+   "tenor": {
+    "frames": 803,
+    "frameSnrMedianDb": 18.1,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 1.789,
+    "lsdP95Db": 4.06,
+    "lsdMaxDb": 5.7,
+    "toneDiffDb": {
+     "100-250": -0.1,
+     "250-500": -0.1,
+     "500-1k": -0.09,
+     "1k-2k": -0.1,
+     "2k-4k": -0.12,
+     "4k-6k": -0.1,
+     "6k-7.5k": -0.09
+    },
+    "gainApplied": 1.0419,
+    "snrDb": 16.5,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28.08,
+    "activeRmsDbRef": -27.98
+   },
+   "bass": {
+    "frames": 807,
+    "frameSnrMedianDb": 16.9,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 0.898,
+    "lsdP95Db": 4.03,
+    "lsdMaxDb": 5.55,
+    "toneDiffDb": {
+     "100-250": -0.14,
+     "250-500": -0.12,
+     "500-1k": -0.12,
+     "1k-2k": -0.12,
+     "2k-4k": -0.13,
+     "4k-6k": -0.12,
+     "6k-7.5k": -0.13
+    },
+    "gainApplied": 0.9439,
+    "snrDb": 15.6,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28.11,
+    "activeRmsDbRef": -27.99
+   },
+   "all_parts_fitted_gain": {
+    "frames": 809,
+    "frameSnrMedianDb": 14.2,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 3.183,
+    "lsdP95Db": 4.67,
+    "lsdMaxDb": 5.42,
+    "toneDiffDb": {
+     "100-250": -0.2,
+     "250-500": -0.2,
+     "500-1k": -0.19,
+     "1k-2k": -0.18,
+     "2k-4k": -0.21,
+     "4k-6k": -0.23,
+     "6k-7.5k": -0.15
+    },
+    "gainApplied": 0.9783,
+    "snrDb": 13.8,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -22.19,
+    "activeRmsDbRef": -22
+   },
+   "all_parts_no_gain_fit": {
+    "frames": 809,
+    "frameSnrMedianDb": 14.2,
+    "framesWithSnrOver40Db": 5.1,
+    "lsdMedianDb": 3.162,
+    "lsdP95Db": 4.68,
+    "lsdMaxDb": 5.38,
+    "toneDiffDb": {
+     "100-250": -0.01,
+     "250-500": 0,
+     "500-1k": 0,
+     "1k-2k": 0.01,
+     "2k-4k": -0.02,
+     "4k-6k": -0.04,
+     "6k-7.5k": 0.04
+    },
+    "gainApplied": 1,
+    "snrDb": 13.7,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -22,
+    "activeRmsDbRef": -22
+   },
+   "allParts_minus_sumOfParts_maxAbs": 5.960464477539063e-8
+  }
+ },
+ "lowalto": {
+  "seconds": 32.7,
+  "notes": 23,
+  "ctxRate": 16000,
+  "prepareMsAllParts": 768,
+  "offlineRenderMs": 55,
+  "missed": false,
+  "stats": {
+   "buffers": 46,
+   "bufferSeconds": 60.242187500000014,
+   "bufferBytes": 1927750,
+   "liveBuffers": 0,
+   "peakLiveBuffers": 46,
+   "nodes": 92,
+   "unitsBuilt": 46,
+   "missed": 0
+  },
+  "rows": {
+   "alto": {
+    "frames": 470,
+    "frameSnrMedianDb": 60.2,
+    "framesWithSnrOver40Db": 91.9,
+    "lsdMedianDb": 0.339,
+    "lsdP95Db": 1.91,
+    "lsdMaxDb": 4.78,
+    "toneDiffDb": {
+     "100-250": -0.01,
+     "250-500": 0,
+     "500-1k": 0,
+     "1k-2k": 0,
+     "2k-4k": -0.01,
+     "4k-6k": 0,
+     "6k-7.5k": -0.04
+    },
+    "gainApplied": 0.9406,
+    "snrDb": 31.5,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28,
+    "activeRmsDbRef": -28
+   }
+  }
+ }
+}

@@ -1,0 +1,314 @@
+{
+ "lift60": {
+  "choices": {},
+  "seconds": 62.7,
+  "notes": 388,
+  "ctxRate": 16000,
+  "prepareMsAllParts": 8164,
+  "offlineRenderMs": 1281,
+  "missed": false,
+  "stats": {
+   "buffers": 0,
+   "bufferSeconds": 1.2723155862204294e-13,
+   "bufferBytes": 0,
+   "liveBuffers": 0,
+   "peakLiveBuffers": 507,
+   "nodes": 1014,
+   "unitsBuilt": 507,
+   "missed": 0,
+   "releasedUnits": 507,
+   "peakBufferBytes": 15998088
+  },
+  "rows": {
+   "soprano": {
+    "frames": 953,
+    "frameSnrMedianDb": 64.6,
+    "framesWithSnrOver40Db": 100,
+    "lsdMedianDb": 0.185,
+    "lsdP95Db": 0.42,
+    "lsdMaxDb": 5.76,
+    "toneDiffDb": {
+     "100-250": 0.03,
+     "250-500": 0.03,
+     "500-1k": 0.03,
+     "1k-2k": 0.04,
+     "2k-4k": 0.04,
+     "4k-6k": 0.02,
+     "6k-7.5k": 0.04
+    },
+    "gainApplied": 1.0074,
+    "snrDb": 64.7,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -27.98,
+    "activeRmsDbRef": -27.98
+   },
+   "alto": {
+    "frames": 946,
+    "frameSnrMedianDb": 64,
+    "framesWithSnrOver40Db": 99,
+    "lsdMedianDb": 0.187,
+    "lsdP95Db": 0.33,
+    "lsdMaxDb": 5.33,
+    "toneDiffDb": {
+     "100-250": 0.03,
+     "250-500": 0.03,
+     "500-1k": 0.04,
+     "1k-2k": 0.04,
+     "2k-4k": 0.04,
+     "4k-6k": 0.03,
+     "6k-7.5k": 0.04
+    },
+    "gainApplied": 0.9898,
+    "snrDb": 38.6,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -27.97,
+    "activeRmsDbRef": -27.97
+   },
+   "tenor": {
+    "frames": 954,
+    "frameSnrMedianDb": 63,
+    "framesWithSnrOver40Db": 98.1,
+    "lsdMedianDb": 0.18,
+    "lsdP95Db": 0.47,
+    "lsdMaxDb": 4.65,
+    "toneDiffDb": {
+     "100-250": 0.02,
+     "250-500": 0.03,
+     "500-1k": 0.04,
+     "1k-2k": 0.03,
+     "2k-4k": 0.03,
+     "4k-6k": 0.02,
+     "6k-7.5k": 0.03
+    },
+    "gainApplied": 1.0704,
+    "snrDb": 32.7,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -27.97,
+    "activeRmsDbRef": -27.97
+   },
+   "bass": {
+    "frames": 968,
+    "frameSnrMedianDb": 36.5,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 0.214,
+    "lsdP95Db": 2.26,
+    "lsdMaxDb": 5.33,
+    "toneDiffDb": {
+     "100-250": -0.1,
+     "250-500": -0.1,
+     "500-1k": -0.1,
+     "1k-2k": -0.05,
+     "2k-4k": -0.09,
+     "4k-6k": -0.09,
+     "6k-7.5k": -0.09
+    },
+    "gainApplied": 0.9602,
+    "snrDb": 15.1,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28.12,
+    "activeRmsDbRef": -27.99
+   },
+   "all_parts_fitted_gain": {
+    "frames": 971,
+    "frameSnrMedianDb": 47.5,
+    "framesWithSnrOver40Db": 85.7,
+    "lsdMedianDb": 0.121,
+    "lsdP95Db": 2.51,
+    "lsdMaxDb": 4.12,
+    "toneDiffDb": {
+     "100-250": -0.01,
+     "250-500": -0.01,
+     "500-1k": 0,
+     "1k-2k": 0.01,
+     "2k-4k": 0,
+     "4k-6k": -0.01,
+     "6k-7.5k": 0
+    },
+    "gainApplied": 1.0166,
+    "snrDb": 20.6,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -22.03,
+    "activeRmsDbRef": -22
+   },
+   "all_parts_no_gain_fit": {
+    "frames": 971,
+    "frameSnrMedianDb": 33.8,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 0.216,
+    "lsdP95Db": 2.51,
+    "lsdMaxDb": 4.13,
+    "toneDiffDb": {
+     "100-250": -0.15,
+     "250-500": -0.15,
+     "500-1k": -0.14,
+     "1k-2k": -0.13,
+     "2k-4k": -0.14,
+     "4k-6k": -0.15,
+     "6k-7.5k": -0.14
+    },
+    "gainApplied": 1,
+    "snrDb": 20.5,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -22.18,
+    "activeRmsDbRef": -22
+   },
+   "allParts_minus_sumOfParts_maxAbs": 5.960464477539063e-8
+  }
+ },
+ "lift120": {
+  "choices": {},
+  "seconds": 31.7,
+  "notes": 388,
+  "ctxRate": 16000,
+  "prepareMsAllParts": 6932,
+  "offlineRenderMs": 639,
+  "missed": false,
+  "stats": {
+   "buffers": 0,
+   "bufferSeconds": 2.318145675417327e-13,
+   "bufferBytes": 0,
+   "liveBuffers": 0,
+   "peakLiveBuffers": 507,
+   "nodes": 1014,
+   "unitsBuilt": 507,
+   "missed": 0,
+   "releasedUnits": 507,
+   "peakBufferBytes": 9323648
+  },
+  "rows": {
+   "soprano": {
+    "frames": 485,
+    "frameSnrMedianDb": 61.4,
+    "framesWithSnrOver40Db": 94.4,
+    "lsdMedianDb": 0.197,
+    "lsdP95Db": 1.43,
+    "lsdMaxDb": 3.26,
+    "toneDiffDb": {
+     "100-250": 0.09,
+     "250-500": 0.06,
+     "500-1k": 0.06,
+     "1k-2k": 0.07,
+     "2k-4k": 0.07,
+     "4k-6k": 0.05,
+     "6k-7.5k": 0.07
+    },
+    "gainApplied": 0.9617,
+    "snrDb": 31.3,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28,
+    "activeRmsDbRef": -27.99
+   },
+   "alto": {
+    "frames": 486,
+    "frameSnrMedianDb": 42.7,
+    "framesWithSnrOver40Db": 95.3,
+    "lsdMedianDb": 0.197,
+    "lsdP95Db": 0.64,
+    "lsdMaxDb": 7.35,
+    "toneDiffDb": {
+     "100-250": 0,
+     "250-500": -0.01,
+     "500-1k": 0.02,
+     "1k-2k": 0.03,
+     "2k-4k": 0.01,
+     "4k-6k": 0.01,
+     "6k-7.5k": 0.01
+    },
+    "gainApplied": 0.9215,
+    "snrDb": 18.9,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -28,
+    "activeRmsDbRef": -27.94
+   },
+   "tenor": {
+    "frames": 487,
+    "frameSnrMedianDb": 63.6,
+    "framesWithSnrOver40Db": 99,
+    "lsdMedianDb": 0.176,
+    "lsdP95Db": 0.34,
+    "lsdMaxDb": 4.09,
+    "toneDiffDb": {
+     "100-250": 0.06,
+     "250-500": 0.06,
+     "500-1k": 0.07,
+     "1k-2k": 0.07,
+     "2k-4k": 0.07,
+     "4k-6k": 0.06,
+     "6k-7.5k": 0.06
+    },
+    "gainApplied": 0.9798,
+    "snrDb": 41.1,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -27.99,
+    "activeRmsDbRef": -27.99
+   },
+   "bass": {
+    "frames": 486,
+    "frameSnrMedianDb": 64.6,
+    "framesWithSnrOver40Db": 99,
+    "lsdMedianDb": 0.146,
+    "lsdP95Db": 0.37,
+    "lsdMaxDb": 3.42,
+    "toneDiffDb": {
+     "100-250": 0.06,
+     "250-500": 0.06,
+     "500-1k": 0.07,
+     "1k-2k": 0.07,
+     "2k-4k": 0.07,
+     "4k-6k": 0.07,
+     "6k-7.5k": 0.07
+    },
+    "gainApplied": 0.8945,
+    "snrDb": 38.3,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -27.99,
+    "activeRmsDbRef": -27.99
+   },
+   "all_parts_fitted_gain": {
+    "frames": 487,
+    "frameSnrMedianDb": 53.7,
+    "framesWithSnrOver40Db": 88.3,
+    "lsdMedianDb": 0.11,
+    "lsdP95Db": 1.78,
+    "lsdMaxDb": 3.86,
+    "toneDiffDb": {
+     "100-250": 0.04,
+     "250-500": 0.04,
+     "500-1k": 0.06,
+     "1k-2k": 0.06,
+     "2k-4k": 0.06,
+     "4k-6k": 0.05,
+     "6k-7.5k": 0.06
+    },
+    "gainApplied": 0.9341,
+    "snrDb": 24.6,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -22.02,
+    "activeRmsDbRef": -22
+   },
+   "all_parts_no_gain_fit": {
+    "frames": 487,
+    "frameSnrMedianDb": 23.3,
+    "framesWithSnrOver40Db": 0,
+    "lsdMedianDb": 0.583,
+    "lsdP95Db": 1.85,
+    "lsdMaxDb": 3.73,
+    "toneDiffDb": {
+     "100-250": 0.63,
+     "250-500": 0.63,
+     "500-1k": 0.65,
+     "1k-2k": 0.65,
+     "2k-4k": 0.65,
+     "4k-6k": 0.64,
+     "6k-7.5k": 0.65
+    },
+    "gainApplied": 1,
+    "snrDb": 20.7,
+    "bestLagSamples": 0,
+    "activeRmsDbApp": -21.42,
+    "activeRmsDbRef": -22
+   },
+   "allParts_minus_sumOfParts_maxAbs": 5.960464477539063e-8
+  }
+ }
+}

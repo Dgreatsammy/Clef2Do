@@ -11,4 +11,9 @@ describe('precacheFiles', () => {
     const files = ['index.html', 'audio/choir-samples/choir-samples.bin', 'assets/choirSamples-abc.js'];
     expect(precacheFiles(files)).toEqual(['index.html', 'assets/choirSamples-abc.js']);
   });
+
+  it('keeps the Recorded Choir (Baseline) bank out of the install as well', () => {
+    const files = ['index.html', 'audio/recorded-choir/recorded-choir-baseline.bin', 'assets/recordedChoirVoice-abc.js'];
+    expect(precacheFiles(files)).toEqual(['index.html', 'assets/recordedChoirVoice-abc.js']);
+  });
 });
