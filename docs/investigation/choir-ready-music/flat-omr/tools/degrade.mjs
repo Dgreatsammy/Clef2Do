@@ -2,7 +2,7 @@
 // usage: node degrade.mjs [--render-dir DIR] [--out DIR] [--sheets sheets.json] [--only ID]
 //   Reads <id>-p<N>.png and <id>.pages from render.mjs (default ../work/render) and writes <id>-scan-p<N>.jpg,
 //   <id>-scan.pdf, and for 1-page sheets <id>-photo-p1.jpg and <id>-photohard-p1.jpg (default ../work/degraded).
-// Provenance: copied from the investigation's omr/degrade.mjs (local scratch folder, not committed; contains no private
+// Provenance: copied from the investigation's omr/degrade.mjs (a local working folder, not committed; contains no private
 // material, only canvas maths on the rendered pages). Changes: configurable paths, shared browser launch, same degradation maths.
 // The images are SIMULATIONS: they are not evidence about real phone photos.
 import fs from 'node:fs'
