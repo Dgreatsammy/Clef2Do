@@ -25,7 +25,7 @@ import { BEAM_SPACING, BEAM_THICKNESS } from '../../staff/layoutPart.ts'
 import type { BarKind } from '../../staff/barlines.ts'
 import { positionY } from '../../staff/staffGeometry.ts'
 import type { StaffClef } from '../../staff/staffGeometry.ts'
-import { followSystem } from '../ScoreView/followScroll.ts'
+import { followSystem, onFollowResume } from '../ScoreView/followScroll.ts'
 import './StaffView.css'
 
 interface StaffViewProps {
@@ -528,7 +528,10 @@ function StaffView({ score, clefScore = null, position = null, partIndices, widt
     const measure = ref.current?.querySelector(`.staff-measure[data-measure-index="${measureIndex}"]`)
     if (measure === null || measure === undefined) return
     const system = measure.closest('svg')
-    followSystem(system ?? measure, system?.nextElementSibling ?? null)
+    const run = (): void => followSystem(system ?? measure, system?.nextElementSibling ?? null)
+    run()
+    // When a pause after scrolling by hand ends, follow the current system once (it scrolls only if that system is out of view).
+    return onFollowResume(run)
   }, [measureIndex, follow, ref])
   const tuplets = score.skippedNotes?.tuplets ?? 0
   const crowded = layout.staves.some((s) => s.voices.length > 2)
