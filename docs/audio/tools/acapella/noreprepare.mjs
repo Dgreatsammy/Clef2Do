@@ -1,6 +1,7 @@
 // "Preparing the choir" must never interrupt a hymn: production build, headless Chromium, status text recorded with timestamps.
 //   node noreprepare.mjs ROOT SCENARIOS [slowFactor] [viewport: desktop|phone]
-// SCENARIOS: comma list of first,pauses,replay,hymn,parts,tempo,loop,switch,probe,offline,long (or "all").
+// SCENARIOS: comma list of first,pauses,replay,hymn,parts,tempo,loop,switch,probe,offline,long,stopwait,switchwait,loopseq,veryslow (or "all": the first eleven;
+// the last four are for a slowed worker: stopwait, switchwait and veryslow need factor >= 14, which makes the first-sound wait long enough to act in).
 // The worker is slowed for real: the built worker script is rewritten on the way in (Playwright route) so that after every slice of
 // work it spins for (factor - 1) times as long as the slice took (a slice is at most 20 ms; idle time is not counted). factor 1 = unmodified. Prints one JSON line per scenario.
 import { readFileSync } from 'node:fs';
@@ -337,6 +338,97 @@ if (scenarios.includes('probe') || scenarios.includes('long')) {
       await stop();
     }
   }
+}
+
+const primaryLabel = () => page.locator('.transport .pb-button--primary').first().textContent();
+const liveText = async () => ((await page.locator('.playback__live').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
+const alerts = () => page.locator('[role=alert], .playback__error').allTextContents();
+
+if (scenarios.includes('stopwait') || scenarios.includes('switchwait')) {
+  // A Play whose first-sound wait is still going, then Stop (or another instrument): the banner must clear and the page must be stopped.
+  for (const kind of ['stopwait', 'switchwait'].filter((k) => scenarios.includes(k))) {
+    await open('#library=lift-every-voice-and-sing');
+    await choose();
+    await tempo(72);
+    const from = await T(() => window.__T.starts.length);
+    await playBtn().click();
+    await page.waitForTimeout(4000);
+    const during = await liveText();
+    const w = await wall();
+    if (kind === 'stopwait') await page.locator('button[aria-label="Stop"]').first().click({ timeout: 5000 });
+    else await page.getByLabel('Instrument').selectOption('default');
+    await page.waitForTimeout(1500);
+    const after = await liveText();
+    const label = await primaryLabel();
+    const stopDisabled = await page.locator('button[aria-label="Stop"]').first().isDisabled().catch(() => null);
+    await page.waitForTimeout(32000);
+    const later = await liveText();
+    const result = { duringWait: during, afterStop: after, primaryButtonAfter: label, stopDisabledAfter: stopDisabled, textAfter32s: later, alertsAfter32s: await alerts(), soundsAfter: (await audioSince(from)).sources, preparingAfterStop: (await statusSince(w)).preparing };
+    if (kind === 'stopwait') {
+      // The plan and its build were kept: the next Play reuses them.
+      await page.getByRole('button', { name: 'Play' }).first().click();
+      const n = await T(() => window.__T.starts.length);
+      const w2 = await wall();
+      await page.waitForFunction((n) => window.__T.starts.length > n, n, { timeout: 120000, polling: 20 });
+      result.nextPlayTtfsMs = Math.round((await T((n) => window.__T.starts[n].wall, n)) - w2);
+      result.workers = await T(() => window.__T.workers);
+    }
+    emit(kind, result);
+    await stop();
+  }
+}
+
+if (scenarios.includes('loopseq')) {
+  // Tempo change at beat X > 0, then Loop over the default range, played through the wrap.
+  await open('#library=lift-every-voice-and-sing');
+  await choose();
+  await tempo(72);
+  const from = await T(() => window.__T.starts.length);
+  const p = await clickPlay();
+  await page.waitForTimeout(4000);
+  await tempo(144);
+  await page.waitForTimeout(3000);
+  await page.locator('label:has-text("Loop") input[type=checkbox]').first().check();
+  const w = await wall();
+  const n0 = await T(() => window.__T.starts.length);
+  await page.waitForTimeout(Number(process.env.LOOP_MS || 50000));
+  const s = await statusSince(w);
+  const firstSound = await T((n) => window.__T.starts[n].wall, p.firstIndex);
+  emit('loopseq', { ...s, sourcesAfterLoopOn: (await T(() => window.__T.starts.length)) - n0, ...(await audioSince(from)), ttfsMs: p.ttfs, firstSoundWall: Math.round(firstSound), workers: await T(() => window.__T.workers) });
+  await stop();
+  await page.locator('label:has-text("Loop") input[type=checkbox]').first().uncheck();
+  await tempo(72);
+}
+
+if (scenarios.includes('veryslow')) {
+  await open('#library=lift-every-voice-and-sing');
+  await choose();
+  await tempo(72);
+  const from = await T(() => window.__T.starts.length);
+  const w = await wall();
+  await playBtn().click();
+  const outcome = await Promise.race([
+    page.waitForFunction((n) => window.__T.starts.length > n, from, { timeout: 180000, polling: 50 }).then(() => 'sound'),
+    page.waitForFunction(() => /Try again/.test(document.body.textContent), null, { timeout: 180000, polling: 50 }).then(() => 'error'),
+  ]).catch(() => 'neither');
+  const waitedMs = Math.round((await wall()) - w);
+  const result = { outcome, waitedMs, status: await liveText(), alerts: await alerts(), primaryButton: await primaryLabel(), tryAgainButton: await page.getByRole('button', { name: 'Try again' }).count() };
+  if (outcome === 'sound') {
+    // It started: now watch it for a while: every silence must be short and explained, or end with the error.
+    const watchStart = await wall();
+    const erred = await page.waitForFunction(() => /Try again/.test(document.body.textContent), null, { timeout: Number(process.env.WATCH_MS || 90000), polling: 50 }).then(() => true, () => false);
+    result.errorAfterFirstSoundMs = erred ? Math.round((await wall()) - w - waitedMs) : null;
+    result.watchedMs = Math.round((await wall()) - watchStart);
+    Object.assign(result, { afterWatch: await liveText(), alertsAfterWatch: await alerts(), statusTexts: (await statusSince(w)).texts, sounds: (await audioSince(from)).sources });
+  }
+  emit('veryslow', result);
+  // Try again works (the page is not stuck): the error goes and a new Play can start.
+  if (outcome === 'error') {
+    await page.getByRole('button', { name: 'Try again' }).first().click();
+    await ready();
+    emit('veryslow-retry', { status: await liveText(), primaryButton: await primaryLabel() });
+  }
+  await stop();
 }
 
 if (scenarios.includes('offline')) {
