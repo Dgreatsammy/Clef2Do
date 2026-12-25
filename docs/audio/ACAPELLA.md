@@ -40,10 +40,24 @@ Full detail, fidelity numbers and listening notes: `RECORDED-CHOIR-REPORT.md` §
   decoded bank (about 13 MB); the file stays in Cache Storage, so choosing ACAPELLA again decodes it from there (about 0.4 s at 1x, measured).
 - The file is checked before it is cached: exact size (8,257,334 bytes), the bank's structure and its SHA-256 (where `crypto.subtle` exists). A truncated or wrong
   download is never stored; a cached copy that fails the check is deleted and downloaded once more. If the worker cannot start or does not answer in 15 s, the page decodes the bank itself.
-- Every wait has a limit: no response or no bytes for 20 s ends a download; a builder that delivers nothing for 20 s ends the preparation.
+- Every wait has a limit: no response or no bytes for 20 s ends a download; a builder that delivers nothing for 20 s ends the preparation; the wait before a Play's first sound ends after 25 s and a catch-up inside a hymn after 11 s when the builder is too slow.
   Each ends with a message and a **Try again** button. ACAPELLA never plays another instrument in its place.
 - A preparation that was replaced by a newer one (another tempo, position or instrument) is ended quietly. Before this change it left a timer
   that rewrote the status to "Preparing the choir: n%" for ever (see the decision entry).
+
+## Playback never prepares again (D-109)
+
+- The plan and its units are kept per score, tempo, loop on or off, loop region and part types. Pause, Resume, Stop then Play, Replay, Solo, My Part and loop passes reuse
+  them: no new plan, no build job, no loader call, no "Preparing the choir". A tempo or loop change, a new score or leaving ACAPELLA plans again (a change while paused frees the old plan at once).
+- A plan up to 48 MB of units (`FULL_BUILD_BYTES`; Lift Every Voice and Sing at 72 BPM is about 41 MB at 48 kHz, all four parts) is built whole and kept. A longer
+  one (Where You Lead, 267 s) is built 40 s ahead of the playing note and played units are let go; its Replay plans again before the first sound. A loop over such a region plans
+  and builds the next pass while the end of this one plays and lets the pass that has played go: at most two plans, about two windows of memory.
+- "Preparing the choir" shows only while a Play waits for its first sound. The wait grows when the device builds slowly (3 s plus the share of the hymn that the measured
+  builder speed cannot make up), but ends after 25 s at the latest: a builder slower than about 0.25 times real time ends it with "this device is too slow to prepare the choir in time" and **Try again**; a faster one starts with 3 s ready.
+- Inside a hymn, a late unit (or a tempo or loop change) makes the music wait for a short lead (3 s plus at most 6 s). After 1 s the page says "Waiting for the choir to catch up…" (a polite live status, no "Preparing"). The wait ends after 11 s at the latest:
+  a builder slower than about 0.25 times real time ends it with the same error and Try again. More than 4 such waits in 15 s also end with the error. ACAPELLA never plays another instrument in its place.
+- Pause and Stop end a wait that is still going (its status clears) and keep the plan; the builder goes on building an unfinished plan so that Resume has material.
+- Browser check: `docs/audio/tools/acapella/noreprepare.mjs ROOT SCENARIOS [slowFactor] [desktop|phone]` records every status change with timestamps and slows the worker for real.
 
 ## Attribution (shown in the app whenever ACAPELLA is selected)
 

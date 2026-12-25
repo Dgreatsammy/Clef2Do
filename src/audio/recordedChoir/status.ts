@@ -1,10 +1,10 @@
 // What ACAPELLA (the recorded choir, internal id recorded-choir-baseline) is doing, for the playback controls. A tiny module with no audio code, so the
 // controls can show the state (and the credit) without loading the instrument's chunk.
-export type RecordedPhase = 'idle' | 'loading' | 'ready' | 'preparing' | 'failed';
+export type RecordedPhase = 'idle' | 'loading' | 'ready' | 'preparing' | 'catching-up' | 'failed';
 
 export interface RecordedStatus {
   readonly phase: RecordedPhase;
-  /** 0..1 while loading or preparing. */
+  /** 0..1 while loading or preparing. "catching-up" (a wait inside a hymn that has sounded) has no bar. */
   readonly progress: number;
   /** Set when `phase` is 'failed': what went wrong, in words for the player. */
   readonly message: string;

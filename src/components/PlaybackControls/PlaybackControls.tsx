@@ -153,7 +153,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   }, [instrument, loadRecorded])
   // Notes the recorded singers never sang within 1.5 semitones are still played (the approved baseline shifts them), and the
   // player is told so per part. Counted from the score and the bank header once the recordings are loaded: no audio work.
-  const recordedLoaded = recordedStatus.phase === 'ready' || recordedStatus.phase === 'preparing'
+  const recordedLoaded = recordedStatus.phase === 'ready' || recordedStatus.phase === 'preparing' || recordedStatus.phase === 'catching-up'
   const [recordedRanges, setRecordedRanges] = useState<{ timeline: typeof timeline; parts: PartRange[] } | null>(null)
   useEffect(() => {
     if (!isRecordedChoir(instrument) || !recordedLoaded) return
@@ -290,8 +290,9 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       }
     }
 
+    let started: boolean
     try {
-      await engine.play()
+      started = await engine.play()
     } catch (error: unknown) {
       // Recorded Choir says exactly why it cannot play (it never plays another instrument instead).
       if (error instanceof RecordedChoirError) recordedErrorRef.current = error.message
@@ -300,6 +301,11 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     }
     if (!alive()) {
       engine.stop()
+      return
+    }
+    // The start was cancelled while it waited (another instrument was chosen): nothing is playing, so the page says so.
+    if (started === false) {
+      dispatch({ type: 'stopped' })
       return
     }
     dispatch({ type: 'playing' })
@@ -533,6 +539,9 @@ function RecordedProgress({ status, liveRef }: { status: ReturnType<typeof getRe
   } else if (status.phase === 'preparing') {
     shown = `Preparing the choir: ${exact}%`
     spoken = `Preparing the choir: ${coarse}%`
+  } else if (status.phase === 'catching-up') {
+    // A wait inside a hymn that has sounded: no percentage and no "Preparing". The region is polite and atomic, so it is read once.
+    shown = 'Waiting for the choir to catch up…'
   } else if (status.phase === 'ready') {
     shown = 'ACAPELLA is ready.'
   }

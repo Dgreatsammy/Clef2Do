@@ -43,6 +43,13 @@ export function setRecordedBank(bank: RecordedBank | null): void {
   setRecordedStatus(bank === null ? { phase: 'idle' } : { phase: 'ready' });
 }
 
+/** For tests: makes `builder` the shared source (a fake that delivers units at a chosen speed). */
+export function setRecordedBuilder(builder: Builder, info: BankInfo): void {
+  current?.builder.dispose();
+  current = { builder, mode: 'page', info };
+  setRecordedStatus({ phase: 'ready' });
+}
+
 export const bankUrl = (): string => `${import.meta.env.BASE_URL}${BANK_PATH}`;
 
 /** `onSource` is told where the bytes come from: this device's cache ('cache') or the network. */
