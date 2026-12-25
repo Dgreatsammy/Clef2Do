@@ -477,8 +477,8 @@ function App(): ReactElement {
     setPick((current) => (source === null ? current : { score: source, index, from: 'solfa' }))
   }, [source])
   const showStaff = viewMode !== 'solfa' && playScore !== null
-  // With both views on screen only the sol-fa view follows playback, so two scrolls never compete.
-  const staffFollows = viewMode === 'staff'
+  // With both views on screen only the staff view follows playback (it is the first one on the page), so two scrolls never compete.
+  const staffFollows = viewMode !== 'solfa'
 
   const chosenPart = source === null || playback.myPart === null ? null : (source.parts[playback.myPart] ?? null)
   const linkPart =
@@ -697,7 +697,7 @@ function App(): ReactElement {
                   view={playView}
                   position={playback.position}
                   showMeasures={viewMode !== 'staff'}
-                  follow={viewMode !== 'both' && onPractise}
+                  follow={viewMode === 'solfa' && onPractise}
                   systems={viewMode === 'solfa'}
                   {...(viewMode === 'solfa' ? {} : { focus, onMeasureSelect: pickFromSolfa })}
                   staff={

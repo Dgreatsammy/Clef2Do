@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure, ViewRow } from '../../presentation/scoreViewModel.ts'
 import { compactColumnWidths } from '../../presentation/compactNotation.ts'
-import { followScrollPaused } from './followScroll.ts'
+import { followSystem } from './followScroll.ts'
 import BeatCell, { FermataGlyph } from './BeatCell.tsx'
 import { markAlText, barSides, endingTitle, markDestinationText, markTitle, orderedMarks } from '../../presentation/markings.ts'
 
@@ -44,28 +44,15 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, fo
     return () => observer.disconnect()
   }, [measure])
 
-  // Follow playback: bring the sounding cell into view only if it is outside the viewport, with a
-  // single scrollIntoView call. It does not move focus. No smooth scrolling when the user prefers
-  // reduced motion.
+  // Follow playback by system (D-108): when the system holding the sounding measure (all four parts of that line) is not wholly
+  // in view, scroll once so it is. It does not move focus, never scrolls while the singer is scrolling by hand, and does not
+  // smooth-scroll when the user prefers reduced motion.
   useEffect(() => {
     if (activeBeat === null || !follow) return
-    // Every row of the measure has a sounding cell. Follow the lowest one when all of them fit in the
-    // viewport, so the floating toolbar and transport bar (scroll-margin on .beat) never cover a
-    // sounding cell of a lower part (D-059); a measure taller than the screen follows its first row.
-    const cells = blockRef.current?.querySelectorAll('[aria-current="true"]')
-    const first = cells?.item(0)
-    const last = cells?.item(cells.length - 1)
-    let cell = first
-    if (first !== null && first !== undefined && last !== null && last !== undefined && typeof last.getBoundingClientRect === 'function') {
-      const span = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top
-      if (span <= window.innerHeight * 0.5) cell = last
-    }
-    if (cell === null || cell === undefined || typeof cell.scrollIntoView !== 'function') return
-    const box = typeof cell.getBoundingClientRect === 'function' ? cell.getBoundingClientRect() : null
-    const inView = box !== null && box.top >= 0 && box.bottom <= window.innerHeight
-    if (followScrollPaused(inView)) return
-    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+    const block = blockRef.current
+    if (block === null) return
+    const system = block.closest('.system')
+    followSystem(system ?? block, system?.nextElementSibling ?? null)
   }, [activeBeat, follow])
 
   // One column width per beat, shared by every part, so beats stay aligned between rows.
