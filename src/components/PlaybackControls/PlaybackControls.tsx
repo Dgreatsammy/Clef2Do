@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { Dispatch, ReactElement } from 'react'
 // engine.ts and synthesiser.ts are reached solely through loadEngine (D-013); only types are imported here.
 import { createAudioContext } from '../../audio/context.ts'
 import { buildTimeline } from '../../audio/timeline.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
+import type { PartRange } from '../../audio/recordedChoir/range.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
-import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, INSTRUMENT_IDS, INSTRUMENT_LABELS, isChoirVowel, isInstrumentId, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
+import { getRecordedStatus, CC_BY_4_URL, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RecordedChoirError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
+import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, hasVowelChoice, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, isRecordedChoir, selectableInstruments, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
 import PartMixer from './PartMixer.tsx'
@@ -85,6 +87,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   const partCount = score.parts.length
   const voices = useMemo(() => score.parts.map((part) => part.voice), [score])
   const [voiceLoadFailed, setVoiceLoadFailed] = useState(false)
+  const recordedStatus = useSyncExternalStore(subscribeRecordedStatus, getRecordedStatus)
   const measureCount = timeline.measureStartBeats.length
 
   useEffect(() => {
@@ -93,7 +96,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   useEffect(() => {
     instrumentRef.current = instrument
     // The vowel is sent only for Choir Voice, so the other instruments see exactly the calls they always did.
-    if (instrument === 'choir-voice') engineRef.current?.setVowel(vowelRef.current)
+    if (isChoirInstrument(instrument)) engineRef.current?.setVowel(vowelRef.current)
     engineRef.current?.setInstrument(instrument)
   }, [instrument])
   // Choosing Choir Voice fetches its chunk at once (a separate file, D-105), so it is cached for offline use
@@ -101,7 +104,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   // the next Play tries the fetch again (see checkChoirChunk, called from startPlayback, and the engine).
   const checkChoirChunk = useCallback((): (() => void) => {
     let current = true
-    import('../../audio/choirVoice.ts').then(
+    const chunk = import('../../audio/choirVoice.ts')
+    chunk.then(
       () => {
         if (current && mountedRef.current) setVoiceLoadFailed(false)
       },
@@ -114,12 +118,42 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     }
   }, [])
   useEffect(() => {
-    if (instrument !== 'choir-voice') return
+    if (!isChoirInstrument(instrument)) return
     return checkChoirChunk()
   }, [instrument, checkChoirChunk])
+  // Choosing ACAPELLA downloads its recordings at once (about 8 MB, first time only) and keeps them for offline
+  // use. Its own status line below shows the progress or the failure; it never falls back to another instrument.
+  const loadRecorded = useCallback((): void => {
+    void import('../../audio/recordedChoir/loader.ts').then((module) => module.loadRecordedSource()).catch(() => undefined)
+  }, [])
+  // The Try again button: drops whatever failed and starts over from the cached (or downloaded) recordings.
+  const retryRecorded = useCallback((): void => {
+    void import('../../audio/recordedChoir/loader.ts').then((module) => module.retryRecordedSource()).catch(() => undefined)
+  }, [])
+  useEffect(() => {
+    if (isRecordedChoir(instrument)) loadRecorded()
+  }, [instrument, loadRecorded])
+  // Notes the recorded singers never sang within 1.5 semitones are still played (the approved baseline shifts them), and the
+  // player is told so per part. Counted from the score and the bank header once the recordings are loaded: no audio work.
+  const recordedLoaded = recordedStatus.phase === 'ready' || recordedStatus.phase === 'preparing'
+  const [recordedRanges, setRecordedRanges] = useState<{ timeline: typeof timeline; parts: PartRange[] } | null>(null)
+  useEffect(() => {
+    if (!isRecordedChoir(instrument) || !recordedLoaded) return
+    let current = true
+    void Promise.all([import('../../audio/recordedChoir/range.ts'), import('../../audio/recordedChoir/loader.ts')])
+      .then(([range, loader]) => {
+        const source = loader.getRecordedSource()
+        if (current && mountedRef.current && source !== null) setRecordedRanges({ timeline, parts: range.rangeReport(timeline, voices, source.info.singerMidis) })
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [instrument, recordedLoaded, timeline, voices])
+  const outOfRange = recordedRanges !== null && recordedRanges.timeline === timeline ? recordedRanges.parts.filter((p) => p.beyond > 0) : []
   useEffect(() => {
     vowelRef.current = vowel
-    if (instrumentRef.current === 'choir-voice') engineRef.current?.setVowel(vowel)
+    if (isChoirInstrument(instrumentRef.current)) engineRef.current?.setVowel(vowel)
   }, [vowel])
 
   // Create and dispose with the component (StrictMode runs this twice; the engine is created later).
@@ -194,7 +228,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     }
     if (engineRef.current === null || resumed !== null) dispatch({ type: 'engineLoading' })
     // A Play with Choir Voice selected retries the chunk fetch if it failed (the engine does the same).
-    if (instrumentRef.current === 'choir-voice') checkChoirChunk()
+    if (isChoirInstrument(instrumentRef.current)) checkChoirChunk()
 
     let engine = engineRef.current
     if (engine === null) {
@@ -222,7 +256,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
         current.loop.enabled ? { startMeasure: current.loop.startMeasure, endMeasure: current.loop.endMeasure } : null,
       )
       created.setMix(current.parts, current.myPart)
-      if (instrumentRef.current === 'choir-voice') created.setVowel(vowelRef.current)
+      if (isChoirInstrument(instrumentRef.current)) created.setVowel(vowelRef.current)
       created.setInstrument(instrumentRef.current)
       engineRef.current = created
       engine = created
@@ -240,8 +274,9 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
 
     try {
       await engine.play()
-    } catch {
-      if (alive()) dispatch({ type: 'failed', message: PLAY_FAILED_MESSAGE })
+    } catch (error: unknown) {
+      // Recorded Choir says exactly why it cannot play (it never plays another instrument instead).
+      if (alive()) dispatch({ type: 'failed', message: error instanceof RecordedChoirError ? error.message : PLAY_FAILED_MESSAGE })
       return
     }
     if (!alive()) {
@@ -381,7 +416,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
               if (isInstrumentId(value)) chooseInstrument(value)
             }}
           >
-            {INSTRUMENT_IDS.map((id) => (
+            {selectableInstruments().map((id) => (
               <option key={id} value={id}>
                 {INSTRUMENT_LABELS[id]}
               </option>
@@ -389,7 +424,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
           </select>
         </div>
 
-        {instrument === 'choir-voice' ? (
+        {hasVowelChoice(instrument) ? (
           <div className="pb-select">
             <label htmlFor={vowelId}>Choir vowel</label>
             <select
@@ -408,7 +443,56 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
             </select>
           </div>
         ) : null}
-        {instrument === 'choir-voice' && voiceLoadFailed ? (
+        {isRecordedChoir(instrument) ? (
+          <>
+            <p className="playback__credit">
+              {RECORDED_CHOIR_CREDIT_TEXT}{' '}
+              <a href={VOCALSET_URL} target="_blank" rel="noopener noreferrer">
+                VocalSet
+              </a>
+              {' · '}
+              <a href={CC_BY_4_URL} target="_blank" rel="noopener noreferrer">
+                CC BY 4.0
+              </a>
+            </p>
+            {recordedStatus.phase === 'loading' ? (
+              <p className="playback__credit" role="status">
+                {recordedStatus.local
+                  ? `Loading the recordings from this device: ${Math.round(recordedStatus.progress * 100)}%`
+                  : `Downloading the recordings: ${Math.round(recordedStatus.progress * 100)}% (about ${Math.round(RECORDED_BANK_BYTES / 1e6)} MB, first time only; they are then kept on this device for offline use).`}
+              </p>
+            ) : null}
+            {recordedStatus.phase === 'preparing' ? (
+              <p className="playback__credit" role="status">
+                Preparing the choir: {Math.round(recordedStatus.progress * 100)}%
+              </p>
+            ) : null}
+            {recordedStatus.phase === 'ready' ? (
+              <p className="playback__credit" role="status">
+                ACAPELLA is ready.
+              </p>
+            ) : null}
+            {outOfRange.length > 0 ? (
+              <p className="playback__credit" data-testid="recorded-range-notice">
+                Outside the recorded range (more than 1.5 semitones from any note the singers recorded; these notes are played
+                pitch-shifted, so they sound less natural):{' '}
+                {outOfRange
+                  .map((p) => `${score.parts[p.partIndex]?.name ?? `Part ${p.partIndex + 1}`} ${p.beyond} of ${p.notes} notes (up to about ${p.maxDistance.toFixed(1)} semitones)`)
+                  .join('; ')}
+                .
+              </p>
+            ) : null}
+            {recordedStatus.phase === 'failed' ? (
+              <p className="playback__error" role="alert">
+                {recordedStatus.message} Nothing will play until it loads; no other instrument is used in its place.{' '}
+                <button type="button" className="pb-button" onClick={retryRecorded}>
+                  Try again
+                </button>
+              </p>
+            ) : null}
+          </>
+        ) : null}
+        {isChoirInstrument(instrument) && voiceLoadFailed ? (
           <p className="playback__error" role="status">
             Choir Voice could not be loaded (it needs to be downloaded once). Playing with Synth this time; it will try again next time you press Play.
           </p>

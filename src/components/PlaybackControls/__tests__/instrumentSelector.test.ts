@@ -88,11 +88,19 @@ describe('instrument selector (D-068)', () => {
     await mount();
     const options = Array.from(select().options).map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
-      ['default', 'Synth (triangle)'],
+      ['recorded-choir-baseline', 'ACAPELLA'],
       ['pipe-organ', 'Pipe Organ'],
-      ['choir-voice', 'Choir Voice (prototype)'],
+      ['default', 'Synth (triangle)'],
     ]);
     expect(select().value).toBe('default');
+  });
+
+  it.each(['choir-voice', 'choir-voice-2', 'choir-samples', 'not-an-instrument'])('a stored hidden instrument (%s) opens on Synth, without error, and Play uses Synth', async (hidden) => {
+    localStorage.setItem(INSTRUMENT_STORAGE_KEY, hidden);
+    await mount();
+    expect(select().value).toBe('default');
+    await play();
+    expect(setInstrument).toHaveBeenLastCalledWith('default');
   });
 
   it('starts on a stored choice', async () => {

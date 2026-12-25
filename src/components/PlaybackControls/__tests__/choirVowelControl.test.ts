@@ -11,7 +11,7 @@ import { DEFAULT_CONVENTIONS } from '../../../presentation/conventions.ts';
 import { buildScoreView } from '../../../presentation/scoreViewModel.ts';
 import type { ScoreView } from '../../../presentation/scoreViewModel.ts';
 import { initialPlaybackState, playbackReducer } from '../../../state/playbackState.ts';
-import { CHOIR_VOWEL_STORAGE_KEY, INSTRUMENT_STORAGE_KEY } from '../../../state/instrumentPreference.ts';
+import { CHOIR_VOWEL_STORAGE_KEY, INSTRUMENT_STORAGE_KEY, selectableInstruments, setSelectableInstrumentsForTest } from '../../../state/instrumentPreference.ts';
 import type { EngineModule, InstrumentId, PlaybackEngine } from '../../../audio/types.ts';
 import PlaybackControls from '../PlaybackControls.tsx';
 
@@ -47,6 +47,8 @@ function Host(): ReactElement {
 
 beforeEach(async () => {
   localStorage.clear();
+  // Choir Voice is not offered in production (D-107); its vowel control is still tested, so these tests offer it again.
+  setSelectableInstrumentsForTest([...selectableInstruments(), 'choir-voice']);
   const loaded = await loadSampleScore('alleluia');
   if (!loaded.ok) throw new Error(loaded.error.message);
   score = loaded.value;
@@ -64,6 +66,7 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(() => {
+  setSelectableInstrumentsForTest(null);
   act(() => root.unmount());
   container.remove();
   localStorage.clear();

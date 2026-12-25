@@ -74,6 +74,34 @@ function cellAt(timeline: Timeline, beat: number): BeatPosition {
   return entry === undefined ? { measureIndex: 0, beatIndex: 0 } : { measureIndex: entry.measureIndex, beatIndex: entry.beatIndex };
 }
 
+/** The beats one pass plays: the whole score, or the loop's measures (shared with the recorded-choir planner). */
+export function regionOf(timeline: Timeline, loop: LoopRange | null): { start: number; end: number } {
+  const count = timeline.measureStartBeats.length;
+  if (loop === null || count === 0) return { start: 0, end: timeline.totalBeats };
+  const first = clamp(Math.floor(loop.startMeasure), 0, count - 1);
+  const last = clamp(Math.floor(loop.endMeasure), first, count - 1);
+  const { playOrder, slotStartBeats } = timeline;
+  if (playOrder !== undefined && slotStartBeats !== undefined) {
+    // With repeats or navigation (D-062) a measure may sound several times. A loop is one pass
+    // through its range: from the first pass of its first measure to the end of the first pass of
+    // its last measure after that. A range that is never played loops the whole score.
+    const firstSlot = playOrder.indexOf(first);
+    let lastSlot = -1;
+    for (let i = Math.max(firstSlot, 0); firstSlot >= 0 && i < playOrder.length; i++) {
+      if (playOrder[i] === last) {
+        lastSlot = i;
+        break;
+      }
+    }
+    if (firstSlot < 0 || lastSlot < 0) return { start: 0, end: timeline.totalBeats };
+    return { start: slotStartBeats[firstSlot] ?? 0, end: slotStartBeats[lastSlot + 1] ?? timeline.totalBeats };
+  }
+  return {
+    start: timeline.measureStartBeats[first] ?? 0,
+    end: timeline.measureStartBeats[last + 1] ?? timeline.totalBeats,
+  };
+}
+
 export function createScheduler(options: SchedulerOptions): Scheduler {
   const { timeline, clock, sink, setTimer, clearTimer, onBeat, onEnd } = options;
   const lookahead = options.lookahead ?? 0.25;
@@ -96,30 +124,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   let lastCell: BeatPosition | null = null;
 
   function region(): { start: number; end: number } {
-    const count = timeline.measureStartBeats.length;
-    if (loop === null || count === 0) return { start: 0, end: timeline.totalBeats };
-    const first = clamp(Math.floor(loop.startMeasure), 0, count - 1);
-    const last = clamp(Math.floor(loop.endMeasure), first, count - 1);
-    const { playOrder, slotStartBeats } = timeline;
-    if (playOrder !== undefined && slotStartBeats !== undefined) {
-      // With repeats or navigation (D-062) a measure may sound several times. A loop is one pass
-      // through its range: from the first pass of its first measure to the end of the first pass of
-      // its last measure after that. A range that is never played loops the whole score.
-      const firstSlot = playOrder.indexOf(first);
-      let lastSlot = -1;
-      for (let i = Math.max(firstSlot, 0); firstSlot >= 0 && i < playOrder.length; i++) {
-        if (playOrder[i] === last) {
-          lastSlot = i;
-          break;
-        }
-      }
-      if (firstSlot < 0 || lastSlot < 0) return { start: 0, end: timeline.totalBeats };
-      return { start: slotStartBeats[firstSlot] ?? 0, end: slotStartBeats[lastSlot + 1] ?? timeline.totalBeats };
-    }
-    return {
-      start: timeline.measureStartBeats[first] ?? 0,
-      end: timeline.measureStartBeats[last + 1] ?? timeline.totalBeats,
-    };
+    return regionOf(timeline, loop);
   }
 
   function beatAt(time: number): number {
@@ -138,13 +143,15 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   }
 
   /** Schedules one note, cut at `limit` (the end of the region) and starting at `from` if already begun. */
-  function emit(partIndex: number, note: TimelineNote, from: number, limit: number): void {
+  function emit(partIndex: number, note: TimelineNote, noteIndex: number, from: number, limit: number): void {
     const startBeat = Math.max(note.startBeat, from);
     const endBeat = Math.min(note.startBeat + note.lengthBeats, limit);
     if (endBeat - startBeat <= EPSILON) return;
     const secondsPerBeat = 60 / bpm;
     let startTime = cursorTime + (startBeat - cursor) * secondsPerBeat;
     let duration = (endBeat - startBeat) * secondsPerBeat;
+    // Seconds cut from the front of the note (a note under way at a pass start, or one that is late); see ScheduledNote.skipped.
+    let skipped = (startBeat - note.startBeat) * secondsPerBeat;
     if (note.repeatsNext === true && endBeat >= note.startBeat + note.lengthBeats - EPSILON) {
       duration -= Math.min(REPEAT_GAP, duration * 0.35);
     }
@@ -155,17 +162,18 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (startTime + duration <= now + EPSILON) return;
     if (startTime < now) {
       duration -= now - startTime;
+      skipped += now - startTime;
       startTime = now;
     }
-    sink.schedule({ partIndex, frequency: note.frequency, startTime, duration });
+    sink.schedule({ partIndex, frequency: note.frequency, startTime, duration, noteIndex, skipped });
   }
 
   /** At a pass start (play, seek, loop wrap), sound the remainder of notes already under way. */
   function emitHeldNotes(limit: number): void {
     for (const part of timeline.parts) {
-      for (const note of part.notes) {
+      for (const [index, note] of part.notes.entries()) {
         if (note.startBeat >= cursor - EPSILON) break;
-        if (note.startBeat + note.lengthBeats > cursor + EPSILON) emit(part.partIndex, note, cursor, limit);
+        if (note.startBeat + note.lengthBeats > cursor + EPSILON) emit(part.partIndex, note, index, cursor, limit);
       }
     }
   }
@@ -196,7 +204,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
         for (let i = lowerBound(part.notes, cursor - EPSILON); i < part.notes.length; i++) {
           const note = part.notes[i];
           if (note === undefined || note.startBeat >= windowEnd - EPSILON) break;
-          emit(part.partIndex, note, cursor, end);
+          emit(part.partIndex, note, i, cursor, end);
         }
       }
       cursorTime += (windowEnd - cursor) * secondsPerBeat;

@@ -6,4 +6,9 @@ describe('precacheFiles', () => {
     const files = ['index.html', 'library/catalogue.json', 'library/abendbild-12e2b96f.mxl', 'library/amazing-grace-0a1b2c3d.musicxml', 'assets/a.js', 'samples/x.mxl'];
     expect(precacheFiles(files)).toEqual(['index.html', 'library/catalogue.json', 'assets/a.js', 'samples/x.mxl']);
   });
+
+  it('keeps the ACAPELLA recordings out of the install: they are fetched when that instrument is chosen', () => {
+    const files = ['index.html', 'audio/recorded-choir/recorded-choir-baseline.bin', 'assets/voice-abc.js', 'assets/worker-abc.js'];
+    expect(precacheFiles(files)).toEqual(['index.html', 'assets/voice-abc.js', 'assets/worker-abc.js']);
+  });
 });

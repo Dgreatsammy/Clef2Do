@@ -1,21 +1,53 @@
-// The selectable playback instrument (D-068), stored like the theme (D-064): one localStorage key, a validated
+// The selectable playback instrument (D-068, D-107), stored like the theme (D-064): one localStorage key, a validated
 // value, reads and writes never throw. The default is the original synthesiser voice.
 import { useCallback, useState } from 'react';
 import type { ChoirVowel, InstrumentId } from '../audio/types.ts';
 
 export const INSTRUMENT_STORAGE_KEY = 'solfa-studio.instrument';
 
-export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice'] as const satisfies readonly InstrumentId[];
+/** Every instrument id the engine knows. Choir Voice stays here (its code and tests are kept) but is not offered in production. */
+export const INSTRUMENT_IDS = ['default', 'pipe-organ', 'choir-voice', 'recorded-choir-baseline'] as const satisfies readonly InstrumentId[];
 export const DEFAULT_INSTRUMENT: InstrumentId = 'default';
+
+/** The production selector, in order (D-107): ACAPELLA, Pipe Organ, Synth. A stored id outside this list falls back to the default. */
+export const SELECTABLE_INSTRUMENT_IDS: readonly InstrumentId[] = ['recorded-choir-baseline', 'pipe-organ', 'default'];
+let selectable: readonly InstrumentId[] = SELECTABLE_INSTRUMENT_IDS;
+
+/** The instruments the selector offers and the stored preference may name. */
+export const selectableInstruments = (): readonly InstrumentId[] => selectable;
+
+/** For tests of the hidden instruments only (Choir Voice): offers a different list. Pass null to restore production. */
+export function setSelectableInstrumentsForTest(ids: readonly InstrumentId[] | null): void {
+  selectable = ids ?? SELECTABLE_INSTRUMENT_IDS;
+}
+
+export const RECORDED_CHOIR_NAME = 'ACAPELLA';
 
 export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
   default: 'Synth (triangle)',
   'pipe-organ': 'Pipe Organ',
   'choir-voice': 'Choir Voice (prototype)',
+  'recorded-choir-baseline': RECORDED_CHOIR_NAME,
 };
 
+/** True for an instrument the player may use now (known and offered). A stored hidden or unknown id is not. */
 export function isInstrumentId(value: unknown): value is InstrumentId {
-  return typeof value === 'string' && (INSTRUMENT_IDS as readonly string[]).includes(value);
+  return typeof value === 'string' && (selectable as readonly string[]).includes(value);
+}
+
+/** The synthesised Choir Voice: voices only, loaded lazily the first time it is chosen (not offered in production). */
+export function isChoirInstrument(id: InstrumentId): boolean {
+  return id === 'choir-voice';
+}
+
+/** ACAPELLA: recordings of two singers per part, planned and mixed by the approved baseline renderer. */
+export function isRecordedChoir(id: InstrumentId): boolean {
+  return id === 'recorded-choir-baseline';
+}
+
+/** The synthesised Choir Voice sings Ah, Oo or Mm. ACAPELLA is recordings of "ah" only, so it has no vowel control. */
+export function hasVowelChoice(id: InstrumentId): boolean {
+  return id === 'choir-voice';
 }
 
 function storage(): Storage | null {
