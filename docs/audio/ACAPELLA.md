@@ -45,6 +45,17 @@ Full detail, fidelity numbers and listening notes: `RECORDED-CHOIR-REPORT.md` §
 - A preparation that was replaced by a newer one (another tempo, position or instrument) is ended quietly. Before this change it left a timer
   that rewrote the status to "Preparing the choir: n%" for ever (see the decision entry).
 
+## Playback never prepares again (D-109)
+
+- The plan and its units are kept per score, tempo, loop region and part types. Pause, Resume, Stop then Play, Replay, Solo, My Part and loop passes reuse
+  them: no new plan, no build job, no loader call, no "Preparing the choir". A tempo or loop change, a new score or leaving ACAPELLA plans again.
+- A plan up to 48 MB of units (`FULL_BUILD_BYTES`; Lift Every Voice and Sing at 72 BPM is about 41 MB at 48 kHz, all four parts) is built whole and kept. A longer
+  one (Where You Lead, 267 s) is built 40 s ahead of the playing note and played units are let go; its Replay plans again before the first sound.
+- "Preparing the choir" shows only while a Play waits for its first sound. The wait grows when the device builds slowly (3 s plus the share of the hymn that the measured
+  builder speed cannot make up), so a slow phone waits once at the start instead of running dry mid-hymn. If a unit is still late during playback, the music waits
+  quietly (no banner) for a bigger lead; repeated waits end with the error and Try again.
+- Browser check: `docs/audio/tools/acapella/noreprepare.mjs ROOT SCENARIOS [slowFactor] [desktop|phone]` records every status change with timestamps and slows the worker for real.
+
 ## Attribution (shown in the app whenever ACAPELLA is selected)
 
 > ACAPELLA uses recordings from VocalSet by J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo (ISMIR 2018), licensed CC BY 4.0.

@@ -255,7 +255,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
    * Plans the pass (waiting until the first seconds of every voice are built) and starts the scheduler. Anything that goes wrong
    * is thrown to the caller; nothing else plays instead.
    */
-  async function startRecorded(fromBeat: number | undefined): Promise<void> {
+  async function startRecorded(fromBeat: number | undefined, quiet = false): Promise<void> {
     const epoch = ++recordedEpoch;
     instrument = RECORDED;
     try {
@@ -272,7 +272,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     if (sched.isPlaying() && fromBeat === undefined) return;
     const want = fromBeat ?? sched.getPosition().beat;
     try {
-      await voice.prepare({ timeline: score, partVoices, bpm: tempo, loop, fromBeat: want });
+      await voice.prepare({ timeline: score, partVoices, bpm: tempo, loop, fromBeat: want, quiet });
     } catch (error: unknown) {
       // A wait replaced by a newer one (another position, tempo or instrument) is not a failure.
       if (error instanceof RecordedCancelled || epoch !== recordedEpoch) return;
@@ -286,8 +286,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   }
 
   /** The same, started by the engine itself (tempo, loop or instrument change, planner behind): a failure ends playback. */
-  function restartRecorded(): void {
-    startRecorded(undefined).then(
+  function restartRecorded(quiet = false): void {
+    startRecorded(undefined, quiet).then(
       () => {
         rebuffering = false;
       },
@@ -326,7 +326,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       }
       scheduler.pause();
       cancelAll();
-      restartRecorded();
+      // A catch-up inside a hymn that has sounded: no "Preparing the choir" (that is only for the wait before a Play's first sound).
+      restartRecorded(true);
     });
   }
 

@@ -1660,15 +1660,23 @@ These items must not be implemented until each is resolved. When a decision is m
 | **Rationale** | Following the lowest sounding note with `scrollIntoView({block:'nearest'})` put the active system at the bottom edge, cut off its lower parts, and in the combined view never scrolled. |
 | **Impact** | `src/components/ScoreView/followScroll.ts`, `MeasureBlock.tsx`, `StaffView.tsx`, `src/App.tsx`. |
 
+### D-109 — ACAPELLA prepares once; "Preparing the choir" only before a Play's first sound
+
+| Field | Value |
+|---|---|
+| **Decision** | (1) A plan (the notes of the pass for one score, tempo, loop region and part types) is made once and kept. Pause, Resume, Stop then Play, Replay, Solo, My Part and a loop wrap reuse it and its units; none starts a new plan or a build job, touches the loader, or sets "Preparing". Only a new score, a tempo change, a loop change, a seek outside the built part or leaving ACAPELLA plans again. (2) A plan whose units fit `FULL_BUILD_BYTES` (48 MB of 16-bit samples at the context rate; Lift Every Voice and Sing, 52 s, 4 parts, is about 41 MB at 48 kHz) is built whole and kept, muted parts included, so un-muting never waits. A larger plan (Where You Lead, 267 s, 76 MB estimated) is built in a window of 40 s ahead of the playing note, units that have played are let go, and its Replay plans again before the first sound. (3) "Preparing the choir" shows only while a Play waits for its first sound. The wait is `START_LEAD` (3 s of every voice) plus the part of the hymn that a builder slower than 1.5 times playback cannot make up while playing, from the speed measured over the last seconds of units arriving. A Resume or Replay of a plan that has already sounded needs only the 3 s. (4) If a unit is still missing during playback (the device slowed down), the engine pauses, waits for a bigger lead with no "Preparing" status and measures again, then resumes. More than 4 such waits in 15 s, or no unit for 20 s, ends with the existing error and Try again; no other instrument plays. (5) Pause and Stop no longer switch the builder off, so a plan that is not finished goes on building. (6) One AudioContext and one worker per visit; leaving ACAPELLA still releases the worker and the decoded bank (D-107). |
+| **Rationale** | Owner report: "Preparing the choir" returned on Play and two or three times during a hymn, each time pausing the music. Causes found: every Play set "Preparing" and re-planned, because played units were released after 20 s of look-ahead and a Stop then Play (or Replay) started before them; the builder only worked 20 s ahead, so a builder under 1 times real time ran out of units and the engine re-prepared mid-hymn, with the banner. Reproduced on the production build at 14 times slower worker CPU (2 appearances mid-hymn, 377 of 507 sources) and in a unit test with a builder at 0.3 and 0.5 times real time. |
+| **Impact** | `src/audio/recordedChoir/voice.ts`, `loader.ts` (test seam `setRecordedBuilder`), `src/audio/engine.ts`. Unit contents unchanged (byte-identical hashes, 507 and 140 units). Memory: about +37 MB of units kept for a hymn the size of Lift (peak renderer RSS 325 MB against 294 MB; 172 MB for the page alone). Tests: `recordedChoirNoReprepare.test.ts`; browser script `docs/audio/tools/acapella/noreprepare.mjs`. Not verified on a real phone. |
+
 ## Decision Count Summary
 
 Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 91 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-108) |
+| Accepted | 92 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-109) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 15 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-020 – U-024) |
 | Resolved | 2 (U-004, by D-058; U-017, by D-106) |
-| **Total entries** | **125** |
+| **Total entries** | **126** |

@@ -15,7 +15,7 @@ import { getRecordedStatus, RecordedChoirError } from '../recordedChoir/status.t
 import { createEngine } from '../engine.ts';
 import { createScheduler } from '../scheduler.ts';
 import { runImportPipeline } from '../../import/pipeline.ts';
-import { BUILD_AHEAD, createRecordedChoirVoice } from '../recordedChoir/voice.ts';
+import { createRecordedChoirVoice, FULL_BUILD_BYTES } from '../recordedChoir/voice.ts';
 import { FakeContext, FakeGain, FakeBufferSource } from './fakeAudio.ts';
 
 // These tests build real baseline voices from the shipped bank (several seconds of CPU per engine on a slow machine), so the
@@ -337,47 +337,43 @@ describe('tempo, loop and seeking', () => {
 });
 
 describe('memory on a long score (Lift Every Voice and Sing, 52 s at 72 BPM)', () => {
-  it('builds at most BUILD_AHEAD seconds ahead, lets played units go, and a new Play from the start plans again with nothing missed', async () => {
+  async function lift(): Promise<{ timeline: Timeline; partVoices: Score['parts'][number]['voice'][]; parts: number }> {
     const result = await runImportPipeline(new File([new Uint8Array(readFileSync(join(process.cwd(), 'public/library/lift-every-voice-and-sing-7606a3f0.mxl')))], 'lift.mxl'));
     if (!result.ok) throw new Error(result.error.message);
-    const lift = buildTimeline(result.value);
-    const partVoices = result.value.parts.map((p) => p.voice);
+    return { timeline: buildTimeline(result.value), partVoices: result.value.parts.map((p) => p.voice), parts: result.value.parts.length };
+  }
+
+  it('builds the whole hymn once (about 41 MB), keeps it, and Replay and Resume reuse it with nothing missed', async () => {
+    const { timeline: tl, partVoices, parts } = await lift();
     const context = new FakeContext();
-    const dests = result.value.parts.map(() => context.createGain());
+    const dests = Array.from({ length: parts }, () => context.createGain());
     const voice = createRecordedChoirVoice(context as unknown as BaseAudioContext, dests as unknown as AudioNode[], bank);
-    const request = { timeline: lift, partVoices, bpm: 72, loop: null, fromBeat: 0 };
+    const request = { timeline: tl, partVoices, bpm: 72, loop: null, fromBeat: 0 };
     await drive(voice.prepare(request));
-    // Left alone, the builder stops near the horizon instead of building the whole hymn.
-    for (let i = 0; i < 400; i++) await vi.advanceTimersByTimeAsync(5);
-    const idle = voice.builtUntil();
-    expect(idle).toBeGreaterThan(BUILD_AHEAD - 1);
-    expect(idle).toBeLessThan(BUILD_AHEAD + 8);
-    const scheduled: number[] = [];
+    // Left alone, the builder goes on to the end of the hymn.
+    for (let i = 0; i < 4000 && voice.builtUntil() < 52; i++) await vi.advanceTimersByTimeAsync(5);
+    expect(voice.builtUntil()).toBeGreaterThan(51);
+    const built = voice.stats();
+    expect(built.bufferBytes).toBeLessThan(FULL_BUILD_BYTES);
+    expect(built.bufferBytes).toBeGreaterThan(30e6);
     const scheduler = createScheduler({
-      timeline: lift,
+      timeline: tl,
       clock: { now: () => context.currentTime },
-      sink: { schedule: (n) => (scheduled.push(n.startTime), voice.play(n)), cancelAll: () => undefined },
+      sink: { schedule: (n) => voice.play(n), cancelAll: () => undefined },
       setTimer: (run, ms) => globalThis.setTimeout(run, ms),
       clearTimer: (h) => globalThis.clearTimeout(h as number),
       tempo: 72,
     });
     voice.beginPass();
     scheduler.play(0);
-    await step(40, context);
-    const mid = voice.stats();
-    // The horizon followed the playing position, units that had played were let go, and nothing was missing.
-    expect(voice.builtUntil()).toBeGreaterThan(40);
-    expect(mid.releasedUnits).toBeGreaterThan(100);
-    expect(mid.missed).toBe(0);
-    expect(mid.bufferBytes).toBeLessThan(mid.peakBufferBytes);
-    await step(16, context);
+    await step(56, context);
     const end = voice.stats();
     expect(end.missed).toBe(0);
-    expect(voice.takeMissed()).toBe(false);
-    // Peak memory of the units: well under the whole hymn's units at this rate (about 41 MB at 48 kHz, report 13).
-    expect(end.peakBufferBytes).toBeLessThan(28e6);
-    // Play again from the start: the played units are gone, so the plan is made again, and every note finds its units.
+    expect(end.releasedUnits).toBe(0);
+    expect(end.unitsBuilt).toBe(built.unitsBuilt);
+    // Play again from the start: the same plan and units, no new building.
     await drive(voice.prepare(request));
+    expect(voice.stats().unitsBuilt).toBe(built.unitsBuilt);
     const before = context.bufferSources.length;
     voice.beginPass();
     scheduler.play(0);
