@@ -35,8 +35,11 @@ Full detail, fidelity numbers and listening notes: `RECORDED-CHOIR-REPORT.md` §
 
 - Choosing ACAPELLA fetches the bank at once (not at first Play). It is stored in its own Cache API cache, so it is downloaded once and works
   offline. The service worker does not precache it (`build/serviceWorkerPlugin.ts`).
-- The bytes are transferred (not copied) to a module worker, decoded once, and the decoded bank stays in the worker for the whole visit. Later plays,
-  tempo changes and scores reuse it. If the worker cannot start or does not answer in 15 s, the page decodes the bank itself.
+- The bytes are transferred (not copied) to a module worker, decoded once, and the decoded bank stays in the worker while ACAPELLA is the chosen instrument. Later plays,
+  tempo changes and scores reuse it. Choosing another instrument, closing the engine or leaving the page cancels a load in flight, terminates the worker and drops the
+  decoded bank (about 13 MB); the file stays in Cache Storage, so choosing ACAPELLA again decodes it from there (about 0.4 s at 1x, measured).
+- The file is checked before it is cached: exact size (8,257,334 bytes), the bank's structure and its SHA-256 (where `crypto.subtle` exists). A truncated or wrong
+  download is never stored; a cached copy that fails the check is deleted and downloaded once more. If the worker cannot start or does not answer in 15 s, the page decodes the bank itself.
 - Every wait has a limit: no response or no bytes for 20 s ends a download; a builder that delivers nothing for 20 s ends the preparation.
   Each ends with a message and a **Try again** button. ACAPELLA never plays another instrument in its place.
 - A preparation that was replaced by a newer one (another tempo, position or instrument) is ended quietly. Before this change it left a timer

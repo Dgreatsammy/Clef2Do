@@ -4,16 +4,19 @@
 //    leaves it alone (the cache name does not start with the app cache prefix).
 //  - The bank is decoded by a Web Worker where the browser has module workers (the page stays free for the controls and
 //    the highlight); otherwise, or if the worker cannot start, by the page itself, in small slices.
-//  - A damaged download or cached copy is rejected by the decoder (never played as noise); a bad cached copy is
-//    removed and fetched again once.
-//  - The downloaded bytes are handed to the worker (transferred, not copied) and decoded once; the decoded bank stays in the worker for
-//    the whole visit and is reused by every play, tempo change and score (`current`).
+//  - The default fetcher checks the bytes (the exact size, the bank's structure, and its SHA-256) BEFORE they are cached, so a truncated
+//    or wrong file is never stored; a cached copy that fails the same check is removed and fetched again once. The decoder still rejects
+//    any damage that is left (never played as noise).
+//  - `releaseRecordedSource` (leaving ACAPELLA, closing the engine, leaving the page) cancels a load in flight, terminates the worker and
+//    drops the decoded bank (about 13 MB). The file stays in Cache Storage, so choosing ACAPELLA again decodes it from there.
+//  - The downloaded bytes are handed to the worker (transferred, not copied) and decoded once; the decoded bank stays in the worker while
+//    ACAPELLA is the chosen instrument and is reused by every play, tempo change and score (`current`), until `releaseRecordedSource`.
 //  - Every wait has a watchdog (no bytes, no reply from the worker), so nothing can wait for ever.
 //  - A failure is reported (status 'failed') and thrown as RecordedChoirError. Nothing else plays in its place. `loadRecordedSource`
 //    tries again on the next call; `retryRecordedSource` drops what was built and starts over (the Try again button).
 import { BANK_CACHE_NAME, BANK_PATH, decodeBank, inspectBank, type BankInfo, type RecordedBank } from './bank.ts';
 import { UnitBuilder, type Builder } from './builder.ts';
-import { RECORDED_BANK_BYTES, RecordedChoirError, setRecordedStatus } from './status.ts';
+import { RECORDED_BANK_BYTES, RECORDED_BANK_SHA256, RecordedCancelled, RecordedChoirError, setRecordedStatus } from './status.ts';
 
 export interface RecordedSource {
   readonly builder: Builder;
@@ -25,6 +28,11 @@ export interface RecordedSource {
 
 let current: RecordedSource | null = null;
 let loading: Promise<RecordedSource> | null = null;
+/** Bumped by every release; a load that started under an older number is cancelled and throws its result away. */
+let generation = 0;
+let abort: AbortController | null = null;
+
+const cancelled = (): RecordedCancelled => new RecordedCancelled('ACAPELLA loading was cancelled.');
 
 export const getRecordedSource = (): RecordedSource | null => current;
 
@@ -38,7 +46,7 @@ export function setRecordedBank(bank: RecordedBank | null): void {
 export const bankUrl = (): string => `${import.meta.env.BASE_URL}${BANK_PATH}`;
 
 /** `onSource` is told where the bytes come from: this device's cache ('cache') or the network. */
-export type BankFetcher = (url: string, onProgress: (fraction: number) => void, forceNetwork: boolean, onSource?: (from: 'cache' | 'network') => void) => Promise<ArrayBuffer>;
+export type BankFetcher = (url: string, onProgress: (fraction: number) => void, forceNetwork: boolean, onSource?: (from: 'cache' | 'network') => void, signal?: AbortSignal) => Promise<ArrayBuffer>;
 
 /** Milliseconds without a byte (or without a response) after which a download is given up. */
 export const DOWNLOAD_STALL_MS = 20000;
@@ -79,7 +87,21 @@ async function readWithProgress(response: Response, onProgress: (fraction: numbe
   return all.buffer;
 }
 
-export const defaultFetcher: BankFetcher = async (url, onProgress, forceNetwork, onSource) => {
+/**
+ * Checks the released bank before it is cached or used: exact size, the bank's structure (header, file table, lengths), and its
+ * SHA-256 (where the browser offers `crypto.subtle`, which needs a secure context). Throws a message in words on any mismatch.
+ */
+export async function verifyBank(buffer: ArrayBuffer): Promise<void> {
+  if (buffer.byteLength !== RECORDED_BANK_BYTES) throw new Error(`the recordings are incomplete or the wrong file (${buffer.byteLength} of ${RECORDED_BANK_BYTES} bytes)`);
+  inspectBank(buffer);
+  const subtle = typeof crypto === 'undefined' ? undefined : crypto.subtle;
+  if (subtle === undefined) return;
+  const digest = new Uint8Array(await subtle.digest('SHA-256', buffer));
+  const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== RECORDED_BANK_SHA256) throw new Error('the recordings are damaged (checksum mismatch)');
+}
+
+export const defaultFetcher: BankFetcher = async (url, onProgress, forceNetwork, onSource, signal) => {
   let store: Cache | null = null;
   try {
     if (typeof caches !== 'undefined') {
@@ -87,35 +109,56 @@ export const defaultFetcher: BankFetcher = async (url, onProgress, forceNetwork,
       if (!forceNetwork) {
         const hit = await store.match(url);
         if (hit !== undefined) {
-          onSource?.('cache');
-          return await hit.arrayBuffer();
+          const bytes = await hit.arrayBuffer();
+          try {
+            await verifyBank(bytes);
+            onSource?.('cache');
+            return bytes;
+          } catch {
+            // A truncated or damaged copy from an earlier visit: forget it and download again (once, below).
+            await store.delete(url);
+          }
         }
       }
     }
   } catch {
     store = null;
   }
+  if (signal?.aborted === true) throw cancelled();
   onSource?.('network');
   const controller = new AbortController();
-  let headTimer: ReturnType<typeof setTimeout> | undefined;
-  const response = await new Promise<Response>((resolve, reject) => {
-    headTimer = setTimeout(() => {
-      controller.abort();
-      reject(new Error('the server did not answer (20 seconds)'));
-    }, DOWNLOAD_STALL_MS);
-    fetch(url, { signal: controller.signal }).then(resolve, reject);
-  }).finally(() => clearTimeout(headTimer));
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const copy = store === null ? null : response.clone();
-  const buffer = await readWithProgress(response, onProgress, () => controller.abort());
-  if (store !== null && copy !== null) {
+  const onAbort = (): void => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  try {
+    let headTimer: ReturnType<typeof setTimeout> | undefined;
+    const response = await new Promise<Response>((resolve, reject) => {
+      headTimer = setTimeout(() => {
+        controller.abort();
+        reject(new Error('the server did not answer (20 seconds)'));
+      }, DOWNLOAD_STALL_MS);
+      fetch(url, { signal: controller.signal }).then(resolve, reject);
+    }).finally(() => clearTimeout(headTimer));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const copy = store === null ? null : response.clone();
+    const buffer = await readWithProgress(response, onProgress, () => controller.abort());
+    // Checked before anything is stored: a truncated or wrong file is never cached.
     try {
-      await store.put(url, copy);
-    } catch {
-      // Storage full or refused: the instrument still works for this visit, but will download again next time.
+      await verifyBank(buffer);
+    } catch (error: unknown) {
+      void copy?.body?.cancel().catch(() => undefined);
+      throw error;
     }
+    if (store !== null && copy !== null && !(signal?.aborted as boolean | undefined)) {
+      try {
+        await store.put(url, copy);
+      } catch {
+        // Storage full or refused: the instrument still works for this visit, but will download again next time.
+      }
+    }
+    return buffer;
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
   }
-  return buffer;
 };
 
 async function forget(url: string): Promise<void> {
@@ -132,25 +175,46 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown error';
 }
 
+/** True when the bank is in Cache Storage, so that the bytes can be had again without a download. */
+async function isCached(url: string): Promise<boolean> {
+  try {
+    return typeof caches !== 'undefined' && (await (await caches.open(BANK_CACHE_NAME)).match(url)) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Starts the builder for a downloaded bank: in a worker if possible (the bytes are transferred to it, so the page does not keep a
  * second copy), else on the page. Throws if the bank is damaged. `again` gives the bytes a second time (from the cache) if the
  * worker could not use the first ones.
+ * Where the bank is NOT in Cache Storage (storage refused or unavailable), `again` would download 8 MB a second time. There the worker
+ * gets a copy and the page keeps the original until the worker has answered (two copies for a few seconds, only in that case), so the
+ * page-side fallback never downloads again.
  */
-async function startBuilder(buffer: ArrayBuffer, again: () => Promise<ArrayBuffer>, local: boolean): Promise<RecordedSource> {
+async function startBuilder(buffer: ArrayBuffer, again: () => Promise<ArrayBuffer>, local: boolean, signal: AbortSignal, url: string): Promise<RecordedSource> {
   const info = inspectBank(buffer);
   let bytes: ArrayBuffer | null = buffer;
   if (typeof Worker !== 'undefined') {
+    const keep = !(await isCached(url));
+    if (signal.aborted) throw cancelled();
     try {
       const { WorkerBuilder } = await import('./workerBuilder.ts');
-      bytes = null; // handed over: `buffer` is empty from here on
-      return { builder: await WorkerBuilder.create(buffer, WORKER_START_MS), mode: 'worker', info };
+      if (signal.aborted) throw cancelled();
+      // Handed over: `buffer` is empty from here on (unless a copy was made for the worker, see above).
+      if (!keep) bytes = null;
+      const sent = keep ? buffer.slice(0) : buffer;
+      return { builder: await WorkerBuilder.create(sent, WORKER_START_MS, signal), mode: 'worker', info };
     } catch {
+      if (signal.aborted) throw new RecordedCancelled('ACAPELLA loading was cancelled.');
       // No module workers here, or the worker failed to start, to decode or to answer in time: build on the page (a damaged bank fails again below).
     }
   }
   bytes ??= await again();
-  const bank = await decodeBank(bytes, (p) => setRecordedStatus({ phase: 'loading', local, progress: 0.8 + p * 0.2 }));
+  const bank = await decodeBank(bytes, (p) => {
+    if (!signal.aborted) setRecordedStatus({ phase: 'loading', local, progress: 0.8 + p * 0.2 });
+  });
+  if (signal.aborted) throw cancelled();
   return { builder: new UnitBuilder(bank), mode: 'page', info: bank.info };
 }
 
@@ -159,37 +223,69 @@ export function loadRecordedSource(fetcher: BankFetcher = defaultFetcher): Promi
   if (current !== null) return Promise.resolve(current);
   if (loading === null) {
     const url = bankUrl();
+    const mine = generation;
+    const controller = new AbortController();
+    abort = controller;
+    const { signal } = controller;
     let local = false;
     const note = (from: 'cache' | 'network'): void => {
       local = from === 'cache';
     };
-    const fetchBank = (forceNetwork: boolean): Promise<ArrayBuffer> => fetcher(url, (p) => setRecordedStatus({ phase: 'loading', local, progress: p * 0.8 }), forceNetwork, note);
+    const fetchBank = (forceNetwork: boolean): Promise<ArrayBuffer> =>
+      fetcher(
+        url,
+        (p) => {
+          if (!signal.aborted) setRecordedStatus({ phase: 'loading', local, progress: p * 0.8 });
+        },
+        forceNetwork,
+        note,
+        signal,
+      );
+    // After every wait: a release in between cancels this load (and a source built meanwhile is disposed by the handler below).
+    const still = (): void => {
+      if (generation !== mine) throw cancelled();
+    };
     setRecordedStatus({ phase: 'loading', progress: 0 });
-    loading = (async () => {
+    const run = (async () => {
       let buffer = await fetchBank(false);
+      still();
       setRecordedStatus({ phase: 'loading', local, progress: 0.8 });
       try {
-        return await startBuilder(buffer, () => fetchBank(false), local);
+        return await startBuilder(buffer, () => fetchBank(false), local, signal, url);
       } catch (first) {
+        still();
         // A damaged cached copy: remove it and fetch again once. A damaged download fails the same way and is reported.
         await forget(url);
         buffer = await fetchBank(true);
+        still();
         try {
-          return await startBuilder(buffer, () => fetchBank(false), local);
+          return await startBuilder(buffer, () => fetchBank(false), local, signal, url);
         } catch {
+          still();
           throw first;
         }
       }
-    })().then(
+    })();
+    loading = run.then(
       (source) => {
+        if (generation !== mine) {
+          // Released while the last step was finishing: nobody wants this builder.
+          source.builder.dispose();
+          throw cancelled();
+        }
         current = source;
         loading = null;
+        abort = null;
         setRecordedStatus({ phase: 'ready' });
         return source;
       },
       async (error: unknown) => {
+        // A cancelled load says nothing: the release already reset the status, and a newer load may be running.
+        if (generation !== mine) throw error instanceof RecordedCancelled ? error : cancelled();
         loading = null;
+        abort = null;
         await forget(url);
+        if (generation !== mine) throw cancelled();
         const message = `ACAPELLA could not be loaded: ${describe(error)}`;
         setRecordedStatus({ phase: 'failed', message });
         throw new RecordedChoirError(message);
@@ -203,6 +299,19 @@ export function loadRecordedSource(fetcher: BankFetcher = defaultFetcher): Promi
 export function invalidateRecordedSource(): void {
   current?.builder.dispose();
   current = null;
+}
+
+/**
+ * Leaving ACAPELLA, closing the engine or leaving the page: cancels a load that is still running, terminates the worker, drops the
+ * decoded bank and clears the status. The bank file stays in Cache Storage; choosing ACAPELLA again decodes it from there. Safe to call at any time.
+ */
+export function releaseRecordedSource(): void {
+  generation += 1;
+  abort?.abort();
+  abort = null;
+  loading = null;
+  invalidateRecordedSource();
+  setRecordedStatus({ phase: 'idle' });
 }
 
 /** The Try again button: starts over from the cached (or downloaded) recordings. Resolves when ready; rejects with the reason. */

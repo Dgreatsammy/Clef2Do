@@ -145,6 +145,7 @@ describe('ACAPELLA is a cappella', () => {
     const all = score.parts.map((_, p) => signature(p));
     expect(all.every((a) => a.length > 0)).toBe(true);
     engine.dispose();
+    setRecordedBank(bank); // disposing an engine releases the shared source; the test supplies the bank again
 
     for (let solo = 0; solo < score.parts.length; solo++) {
       await newEngine();
@@ -157,6 +158,7 @@ describe('ACAPELLA is a cappella', () => {
       expect(gains).toEqual(score.parts.map((_, i) => (i === solo ? 1 : 0)));
       expect(signature(solo)).toEqual(all[solo]);
       engine.dispose();
+      setRecordedBank(bank);
     }
   });
 
@@ -201,6 +203,7 @@ describe('switching instruments while playing', () => {
       for (const o of ctx.oscillators.slice(0, started)) expect(o.stops.some((x) => x <= t + 0.15)).toBe(true);
       expect(recordedSources().length).toBeGreaterThan(0);
       engine.dispose();
+      setRecordedBank(bank); // disposing an engine releases the shared source; the test supplies the bank again
     }
   });
 
@@ -383,5 +386,56 @@ describe('memory on a long score (Lift Every Voice and Sing, 52 s at 72 BPM)', (
     expect(voice.takeMissed()).toBe(false);
     scheduler.stop();
     voice.dispose();
+  });
+});
+
+describe('leaving ACAPELLA releases the shared source (review: worker and decoded bank)', () => {
+  it('switching to another instrument drops the source and clears the status; choosing ACAPELLA again loads and plays', async () => {
+    await newEngine();
+    engine.setInstrument(RECORDED);
+    await drive(engine.play());
+    await step(1);
+    expect(getRecordedSource()).not.toBeNull();
+    engine.pause();
+    engine.setInstrument('default');
+    expect(getRecordedSource()).toBeNull();
+    expect(getRecordedStatus().phase).toBe('idle');
+    // Back: the bank is brought again (here the test supplies it) and ACAPELLA plays.
+    setRecordedBank(bank);
+    engine.setInstrument(RECORDED);
+    const before = recordedSources().length;
+    await drive(engine.play());
+    await step(2);
+    expect(recordedSources().length).toBeGreaterThan(before);
+  });
+
+  it('dispose releases it too', async () => {
+    await newEngine();
+    engine.setInstrument(RECORDED);
+    await drive(engine.play());
+    expect(getRecordedSource()).not.toBeNull();
+    engine.dispose();
+    expect(getRecordedSource()).toBeNull();
+    expect(getRecordedStatus().phase).toBe('idle');
+  });
+
+  it('an engine that never used ACAPELLA leaves a source that another one is using alone', async () => {
+    await newEngine();
+    engine.dispose();
+    expect(getRecordedSource()).not.toBeNull();
+  });
+
+  it('leaving during the prepare after Play ends the Play quietly: no error, no sound, no stale status', async () => {
+    await newEngine();
+    engine.setInstrument(RECORDED);
+    const playing = engine.play();
+    const outcome = playing.then(() => 'resolved', (e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(5);
+    engine.setInstrument('default');
+    await drive(outcome.then(() => undefined));
+    expect(await outcome).toBe('resolved');
+    await step(1);
+    expect(getRecordedStatus().phase).toBe('idle');
+    expect(recordedSources()).toHaveLength(0);
   });
 });

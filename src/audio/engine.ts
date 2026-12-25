@@ -68,6 +68,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   let disposed = false;
   let recorded: RecordedChoirVoice | null = null;
   let recordedLoading: Promise<void> | null = null;
+  /** The loader module once ACAPELLA has been used, so that it can be released synchronously (leaving ACAPELLA, dispose). */
+  let recordedLoader: typeof import('./recordedChoir/loader.ts') | null = null;
   /** Bumped by anything that cancels a Recorded Choir start that is still waiting (pause, stop, a new score, another instrument). */
   let recordedEpoch = 0;
   let replanTimer: ReturnType<typeof setTimeout> | null = null;
@@ -204,12 +206,23 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   }
 
   /**
+   * Leaving ACAPELLA or closing the engine: the voice is disposed and the shared worker and decoded bank are released (terminated
+   * and dropped; the file stays in Cache Storage). A load or prepare in flight ends quietly.
+   */
+  function closeRecorded(): void {
+    releaseRecorded();
+    recordedLoading = null;
+    recordedLoader?.releaseRecordedSource();
+  }
+
+  /**
    * Loads the ACAPELLA chunk and its recordings (once per page: later calls find them ready) and builds the voice on the current part
    * nodes. Rejects with a clear error. If the builder of the recordings was replaced (Try again), the voice is built again on it.
    */
   let recordedBuilder: unknown = null;
   function ensureRecorded(): Promise<void> {
-    recordedLoading ??= (async () => {
+    if (recordedLoading !== null) return recordedLoading;
+    const attempt: Promise<void> = (async () => {
       let voiceModule: typeof import('./recordedChoir/voice.ts');
       let loaderModule: typeof import('./recordedChoir/loader.ts');
       let statusModule: typeof import('./recordedChoir/status.ts');
@@ -222,16 +235,20 @@ export function createEngine(context: AudioContext): PlaybackEngine {
         status?.setRecordedStatus({ phase: 'failed', message });
         throw status === null ? new Error(message) : new status.RecordedChoirError(message);
       }
+      recordedLoader = loaderModule;
       const source = await loaderModule.loadRecordedSource();
       if (disposed || ctx === null) throw new statusModule.RecordedChoirError('ACAPELLA was closed.');
+      // Released (the user left ACAPELLA) after the load finished: this source's builder is already gone.
+      if (loaderModule.getRecordedSource() !== source) throw new statusModule.RecordedCancelled('ACAPELLA was closed.');
       if (recorded !== null && recordedBuilder === source.builder) return;
       recorded?.dispose();
       recordedBuilder = source.builder;
       recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, source.builder);
     })().finally(() => {
-      recordedLoading = null;
+      if (recordedLoading === attempt) recordedLoading = null;
     });
-    return recordedLoading;
+    recordedLoading = attempt;
+    return attempt;
   }
 
   /**
@@ -241,7 +258,13 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   async function startRecorded(fromBeat: number | undefined): Promise<void> {
     const epoch = ++recordedEpoch;
     instrument = RECORDED;
-    await ensureRecorded();
+    try {
+      await ensureRecorded();
+    } catch (error: unknown) {
+      // The user left ACAPELLA (or closed the engine) while it was loading: nothing to report.
+      if (error instanceof RecordedCancelled) return;
+      throw error;
+    }
     const sched = scheduler;
     const voice = recorded;
     const score = timeline;
@@ -422,7 +445,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
         const playing = scheduler?.isPlaying() === true;
         if (playing) scheduler?.pause();
         cancelAll();
-        recorded?.discard();
+        closeRecorded();
         instrument = 'default';
         rebuffering = false;
         if (playing) {
@@ -473,7 +496,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       scheduler = null;
       choir?.dispose();
       choir = null;
-      releaseRecorded();
+      closeRecorded();
       const closing = ctx;
       ctx = null;
       master = null;

@@ -37,6 +37,8 @@ export function subscribeRecordedStatus(listener: () => void): () => void {
 
 /** Download size shown to the player and used for the progress bar when the server sends no length (bytes). */
 export const RECORDED_BANK_BYTES = 8_257_334;
+/** SHA-256 of the released bank file (public/audio/recorded-choir/recorded-choir-baseline.bin). Update with RECORDED_BANK_BYTES when the bank is rebuilt. */
+export const RECORDED_BANK_SHA256 = '5377ea50c418b4a7c646e570991701985b3dbdb7841301034a726f37f6388dcb';
 
 export const RECORDED_CHOIR_LABEL = 'ACAPELLA';
 /** CC BY 4.0 attribution with a note of changes, shown whenever the instrument is selected (see the report, section 13). */
@@ -46,3 +48,6 @@ export const RECORDED_CHOIR_CREDIT_TEXT =
   'Each part is two solo singers, not a choir; low alto and low bass notes rely on large pitch shifts.';
 export const VOCALSET_URL = 'https://doi.org/10.5281/zenodo.1193957';
 export const CC_BY_4_URL = 'https://creativecommons.org/licenses/by/4.0/';
+
+/** What a screen reader is told of a progress fraction: only every 25% (a tick of progress is not an event). The page shows the exact figure. */
+export const announcedPercent = (fraction: number): number => Math.min(100, Math.floor(Math.max(0, fraction) * 4) * 25);
