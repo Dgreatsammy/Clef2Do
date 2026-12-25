@@ -25,7 +25,7 @@ import { BEAM_SPACING, BEAM_THICKNESS } from '../../staff/layoutPart.ts'
 import type { BarKind } from '../../staff/barlines.ts'
 import { positionY } from '../../staff/staffGeometry.ts'
 import type { StaffClef } from '../../staff/staffGeometry.ts'
-import { followScrollPaused } from '../ScoreView/followScroll.ts'
+import { followSystem, onFollowResume } from '../ScoreView/followScroll.ts'
 import './StaffView.css'
 
 interface StaffViewProps {
@@ -521,18 +521,17 @@ function StaffView({ score, clefScore = null, position = null, partIndices, widt
     [score, clefScore, containerWidth, indicesKey],
   )
   const measureIndex = position === null ? null : position.measureIndex
-  // Follow playback like the sol-fa view does (D-063): one scrollIntoView, only when the playing measure is
-  // out of the viewport, and not while "Back to top" has paused following.
+  // Follow playback by system (D-108): the staff system that holds the playing measure (all four parts) is brought into view
+  // as a whole, once, when it is not already in view; never while the singer scrolls by hand.
   useEffect(() => {
     if (!follow || measureIndex === null) return
     const measure = ref.current?.querySelector(`.staff-measure[data-measure-index="${measureIndex}"]`)
-    if (measure === null || measure === undefined || typeof measure.scrollIntoView !== 'function') return
-    const box = measure.getBoundingClientRect()
-    const inView = box.top >= 0 && box.bottom <= window.innerHeight
-    if (followScrollPaused(inView)) return
-    if (inView) return
-    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    measure.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+    if (measure === null || measure === undefined) return
+    const system = measure.closest('svg')
+    const run = (): void => followSystem(system ?? measure, system?.nextElementSibling ?? null)
+    run()
+    // When a pause after scrolling by hand ends, follow the current system once (it scrolls only if that system is out of view).
+    return onFollowResume(run)
   }, [measureIndex, follow, ref])
   const tuplets = score.skippedNotes?.tuplets ?? 0
   const crowded = layout.staves.some((s) => s.voices.length > 2)

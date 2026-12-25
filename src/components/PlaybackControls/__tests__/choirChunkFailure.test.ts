@@ -86,6 +86,9 @@ describe('the Choir Voice chunk cannot be fetched', () => {
       }
       return await vi.importActual<object>('../../../audio/choirVoice.ts');
     });
+    // Choir Voice is not offered in production (D-107); this test is about its chunk, so it offers it again (in the fresh module registry).
+    const preference = await import('../../../state/instrumentPreference.ts');
+    preference.setSelectableInstrumentsForTest([...preference.selectableInstruments(), 'choir-voice']);
     const { default: Controls } = await import('../PlaybackControls.tsx');
     const Fresh = (): ReactElement => {
       const [state, dispatch] = useReducer(playbackReducer, initialPlaybackState);

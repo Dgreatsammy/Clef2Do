@@ -130,6 +130,40 @@ export class FakeOscillator extends FakeNode {
   }
 }
 
+export class FakeBuffer {
+  readonly length: number;
+  readonly sampleRate: number;
+  readonly data: Float32Array;
+  constructor(length: number, sampleRate: number) {
+    this.length = length;
+    this.sampleRate = sampleRate;
+    this.data = new Float32Array(length);
+  }
+  get duration(): number {
+    return this.length / this.sampleRate;
+  }
+  getChannelData(): Float32Array {
+    return this.data;
+  }
+}
+
+export class FakeBufferSource extends FakeNode {
+  buffer: FakeBuffer | null = null;
+  loop = false;
+  loopStart = 0;
+  loopEnd = 0;
+  playbackRate = new FakeParam();
+  starts: { when: number; offset: number | undefined }[] = [];
+  stops: number[] = [];
+  onended: (() => void) | null = null;
+  start(when = 0, offset?: number): void {
+    this.starts.push({ when, offset });
+  }
+  stop(time = 0): void {
+    this.stops.push(time);
+  }
+}
+
 export class FakeContext {
   currentTime = 0;
   sampleRate = 48000;
@@ -138,6 +172,15 @@ export class FakeContext {
   gains: FakeGain[] = [];
   filters: FakeFilter[] = [];
   oscillators: FakeOscillator[] = [];
+  bufferSources: FakeBufferSource[] = [];
+  createBuffer(_channels: number, length: number, sampleRate: number): FakeBuffer {
+    return new FakeBuffer(length, sampleRate);
+  }
+  createBufferSource(): FakeBufferSource {
+    const node = new FakeBufferSource();
+    this.bufferSources.push(node);
+    return node;
+  }
   createGain(): FakeGain {
     const node = new FakeGain();
     this.gains.push(node);

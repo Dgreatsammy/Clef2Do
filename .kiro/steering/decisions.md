@@ -1644,15 +1644,31 @@ These items must not be implemented until each is resolved. When a decision is m
 
 ---
 
+### D-107 — ACAPELLA replaces Recorded Choir (Baseline); the production selector offers three instruments
+
+| Field | Value |
+|---|---|
+| **Decision** | (1) The approved recorded-choir baseline (PR #27, "Phrase (recorded transitions)") is released as **ACAPELLA**. Internal id `recorded-choir-baseline`, the bank, its cache name and the sound are unchanged. (2) The instrument selector offers exactly ACAPELLA, Pipe Organ and Synth (triangle), in that order. The default stays Synth. Choir Voice stays in the code and tests (`INSTRUMENT_IDS`) but is not selectable; a stored instrument that is not selectable opens on Synth. Choir Voice 2 and Choir Samples are not part of production. (3) Preparing the voices ends with a clear error and a Try again button after 20 s without progress, and a download after 20 s without data; a wait replaced by a newer one ends quietly. (4) The bank is fetched when ACAPELLA is chosen, transferred to a worker and decoded once per visit. |
+| **Rationale** | The owner approved the baseline sound and asked for three instruments. The status line could stay at "Preparing the choir: n%": a preparation replaced by a newer plan was never ended, and its timer rewrote the status every 100 ms from the dead plan (reproduced in a unit test on the PR #27 code). |
+| **Impact** | `src/audio/recordedChoir/*`, `engine.ts`, `src/state/instrumentPreference.ts`, `PlaybackControls.tsx`, `build/serviceWorkerPlugin.ts`. Docs: `docs/audio/ACAPELLA.md`. Legal review of the VocalSet singers' voice rights is pending. |
+
+### D-108 — Playback follows by system, not by note
+
+| Field | Value |
+|---|---|
+| **Decision** | The page follows playback by the whole system the sounding measure is in (all four parts of that line), in the staff view and the sol-fa view. It scrolls only when that system, together with the next one if both fit, is not within the safe part of the viewport (above the fixed transport bar or floating toolbar), then once, to put the system at the top. Wheel, touch drag and scrolling keys pause following for 4 s; keys count only when the page itself has them (the target is the body or the document: arrows, Space, PageUp, PageDown, Home, End), so a widget's own arrow keys (the floating toolbar) do not pause it. A press on the page scrollbar or the middle button (autoscroll) also pauses, and the scroll events that follow it keep the pause until the next press or key, or until the page has been still for 1.5 s. When a pause ends, the view that is following checks the current system once (it scrolls only if that system is out of view). Limits: a scrollbar drag or autoscroll is recognised only from its first press, and scrolls that start with no input of ours or the singer's (layout changes, focus moves, an overlay scrollbar that has no width, browser find) are not guessed at, so they never pause following; a nested scroll container is not followed (the page is the only scroller). Reduced motion uses an instant scroll. With "Staff and sol-fa" shown, the staff view follows (it replaces the rule that left both views still). It amends D-063 (the follow rule); "Back to top" still pauses following until a sounding system is in view again. |
+| **Rationale** | Following the lowest sounding note with `scrollIntoView({block:'nearest'})` put the active system at the bottom edge, cut off its lower parts, and in the combined view never scrolled. |
+| **Impact** | `src/components/ScoreView/followScroll.ts`, `MeasureBlock.tsx`, `StaffView.tsx`, `src/App.tsx`. |
+
 ## Decision Count Summary
 
 Counted from the entries actually present in this file.
 
 | Category | Count |
 |---|---|
-| Accepted | 89 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-106) |
+| Accepted | 91 (D-001 – D-013, D-015, D-017, D-021 – D-052, D-054, D-055, D-058, D-060 – D-066, D-069 – D-078, D-080, D-083, D-087 – D-108) |
 | Proposed (pending verification or review) | 15 (D-016, D-018, D-020, D-053, D-056, D-057, D-059, D-067, D-068, D-079, D-081, D-082, D-084, D-085, D-086) |
 | Superseded | 2 (D-014, by D-038; D-019, by D-058) |
 | Unresolved | 15 (U-002, U-003, U-005 – U-008, U-010 – U-012, U-014, U-020 – U-024) |
 | Resolved | 2 (U-004, by D-058; U-017, by D-106) |
-| **Total entries** | **123** |
+| **Total entries** | **125** |
