@@ -7,7 +7,7 @@ import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { PartRange } from '../../audio/recordedChoir/range.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
-import { getRecordedStatus, CC_BY_4_URL, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RecordedChoirError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
+import { announcedPercent, getRecordedStatus, CC_BY_4_URL, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RecordedChoirError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
 import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, hasVowelChoice, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, isRecordedChoir, selectableInstruments, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
@@ -127,11 +127,29 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
     void import('../../audio/recordedChoir/loader.ts').then((module) => module.loadRecordedSource()).catch(() => undefined)
   }, [])
   // The Try again button: drops whatever failed and starts over from the cached (or downloaded) recordings.
+  const recordedStatusRef = useRef<HTMLDivElement>(null)
+  const recordedErrorRef = useRef<string | null>(null)
   const retryRecorded = useCallback((): void => {
-    void import('../../audio/recordedChoir/loader.ts').then((module) => module.retryRecordedSource()).catch(() => undefined)
-  }, [])
+    // The failure a Play put on screen (it may be older than the status line's, after several retries). When the retry works, that
+    // banner goes at once; it would otherwise stay until the next Play.
+    const shown = recordedErrorRef.current
+    // The button is about to unmount: keep keyboard and screen-reader focus on the status line, which stays and announces the progress.
+    recordedStatusRef.current?.focus()
+    void import('../../audio/recordedChoir/loader.ts')
+      .then((module) => module.retryRecordedSource())
+      .then(() => {
+        if (mountedRef.current && shown !== null) dispatch({ type: 'errorCleared', message: shown })
+      })
+      .catch(() => undefined)
+  }, [dispatch])
   useEffect(() => {
-    if (isRecordedChoir(instrument)) loadRecorded()
+    if (!isRecordedChoir(instrument)) return
+    loadRecorded()
+    // Leaving ACAPELLA (another instrument, or leaving the page) cancels a load in flight and releases the worker and the decoded bank
+    // (about 13 MB). The recordings stay in Cache Storage, so choosing ACAPELLA again is quick.
+    return () => {
+      void import('../../audio/recordedChoir/loader.ts').then((module) => module.releaseRecordedSource()).catch(() => undefined)
+    }
   }, [instrument, loadRecorded])
   // Notes the recorded singers never sang within 1.5 semitones are still played (the approved baseline shifts them), and the
   // player is told so per part. Counted from the score and the bank header once the recordings are loaded: no audio work.
@@ -276,6 +294,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       await engine.play()
     } catch (error: unknown) {
       // Recorded Choir says exactly why it cannot play (it never plays another instrument instead).
+      if (error instanceof RecordedChoirError) recordedErrorRef.current = error.message
       if (alive()) dispatch({ type: 'failed', message: error instanceof RecordedChoirError ? error.message : PLAY_FAILED_MESSAGE })
       return
     }
@@ -455,23 +474,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
                 CC BY 4.0
               </a>
             </p>
-            {recordedStatus.phase === 'loading' ? (
-              <p className="playback__credit" role="status">
-                {recordedStatus.local
-                  ? `Loading the recordings from this device: ${Math.round(recordedStatus.progress * 100)}%`
-                  : `Downloading the recordings: ${Math.round(recordedStatus.progress * 100)}% (about ${Math.round(RECORDED_BANK_BYTES / 1e6)} MB, first time only; they are then kept on this device for offline use).`}
-              </p>
-            ) : null}
-            {recordedStatus.phase === 'preparing' ? (
-              <p className="playback__credit" role="status">
-                Preparing the choir: {Math.round(recordedStatus.progress * 100)}%
-              </p>
-            ) : null}
-            {recordedStatus.phase === 'ready' ? (
-              <p className="playback__credit" role="status">
-                ACAPELLA is ready.
-              </p>
-            ) : null}
+            <RecordedProgress status={recordedStatus} liveRef={recordedStatusRef} />
             {outOfRange.length > 0 ? (
               <p className="playback__credit" data-testid="recorded-range-notice">
                 Outside the recorded range (more than 1.5 semitones from any note the singers recorded; these notes are played
@@ -510,6 +513,40 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
         ) : null}
       </section>
     </>
+  )
+}
+
+/**
+ * One persistent live region: it is in the page before its text changes, so changes are announced. The exact percentage is shown
+ * but hidden from assistive technology (aria-hidden); the announced text is the coarse one and changes only at the milestones.
+ */
+function RecordedProgress({ status, liveRef }: { status: ReturnType<typeof getRecordedStatus>; liveRef: React.RefObject<HTMLDivElement | null> }): ReactElement {
+  const exact = Math.round(status.progress * 100)
+  const coarse = announcedPercent(status.progress)
+  let shown: string | null = null
+  let spoken: string | null = null
+  if (status.phase === 'loading') {
+    shown = status.local
+      ? `Loading the recordings from this device: ${exact}%`
+      : `Downloading the recordings: ${exact}% (about ${Math.round(RECORDED_BANK_BYTES / 1e6)} MB, first time only; they are then kept on this device for offline use).`
+    spoken = status.local ? `Loading the recordings from this device: ${coarse}%` : `Downloading the recordings: ${coarse}%`
+  } else if (status.phase === 'preparing') {
+    shown = `Preparing the choir: ${exact}%`
+    spoken = `Preparing the choir: ${coarse}%`
+  } else if (status.phase === 'ready') {
+    shown = 'ACAPELLA is ready.'
+  }
+  return (
+    <div ref={liveRef} className="playback__credit playback__live" role="status" aria-live="polite" aria-atomic="true" tabIndex={-1}>
+      {shown === null ? null : spoken === null ? (
+        shown
+      ) : (
+        <>
+          <span aria-hidden="true">{shown}</span>
+          <span className="sr-only">{spoken}</span>
+        </>
+      )}
+    </div>
   )
 }
 

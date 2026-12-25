@@ -27,6 +27,7 @@ export type PlaybackAction =
   | { type: 'paused' }
   | { type: 'stopped' }
   | { type: 'failed'; message: string }
+  | { type: 'errorCleared'; message: string }
   | { type: 'setTempo'; bpm: number }
   | { type: 'setLoopEnabled'; enabled: boolean }
   | { type: 'setLoopStart'; measure: number }
@@ -79,6 +80,9 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       return { ...state, status: 'idle', position: null };
     case 'failed':
       return { ...state, status: 'error', position: null, error: action.message };
+    case 'errorCleared':
+      // Only the failure that was shown (a later, different error stays).
+      return state.status === 'error' && state.error === action.message ? { ...state, status: 'idle', error: null } : state;
     case 'setTempo': {
       const bpm = Number.isFinite(action.bpm) ? Math.round(action.bpm) : DEFAULT_TEMPO;
       return { ...state, tempo: Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, bpm)) };

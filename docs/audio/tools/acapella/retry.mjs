@@ -36,5 +36,5 @@ await p.getByRole('button', { name: 'Play' }).first().click();
 await p.waitForTimeout(2500);
 out.retried.kinds = await p.evaluate(() => { const c = {}; for (const s of window.__T.starts) c[s.kind] = (c[s.kind] ?? 0) + 1; return c; });
 out.retried.shownAfterPlay = await status();
-console.log(JSON.stringify(out.retried, null, 1));
+console.log(JSON.stringify(out, null, 1));
 await browser.close(); await server.close();

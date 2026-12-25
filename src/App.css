@@ -902,6 +902,12 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+/* The live region of ACAPELLA's status is always in the page (so changes are announced). While it is empty it takes no room: the negative
+   margin cancels the 0.75rem flex gap of .playback. */
+.playback__live:empty {
+  margin-top: -0.75rem;
+}
+
 .playback__error {
   margin: 0;
   padding: 0.75rem;

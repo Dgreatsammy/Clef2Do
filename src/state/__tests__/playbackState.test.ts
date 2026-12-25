@@ -173,3 +173,13 @@ describe('playbackReducer reset with a practice-link part (D-039)', () => {
     expect(run(initialPlaybackState, { type: 'reset', partCount: 4, measureCount: 8, myPart: 1.5 }).myPart).toBeNull();
   });
 });
+
+describe('errorCleared (a retry that worked removes the failure that was shown)', () => {
+  it('clears the matching failure, and only that one', () => {
+    const failed = playbackReducer(loaded, { type: 'failed', message: 'ACAPELLA could not be loaded: x' });
+    expect(playbackReducer(failed, { type: 'errorCleared', message: 'ACAPELLA could not be loaded: x' })).toMatchObject({ status: 'idle', error: null });
+    expect(playbackReducer(failed, { type: 'errorCleared', message: 'something else' })).toBe(failed);
+    const idle = loaded;
+    expect(playbackReducer(idle, { type: 'errorCleared', message: 'x' })).toBe(idle);
+  });
+});
