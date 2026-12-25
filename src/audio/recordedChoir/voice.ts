@@ -11,8 +11,11 @@
 //    instrument is left): Pause, Resume, Stop then Play and Replay reuse the plan and its units. A score whose units fit
 //    FULL_BUILD_BYTES (the usual hymn, about 41 MB for the 52 s Lift Every Voice and Sing at 48 kHz) is built whole and kept.
 //    A longer one is built in a window of ROLLING_AHEAD seconds ahead of the playing note, and units that have played are let go
-//    (its Replay plans again, before the first sound, which is when "Preparing the choir" is allowed).
-//  - The wait before the first sound adapts to the builder's measured speed, so that it stays ahead of playback (see `needed` in prepare).
+//    (its Replay plans again, before the first sound, which is when "Preparing the choir" is allowed). A loop over such a region plans and
+//    builds the next pass while the end of this one plays, and lets the pass that has played go (at most two plans).
+//  - The wait before the first sound adapts to the builder's measured speed, so that it stays ahead of playback (see `needed` in prepare),
+//    but is bounded (FIRST_BUDGET_MS). A catch-up inside a hymn waits for a short lead only and is bounded too (QUIET_BUDGET_MS); both end
+//    with an error and Try again when the builder is too slow to keep up. Pause and Stop end a wait that is going and keep the plan.
 //  - The fixed output gain below is the approved files' loudness rule applied once to Lift Every Voice and Sing (all four parts
 //    at -22 dBFS active RMS), because a streaming instrument cannot normalise a file it has not yet built.
 import { chooseVoiceType } from '../choirVoice.ts';
@@ -21,7 +24,7 @@ import type { LoopRange, PartVoice, ScheduledNote, Timeline } from '../types.ts'
 import { PART_NAMES, SINGERS, voiceSeed, type PartName } from './baseline.ts';
 import type { RecordedBank } from './bank.ts';
 import { BUFFER_RATE, UnitBuilder, type Builder, type BuilderJob, type BuilderOptions, type BuiltUnit } from './builder.ts';
-import { planPass, type PassNote, type PassPlan } from './plan.ts';
+import { passStart, planPass, type PassNote, type PassPlan } from './plan.ts';
 import { getRecordedStatus, RecordedCancelled, RecordedChoirError, setRecordedStatus } from './status.ts';
 
 export { BUFFER_RATE };
@@ -43,10 +46,32 @@ export const MEASURE_MS = 1000;
 export const TRUST_MS = 2500;
 /** Milliseconds without any new unit (while a pass is being prepared) after which the preparation fails with a message. */
 export const PREPARE_STALL_MS = 20000;
+/** A catch-up inside a hymn that has sounded waits for START_LEAD plus at most this many seconds (never "the whole rest"). */
+export const QUIET_EXTRA = 6;
+/** The speed a builder needs, in times playback, for a catch-up to be short (the quiet equivalent of SPEED_MARGIN). */
+export const QUIET_MARGIN = 2 * SPEED_MARGIN;
+/** A catch-up that takes longer than this (ms) says so ("Waiting for the choir to catch up"); it never shows "Preparing the choir". */
+export const QUIET_STATUS_MS = 1000;
+/** Total time (ms) of one catch-up. The speed of the builder is read over it (units come in runs, so the reading is good to about ±0.1 on a score of long notes). When it is used up, a builder slower than QUIET_FLOOR ends the wait with an error; a faster one resumes with START_LEAD. */
+export const QUIET_BUDGET_MS = 11000;
+export const QUIET_FLOOR = 0.3;
+/** Total time (ms) of the wait before a Play's first sound. When it is used up, a builder slower than FIRST_FLOOR ends it with an error; a faster one starts with START_LEAD. */
+export const FIRST_BUDGET_MS = 25000;
+export const FIRST_FLOOR = 0.25;
 const STOP_FADE = 0.012;
 const STOP_PAD = 0.05;
 const SAME_START = 0.004;
 const DURATION_TOLERANCE = 0.005;
+
+/** Sizes that tests may lower, so that a small score takes the rolling path. */
+export interface VoiceLimits {
+  readonly fullBuildBytes?: number;
+  readonly rollingAhead?: number;
+  readonly rollingLead?: number;
+}
+
+/** Plan ids are unique for the page: the shared worker keeps one sink per id, so a late unit of an old voice's plan can never reach a new voice's plan. */
+let planCounter = 0;
 
 export interface PrepareRequest {
   /** Milliseconds without a new unit before the wait fails. Default PREPARE_STALL_MS. */
@@ -94,8 +119,12 @@ interface Job {
 
 interface Plan {
   readonly id: number;
-  /** Identifies the plan without its start: the same tempo, region and voices. */
+  /** Identifies the plan without its start: the same tempo, region, voices and whether a loop is on. */
   readonly baseKey: string;
+  /** The score the plan was made for. */
+  readonly timeline: Timeline;
+  /** Estimated bytes of all its units. */
+  readonly bytes: number;
   readonly pass: PassPlan;
   readonly jobs: Job[];
   /** Per part: note index in the timeline -> position in the pass list. */
@@ -105,7 +134,7 @@ interface Plan {
   /** A loop plays the plan again and again, so it keeps its units. */
   readonly loops: boolean;
   /** Too big to keep whole: built in a window ahead of the playing note, played units are let go. */
-  readonly rolling: boolean;
+  rolling: boolean;
   /** Pass time up to which the builder may build. */
   horizon: number;
   /** A source of this plan has sounded: the wait that was right for the builder's speed at its start has been served. */
@@ -158,7 +187,10 @@ export interface RecordedChoirVoice {
   /** Seconds from the plan's start to `beat` (negative before it). */
   offsetOf(beat: number): number;
   hasPlan(): boolean;
-  /** Pause or stop: a plan that is not yet built goes on building (its units are kept for Resume and Replay). */
+  /**
+   * Pause or stop: a wait that is still going (the first-sound wait or a catch-up) ends with RecordedCancelled and its status is cleared.
+   * The plan and its build are kept: a plan that is not yet built goes on building, for Resume and Replay.
+   */
   suspend(): void;
   /** Forgets the plan and frees its buffers (new score, instrument change). */
   discard(): void;
@@ -173,13 +205,20 @@ export function createRecordedChoirVoice(
   destinations: readonly AudioNode[],
   source: RecordedBank | Builder,
   options: BuilderOptions = {},
+  limits: VoiceLimits = {},
 ): RecordedChoirVoice {
+  const fullBuildBytes = limits.fullBuildBytes ?? FULL_BUILD_BYTES;
+  const rollingAhead = limits.rollingAhead ?? ROLLING_AHEAD;
+  const rollingLead = limits.rollingLead ?? ROLLING_LEAD;
   const ownBuilder = isBank(source);
   const builder: Builder = isBank(source) ? new UnitBuilder(source, options) : source;
   let plan: Plan | null = null;
   /** Used for passes after the first when the first pass started in the middle of a loop region. */
   let loopPlan: Plan | null = null;
-  let nextPlanId = 1;
+  /** The last request, to plan the next pass of a rolling loop. */
+  let lastRequest: PrepareRequest | null = null;
+  /** The builder reported an error: it is not switched on again until the next prepare. */
+  let broken = false;
   let waiters: Waiter[] = [];
   let active = false;
   let disposed = false;
@@ -190,22 +229,30 @@ export function createRecordedChoirVoice(
    */
   const speedSamples: { t: number; built: number }[] = [];
   const SPEED_WINDOW_MS = 4000;
+  /** The builder reached the horizon (or the end) of the plan before a speed could be measured: it is fast, so `currentSpeed` says so. */
+  let reachedHorizon = false;
   function sampleSpeed(p: Plan): void {
     const now = Date.now();
-    const last = speedSamples[speedSamples.length - 1];
-    if (last !== undefined && now - last.t < 100) return;
     const built = Math.min(minFrontier(p), p.pass.seconds);
-    if (!Number.isFinite(built) || built >= p.pass.seconds || built >= p.horizon - 1) {
+    // Held: no voice may build further until the horizon moves (the builder is as fast as it needs to be), or the plan is finished.
+    // Checked at every unit, so that the unit that reaches the horizon is never lost to the sampling interval below.
+    if (!Number.isFinite(built) || built >= p.pass.seconds || built >= p.horizon - 1 || p.jobs.every((j) => j.done || j.frontier > p.horizon)) {
       speedSamples.length = 0;
+      reachedHorizon = true;
       return;
     }
+    const last = speedSamples[speedSamples.length - 1];
+    if (last !== undefined && now - last.t < 100) return;
+    reachedHorizon = false;
     speedSamples.push({ t: now, built });
     while (speedSamples.length > 2 && now - (speedSamples[0] as { t: number }).t > SPEED_WINDOW_MS) speedSamples.shift();
   }
+
   /** The speed over the recent samples, or null if there are too few (or too old) to trust. */
   function currentSpeed(): number | null {
     const first = speedSamples[0];
     const last = speedSamples[speedSamples.length - 1];
+    if (reachedHorizon && speedSamples.length === 0) return Number.POSITIVE_INFINITY;
     if (first === undefined || last === undefined || last.t - first.t < MEASURE_MS || Date.now() - last.t > 3000) return null;
     const span = last.t - first.t;
     return Math.max(0, ((last.built - first.built) / (span / 1000)) * Math.min(1, span / TRUST_MS));
@@ -228,8 +275,17 @@ export function createRecordedChoirVoice(
     return low;
   }
 
+  const unfinished = (p: Plan | null): boolean => p !== null && p.jobs.some((j) => !j.done);
+  /** The builder works while anything waits or plays, and while a retained plan is not yet built (so that Resume and Replay find it ready); an error stops it. */
+  /** Pass time up to which the voices are built on average. Units are runs of notes, so the lowest voice moves in steps; the mean over the voices is a steadier gauge of speed. */
+  function meanFrontier(p: Plan): number {
+    let sum = 0;
+    for (const job of p.jobs) sum += job.done ? p.pass.seconds : Math.min(job.frontier, p.pass.seconds);
+    return p.jobs.length === 0 ? 0 : sum / p.jobs.length;
+  }
+
   function wantActive(): boolean {
-    return active || waiters.length > 0;
+    return !broken && (active || waiters.length > 0 || unfinished(plan) || unfinished(loopPlan));
   }
 
   function checkWaiters(): void {
@@ -248,6 +304,7 @@ export function createRecordedChoirVoice(
     const wanted = waiters;
     waiters = [];
     for (const w of wanted) w.reject(error);
+    broken = true;
     builder.setActive(false);
     setRecordedStatus({ phase: 'failed', message: error.message });
   }
@@ -278,7 +335,8 @@ export function createRecordedChoirVoice(
       stats.peakBufferBytes = Math.max(stats.peakBufferBytes, stats.bufferBytes);
       stats.unitsBuilt += 1;
       lastBuilderEvent = Date.now();
-      sampleSpeed(p);
+      // Only the plan that is being played or waited for is measured: the next pass of a loop builds behind it and would read as a stall.
+      if (p === plan) sampleSpeed(p);
       checkWaiters();
     },
     done(planId: number, jobIndex: number): void {
@@ -292,7 +350,7 @@ export function createRecordedChoirVoice(
     error: fail,
   };
 
-  function createPlan(request: PrepareRequest, from: number | undefined): Plan {
+  function createPlan(request: PrepareRequest, from: number | undefined, baseKey: string): Plan {
     const pass = planPass(request.timeline, request.bpm, request.loop, from);
     const jobs: Job[] = [];
     const specs: BuilderJob[] = [];
@@ -310,17 +368,28 @@ export function createRecordedChoirVoice(
         specs.push({ partIndex, singer, singerId: SINGERS[type][singer] as string, seed: voiceSeed(satb, singer), notes: voiceNotes });
       }
     });
-    const types = request.timeline.parts.map((_, i) => typeOf(request.timeline, request.partVoices, i)).join(',');
     // What all the units would occupy as 16-bit samples (the notes' sounding time, an upper bound: legato runs overlap their edges).
     let bytes = 0;
     for (const spec of specs) for (const n of spec.notes) bytes += n.duration * ctx.sampleRate * 2;
-    const rolling = bytes > FULL_BUILD_BYTES;
-    return { id: nextPlanId++, baseKey: `${request.bpm}|${pass.regionStart}|${pass.regionEnd}|${types}`, pass, jobs, posOf, specs, loops: request.loop !== null, rolling, horizon: rolling ? ROLLING_AHEAD : Number.POSITIVE_INFINITY, sounded: false, releasedUntil: 0 };
+    const rolling = bytes > fullBuildBytes;
+    return { id: ++planCounter, baseKey, timeline: request.timeline, bytes, pass, jobs, posOf, specs, loops: request.loop !== null, rolling, horizon: rolling ? rollingAhead : Number.POSITIVE_INFINITY, sounded: false, releasedUntil: 0 };
+  }
+
+  const typesOf = (request: PrepareRequest): string => request.timeline.parts.map((_, i) => typeOf(request.timeline, request.partVoices, i)).join(',');
+  const keyOf = (request: PrepareRequest, regionStart: number, regionEnd: number): string =>
+    `${request.bpm}|${regionStart}|${regionEnd}|${typesOf(request)}|${request.loop !== null ? 'loop' : 'once'}`;
+
+  /** The plan of the passes after the first (they start at the region start). A rolling one builds only ROLLING_LEAD seconds ahead until it plays. */
+  function createNextPass(request: PrepareRequest, p: Plan): Plan {
+    const next = createPlan(request, p.pass.regionStart, p.baseKey);
+    if (next.rolling) next.horizon = Math.min(next.horizon, rollingLead);
+    return next;
   }
 
   /** Has the builder build the plan. */
   function launch(p: Plan): void {
     speedSamples.length = 0;
+    reachedHorizon = false;
     plans.set(p.id, p);
     builder.start(p.id, p.specs, ctx.sampleRate, sink);
     builder.setHorizon(p.id, p.horizon);
@@ -328,14 +397,14 @@ export function createRecordedChoirVoice(
 
   /** Lets the builder of a rolling plan go on to `seconds` of pass time (it is told only when the limit moves by a second or more). */
   function raiseHorizon(p: Plan, seconds: number): void {
-    if (seconds < p.horizon + 1) return;
+    if (!p.rolling || seconds < p.horizon + 1) return;
     p.horizon = seconds;
     builder.setHorizon(p.id, seconds);
   }
 
   /** A unit that has played to its end, in a plan without a loop, is not needed again: let its samples go. */
   function releasePlayed(p: Plan, unit: Unit): void {
-    if (!p.rolling || p.loops || plans.get(p.id) !== p || unit.job.units[unit.firstPos] !== unit) return;
+    if (!p.rolling || plans.get(p.id) !== p || unit.job.units[unit.firstPos] !== unit) return;
     for (let i = unit.firstPos; i < unit.firstPos + unit.count; i++) {
       unit.job.units[i] = undefined;
       unit.job.released[i] = true;
@@ -385,10 +454,20 @@ export function createRecordedChoirVoice(
   function waitFor(p: Plan, ok: () => boolean, horizon: number): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       waiters.push({ plan: p, ok, resolve, reject });
-      raiseHorizon(p, horizon + ROLLING_AHEAD);
+      raiseHorizon(p, horizon + rollingAhead);
       builder.setActive(true);
       checkWaiters();
     });
+  }
+
+  /** Ends every wait with RecordedCancelled and stops the progress writes of the prepare that made it; a "Preparing" or catch-up status goes back to ready. */
+  function cancelWaits(message: string): void {
+    const wanted = waiters;
+    waiters = [];
+    for (const w of wanted) w.reject(new RecordedCancelled(message));
+    prepareToken += 1;
+    const phase = getRecordedStatus().phase;
+    if (phase === 'preparing' || phase === 'catching-up') setRecordedStatus({ phase: 'ready' });
   }
 
   const noHandle = (at: number): NoteHandle => ({ endTime: at, stop: () => undefined });
@@ -396,71 +475,120 @@ export function createRecordedChoirVoice(
   return {
     async prepare(request: PrepareRequest): Promise<void> {
       if (disposed) throw new RecordedChoirError('ACAPELLA was closed.');
-      const first = createPlan(request, request.fromBeat);
-      // A resume or seek inside a plan that is already built (or being built just ahead of the position) uses it as it is:
-      // the units are the baseline's choices for the pass, and a run is entered part-way. Anything else plans from here, and so
-      // does a position before units that were let go after playing.
-      const resumeAt = plan === null ? 0 : ((first.pass.fromBeat - plan.pass.fromBeat) * 60) / plan.pass.bpm;
-      const inside =
-        plan !== null &&
-        plan.baseKey === first.baseKey &&
-        first.pass.fromBeat >= plan.pass.fromBeat - 1e-9 &&
-        resumeAt >= plan.releasedUntil - 1e-6 &&
-        (plan.jobs.every((j) => j.done) || resumeAt <= minFrontier(plan) + 1);
+      broken = false;
+      lastRequest = request;
+      // Whether a plan can be reused is decided from the request alone (no planning): a resume or seek inside a plan that is already
+      // built (or being built just ahead of the position) uses it as it is, since the units are the baseline's choices for the pass
+      // and a run is entered part-way. Anything else plans from here, and so does a position before units that were let go after playing.
+      const at = passStart(request.timeline, request.loop, request.fromBeat);
+      const key = keyOf(request, at.start, at.end);
+      const usable = (p: Plan | null): p is Plan => {
+        if (p === null || p.baseKey !== key || p.timeline !== request.timeline || at.from < p.pass.fromBeat - 1e-9) return false;
+        const resumeAt = ((at.from - p.pass.fromBeat) * 60) / p.pass.bpm;
+        return resumeAt >= p.releasedUntil - 1e-6 && (p.jobs.every((j) => j.done) || resumeAt <= minFrontier(p) + 1);
+      };
       let current: Plan;
-      if (!inside) {
+      if (usable(plan)) {
+        current = plan;
+      } else if (usable(loopPlan)) {
+        // A resume before the beat where a mid-region seek began: the plan of the next passes starts at the region start and covers it.
+        const old = plan;
+        plan = loopPlan;
+        loopPlan = null;
+        release(old);
+        current = plan;
+      } else {
         release(plan);
         release(loopPlan);
         loopPlan = null;
-        plan = first;
-        current = first;
-        launch(first);
-        // A seek into the middle of a loop region: later passes start at the region start and need their own plan.
-        if (request.loop !== null && first.pass.fromBeat !== first.pass.regionStart) {
-          loopPlan = createPlan(request, first.pass.regionStart);
-          launch(loopPlan);
+        current = createPlan(request, at.from, key);
+        plan = current;
+        launch(current);
+      }
+      // A seek into the middle of a loop region: later passes start at the region start and need their own plan. Both together
+      // may not exceed the memory cap, so if they would, both are rolling.
+      if (request.loop !== null && current.pass.fromBeat > current.pass.regionStart + 1e-9 && loopPlan === null) {
+        loopPlan = createPlan(request, current.pass.regionStart, key);
+        if (!current.rolling && current.bytes + loopPlan.bytes > fullBuildBytes) {
+          current.rolling = true;
+          current.horizon = rollingAhead;
+          builder.setHorizon(current.id, rollingAhead);
+          loopPlan.rolling = true;
         }
-      } else {
-        current = plan as Plan;
+        if (loopPlan.rolling) loopPlan.horizon = Math.min(rollingAhead, rollingLead);
+        launch(loopPlan);
       }
       active = true;
       const token = ++prepareToken;
       lastBuilderEvent = Date.now();
-      const origin = ((first.pass.fromBeat - current.pass.fromBeat) * 60) / current.pass.bpm;
+      const origin = ((at.from - current.pass.fromBeat) * 60) / current.pass.bpm;
       const end = current.pass.seconds;
       const remaining = Math.max(0, end - origin);
       const stallMs = request.stallMs ?? PREPARE_STALL_MS;
+      const quiet = request.quiet === true;
+      const explicit = request.lead !== undefined;
       /** Seconds of every voice built beyond the start position (all of them once every voice has finished). */
       const ahead = (): number => Math.max(0, Math.min(minFrontier(current), end) - origin);
-      // How far ahead the builder must be before the first sound. A caller that names a lead gets exactly that. Otherwise: START_LEAD,
-      // plus the part of the window (the whole rest of the score, or ROLLING_LEAD of a rolling plan) that a builder slower than
-      // SPEED_MARGIN times playback cannot make up while the music plays. Its speed is measured over the last seconds of units
-      // arriving (while waiting, and while playing), so a slow phone waits longer once, before the first sound, instead of running out of units in the middle of the hymn.
-      const margin = request.quiet === true ? 2 * SPEED_MARGIN : SPEED_MARGIN;
-      const window = current.rolling ? Math.min(remaining, ROLLING_LEAD) : remaining;
+      const started = Date.now();
+      const ahead0 = ahead();
+      const mean0 = meanFrontier(current);
+      /** The time budget is used up and the builder is fast enough to keep up: START_LEAD is all that is waited for now. */
+      let relaxed = false;
+      // How far ahead the builder must be before the sound. A caller that names a lead gets exactly that. Otherwise: START_LEAD,
+      // plus the part of a window that a builder slower than its margin cannot make up while the music plays. Its speed is measured over
+      // the last seconds of units arriving. Before a Play's first sound the window is the rest of the score (or ROLLING_LEAD of a rolling
+      // plan), so a slow phone waits once, at the start, instead of running out of units in the middle of the hymn. A catch-up inside a
+      // hymn that has sounded (the planner fell behind, or the tempo or loop changed) waits for at most QUIET_EXTRA more seconds. Every wait
+      // has a time budget (FIRST_BUDGET_MS, QUIET_BUDGET_MS): see the ticker below.
+      const window = current.rolling ? Math.min(remaining, rollingLead) : remaining;
       // A Resume or Replay of a plan that has already sounded only needs START_LEAD: the speed-based wait was served at its first Play.
-      const resuming = current.sounded && request.quiet !== true;
+      const resuming = current.sounded && !quiet;
       const needed = (rate: number): number => {
         if (request.lead !== undefined) return Math.min(request.lead, remaining);
-        if (resuming) return Math.min(remaining, START_LEAD);
-        return Math.min(remaining, START_LEAD + window * Math.max(0, 1 - rate / margin));
+        if (resuming || relaxed) return Math.min(remaining, START_LEAD);
+        if (quiet) return Math.min(remaining, START_LEAD + QUIET_EXTRA * Math.max(0, 1 - rate / QUIET_MARGIN));
+        return Math.min(remaining, START_LEAD + window * Math.max(0, 1 - rate / SPEED_MARGIN));
       };
       const ok = (): boolean => {
         if (current.jobs.every((j) => j.done)) return true;
-        if (request.lead !== undefined || resuming) return ahead() >= needed(0);
+        if (explicit || resuming || relaxed) return ahead() >= needed(0);
         const speed = currentSpeed();
         return speed !== null && ahead() >= needed(speed);
       };
       const waiting = !ok();
-      if (waiting && request.quiet !== true) setRecordedStatus({ phase: 'preparing', progress: 0 });
+      if (waiting && !quiet) setRecordedStatus({ phase: 'preparing', progress: 0 });
       let shown = 0;
       // Only the newest prepare writes the progress (an older one that was replaced must never overwrite it), and the bar never goes back.
       const ticker = globalThis.setInterval(() => {
         if (token !== prepareToken) return;
         checkWaiters();
+        const elapsed = Date.now() - started;
+        if (!explicit && !ok()) {
+          const budget = quiet ? QUIET_BUDGET_MS : FIRST_BUDGET_MS;
+          if (!relaxed && elapsed >= budget) {
+            // The time budget is used up. A builder that is slower than the floor (measured by the mean of its voices over the whole wait), or
+            // whose slowest voice has not moved at all, will never keep up: that is an error, with Try again. Otherwise the wait ends
+            // as soon as START_LEAD is there and the music goes on (a late unit later is a visible catch-up).
+            const speed = (meanFrontier(current) - mean0) / (elapsed / 1000);
+            if (speed < (quiet ? QUIET_FLOOR : FIRST_FLOOR) || ahead() <= ahead0 + 1e-6) {
+              fail(`this device is too slow to prepare the choir in time (${speed.toFixed(2)} times real time).`);
+              return;
+            }
+            relaxed = true;
+            checkWaiters();
+          } else if (relaxed && elapsed >= 2 * budget) {
+            fail('this device is too slow to prepare the choir in time.');
+            return;
+          }
+        }
         const goal = needed(currentSpeed() ?? SPEED_MARGIN);
-        shown = Math.max(shown, goal > 0 ? Math.min(1, ahead() / goal) : 1);
-        if (request.quiet !== true) setRecordedStatus({ phase: 'preparing', progress: shown });
+        if (quiet) {
+          // A catch-up has no "Preparing" and no bar: it says what is happening once it has lasted more than a moment.
+          if (elapsed >= QUIET_STATUS_MS && getRecordedStatus().phase !== 'catching-up') setRecordedStatus({ phase: 'catching-up' });
+        } else {
+          shown = Math.max(shown, goal > 0 ? Math.min(1, ahead() / goal) : 1, explicit ? 0 : Math.min(1, elapsed / FIRST_BUDGET_MS));
+          setRecordedStatus({ phase: 'preparing', progress: shown });
+        }
         // Watchdog: a builder that has stopped delivering (a stuck worker) ends the wait with a message instead of waiting for ever.
         if (Date.now() - lastBuilderEvent > stallMs) fail(`no progress for ${Math.round(stallMs / 1000)} seconds (${Math.round(shown * 100)}% prepared).`);
       }, 100);
@@ -468,12 +596,13 @@ export function createRecordedChoirVoice(
         if (waiting) await waitFor(current, ok, origin + window);
         else {
           builder.setActive(true);
-          raiseHorizon(current, origin + ROLLING_AHEAD);
+          raiseHorizon(current, origin + rollingAhead);
         }
       } finally {
         globalThis.clearInterval(ticker);
       }
-      if (!disposed && token === prepareToken && getRecordedStatus().phase === 'preparing') setRecordedStatus({ phase: 'ready' });
+      const phase = getRecordedStatus().phase;
+      if (!disposed && token === prepareToken && (phase === 'preparing' || phase === 'catching-up')) setRecordedStatus({ phase: 'ready' });
     },
 
     async ready(seconds: number): Promise<void> {
@@ -528,7 +657,12 @@ export function createRecordedChoirVoice(
         stats.missed += 1;
         return noHandle(note.startTime);
       }
-      raiseHorizon(use, planned.start + ROLLING_AHEAD);
+      raiseHorizon(use, planned.start + rollingAhead);
+      // A rolling loop keeps no units behind it, so the next pass is planned (and built) while the end of this one plays.
+      if (use === plan && use.rolling && use.loops && loopPlan === null && lastRequest !== null && planned.start >= use.pass.seconds - rollingAhead) {
+        loopPlan = createNextPass(lastRequest, use);
+        launch(loopPlan);
+      }
       const destination = destinations[note.partIndex];
       if (destination === undefined) return noHandle(note.startTime);
       const now = ctx.currentTime;
@@ -595,6 +729,16 @@ export function createRecordedChoirVoice(
           unit.scheduledEnd = 0;
         });
       }
+      // Every part has wrapped into the next pass of a rolling loop: that plan is the plan now, and the one that has played is let go.
+      if (use !== plan && use.rolling && plan !== null && plan.pass.parts.every((notes, i) => notes.length === 0 || (partPass.get(i) ?? 0) > 0)) {
+        const old = plan;
+        plan = use;
+        loopPlan = null;
+        release(old);
+        partPass.clear();
+        lastIndex.clear();
+        lastIndex.set(note.partIndex, index);
+      }
       return {
         get endTime(): number {
           return endTime;
@@ -606,8 +750,11 @@ export function createRecordedChoirVoice(
     },
 
     suspend(): void {
-      // The builder is left as it is: a plan that is not yet built goes on (a Resume or Replay then finds it ready) and an idle one costs nothing.
+      // The builder is left on: a plan that is not yet built goes on (a Resume or Replay then finds it ready) and a finished or held one costs nothing.
+      // A wait that is still going (a Play's first-sound wait, or a catch-up) ends, so that no status stays on screen after Pause or Stop.
       active = false;
+      cancelWaits('ACAPELLA preparation was stopped.');
+      builder.setActive(wantActive());
     },
 
     discard(): void {
@@ -615,11 +762,7 @@ export function createRecordedChoirVoice(
       release(loopPlan);
       plan = null;
       loopPlan = null;
-      const wanted = waiters;
-      waiters = [];
-      for (const w of wanted) w.reject(new RecordedCancelled('ACAPELLA preparation was cancelled.'));
-      prepareToken += 1;
-      if (getRecordedStatus().phase === 'preparing') setRecordedStatus({ phase: 'ready' });
+      cancelWaits('ACAPELLA preparation was cancelled.');
       lastIndex.clear();
       partPass.clear();
       active = false;

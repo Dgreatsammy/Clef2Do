@@ -9,7 +9,7 @@ import { playNote } from './synthesiser.ts';
 import type { NoteHandle } from './synthesiser.ts';
 import type { ChoirVoice } from './choirVoice.ts';
 import type { RecordedChoirVoice } from './recordedChoir/voice.ts';
-import { RecordedCancelled } from './recordedChoir/status.ts';
+import { getRecordedStatus, RecordedCancelled, setRecordedStatus } from './recordedChoir/status.ts';
 import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
 /** Choir Voice (D-105) is a separate chunk: it is fetched the first time that instrument is chosen. */
@@ -253,36 +253,42 @@ export function createEngine(context: AudioContext): PlaybackEngine {
 
   /**
    * Plans the pass (waiting until the first seconds of every voice are built) and starts the scheduler. Anything that goes wrong
-   * is thrown to the caller; nothing else plays instead.
+   * is thrown to the caller; nothing else plays instead. Resolves true when the scheduler was started (or was already playing), and
+   * false when the start was cancelled first (Pause, Stop, a new score, another instrument, a newer start): nothing is playing then.
    */
-  async function startRecorded(fromBeat: number | undefined, quiet = false): Promise<void> {
+  async function startRecorded(fromBeat: number | undefined, quiet = false): Promise<boolean> {
     const epoch = ++recordedEpoch;
     instrument = RECORDED;
     try {
       await ensureRecorded();
     } catch (error: unknown) {
       // The user left ACAPELLA (or closed the engine) while it was loading: nothing to report.
-      if (error instanceof RecordedCancelled) return;
+      if (error instanceof RecordedCancelled) return false;
       throw error;
     }
     const sched = scheduler;
     const voice = recorded;
     const score = timeline;
-    if (disposed || epoch !== recordedEpoch || requested !== RECORDED || sched === null || voice === null || score === null) return;
-    if (sched.isPlaying() && fromBeat === undefined) return;
+    if (disposed || epoch !== recordedEpoch || requested !== RECORDED || sched === null || voice === null || score === null) return false;
+    if (sched.isPlaying() && fromBeat === undefined) return true;
     const want = fromBeat ?? sched.getPosition().beat;
     try {
       await voice.prepare({ timeline: score, partVoices, bpm: tempo, loop, fromBeat: want, quiet });
     } catch (error: unknown) {
       // A wait replaced by a newer one (another position, tempo or instrument) is not a failure.
-      if (error instanceof RecordedCancelled || epoch !== recordedEpoch) return;
-      // A real failure: drop the builder so that the next Play (or Try again) starts a fresh one from the cached recordings.
+      if (error instanceof RecordedCancelled || epoch !== recordedEpoch) return false;
+      // A real failure: drop the builder so that the next Play (or Try again) starts a fresh one from the cached recordings, and the
+      // plan and units made by the builder that failed (they would sit in memory until then).
+      voice.discard();
       void import('./recordedChoir/loader.ts').then((loader) => loader.invalidateRecordedSource());
       throw error;
     }
-    if (disposed || epoch !== recordedEpoch || requested !== RECORDED) return;
+    if (disposed || epoch !== recordedEpoch || requested !== RECORDED) return false;
+    // A Play that works clears the failure of an earlier one (the 4-waits stop, or a wait that gave up).
+    if (getRecordedStatus().phase === 'failed') setRecordedStatus({ phase: 'ready' });
     voice.beginPass();
     sched.play(fromBeat);
+    return true;
   }
 
   /** The same, started by the engine itself (tempo, loop or instrument change, planner behind): a failure ends playback. */
@@ -312,7 +318,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       queueMicrotask(() => {
         scheduler?.stop();
         cancelAll();
-        void import('./recordedChoir/status.ts').then((status) => status.setRecordedStatus({ phase: 'failed', message: 'ACAPELLA could not keep up on this device, so playback was stopped.' }));
+        // The plan is dropped (the next Play plans again, with the wait before its first sound) and the count starts again.
+        rebufferTimes = [];
+        recorded?.discard();
+        setRecordedStatus({ phase: 'failed', message: 'ACAPELLA could not keep up on this device, so playback was stopped.' });
         for (const listener of [...endListeners]) listener();
         rebuffering = false;
       });
@@ -337,7 +346,9 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     if (replanTimer !== null) clearTimeout(replanTimer);
     replanTimer = setTimeout(() => {
       replanTimer = null;
-      if (!disposed && requested === RECORDED) restartRecorded();
+      // The user asked for this change, so the sound has to stop; it resumes by itself, through the quiet path (no "Preparing the choir"
+      // inside a hymn that has sounded; "Waiting for the choir to catch up" shows if it takes more than a moment).
+      if (!disposed && requested === RECORDED) restartRecorded(true);
     }, REPLAN_DELAY_MS);
   }
 
@@ -353,23 +364,23 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       buildScheduler();
     },
 
-    async play(fromBeat?: number): Promise<void> {
-      if (disposed) return;
+    async play(fromBeat?: number): Promise<boolean> {
+      if (disposed) return false;
       // The caller has already called resume() in the gesture; a suspended context just holds the
       // audio clock still until it runs, and the scheduler follows that clock.
       if (requested === RECORDED) {
-        await startRecorded(fromBeat);
-        return;
+        return startRecorded(fromBeat);
       }
       if (isChoir(requested)) {
         await ensureChoir(requested);
-        if (disposed) return;
+        if (disposed) return false;
         if (isChoir(requested)) {
           // Chunk missing: Synth for this play call only. `requested` stays, so the next Play retries the import.
           instrument = choir !== null ? requested : 'default';
         }
       }
       scheduler?.play(fromBeat);
+      return true;
     },
 
     pause(): void {
@@ -401,10 +412,14 @@ export function createEngine(context: AudioContext): PlaybackEngine {
         replanRecorded();
         return;
       }
+      // Not playing (paused, stopped, or a Play still waiting): the plan was made for the old tempo and will not be used again, so its
+      // units are freed now and not at the next Play.
+      if (changed) recorded?.discard();
       scheduler?.setTempo(bpm);
     },
 
     setLoop(range: LoopRange | null): void {
+      const changed = !(loop === null ? range === null : range !== null && loop.startMeasure === range.startMeasure && loop.endMeasure === range.endMeasure);
       loop = range;
       if (instrument === RECORDED && scheduler?.isPlaying() === true) {
         scheduler.pause();
@@ -413,6 +428,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
         replanRecorded();
         return;
       }
+      if (changed) recorded?.discard();
       scheduler?.setLoop(range);
     },
 

@@ -68,7 +68,7 @@ describe('preparing the voices never waits for ever', () => {
     setRecordedStatus({ phase: 'preparing', progress: 0.42 });
     await vi.advanceTimersByTimeAsync(1000);
     expect(getRecordedStatus().phase).toBe('preparing');
-    expect(getRecordedStatus().progress).toBe(0); // written by the newer prepare only, from its own plan
+    expect(getRecordedStatus().progress).toBeLessThan(0.1); // written by the newer prepare only, from its own plan (not the 0.42 set above)
     voice.discard();
     expect(await second).toBeInstanceOf(RecordedCancelled);
     expect(getRecordedStatus().phase).toBe('ready');

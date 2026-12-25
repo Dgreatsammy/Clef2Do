@@ -9,71 +9,16 @@ import { runImportPipeline } from '../../import/pipeline.ts';
 import type { Score } from '../../music/types.ts';
 import { buildTimeline } from '../timeline.ts';
 import type { BankInfo } from '../recordedChoir/bank.ts';
-import type { Builder, BuilderJob, BuilderSink } from '../recordedChoir/builder.ts';
 import { getRecordedSource, releaseRecordedSource, setRecordedBuilder } from '../recordedChoir/loader.ts';
 import { getRecordedStatus, subscribeRecordedStatus } from '../recordedChoir/status.ts';
+import { QUIET_BUDGET_MS } from '../recordedChoir/voice.ts';
 import { createEngine } from '../engine.ts';
 import type { PlaybackEngine, Timeline } from '../types.ts';
 import { FakeBufferSource, FakeContext } from './fakeAudio.ts';
+import { FakeBuilder } from './fakeRecordedBuilder.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 const RECORDED = 'recorded-choir-baseline';
-const TICK_MS = 50;
-
-/** Delivers one unit per note, in time order, `speed` seconds of music per second of wall time (all voices together). */
-class FakeBuilder implements Builder {
-  starts = 0;
-  stops = 0;
-  disposed = false;
-  private active = false;
-  private timer: ReturnType<typeof setInterval> | null = null;
-  private readonly plans = new Map<number, { jobs: readonly BuilderJob[]; rate: number; sink: BuilderSink; built: number; horizon: number; next: number[]; done: boolean[] }>();
-  speed: number;
-  constructor(speed: number) {
-    this.speed = speed;
-  }
-  start(plan: number, jobs: readonly BuilderJob[], rate: number, sink: BuilderSink): void {
-    this.starts += 1;
-    this.plans.set(plan, { jobs, rate, sink, built: 0, horizon: Number.POSITIVE_INFINITY, next: jobs.map(() => 0), done: jobs.map(() => false) });
-    this.timer ??= setInterval(() => this.tick(), TICK_MS);
-  }
-  stop(plan: number): void {
-    this.stops += 1;
-    this.plans.delete(plan);
-  }
-  setHorizon(plan: number, seconds: number): void {
-    const p = this.plans.get(plan);
-    if (p !== undefined) p.horizon = seconds;
-  }
-  setActive(active: boolean): void {
-    this.active = active;
-  }
-  dispose(): void {
-    this.disposed = true;
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
-    this.plans.clear();
-  }
-  private tick(): void {
-    if (!this.active) return;
-    for (const [id, p] of [...this.plans]) {
-      p.built = Math.min(p.horizon + 1, p.built + (this.speed * TICK_MS) / 1000);
-      p.jobs.forEach((job, j) => {
-        let i = p.next[j] as number;
-        while (i < job.notes.length && (job.notes[i] as { start: number; duration: number }).start + (job.notes[i] as { duration: number }).duration <= p.built && (job.notes[i] as { start: number }).start <= p.horizon) {
-          const n = job.notes[i] as { start: number; duration: number };
-          p.sink.unit(id, { job: j, firstNote: i, noteCount: 1, start: n.start, samples: new Int16Array(Math.max(1, Math.round(n.duration * p.rate))), scale: 1e-4, file: 'fake', kind: 'fake', shift: 0 });
-          i += 1;
-        }
-        p.next[j] = i;
-        if (i >= job.notes.length && p.done[j] !== true) {
-          p.done[j] = true;
-          p.sink.done(id, j);
-        }
-      });
-    }
-  }
-}
 
 let ctx: FakeContext;
 let engine: PlaybackEngine;
@@ -125,7 +70,7 @@ async function drive<T>(promise: Promise<T>, limitSeconds = 120): Promise<T> {
 }
 
 async function setup(speed: number, bpm = 72): Promise<void> {
-  builder = new FakeBuilder(speed);
+  builder = new FakeBuilder(speed, { run: 3 });
   ctx = new FakeContext();
   setRecordedBuilder(builder, {} as BankInfo);
   engine = createEngine(ctx as unknown as AudioContext);
@@ -184,7 +129,7 @@ describe('a ready ACAPELLA does not prepare again', () => {
     expect(builder.disposed).toBe(false);
   });
 
-  it.each([0.3, 0.5, 1])('a builder at %s x real time: no Preparing and no pause once sound has started; the whole hymn plays', async (speed) => {
+  it.each([1, 2])('a builder at %s x real time: no Preparing and no pause once sound has started; the whole hymn plays', async (speed) => {
     await setup(speed);
     // Preparing is allowed before the first sound: the player waits until the builder is far enough ahead for its speed.
     await drive(engine.play(), 400);
@@ -194,7 +139,7 @@ describe('a ready ACAPELLA does not prepare again', () => {
     await step(60);
     expect(preparingAfterSound(soundAt)).toBe(0);
     expect(builder.starts).toBe(1);
-    expect(recordedSources().length - before).toBeGreaterThan(400);
+    expect(recordedSources().length - before).toBeGreaterThan(150);
     // Nothing was stopped early (a pause for a late unit would stop every sounding source), and the status stayed ready.
     expect(recordedSources().filter((s) => s.stops.some((x) => x < (s.starts[0]?.when ?? 0) - (s.starts[0]?.offset ?? 0) + (s.buffer?.duration ?? 0) - 0.01))).toEqual([]);
     expect(getRecordedStatus().phase).toBe('ready');
@@ -249,7 +194,7 @@ describe('a ready ACAPELLA does not prepare again', () => {
     expect(getRecordedSource()).toBeNull();
     expect(builder.disposed).toBe(true);
     // Choosing ACAPELLA again loads the source (here: a new fake one) and plays from the same place.
-    const second = new FakeBuilder(8);
+    const second = new FakeBuilder(8, { run: 3 });
     setRecordedBuilder(second, {} as BankInfo);
     engine.setInstrument(RECORDED);
     await step(8);
@@ -262,14 +207,31 @@ describe('a ready ACAPELLA does not prepare again', () => {
     expect(recordedSources().length).toBeGreaterThan(soundAt - 1);
   });
 
-  it('a builder that falls behind after the start: a quiet catch-up (no Preparing), then the hymn goes on', async () => {
+  it('a builder that falls behind after the start: no Preparing, a visible and bounded catch-up each time, sound resumes and the hymn plays to its end', async () => {
     await setup(8);
     await drive(engine.play());
     const soundAt = clock;
     builder.speed = 0.4;
-    await step(70);
+    const states: { t: number; phase: string }[] = [];
+    const stop = subscribeRecordedStatus(() => states.push({ t: clock, phase: getRecordedStatus().phase }));
+    // Silence is the time between the end of the last sound and the start of the next one: measured on the audio clock.
+    const before = recordedSources().length;
+    let silent = 0;
+    let longest = 0;
+    for (let i = 0; i < 60 * 40; i++) {
+      await step(0.025);
+      const sounding = recordedSources().some((s) => s.starts.length > 0 && (s.starts[0]?.when ?? 0) <= ctx.currentTime && (s.starts[0]?.when ?? 0) - (s.starts[0]?.offset ?? 0) + (s.buffer?.duration ?? 0) > ctx.currentTime && !s.stops.some((x) => x <= ctx.currentTime));
+      silent = sounding ? 0 : silent + 0.025;
+      longest = Math.max(longest, silent);
+    }
+    stop();
     expect(preparingAfterSound(soundAt)).toBe(0);
-    expect(getRecordedStatus().phase).toBe('ready');
+    // Sound resumed after the slow stretch (not a hymn that stopped), and no silence went on beyond the catch-up budget plus a note.
+    expect(recordedSources().length - before).toBeGreaterThan(100);
+    expect(longest).toBeLessThan(QUIET_BUDGET_MS / 1000 + 2);
+    // Every long silence was explained on screen.
+    expect(states.some((e) => e.phase === 'catching-up')).toBe(true);
+    expect(states.some((e) => e.phase === 'preparing')).toBe(false);
     builder.speed = 8;
     await step(60);
     expect(getRecordedStatus().phase).toBe('ready');

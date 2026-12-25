@@ -138,8 +138,11 @@ export interface PlaybackEngine {
    * range from the part identification; without it the part's median pitch decides.
    */
   load(timeline: Timeline, partCount: number, voices?: readonly PartVoice[]): void;
-  /** Starts playing. The caller has already resumed the AudioContext inside the user gesture. */
-  play(fromBeat?: number): Promise<void>;
+  /**
+   * Starts playing. The caller has already resumed the AudioContext inside the user gesture. Resolves true when playback started, and
+   * false when the start was cancelled while it waited (Pause, Stop, a new score, another instrument): nothing is playing then.
+   */
+  play(fromBeat?: number): Promise<boolean>;
   pause(): void;
   stop(): void;
   setTempo(bpm: number): void;

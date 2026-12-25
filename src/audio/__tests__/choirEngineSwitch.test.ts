@@ -82,7 +82,7 @@ describe('the Choir Voice chunk fails to load', () => {
     const { ctx, engine } = await start();
     engine.setInstrument('choir-voice');
     for (let i = 0; i < 3; i++) {
-      await expect(engine.play(0)).resolves.toBeUndefined();
+      await expect(engine.play(0)).resolves.toBe(true);
       step(ctx, 0.2);
       engine.stop();
     }
