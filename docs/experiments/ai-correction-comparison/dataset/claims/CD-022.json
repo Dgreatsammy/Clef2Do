@@ -1,0 +1,393 @@
+{
+ "note": "Reading of the cropped bars as currently held by the app. Bar numbers count from the first bar of the crop (1). Pitches are sounding pitches with the key signature and earlier accidentals in the bar already applied; 'F4' is F natural, 'F#4' F sharp, 'Fb4' F flat. Octave: C4 is middle C.",
+ "parts": [
+  {
+   "part": "Soprano Alto",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "1 flat",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "half",
+         "tie": null,
+         "lyric": "near",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "and",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Soprano Alto | staff 1 | voice 1",
+       "clef": "treble"
+      },
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "half",
+         "tie": null,
+         "lyric": "near",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "A4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "and",
+         "i": 2
+        }
+       ],
+       "voice": 2,
+       "label": "Soprano Alto | staff 1 | voice 2",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "1 flat",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "D5"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "Good",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "E5"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "light",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "to",
+         "i": 3
+        }
+       ],
+       "voice": 1,
+       "label": "Soprano Alto | staff 1 | voice 1",
+       "clef": "treble"
+      },
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "Bb4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "Good",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "night",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "to",
+         "i": 3
+        }
+       ],
+       "voice": 2,
+       "label": "Soprano Alto | staff 1 | voice 2",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 3,
+     "key_signature": "1 flat",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "dotted half",
+         "tie": null,
+         "lyric": "all",
+         "i": 1
+        }
+       ],
+       "voice": 1,
+       "label": "Soprano Alto | staff 1 | voice 1",
+       "clef": "treble"
+      },
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "A4"
+         ],
+         "duration": "dotted half",
+         "tie": null,
+         "lyric": "all",
+         "i": 1
+        }
+       ],
+       "voice": 2,
+       "label": "Soprano Alto | staff 1 | voice 2",
+       "clef": "treble"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "Tenor Bass",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "1 flat",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "E4"
+         ],
+         "duration": "half",
+         "tie": null,
+         "lyric": "near",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "F4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "and",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Tenor Bass | staff 1 | voice 1",
+       "clef": "bass"
+      },
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "C3"
+         ],
+         "duration": "half",
+         "tie": null,
+         "lyric": "near",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "F3"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "and",
+         "i": 2
+        }
+       ],
+       "voice": 2,
+       "label": "Tenor Bass | staff 1 | voice 2",
+       "clef": "bass"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "1 flat",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "F4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "Good",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "night",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "E4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "to",
+         "i": 3
+        }
+       ],
+       "voice": 1,
+       "label": "Tenor Bass | staff 1 | voice 1",
+       "clef": "bass"
+      },
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "Bb2"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "Good",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C3"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "night",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C3"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": "to",
+         "i": 3
+        }
+       ],
+       "voice": 2,
+       "label": "Tenor Bass | staff 1 | voice 2",
+       "clef": "bass"
+      }
+     ]
+    },
+    {
+     "bar": 3,
+     "key_signature": "1 flat",
+     "time_signature": "3/4",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "F4"
+         ],
+         "duration": "dotted half",
+         "tie": null,
+         "lyric": "all",
+         "i": 1
+        }
+       ],
+       "voice": 1,
+       "label": "Tenor Bass | staff 1 | voice 1",
+       "clef": "bass"
+      },
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "F3"
+         ],
+         "duration": "dotted half",
+         "tie": null,
+         "lyric": "all",
+         "i": 1
+        }
+       ],
+       "voice": 2,
+       "label": "Tenor Bass | staff 1 | voice 2",
+       "clef": "bass"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
