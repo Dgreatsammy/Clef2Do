@@ -99,11 +99,11 @@ describe('simultaneous notes, alternating staves, backup and forward', () => {
     expect([notes(s, 0).map(name), notes(s, 1).map(name)]).toEqual([['C5'], ['C3']]);
   });
 
-  it('the same voice id on two staves that never sound together is rejected as ambiguous (a voice crossing staves)', () => {
-    const f = failure(piano([n(1, '1', 'C', 5, 8, 'half') + n(2, '1', 'E', 3, 8, 'half')]));
-    expect(f.code).toBe('UNSUPPORTED_VOICE_STRUCTURE');
-    expect(f.message).toContain('Voice 1 is written on staff 1 and staff 2');
-    expect(f.message).toContain('part P1 (Piano), measure 1');
+  it('D4: the same voice id on two staves that never sound together is one voice that moves between the staves (was rejected as ambiguous)', () => {
+    const s = build(piano([n(1, '1', 'C', 5, 8, 'half') + n(2, '1', 'E', 3, 8, 'half')]));
+    expect(s.parts).toHaveLength(1);
+    expect(notes(s, 0).map(name)).toEqual(['C5', 'E3']);
+    expect(notes(s, 0).map((e) => e.writtenStaff)).toEqual([undefined, 2]);
   });
 
   it('two voices that take turns: each keeps its own notes, the time it does not write is unresolved, not a rest', () => {
@@ -167,11 +167,13 @@ describe('ties, chords and lyrics', () => {
     expect(s.parts).toHaveLength(2);
   });
 
-  it('a chord tone on another staff than the note before it is rejected, naming the staves', () => {
+  it('D4: a chord tone on another staff than the note before it joins the chord and keeps its staff (was rejected)', () => {
     const tone = `<note><chord/><pitch><step>E</step><octave>3</octave></pitch><duration>16</duration><voice>1</voice><type>whole</type><staff>2</staff></note>`;
-    const f = failure(piano([n(1, '1', 'C', 5, 16, 'whole') + tone]));
-    expect(f.code).toBe('UNSUPPORTED_CHORD');
-    expect(f.message).toContain('staff 2 but the note before it is on staff 1');
+    const s = build(piano([n(1, '1', 'C', 5, 16, 'whole') + tone]));
+    expect(s.parts).toHaveLength(1);
+    const chord = notes(s, 0)[0];
+    expect(chord?.writtenStaff).toBeUndefined();
+    expect(chord?.chordTones?.map((t) => [`${t.pitch.step}${t.pitch.octave}`, t.writtenStaff])).toEqual([['E3', 2]]);
   });
 
   it('a chord tone in another voice on the same staff is still rejected', () => {

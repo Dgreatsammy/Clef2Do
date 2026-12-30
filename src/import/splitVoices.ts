@@ -19,10 +19,18 @@
 // Multi-staff parts (D-049): a part may have several staves (a keyboard part has two). Streams are
 // keyed by (staff, voice): at most MAX_VOICES_PER_STAFF per staff and MAX_STAVES staves. The cursor
 // and the measure length are shared by the whole part; unwritten time is classified only against
-// the other voices of the same staff, so a voice never takes its silence from another staff. A voice
-// id that appears on two staves is accepted only when its two staff streams sound at the same time
-// somewhere (so they are provably separate voices); otherwise it is rejected as ambiguous (a voice
-// moving between staves cannot be told from two voices that share an id).
+// the other voices of the same staff, so a voice never takes its silence from another staff.
+//
+// Cross-staff writing (D4). A voice id that appears on both staves is read in one of two ways:
+//   - its two staff streams sound at the same time somewhere: they are provably two voices that share an
+//     id (ordinary keyboard writing), and are kept apart by staff, as before;
+//   - they never sound at the same time: together they are one line that moves between the staves, because
+//     a monophonic voice cannot be in two places at once and the streams never collide. The voice stays ONE
+//     stream, in the part of the staff where most of its notes are written (its home staff, the lower number on a
+//     tie). Each note, rest and chord tone keeps the staff it is written on in `writtenStaff` when that is not
+//     the home staff. Nothing is moved, merged between voices or invented.
+// A chord tone written on the other staff than the first tone of its chord is read the same way: the
+// chord stays one chord of one voice, and the tone records its staff.
 //
 // It never assigns Soprano, Alto, Tenor or Bass. MusicXML has no per-voice role names, so the
 // split parts carry provenance only (RawVoiceSplit) and are left unidentified.
@@ -105,20 +113,25 @@ interface Stream {
   voice: string;
 }
 
+/** The staff of the stream an event belongs to: its own staff, or the home staff of a voice that moves between staves (D4). */
+type StreamStaff = (t: TimedEvent) => number;
+
 /** Streams in document order of first appearance, and the measure where each first appears. */
-function streamsOf(measures: TimedMeasure[]): (Stream & { measure: string })[] {
+function streamsOf(measures: TimedMeasure[], streamStaff: StreamStaff = (t) => t.staff): (Stream & { measure: string })[] {
   const seen: (Stream & { measure: string })[] = [];
   for (const m of measures) {
     for (const t of m.events) {
-      if (!seen.some((s) => s.voice === t.event.voice && s.staff === t.staff)) {
-        seen.push({ staff: t.staff, voice: t.event.voice, measure: m.measure.number });
+      const staff = streamStaff(t);
+      if (!seen.some((s) => s.voice === t.event.voice && s.staff === staff)) {
+        seen.push({ staff, voice: t.event.voice, measure: m.measure.number });
       }
     }
   }
   return seen;
 }
 
-const isOf = (stream: Stream) => (t: TimedEvent): boolean => t.event.voice === stream.voice && t.staff === stream.staff;
+const isOf = (stream: Stream, streamStaff: StreamStaff) => (t: TimedEvent): boolean =>
+  t.event.voice === stream.voice && streamStaff(t) === stream.staff;
 
 /**
  * The order of the split parts: by staff, then numeric voice order when every voice value is a
@@ -348,12 +361,11 @@ function capitalised(text: string): string {
 }
 
 /**
- * A voice id written on two staves (D-049). When the two staff streams sound at the same time
- * somewhere, they are provably two voices that share an id, and are kept apart by staff. When they
- * never overlap, the id could be one voice that moves between staves (cross-staff writing), which
- * would be split into two incomplete streams, so it is rejected instead.
+ * Voice ids written on both staves whose two staff streams never sound at the same time (D4): each is one voice
+ * that moves between the staves. Returns the home staff of each, the staff with most of its notes (the lower staff on a tie). A voice id whose staff streams do overlap somewhere stays two voices.
  */
-function checkSharedVoiceIds(source: SplitSource, measures: TimedMeasure[], found: (Stream & { measure: string })[]): void {
+function movingVoices(measures: TimedMeasure[], found: (Stream & { measure: string })[]): Map<string, number> {
+  const moving = new Map<string, number>();
   for (const f of found) {
     const other = found.find((o) => o.voice === f.voice && o.staff > f.staff);
     if (other === undefined) continue;
@@ -371,12 +383,38 @@ function checkSharedVoiceIds(source: SplitSource, measures: TimedMeasure[], foun
           ),
       ),
     );
-    if (!overlaps) {
-      throw fail(
-        `Voice ${shortVoice(f.voice)} is written on staff ${f.staff} and staff ${other.staff} (first on staff ${other.staff} in ${source.at(other.measure)}) but never at the same time, so it cannot be told from one voice that moves between staves.`,
-      );
-    }
+    if (overlaps) continue;
+    const notesOn = (staff: number): number =>
+      measures.reduce((n, m) => n + m.events.filter((t) => t.event.voice === f.voice && t.staff === staff && t.event.kind === 'note').length, 0);
+    moving.set(f.voice, notesOn(f.staff) >= notesOn(other.staff) ? f.staff : other.staff);
   }
+  return moving;
+}
+
+/**
+ * Records, on each event written on another staff than its stream's, the staff the file writes it on (`writtenStaff`),
+ * and on each chord tone the same (D4). Events and tones on the stream's own staff are left exactly as they are, and
+ * unchanged events are returned as the same objects.
+ */
+function annotateStaves(events: TimedEvent[], streamStaff: StreamStaff): TimedEvent[] {
+  return events.map((t) => {
+    const home = streamStaff(t);
+    const ev = t.event;
+    if (ev.kind === 'unresolved') return t;
+    const tones = ev.kind === 'note' ? ev.chordTones : undefined;
+    const crossTones = tones?.some((tone) => tone.staff !== undefined) === true;
+    if (t.staff === home && !crossTones) return t;
+    const next: RawEvent = { ...ev };
+    if (t.staff !== home) next.writtenStaff = t.staff;
+    if (next.kind === 'note' && tones !== undefined && tones.length > 0) {
+      // A tone is written on its own staff when the file says so, else on the staff of the note that starts the chord.
+      next.chordTones = tones.map(({ staff, ...tone }) => {
+        const written = staff ?? t.staff;
+        return written === home ? tone : { ...tone, writtenStaff: written };
+      });
+    }
+    return { ...t, event: next };
+  });
 }
 
 /**
@@ -384,8 +422,13 @@ function checkSharedVoiceIds(source: SplitSource, measures: TimedMeasure[], foun
  * voices on its one staff. The parser rejects a fifth voice and a second staff before this point;
  * the voice count is checked again here as defence in depth.
  */
-export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawPart[] {
-  const found = streamsOf(measures);
+export function splitVoices(source: SplitSource, written: TimedMeasure[]): RawPart[] {
+  const writtenFound = streamsOf(written);
+  // D4: a voice that moves between the two staves is one stream on its home staff; each of its events keeps the staff it is written on.
+  const moving = movingVoices(written, writtenFound);
+  const streamStaff: StreamStaff = (t) => moving.get(t.event.voice) ?? t.staff;
+  const measures: TimedMeasure[] = written.map((m) => ({ ...m, events: annotateStaves(m.events, streamStaff) }));
+  const found = streamsOf(measures, streamStaff);
   const staffs = [...new Set(found.map((f) => f.staff))];
   for (const staff of staffs) {
     const extra = found.filter((f) => f.staff === staff)[MAX_VOICES_PER_STAFF];
@@ -395,15 +438,14 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
       );
     }
   }
-  const lastStaff = Math.max(0, ...staffs);
+  const lastStaff = Math.max(0, ...writtenFound.map((f) => f.staff));
   if (lastStaff > MAX_STAVES || source.staves > MAX_STAVES) {
     throw fail(
       `${capitalised(source.at(found[0]?.measure ?? ''))} uses ${Math.max(lastStaff, source.staves)} staves. At most ${MAX_STAVES} staves per part are supported.`,
       'UNSUPPORTED_NOTATION',
     );
   }
-  const multiStaff = staffs.length > 1;
-  checkSharedVoiceIds(source, measures, found);
+  const multiStaff = new Set(writtenFound.map((f) => f.staff)).size > 1;
 
   if (found.length <= 1) {
     // D-022: a one-voice part has no reason to move the cursor, so <backup> and <forward> stay rejected.
@@ -446,7 +488,7 @@ export function splitVoices(source: SplitSource, measures: TimedMeasure[]): RawP
       for (const list of perVoice) list.push(withVoice(m, [], [], ordered[perVoice.indexOf(list)]?.staff ?? 1));
       continue;
     }
-    const byStream = ordered.map((stream) => m.events.filter(isOf(stream)));
+    const byStream = ordered.map((stream) => m.events.filter(isOf(stream, streamStaff)));
     ordered.forEach((stream, i) => {
       // The D-043 item 4 shared rest is looked for among the voices of the same staff only.
       const sameStaff = ordered.map((o, k) => (o.staff === stream.staff ? (byStream[k] ?? []) : null)).filter((t): t is TimedEvent[] => t !== null);

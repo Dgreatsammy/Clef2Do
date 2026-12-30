@@ -60,7 +60,7 @@ const GUIDANCE_DAMAGED =
 const GUIDANCE_BAR =
   'A bar in this file is shorter or longer than its time signature, so its timing cannot be read with certainty. If it is a pickup (the music starts part-way through a bar), mark it as a pickup in your notation program. Otherwise complete the bar with rests. Then export the file again.';
 const GUIDANCE_UNSUPPORTED =
-  'This version reads chords, grace notes, transposing parts, up to two staves in a part and up to four voices on one staff. It does not read unpitched (percussion) notes, more than two staves in a part, a voice that moves between staves, a change of transposition, non-traditional keys, unusual chord notation, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
+  'This version reads chords, grace notes, transposing parts, up to two staves in a part, up to four voices on one staff, and voices and chords that cross between the two staves of a part. It does not read unpitched (percussion) notes, more than two staves in a part, a change of transposition, non-traditional keys, unusual chord notation, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
 const GUIDANCE_PDF =
   'Convert the PDF to MusicXML on your own computer with Audiveris, a free music-recognition program, then import the MusicXML file here.';
 const GUIDANCE_LOAD = 'Check your connection and reload the page.';

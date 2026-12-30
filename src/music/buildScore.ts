@@ -433,6 +433,7 @@ function toDomainEvent(
       ...(event.implied === true ? { implied: true as const } : {}),
       ...(wholeMeasure ? { wholeMeasure: true as const } : {}),
       ...(event.fermata !== undefined ? { fermata: { placements: [...event.fermata.placements] } } : {}),
+      ...(event.writtenStaff !== undefined ? { writtenStaff: event.writtenStaff } : {}),
     };
   }
   return {
@@ -444,12 +445,14 @@ function toDomainEvent(
     tieStop: event.tieStop,
     lyrics: sortedLyrics(event.lyrics),
     ...(event.fermata !== undefined ? { fermata: { placements: [...event.fermata.placements] } } : {}),
+    ...(event.writtenStaff !== undefined ? { writtenStaff: event.writtenStaff } : {}),
     ...(event.chordTones !== undefined && event.chordTones.length > 0
       ? {
           chordTones: event.chordTones.map((t) => ({
             pitch: { step: t.pitch.step, alter: t.pitch.alter, octave: t.pitch.octave },
             tieStart: t.tieStart,
             tieStop: t.tieStop,
+            ...(t.writtenStaff !== undefined ? { writtenStaff: t.writtenStaff } : {}),
           })),
         }
       : {}),

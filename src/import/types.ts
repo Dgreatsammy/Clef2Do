@@ -25,6 +25,13 @@ export interface RawChordTone {
   pitch: RawPitch;
   tieStart: boolean;
   tieStop: boolean;
+  /**
+   * The 1-based staff the file writes this tone on, present only when it differs from the staff of the note that
+   * starts the chord (a cross-staff chord). splitVoices replaces it with `writtenStaff`, relative to the voice's staff.
+   */
+  staff?: number;
+  /** The staff the file writes this tone on, set by splitVoices only when it is not the staff of the part the chord ends up in. */
+  writtenStaff?: number;
 }
 
 /**
@@ -55,6 +62,11 @@ export interface RawNote {
   chordTones?: RawChordTone[];
   /** Fermata on the note, or on any tone of its chord (D-055). Annotation only. */
   fermata?: RawFermata;
+  /**
+   * The 1-based staff the file writes this note on, set by splitVoices only when it is not the staff of the part
+   * the note ends up in (cross-staff notation: a voice that moves between staves). Absent otherwise.
+   */
+  writtenStaff?: number;
 }
 
 export interface RawRest {
@@ -74,6 +86,8 @@ export interface RawRest {
   implied?: true;
   /** True when the rest is written `<rest measure="yes"/>` (a whole-measure rest, D-069). Absent (never false) otherwise. */
   measureRest?: true;
+  /** As on RawNote: the staff the file writes this rest on, only when it is not the staff of the part it ends up in. */
+  writtenStaff?: number;
   /** Fermata on the rest (D-055). Annotation only. */
   fermata?: RawFermata;
 }

@@ -773,7 +773,8 @@ function isRepeatBarline(barline: Element): boolean {
 /**
  * Attaches a <chord/> note to the note before it (D-048). The tone keeps its place in file order,
  * is never dropped, and never becomes a part of its own. Anything that would make the chord
- * ambiguous is rejected by name instead.
+ * ambiguous is rejected by name instead. A tone on another staff than the note before it (a cross-staff
+ * chord) joins the chord and keeps its staff (D4).
  */
 function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, staff: number, part: PartCtx, number: string): void {
   const at = `${where(part, number)}, voice ${tone.voice.slice(0, TOKEN_IN_MESSAGE)}`;
@@ -782,9 +783,6 @@ function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, st
   }
   if (tone.voice !== base.voice) {
     throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} is in a different voice from the note before it.`);
-  }
-  if (staff !== baseStaff) {
-    throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} is on staff ${staff} but the note before it is on staff ${baseStaff}.`);
   }
   if (tone.duration !== base.duration) {
     throw fail('UNSUPPORTED_CHORD', `A chord tone in ${at} lasts ${tone.duration} ticks but the note before it lasts ${base.duration}.`);
@@ -797,7 +795,9 @@ function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, st
     for (const p of tone.fermata.placements) if (!merged.includes(p)) merged.push(p);
     base.fermata = { placements: merged };
   }
-  (base.chordTones ??= []).push({ pitch: tone.pitch, tieStart: tone.tieStart, tieStop: tone.tieStop });
+  // D4: a tone written on the other staff of a keyboard part is still one tone of the same chord (the voice, the start
+  // and the duration are the note before it, which the checks above enforce). Its staff is kept, never used to move it.
+  (base.chordTones ??= []).push({ pitch: tone.pitch, tieStart: tone.tieStart, tieStop: tone.tieStop, ...(staff !== baseStaff ? { staff } : {}) });
 }
 
 /**
