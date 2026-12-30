@@ -1,6 +1,6 @@
 // Pipeline coordinator (task 4.2; design section 1). Never throws to the caller.
 import type { Score } from '../music/types.ts';
-import type { RawScore } from './types.ts';
+import type { RawPart, RawScore } from './types.ts';
 import { buildScore } from '../music/buildScore.ts';
 import { decompressMxl } from './decompressMxl.ts';
 import { ImportError } from './errors.ts';
@@ -73,6 +73,24 @@ async function choirPartIds(doc: Document): Promise<string[] | null> {
   return listed.ok ? selectChoirParts(listed.value) : null;
 }
 
+/** True when the part, or the voice split from it, has a note, rest or chord tone written on another staff than its own (D4). */
+function usesCrossStaff(part: RawPart): boolean {
+  return part.measures.some((m) =>
+    m.events.some((e) => e.kind !== 'unresolved' && (e.writtenStaff !== undefined || (e.kind === 'note' && e.chordTones?.some((t) => t.writtenStaff !== undefined) === true))),
+  );
+}
+
+/**
+ * True when the file names a choir set (`ids`) and only its other parts need the cross-staff reading (D4). The reading
+ * before D4 refused such a file whole and imported the choir parts alone, so it still does: a file that imported before
+ * gives the same score. A file whose choir parts themselves cross staves, or that has no choir set, is read whole.
+ */
+function crossStaffOnlyOutsideChoir(parsed: RawScore, ids: string[]): boolean {
+  const sourceOf = (p: RawPart): string => p.voiceSplit?.sourceId ?? p.id;
+  const choir = parsed.parts.filter((p) => ids.includes(sourceOf(p)));
+  return !choir.some(usesCrossStaff) && parsed.parts.some((p) => !ids.includes(sourceOf(p)) && usesCrossStaff(p));
+}
+
 /** Stages 4-5: parse, build. The document was parsed once, in stage 3, and is read again for each retry, never parsed again. */
 async function runDocumentStages(doc: Document, fallbackTitle: string, stepper: Stepper): Promise<PipelineResult<Score>> {
   // The strict reading goes first (D-090), so a file that imported before the "read bars as written" rule gives
@@ -81,12 +99,16 @@ async function runDocumentStages(doc: Document, fallbackTitle: string, stepper: 
   const wholeParsed = await parseOnly(doc, fallbackTitle, stepper);
   if (!wholeParsed.ok && wholeParsed.error.code === 'PARSER_LOAD_FAILED') return wholeParsed;
   await stepper.step('Building the score…');
-  const strictWhole = await buildStage(wholeParsed, true);
-  if (strictWhole.ok) return strictWhole;
+  const ids = await choirPartIds(doc);
+  // D4: a choir file whose extra parts are readable only through the cross-staff reading keeps the choir-only import.
+  const choirOnly = wholeParsed.ok && ids !== null && crossStaffOnlyOutsideChoir(wholeParsed.value, ids);
+  if (!choirOnly) {
+    const strictWhole = await buildStage(wholeParsed, true);
+    if (strictWhole.ok) return strictWhole;
+  }
 
   // D-047: a file with more than four parts that names one Soprano, Alto, Tenor and Bass part is
   // retried with only those parts, so an unsupported instrument part cannot block the choir.
-  const ids = await choirPartIds(doc);
   const choirParsed = ids === null ? null : await parseOnly(doc, fallbackTitle, stepper, ids);
   if (choirParsed !== null) {
     const strictChoir = await buildStage(choirParsed, true);
@@ -94,9 +116,14 @@ async function runDocumentStages(doc: Document, fallbackTitle: string, stepper: 
   }
 
   // D-090: read the bars as written. The error of the whole-file reading is reported when that does not work either.
+  // A file kept to its choir parts by D4 reads them as written first, as it did before.
+  if (choirOnly && choirParsed !== null) {
+    const choir = await buildStage(choirParsed, false);
+    if (choir.ok) return choir;
+  }
   const whole = await buildStage(wholeParsed, false);
   if (whole.ok) return whole;
-  if (choirParsed !== null) {
+  if (choirParsed !== null && !choirOnly) {
     const choir = await buildStage(choirParsed, false);
     if (choir.ok) return choir;
   }
