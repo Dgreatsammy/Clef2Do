@@ -130,6 +130,8 @@ export interface RawTime {
   eventIndex: number;
   /** True when the <time> is <senza-misura/> (no fixed metre), which is not supported. Absent otherwise. */
   senzaMisura?: true;
+  /** The meter as written, set when <beats> is additive (3+2) or the <time> holds several beats/beat-type pairs, for the error message. */
+  unsupportedMeter?: { kind: 'additive' | 'mixed'; text: string };
 }
 
 /** A <barline> of a measure, recorded verbatim (D-055). Never changes durations or events. */

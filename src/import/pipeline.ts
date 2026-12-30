@@ -102,6 +102,7 @@ export async function runImportPipeline(file: File): Promise<PipelineResult<Scor
   const content = await runStage(() => readFile(file));
   if (!content.ok) return content;
 
+  if (content.value.kind === 'text' && content.value.warning !== undefined) console.warn(content.value.warning);
   const xml = await runStage(() =>
     content.value.kind === 'binary' ? decompressMxl(content.value.data) : content.value.data,
   );

@@ -1,4 +1,5 @@
 // In-memory ZIP builders for tests only. Not imported by production code.
+import { crc32 } from '../crc32.ts';
 
 export interface FixtureEntry {
   name: string;
@@ -11,6 +12,8 @@ export interface FixtureEntry {
   flags?: number;
   /** Use these bytes as the stored payload instead of compressing `data` */
   rawPayload?: Uint8Array;
+  /** Replaces the CRC-32 (default: the CRC of `data`) */
+  crc?: number;
 }
 
 export const enc = (s: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(s);
@@ -47,6 +50,7 @@ export async function buildZip(entries: FixtureEntry[], comment = ''): Promise<A
     const payload = e.rawPayload ?? (method === 8 ? await deflateRaw(new Uint8Array(e.data)) : e.data);
     const flags = e.flags ?? 0;
     const size = e.declaredSize ?? e.data.byteLength;
+    const crc = e.crc ?? crc32(e.data);
 
     const local = new Uint8Array(30 + name.byteLength);
     const lv = new DataView(local.buffer);
@@ -54,6 +58,7 @@ export async function buildZip(entries: FixtureEntry[], comment = ''): Promise<A
     lv.setUint16(4, 20, true);
     lv.setUint16(6, flags, true);
     lv.setUint16(8, method, true);
+    lv.setUint32(14, crc, true);
     lv.setUint32(18, payload.byteLength, true);
     lv.setUint32(22, size, true);
     lv.setUint16(26, name.byteLength, true);
@@ -66,6 +71,7 @@ export async function buildZip(entries: FixtureEntry[], comment = ''): Promise<A
     cv.setUint16(6, 20, true);
     cv.setUint16(8, flags, true);
     cv.setUint16(10, method, true);
+    cv.setUint32(16, crc, true);
     cv.setUint32(20, payload.byteLength, true);
     cv.setUint32(24, size, true);
     cv.setUint16(28, name.byteLength, true);

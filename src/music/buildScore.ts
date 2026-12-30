@@ -334,6 +334,11 @@ function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure, strict: 
     // The strict reading: no fixed metre is not supported; the message names that, not a bad <beats> value.
     throw new InvalidTimeSignatureError(`${where(part, measure)} has no fixed time signature (<senza-misura/>). Music without a fixed metre is not supported.`.slice(0, MAX_MESSAGE));
   }
+  if (time.unsupportedMeter !== undefined) {
+    const { kind, text } = time.unsupportedMeter;
+    const label = kind === 'additive' ? 'Additive' : 'Mixed';
+    throw new InvalidTimeSignatureError(`${label} time signature ${text} is not supported yet (${where(part, measure)}).`.slice(0, MAX_MESSAGE));
+  }
   try {
     return parseTimeSignature(time.beats, time.beatType);
   } catch (e) {
@@ -365,6 +370,9 @@ function checkEvent(event: RawEvent, part: RawPart, measure: RawMeasure, state: 
   }
 }
 
+/** Valid MusicXML note types the importer does not support (the message says so instead of "not recognised"). */
+const KNOWN_UNSUPPORTED_TYPES: ReadonlySet<string> = new Set(['maxima', 'long', 'breve', '64th', '128th', '256th', '512th', '1024th']);
+
 function resolveWritten(
   event: RawEvent,
   divisions: number,
@@ -394,7 +402,9 @@ function resolveWritten(
   } catch {
     throw fail(
       'DURATION_UNKNOWN_TYPE',
-      `The note type "${String(event.durationType).slice(0, 20)}" in ${where(part, measure)} is not recognised.`,
+      KNOWN_UNSUPPORTED_TYPES.has(String(event.durationType))
+        ? `The note type "${String(event.durationType)}" in ${where(part, measure)} is not supported yet. The shortest supported note is the 32nd.`
+        : `The note type "${String(event.durationType).slice(0, 20)}" in ${where(part, measure)} is not recognised.`,
     );
   }
   return { durationType: type, dotCount: dots as 0 | 1 | 2 };

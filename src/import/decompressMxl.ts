@@ -1,5 +1,6 @@
 // Stage 2: MXL decompression (task 3.2; Req 3). Hand-written ZIP directory reader plus the
 // native DecompressionStream('deflate-raw'). Archives are untrusted input (C10).
+import { crc32 } from './crc32.ts';
 import { ImportError } from './errors.ts';
 import { findDescendant, hasParserError } from './xmlDom.ts';
 
@@ -21,6 +22,8 @@ interface ZipEntry {
   method: number;
   compressedSize: number;
   uncompressedSize: number;
+  /** CRC-32 from the central directory, which is authoritative also when a data descriptor follows the data */
+  crc: number;
   localOffset: number;
 }
 
@@ -87,6 +90,7 @@ function readEntries(bytes: Uint8Array): ZipEntry[] {
     }
     const flags = view.getUint16(p + 8, true);
     const method = view.getUint16(p + 10, true);
+    const crc = view.getUint32(p + 16, true);
     const compressedSize = view.getUint32(p + 20, true);
     const uncompressedSize = view.getUint32(p + 24, true);
     const nameLength = view.getUint16(p + 28, true);
@@ -111,7 +115,7 @@ function readEntries(bytes: Uint8Array): ZipEntry[] {
     }
     const nameStart = p + CENTRAL_HEADER_SIZE;
     const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
-    entries.push({ name, method, compressedSize, uncompressedSize, localOffset });
+    entries.push({ name, method, compressedSize, uncompressedSize, crc, localOffset });
     p = next;
   }
   return entries;
@@ -131,6 +135,10 @@ function findEntry(entries: ZipEntry[], path: string): ZipEntry | undefined {
 
 function tooBig(): ImportError {
   return invalid('The archive expands beyond the 50 MB size limit and was not opened.');
+}
+
+function checksumMismatch(): ImportError {
+  return invalid('The file looks damaged (checksum mismatch). Please export or download the score again.');
 }
 
 function corrupt(): ImportError {
@@ -168,7 +176,9 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
     if (entry.compressedSize !== entry.uncompressedSize) throw corrupt();
     budget.used += entry.compressedSize;
     if (budget.used > MAX_OUTPUT_BYTES) throw tooBig();
-    return compressed.slice();
+    const stored = compressed.slice();
+    if (crc32(stored) !== entry.crc) throw checksumMismatch();
+    return stored;
   }
 
   let stream: DecompressionStream;
@@ -221,6 +231,7 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
     out.set(c, offset);
     offset += c.byteLength;
   }
+  if (crc32(out) !== entry.crc) throw checksumMismatch();
   return out;
 }
 
@@ -231,11 +242,22 @@ function declaredEncoding(bytes: Uint8Array): string | null {
   return m?.[1] ?? null;
 }
 
-/** Decodes document bytes to a string, honouring BOMs and the XML declaration (Req 3.8). */
-function decodeDocument(bytes: Uint8Array, what: string): string {
+/** The text of a decoded document and, for a lenient read, a warning about an encoding that was not honoured. */
+export interface DecodedDocument {
+  text: string;
+  warning?: string;
+}
+
+/**
+ * Decodes document bytes to a string, honouring BOMs and the XML declaration (Req 3.8). Strict (the .mxl route): an
+ * unknown label or bytes invalid in the declared encoding throw XML_MALFORMED. Lenient (a plain .xml file, D3): an
+ * unknown label falls back to UTF-8 with a warning, and invalid bytes become U+FFFD, as a UTF-8 read always did.
+ */
+export function decodeXmlBytes(bytes: Uint8Array, what: string, lenient: boolean): DecodedDocument {
   let label: string;
   let start = 0;
   let rewriteDeclaration = false;
+  let warning: string | undefined;
   if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
     label = 'utf-8';
     start = 3;
@@ -256,12 +278,17 @@ function decodeDocument(bytes: Uint8Array, what: string): string {
   }
   let decoder: TextDecoder;
   try {
-    decoder = new TextDecoder(label, { fatal: true });
+    decoder = new TextDecoder(label, { fatal: !lenient });
   } catch {
-    throw new ImportError(
-      'XML_MALFORMED',
-      `The ${what} declares an unknown text encoding ("${label.slice(0, 30)}"), so it cannot be read.`,
-    );
+    if (!lenient) {
+      throw new ImportError(
+        'XML_MALFORMED',
+        `The ${what} declares an unknown text encoding ("${label.slice(0, 30)}"), so it cannot be read.`,
+      );
+    }
+    warning = `The ${what} declares a text encoding this browser cannot read ("${label.slice(0, 30)}"). It was read as UTF-8, so accented letters may look wrong.`;
+    decoder = new TextDecoder('utf-8');
+    rewriteDeclaration = true;
   }
   let text: string;
   try {
@@ -269,11 +296,14 @@ function decodeDocument(bytes: Uint8Array, what: string): string {
   } catch {
     throw new ImportError('XML_MALFORMED', `The ${what} contains text that is not valid in its declared encoding.`);
   }
-  const normalised = decoder.encoding === 'utf-8' && !rewriteDeclaration ? text : text.replace(
-    /^(\s*<\?xml[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/,
-    '$1$2UTF-8$2',
-  );
-  return normalised;
+  if (decoder.encoding !== 'utf-8' || rewriteDeclaration) {
+    text = text.replace(/^(\s*<\?xml[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/, '$1$2UTF-8$2');
+  }
+  return warning === undefined ? { text } : { text, warning };
+}
+
+function decodeDocument(bytes: Uint8Array, what: string): string {
+  return decodeXmlBytes(bytes, what, false).text;
 }
 
 /**

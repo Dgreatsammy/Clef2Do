@@ -409,6 +409,17 @@ function readNote(
     if (type === 'start') tieStart = true;
     else if (type === 'stop') tieStop = true;
   }
+  // D1: some files mark a tie only with <notations><tied>. It counts when the note has no <tie> at all (so the two are never
+  // added together); "continue" is a stop and a start, "let-ring" and anything else is not a tie. Pairing by pitch is later.
+  if (childrenNamed(note, 'tie').length === 0) {
+    for (const notations of childrenNamed(note, 'notations')) {
+      for (const tied of childrenNamed(notations, 'tied')) {
+        const type = tied.getAttribute('type');
+        if (type === 'start' || type === 'continue') tieStart = true;
+        if (type === 'stop' || type === 'continue') tieStop = true;
+      }
+    }
+  }
   const raw: RawNote = {
     kind: 'note',
     pitch,
@@ -528,6 +539,12 @@ function readClef(clef: Element, eventIndex: number): RawClef | null {
   return { sign: sign.slice(0, 24), line, octaveChange, staff, eventIndex };
 }
 
+/** Element text without white space, cut to 12 characters, '?' when the element is absent. */
+function shortText(el: Element | undefined): string {
+  const t = el === undefined ? '' : textOf(el).replace(/\s+/g, '');
+  return t === '' ? '?' : t.slice(0, 12);
+}
+
 function readTime(time: Element, number: string, eventIndex: number): RawTime {
   // More than one beats / beat-type element (compound or alternating meters) cannot be
   // represented faithfully, so both values are null and buildScore rejects with TIME_SIG_INVALID.
@@ -538,7 +555,23 @@ function readTime(time: Element, number: string, eventIndex: number): RawTime {
   const beatType = single && typeEls[0] !== undefined ? parseInteger(textOf(typeEls[0])) : null;
   // <senza-misura/> (no fixed metre) is not supported; it is flagged so the error can say so.
   const senzaMisura = child(time, 'senza-misura') !== null;
-  return { beats, beatType, measureNumber: number, eventIndex, ...(senzaMisura ? { senzaMisura: true as const } : {}) };
+  // The meter as written, so the error can name it (an additive 3+2/8, or several pairs such as 3/4 and 2/8).
+  let unsupportedMeter: RawTime['unsupportedMeter'];
+  if (!single) {
+    const n = Math.max(beatsEls.length, typeEls.length);
+    const pairs = Array.from({ length: n }, (_, i) => `${shortText(beatsEls[i])}/${shortText(typeEls[i])}`);
+    unsupportedMeter = { kind: 'mixed', text: pairs.join(' + ') };
+  } else if (beatsEls[0] !== undefined && beats === null && /\+/.test(textOf(beatsEls[0]))) {
+    unsupportedMeter = { kind: 'additive', text: `${shortText(beatsEls[0])}/${shortText(typeEls[0])}` };
+  }
+  return {
+    beats,
+    beatType,
+    measureNumber: number,
+    eventIndex,
+    ...(senzaMisura ? { senzaMisura: true as const } : {}),
+    ...(unsupportedMeter === undefined ? {} : { unsupportedMeter }),
+  };
 }
 
 /** Semitones of a major-scale interval of 0..6 diatonic steps (D-050 consistency check). */
