@@ -5,6 +5,7 @@ import type { RawClef, RawEvent, RawKey, RawLyric, RawMeasure, RawPart, RawScore
 import { buildBeatGrid } from './rhythm/beatGrid.ts';
 import { inferDurationType, interpretDuration } from './rhythm/duration.ts';
 import { defaultTimeSignature, parseTimeSignature } from './rhythm/timeSignature.ts';
+import { analyseSlurs } from './slurs.ts';
 import { identifyParts } from './satb/identifyParts.ts';
 import type {
   Clef,
@@ -451,6 +452,8 @@ function toDomainEvent(
     tieStop: event.tieStop,
     lyrics: sortedLyrics(event.lyrics),
     ...(event.fermata !== undefined ? { fermata: { placements: [...event.fermata.placements] } } : {}),
+    ...(event.slurs !== undefined && event.slurs.length > 0 ? { slurs: event.slurs.map((x) => ({ type: x.type, number: x.number })) } : {}),
+    ...(event.articulations !== undefined && event.articulations.length > 0 ? { articulations: [...event.articulations] } : {}),
     ...(event.writtenStaff !== undefined ? { writtenStaff: event.writtenStaff } : {}),
     ...(event.chordTones !== undefined && event.chordTones.length > 0
       ? {
@@ -670,6 +673,8 @@ function buildMeasure(part: RawPart, measure: RawMeasure, state: PartState, inde
     beatCells: cells,
     ...(measure.barlines !== undefined && measure.barlines.length > 0 ? { barlines: measure.barlines.map((b) => ({ ...b })) } : {}),
     ...(measure.directions !== undefined && measure.directions.length > 0 ? { navigation: measure.directions.map((d) => ({ ...d })) } : {}),
+    ...(measure.tempos !== undefined && measure.tempos.length > 0 ? { tempos: measure.tempos.map((t) => ({ ...t })) } : {}),
+    ...(measure.dynamics !== undefined && measure.dynamics.length > 0 ? { dynamics: measure.dynamics.map((d) => ({ ...d })) } : {}),
   };
 }
 
@@ -791,5 +796,13 @@ export function buildScore(raw: RawScore, options: BuildScoreOptions = {}): Scor
   };
   const omittedParts = Array.isArray(raw.omittedParts) ? raw.omittedParts.filter((n): n is string => typeof n === 'string') : [];
   const hiddenEmptyParts = Array.isArray(raw.hiddenEmptyParts) ? raw.hiddenEmptyParts.filter((n): n is string => typeof n === 'string') : [];
-  return { title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts, ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}) };
+  const slurs = parts.reduce((n, p) => n + analyseSlurs(p).ignored, 0);
+  const tempos = raw.ignoredMarks?.tempos ?? 0;
+  const dynamics = raw.ignoredMarks?.dynamics ?? 0;
+  const ignoredMarks = { ...(tempos > 0 ? { tempos } : {}), ...(dynamics > 0 ? { dynamics } : {}), ...(slurs > 0 ? { slurs } : {}) };
+  return {
+    title: raw.title, parts, repeatMeasures, skippedNotes, omittedParts,
+    ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}),
+    ...(Object.keys(ignoredMarks).length > 0 ? { ignoredMarks } : {}),
+  };
 }

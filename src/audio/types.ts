@@ -1,4 +1,5 @@
 // Shared audio types (playback spec, tasks 1.1-1.3). Types only: no DOM or Web Audio use.
+import type { TempoPoint } from './tempoMap.ts';
 
 /** One sounding note on the beat grid. Ties are already merged (D-036 item 3). */
 export interface TimelineNote {
@@ -14,6 +15,16 @@ export interface TimelineNote {
   beatIndex: number;
   /** True when the next note of the part starts where this one ends on the same pitch, so a short gap is left (D-094). */
   repeatsNext?: boolean;
+  /** Gain at the start of the note from the written dynamics (1 = nominal), present only for a part that has dynamics or a note with an accent sign (D-111). */
+  gain?: number;
+  /** Gain at the end of the note, present only when a crescendo or diminuendo changes it across the note. */
+  gainEnd?: number;
+  /** Gain of a short accent at the attack (sf, sfz, fp, an accent sign), falling back to `gain`. */
+  accent?: number;
+  /** True when the note is slurred into the note that follows it at once: no gap is left before it (D-111). Playback only. */
+  legato?: true;
+  /** True when the note is staccato: its sounding length, not its written length, is shortened (D-111). Playback only. */
+  staccato?: true;
 }
 
 export interface PartTimeline {
@@ -43,6 +54,13 @@ export interface Timeline {
   totalBeats: number;
   /** Every beat cell, in time order. */
   beatStarts: BeatStart[];
+  /**
+   * The tempo markings of the score in play order, in displayed beats per minute as the file states them (D-111). Absent when the score
+   * states no tempo: it then plays at the tempo control alone, as it always did. See tempoMap.ts for how the control scales it.
+   */
+  tempoMap?: TempoPoint[];
+  /** True when some note carries written dynamics (D-111): the "Follow written dynamics" switch applies to this score. */
+  dynamics?: true;
 }
 
 export interface TimelineOptions {
@@ -81,6 +99,15 @@ export interface ScheduledNote {
   noteIndex?: number;
   /** Seconds cut from the front of the note: it was already sounding at a pass start, or it was scheduled late. */
   skipped?: number;
+  /** Written dynamics of the note (D-111), as on TimelineNote; present only when the note has them. */
+  gain?: number;
+  gainEnd?: number;
+  accent?: number;
+  /** Slurred into the next note; `gapCut` is the repeat gap (seconds) the scheduler took off its end, which a legato voice puts back. */
+  legato?: true;
+  gapCut?: number;
+  /** Staccato: a voice that follows it shortens the sounding length (never the written one). */
+  staccato?: true;
 }
 
 export interface NoteSink {
@@ -148,6 +175,8 @@ export interface PlaybackEngine {
   setTempo(bpm: number): void;
   setLoop(range: LoopRange | null): void;
   setMix(states: PartMixState[], myPart: number | null): void;
+  /** Follow the written dynamics (D-111): notes are shaped by their part's dynamics gain. Default on. Does nothing for a score without dynamics. */
+  setFollowDynamics(on: boolean): void;
   /** Voice for notes scheduled from now on. Notes already sounding finish in their own voice. */
   setInstrument(instrument: InstrumentId): void;
   /** Vowel for Choir Voice; ignored by the other instruments. */

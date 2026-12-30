@@ -319,15 +319,34 @@ function positioned<T extends { eventIndex: number }>(items: T[], ticks: number[
   });
 }
 
-function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[], staff: number): RawMeasure {
+/**
+ * Dynamics reach only the voices they are written for (D-111): a direction that names a staff applies to the voices of that staff
+ * alone; one that names none applies to every voice of its part. A direction's own <voice> is not used: notation programs attach a
+ * mark to one voice while meaning the whole staff. `split` is false for a part with a single voice, which every direction reaches.
+ */
+function dynamicsFor(m: RawMeasure, staff: number, split: boolean): RawMeasure['dynamics'] {
+  if (m.dynamics === undefined) return undefined;
+  const kept = m.dynamics
+    .filter((d) => !split || d.staff === undefined || d.staff === staff)
+    .map(({ staff: _s, ...rest }) => {
+      void _s;
+      return rest as NonNullable<RawMeasure['dynamics']>[number];
+    });
+  return kept.length > 0 ? kept : undefined;
+}
+
+function withVoice(m: TimedMeasure, events: RawEvent[], starts: number[], staff: number, split = false): RawMeasure {
   // A voice keeps the clefs of the staff it is written on (D-070).
   const clefs = (m.measure.clefs ?? []).flatMap((clef, i) =>
     clef.staff === staff ? [{ ...clef, eventIndex: starts.filter((s) => s < (m.clefTicks?.[i] ?? 0)).length }] : [],
   );
-  const { clefs: _all, ...rest } = m.measure;
+  const { clefs: _all, dynamics: _dyn, ...rest } = m.measure;
   void _all;
+  void _dyn;
+  const dynamics = dynamicsFor(m.measure, staff, split);
   return {
     ...rest,
+    ...(dynamics !== undefined ? { dynamics } : {}),
     ...(clefs.length > 0 ? { clefs } : {}),
     keys: positioned(m.measure.keys, m.keyTicks, starts),
     times: positioned(m.measure.times, m.timeTicks, starts),
@@ -485,7 +504,7 @@ export function splitVoices(source: SplitSource, written: TimedMeasure[]): RawPa
     if (target === 0) {
       // A measure no voice writes and the cursor never moves through stays empty in every voice;
       // buildScore applies its usual rules.
-      for (const list of perVoice) list.push(withVoice(m, [], [], ordered[perVoice.indexOf(list)]?.staff ?? 1));
+      for (const list of perVoice) list.push(withVoice(m, [], [], ordered[perVoice.indexOf(list)]?.staff ?? 1, true));
       continue;
     }
     const byStream = ordered.map((stream) => m.events.filter(isOf(stream, streamStaff)));
@@ -506,7 +525,7 @@ export function splitVoices(source: SplitSource, written: TimedMeasure[]): RawPa
       const others = m.events.filter((t) => t.staff === stream.staff && t.event.voice !== stream.voice);
       const label = multiStaff ? `Voice ${shortVoice(stream.voice)} (staff ${stream.staff}) in ${at}` : `Voice ${shortVoice(stream.voice)} in ${at}`;
       const r = rebuildSharedVoice(timed, others, stream.voice, target, m.divisionsInForce, label);
-      perVoice[i]?.push(withVoice(m, r.events, r.starts, stream.staff));
+      perVoice[i]?.push(withVoice(m, r.events, r.starts, stream.staff, true));
     });
   }
 
