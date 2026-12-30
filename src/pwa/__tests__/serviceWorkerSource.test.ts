@@ -14,6 +14,8 @@ interface FakeResponse {
   redirected?: boolean;
   rewrapped?: boolean;
   clone?: () => FakeResponse;
+  headers?: { get: (name: string) => string | null };
+  arrayBuffer?: () => Promise<ArrayBuffer>;
 }
 type Listener = (event: FakeEvent) => void;
 interface FakeEvent {
@@ -28,6 +30,14 @@ interface WorkerOptions {
   failing?: string;
   /** Network responses (non-install) for this URL are 404s. */
   missing?: string;
+  /** What the network answers for a hymn detail file (default: JSON whose bytes are `detailBody`). */
+  detail?: { body: string; type?: string | null };
+}
+
+/** The 16 hex digits of the SHA-256 of a text, as a detail file's name carries them. */
+async function hash16(text: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
 
 class FakeResponseClass {
@@ -87,6 +97,11 @@ function createWorker(version: string, stores: Map<string, Map<string, FakeRespo
     const ok = request.url !== options.missing;
     const response: FakeResponse = { from: 'network:' + request.url, ok, status: ok ? 200 : 404 };
     response.clone = () => ({ ...response });
+    if (options.detail !== undefined && request.url.includes('/catalogue/hymns/')) {
+      const { body, type } = options.detail;
+      response.headers = { get: (name) => (name.toLowerCase() === 'content-type' ? (type === undefined ? 'application/json' : type) : null) };
+      response.arrayBuffer = async () => new TextEncoder().encode(body).buffer as ArrayBuffer;
+    }
     return response;
   };
   const requestFake = function (url: string, init: { cache: string }) {
@@ -94,6 +109,7 @@ function createWorker(version: string, stores: Map<string, Map<string, FakeRespo
   };
   const self = {
     registration: { scope: SCOPE },
+    crypto: globalThis.crypto,
     clients: {
       claim: async () => {
         state.claimed += 1;
@@ -311,13 +327,58 @@ describe('generated worker behaviour', () => {
       expect(SW_CATALOGUE_CACHE).toBe(CATALOGUE_CACHE);
     });
 
-    it('stores a detail file when it is first fetched, in its own cache, and serves it offline', async () => {
-      const { stores, worker } = await installed();
-      expect((await worker.request(DETAIL))?.from).toBe('network:' + DETAIL);
-      expect(stores.get(CATALOGUE_CACHE)?.has(DETAIL)).toBe(true);
-      expect(stores.get(PREFIX + 'v1')?.has(DETAIL)).toBe(false);
+    const BODY = '{"hymns":[]}\n';
+    const named = async (body = BODY): Promise<string> => `${SCOPE}catalogue/hymns/amazing-grace.${await hash16(body)}.json`;
+
+    it('stores a verified detail file when it is first fetched, in its own cache, and serves it offline', async () => {
+      const url = await named();
+      const stores = new Map<string, Map<string, FakeResponse>>();
+      const worker = createWorker('v1', stores, { detail: { body: BODY } });
+      await worker.dispatch('install', {});
+      expect((await worker.request(url))?.from).toBe('network:' + url);
+      expect(stores.get(CATALOGUE_CACHE)?.has(url)).toBe(true);
+      expect(stores.get(PREFIX + 'v1')?.has(url)).toBe(false);
       worker.state.online = false;
-      expect((await worker.request(DETAIL))?.from).toBe('network:' + DETAIL);
+      expect((await worker.request(url))?.from).toBe('network:' + url);
+    });
+
+    it('does not store a response that is not what the file name says: a page that is not JSON, a body with another hash, an error', async () => {
+      const url = await named();
+      for (const [label, options] of [
+        ['html page', { detail: { body: BODY, type: 'text/html' } }],
+        ['no content type', { detail: { body: BODY, type: null } }],
+        ['truncated body', { detail: { body: BODY.slice(0, 5) } }],
+        ['portal page served as JSON', { detail: { body: '{"portal":true}' } }],
+        ['not found', { missing: url, detail: { body: BODY } }],
+      ] as const) {
+        const stores = new Map<string, Map<string, FakeResponse>>();
+        const worker = createWorker('v1', stores, options);
+        await worker.dispatch('install', {});
+        const answer = await worker.request(url);
+        expect(answer, label).not.toBeNull();
+        expect(stores.get(CATALOGUE_CACHE)?.has(url) ?? false, label).toBe(false);
+      }
+    });
+
+    it('stores only files whose name carries a 16-digit hash: no hash, a short hash or a dot-less name is not kept', async () => {
+      for (const name of ['amazing-grace.json', 'amazing-grace.0123456789abcde.json', `amazing-grace-${await hash16(BODY)}.json`]) {
+        const url = `${SCOPE}catalogue/hymns/${name}`;
+        const stores = new Map<string, Map<string, FakeResponse>>();
+        const worker = createWorker('v1', stores, { detail: { body: BODY } });
+        await worker.dispatch('install', {});
+        await worker.request(url);
+        expect(stores.get(CATALOGUE_CACHE)?.has(url) ?? false, name).toBe(false);
+      }
+    });
+
+    it('does not replace a stored detail file when a later fetch is bad', async () => {
+      const url = await named();
+      const stores = new Map<string, Map<string, FakeResponse>>();
+      stores.set(CATALOGUE_CACHE, new Map([[url, { from: 'kept' }]]));
+      const worker = createWorker('v1', stores, { detail: { body: 'portal', type: 'text/html' } });
+      await worker.dispatch('install', {});
+      expect((await worker.request(url))?.from).toBe('kept');
+      expect(stores.get(CATALOGUE_CACHE)?.get(url)?.from).toBe('kept');
     });
 
     it('keeps the detail cache when the app updates', async () => {

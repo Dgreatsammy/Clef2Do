@@ -37,14 +37,40 @@ function isCatalogueDetail(url) {
   return url.pathname.startsWith(DETAIL_PATH) && url.pathname.endsWith('.json');
 }
 
-// Hymn details are not precached. The first time one is opened it is stored; after that it works offline.
+const DETAIL_HASH = /\\.([0-9a-f]{16})\\.json$/;
+
+function hex(buffer) {
+  return Array.prototype.map.call(new Uint8Array(buffer), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+}
+
+// A detail file is stored only when it is what its name says: a successful JSON response whose SHA-256 starts with the
+// 16 hex digits in the file name. A captive-portal page, a truncated body or an error page is passed on but not kept.
+function isVerifiedDetail(url, response) {
+  if (!response || !response.ok) return Promise.resolve(false);
+  const type = response.headers && response.headers.get('content-type');
+  const named = DETAIL_HASH.exec(url.pathname);
+  if (!type || type.indexOf('json') === -1 || !named) return Promise.resolve(false);
+  const subtle = self.crypto && self.crypto.subtle;
+  if (!subtle) return Promise.resolve(true);
+  return response
+    .clone()
+    .arrayBuffer()
+    .then(function (buffer) { return subtle.digest('SHA-256', buffer); })
+    .then(function (digest) { return hex(digest).indexOf(named[1]) === 0; })
+    .catch(function () { return false; });
+}
+
+// Hymn details are not precached. The first time one is opened it is stored (once verified); after that it works offline.
 function catalogueDetail(request) {
+  const url = new URL(request.url);
   return caches.open(CATALOGUE_CACHE).then(function (cache) {
     return cache.match(request.url).then(function (cached) {
       if (cached) return cached;
       return fetch(request).then(function (response) {
-        if (response && response.ok) return cache.put(request.url, response.clone()).then(function () { return response; });
-        return response;
+        return isVerifiedDetail(url, response).then(function (good) {
+          if (!good) return response;
+          return cache.put(request.url, response.clone()).then(function () { return response; });
+        });
       });
     });
   });

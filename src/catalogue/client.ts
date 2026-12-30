@@ -15,6 +15,8 @@ export const CATALOGUE_INVALID_MESSAGE = 'The hymn catalogue files are not valid
 export const CATALOGUE_TOO_NEW_MESSAGE =
   'The hymn catalogue was made for a newer version of Clef2Do. Reload the page to update, then try again.';
 export const DETAIL_UNAVAILABLE_MESSAGE = 'The details of this hymn could not be loaded. They need internet the first time they are opened.';
+export const DETAIL_STALE_MESSAGE =
+  'This hymn was updated after this page was loaded, so its old details are gone. Reload the page to update, then open it again.';
 export const DETAIL_INVALID_MESSAGE = 'The details of this hymn are not valid, so they were not shown.';
 
 /** Detail files and scores opened once are kept here by the service worker; updates keep this cache. */
@@ -49,6 +51,8 @@ function validHymn(h: unknown): h is IndexHymn {
   if (!isObj(h) || typeof h.id !== 'string' || typeof h.t !== 'string' || typeof h.h !== 'string') return false;
   if (h.a !== undefined && !(Array.isArray(h.a) && h.a.every((x) => typeof x === 'string'))) return false;
   if (h.m !== undefined && typeof h.m !== 'string') return false;
+  if (h.ss !== undefined && h.ss !== 1) return false;
+  if (h.mu !== undefined && h.mu !== 1) return false;
   if (h.tp !== undefined && !(Array.isArray(h.tp) && h.tp.every((x) => typeof x === 'string'))) return false;
   if (h.n !== undefined && !(Array.isArray(h.n) && h.n.every((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string' && typeof x[1] === 'string'))) return false;
   if (h.s !== undefined && !isScore(h.s)) return false;
@@ -96,6 +100,13 @@ function parseManifest(json: unknown): Manifest | null {
   return json as unknown as Manifest;
 }
 
+/** A response that may be stored as a detail file: a successful JSON response whose SHA-256 starts with the name's digits. */
+async function isGoodDetail(response: Response, hash16: string): Promise<boolean> {
+  if (!response.ok || !(response.headers.get('content-type') ?? '').includes('json')) return false;
+  const actual = await sha256Hex(await response.clone().text());
+  return actual === null || actual.startsWith(hash16);
+}
+
 export type CacheLike = Pick<Cache, 'keys' | 'delete'> & Partial<Pick<Cache, 'put'>>;
 
 const CACHED_DETAIL = /\/catalogue\/hymns\/([^/?#]+)\.([0-9a-f]{16})\.json(?:[?#].*)?$/;
@@ -124,7 +135,7 @@ export async function syncDetailCache(
       try {
         const url = filesUrl(detailPath(id, want));
         const response = await fetchFn(url);
-        if (response.ok) {
+        if (await isGoodDetail(response, want)) {
           await cache.put(url, response);
           refreshed += 1;
         }
@@ -140,10 +151,31 @@ export type IndexLoad =
   | { ok: true; index: CatalogueIndex; manifest: Manifest; dropped: number }
   | { ok: false; message: string };
 
+class HttpStatus extends Error {
+  status: number;
+  constructor(status: number) {
+    super(String(status));
+    this.status = status;
+  }
+}
+
 async function fetchText(fetchFn: FetchFn, path: string): Promise<string> {
   const response = await fetchFn(filesUrl(path));
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) throw new HttpStatus(response.status);
   return response.text();
+}
+
+/** Removes a stored detail file (the service worker's cache-first copy) so the next request goes to the network. */
+async function evictDetail(path: string): Promise<void> {
+  try {
+    if (typeof caches === 'undefined') return;
+    const cache = await caches.open(CATALOGUE_CACHE);
+    for (const request of await cache.keys()) {
+      if (new URL(request.url, 'https://x.invalid/').pathname.endsWith(`/catalogue/${path}`)) await cache.delete(request);
+    }
+  } catch {
+    // Without a cache there is nothing to heal.
+  }
 }
 
 /** Loads the manifest and the index, checks both, records what this device has seen, and tidies the detail cache. */
@@ -199,23 +231,38 @@ export async function loadHymnDetail(
 ): Promise<DetailLoad> {
   const entry = index.hymns.find((h) => h.id === hymnId);
   if (entry === undefined) return { ok: false, message: DETAIL_INVALID_MESSAGE };
-  let text: string;
-  try {
-    text = await fetchText(fetchFn, detailPath(entry.id, entry.h));
-  } catch {
-    return { ok: false, message: DETAIL_UNAVAILABLE_MESSAGE };
-  }
-  const actual = await sha256Hex(text);
-  if (actual !== null && !actual.startsWith(entry.h)) return { ok: false, message: DETAIL_INVALID_MESSAGE };
+  const path = detailPath(entry.id, entry.h);
+  // A stored copy that is not what its name says (a captive-portal page, a cut-off body) must not stay: the service
+  // worker answers from its cache first. Such a copy is deleted and the file is fetched once more.
   let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return { ok: false, message: DETAIL_INVALID_MESSAGE };
+  for (let attempt = 0; ; attempt++) {
+    let text: string;
+    try {
+      text = await fetchText(fetchFn, path);
+    } catch (error) {
+      const gone = error instanceof HttpStatus && (error.status === 404 || error.status === 410);
+      return { ok: false, message: gone ? DETAIL_STALE_MESSAGE : DETAIL_UNAVAILABLE_MESSAGE };
+    }
+    const actual = await sha256Hex(text);
+    let parsed: unknown = null;
+    let good = actual === null || actual.startsWith(entry.h);
+    if (good) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        good = false;
+      }
+    }
+    if (good) {
+      json = parsed;
+      break;
+    }
+    if (attempt === 1) return { ok: false, message: DETAIL_INVALID_MESSAGE };
+    await evictDetail(path);
   }
   const checked = validateCatalogue(json, { library });
   if (!checked.ok || checked.value.hymns.length !== 1 || checked.value.hymns[0]?.id !== hymnId) return { ok: false, message: DETAIL_INVALID_MESSAGE };
-    return { ok: true, detail: checked.value };
+  return { ok: true, detail: checked.value };
 }
 
 /** The library entries the scores point to. Shared with Find a Score, so it is fetched once. */
