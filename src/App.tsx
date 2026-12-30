@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactElement } from 'react'
 import ImportPanel from './components/ScoreImport/ImportPanel.tsx'
 import PlaybackControls from './components/PlaybackControls/PlaybackControls.tsx'
@@ -39,6 +39,9 @@ import {
 } from './share/practiceLink.ts'
 import { fetchScoreFile, LibraryError, loadCatalogue, LOAD_FAILED_MESSAGE } from './library/libraryClient.ts'
 import { loadSampleScore, runImportPipeline } from './import/pipeline.ts'
+import { isLargeScore, yieldToUi } from './import/progress.ts'
+import { getImportProgress, setImportProgress, subscribeImportProgress } from './state/importProgress.ts'
+import type { ImportProgress } from './import/progress.ts'
 import type { PipelineResult } from './import/pipeline.ts'
 import type { ImportSource } from './state/importState.ts'
 import { useViewMode } from './state/viewModePreference.ts'
@@ -94,6 +97,8 @@ function App(): ReactElement {
   const [pick, setPick] = useState<{ score: Score; index: number; from: 'staff' | 'solfa' } | null>(null)
   const [theme, setTheme] = useTheme()
   const [recorderOpen, setRecorderOpen] = useState(false)
+  // The step a long import is on (for example "Reading the parts (3 of 12)…"), shown beside "Loading…"; null for a quick one.
+  const importProgress = useSyncExternalStore(subscribeImportProgress, getImportProgress)
   const [page, navigate] = useRoute()
   const onboarding = useOnboarding()
   // On Home the first-visit guide starts collapsed behind a Quick start button, to keep the front page short.
@@ -182,22 +187,34 @@ function App(): ReactElement {
   const { saveImported, open: openSavedFile, markOpened, clearNotice } = saved
 
   const run = useCallback(
-    async (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
+    async (source: ImportSource, start: (report: ImportProgress) => Promise<PipelineResult<Score>>): Promise<boolean> => {
       lastRequestId.current += 1
       const requestId = lastRequestId.current
       clearNotice() // a "Saved" or "Not saved" line belongs to the import before this one
       dispatch({ type: 'start', requestId, source })
+      setImportProgress(null)
+      // A step of a long import is shown only while this is still the import that is running.
+      const report: ImportProgress = (text) => {
+        if (lastRequestId.current === requestId) setImportProgress(text)
+      }
       try {
-        const result = await start()
+        const result = await start(report)
         if (result.ok) {
           const score = result.value
+          // A big score takes a moment to turn into its view: say so first and let the page repaint.
+          if (isLargeScore(score)) {
+            report('Preparing the score view…')
+            await yieldToUi()
+          }
           const view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS)
-          dispatch({ type: 'success', requestId, score, view })
+          setImportProgress(null)
+          dispatch({ type: 'success', requestId, score, view, ...(result.warnings === undefined ? {} : { warnings: result.warnings }) })
           if (source.kind === 'file') recordFileImport(source.label, null)
           // A newer import took over while this one ran: the reducer dropped this result, so callers must not act on it.
           return lastRequestId.current === requestId
         } else {
           if (source.kind === 'file') recordFileImport(source.label, result.error.code)
+          setImportProgress(null)
           dispatch({
             type: 'failure',
             requestId,
@@ -207,6 +224,7 @@ function App(): ReactElement {
         }
       } catch {
         if (source.kind === 'file') recordFileImport(source.label, 'INTERNAL_ERROR')
+        setImportProgress(null)
         dispatch({
           type: 'failure',
           requestId,
@@ -220,7 +238,7 @@ function App(): ReactElement {
 
   // A load the user started. It supersedes any practice link still waiting for the network.
   const runUser = useCallback(
-    (source: ImportSource, start: () => Promise<PipelineResult<Score>>): Promise<boolean> => {
+    (source: ImportSource, start: (report: ImportProgress) => Promise<PipelineResult<Score>>): Promise<boolean> => {
       takeTicket()
       return run(source, start)
     },
@@ -247,7 +265,7 @@ function App(): ReactElement {
   const importFile = useCallback(
     (file: File): void => {
       guardReplace(() => {
-        void runUser({ kind: 'file', label: file.name, file, origin: 'microphone' }, () => runImportPipeline(file))
+        void runUser({ kind: 'file', label: file.name, file, origin: 'microphone' }, (report) => runImportPipeline(file, { onProgress: report }))
       })
     },
     [runUser, guardReplace],
@@ -259,7 +277,7 @@ function App(): ReactElement {
   const loadLibraryFileNow = useCallback(
     async (file: File, libraryId: string): Promise<boolean> => {
       const startPage = pageRef.current
-      const ok = await runUser({ kind: 'file', label: file.name, file, libraryId }, () => runImportPipeline(file))
+      const ok = await runUser({ kind: 'file', label: file.name, file, libraryId }, (report) => runImportPipeline(file, { onProgress: report }))
       // Only if this import is the one on screen and the user is still on the page they pressed the button on.
       if (ok && (startPage === 'find' || startPage === 'hymns') && pageRef.current === startPage) navigate('practise')
       return ok
@@ -297,7 +315,7 @@ function App(): ReactElement {
   const importPickedFile = useCallback(
     (file: File): void => {
       guardReplace(() => {
-        void runUser({ kind: 'file', label: file.name, file }, () => runImportPipeline(file)).then((ok) => {
+        void runUser({ kind: 'file', label: file.name, file }, (report) => runImportPipeline(file, { onProgress: report })).then((ok) => {
           if (ok) void saveImported(file)
         })
       })
@@ -314,7 +332,7 @@ function App(): ReactElement {
         void openSavedFile(id).then((found) => {
           if (found === null || linkSeq.current !== seq) return // something newer started while the file was read
           const { file, meta } = found
-          void runUser({ kind: 'file', label: file.name, file, savedId: id }, () => runImportPipeline(file)).then((ok) => {
+          void runUser({ kind: 'file', label: file.name, file, savedId: id }, (report) => runImportPipeline(file, { onProgress: report })).then((ok) => {
             if (ok) markOpened(meta)
           })
         })
@@ -370,7 +388,7 @@ function App(): ReactElement {
           if (linkSeq.current !== seq) return
           await run(
             { kind: 'file', label: file.name, file, libraryId: entry.id, practice: { shift: link.shift, part: link.part } },
-            () => runImportPipeline(file),
+            (report) => runImportPipeline(file, { onProgress: report }),
           )
         } catch (error) {
           if (linkSeq.current !== seq) return
@@ -632,6 +650,8 @@ function App(): ReactElement {
               source={state.source}
               error={state.error}
               hasScore={state.view !== null}
+              progress={importProgress}
+              warnings={state.warnings}
               shownSource={state.loadedSource}
               onImportFile={importPickedFile}
               onImportSample={importSample}

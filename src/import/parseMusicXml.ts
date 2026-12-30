@@ -36,8 +36,8 @@ export interface ParseOptions {
 }
 
 /** id, name and abbreviation of every part the file declares, without reading any music (D-047). */
-export function listParts(xml: string): { id: string; name: string; abbreviation: string }[] {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+export function listParts(source: string | Document): { id: string; name: string; abbreviation: string }[] {
+  const doc = typeof source === 'string' ? new DOMParser().parseFromString(source, 'application/xml') : source;
   const root = doc.documentElement as Element | null;
   const list = root === null ? null : child(root, 'part-list');
   if (list === null) return [];
@@ -1088,8 +1088,12 @@ function readTitle(root: Element, fallback: string): string | null {
   return [rawMovement, rawWork].find((t) => t !== '') ?? null;
 }
 
-export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+/**
+ * Reads a score part by part. The generator yields after each part, so a caller reading a large score can give the
+ * browser a turn between parts (`parseMusicXmlAsync`); `parseMusicXml` just runs it to the end.
+ */
+function* parseSteps(source: string | Document, options: ParseOptions): Generator<{ done: number; total: number }, RawScore, void> {
+  const doc = typeof source === 'string' ? new DOMParser().parseFromString(source, 'application/xml') : source;
   const root = doc.documentElement as Element | null;
   if (root === null || root.localName === 'parsererror' || child(root, 'parsererror') !== null) {
     throw fail('XML_MALFORMED', 'The file is not well-formed XML. It may be damaged or incomplete.');
@@ -1141,17 +1145,18 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
   // D-087: a hidden empty part is left out, but only when another part remains to import.
   const hiddenEmpty = new Set(declared.filter((d) => isHiddenEmptyPart(byId.get(d.ctx.id) as Element)).map((d) => d.ctx.id));
   const dropHidden = hiddenEmpty.size < declared.length;
-  declared.forEach((d, index) => {
+  for (const [index, d] of declared.entries()) {
     if (dropHidden && hiddenEmpty.has(d.ctx.id)) {
       hiddenEmptyParts.push(d.ctx.name === '' ? `Part ${index + 1}` : d.ctx.name);
-      return;
+      continue;
     }
     if (selected !== undefined && !selected.includes(d.ctx.id)) {
       omittedParts.push(d.ctx.name === '' ? `Part ${index + 1}` : d.ctx.name);
-      return;
+      continue;
     }
     parts.push(...readPart(byId.get(d.ctx.id) as Element, d.ctx, index, d.abbreviation, repeatMeasures, skipped).map((p) => (p.voiceSplit === null ? { ...p, sourceIndex: index } : p)));
-  });
+    yield { done: index + 1, total: declared.length };
+  }
   const ids = new Set<string>();
   for (const p of parts) {
     if (ids.has(p.id)) {
@@ -1168,4 +1173,26 @@ export function parseMusicXml(xml: string, options: ParseOptions = {}): RawScore
     omittedParts,
     ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}),
   };
+}
+
+export function parseMusicXml(source: string | Document, options: ParseOptions = {}): RawScore {
+  const steps = parseSteps(source, options);
+  for (;;) {
+    const next = steps.next();
+    if (next.done === true) return next.value;
+  }
+}
+
+/** The same as `parseMusicXml`, calling `afterPart` after each part so the caller can report progress and give the browser a turn. */
+export async function parseMusicXmlAsync(
+  source: string | Document,
+  options: ParseOptions,
+  afterPart: (done: number, total: number) => Promise<void>,
+): Promise<RawScore> {
+  const steps = parseSteps(source, options);
+  for (;;) {
+    const next = steps.next();
+    if (next.done === true) return next.value;
+    await afterPart(next.value.done, next.value.total);
+  }
 }
