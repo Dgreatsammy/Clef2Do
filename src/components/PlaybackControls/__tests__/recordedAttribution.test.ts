@@ -14,7 +14,7 @@ import { buildScoreView } from '../../../presentation/scoreViewModel.ts';
 import type { ScoreView } from '../../../presentation/scoreViewModel.ts';
 import { initialPlaybackState, playbackReducer } from '../../../state/playbackState.ts';
 import { INSTRUMENT_STORAGE_KEY } from '../../../state/instrumentPreference.ts';
-import { RECORDED_CHOIR_CREDIT_TEXT, RECORDED_LOW_MEMORY_NOTE, RECORDED_MEMORY_MESSAGE, setRecordedStatus } from '../../../audio/recordedChoir/status.ts';
+import { RECORDED_CHOIR_CREDIT_TEXT, RECORDED_LOW_MEMORY_NOTE, RECORDED_MEMORY_MESSAGE, RecordedMemoryError, setRecordedStatus } from '../../../audio/recordedChoir/status.ts';
 import type { EngineModule, PlaybackEngine } from '../../../audio/types.ts';
 import PlaybackControls from '../PlaybackControls.tsx';
 
@@ -91,8 +91,36 @@ describe('ACAPELLA out of memory', () => {
   });
 });
 
+describe('Play that ends in an out-of-memory stop', () => {
+  it('is announced once (the panel only, not state.error as well), with no "nothing will play until it loads", and the page is stopped', async () => {
+    class FakeContext {
+      state = 'running';
+      resume = (): Promise<void> => Promise.resolve();
+      close = (): Promise<void> => Promise.resolve();
+    }
+    (window as unknown as { AudioContext: unknown }).AudioContext = FakeContext;
+    await mount();
+    vi.mocked(engine.play).mockImplementationOnce(() => {
+      setRecordedStatus({ phase: 'failed', message: RECORDED_MEMORY_MESSAGE });
+      return Promise.reject(new RecordedMemoryError(RECORDED_MEMORY_MESSAGE));
+    });
+    await act(async () => container.querySelector<HTMLButtonElement>('.transport .pb-button--primary')?.click());
+    const alerts = Array.from(container.querySelectorAll('[role=alert]'));
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.textContent).toContain('ran out of memory');
+    expect(alerts[0]?.textContent).not.toContain('Nothing will play');
+    expect(container.querySelector('.transport .pb-button--primary')?.textContent).toContain('Play');
+  });
+
+  it('another ACAPELLA failure keeps its wording ("Nothing will play until it loads")', async () => {
+    await mount();
+    await act(async () => setRecordedStatus({ phase: 'failed', message: 'ACAPELLA could not be loaded: HTTP 503' }));
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('Nothing will play until it loads');
+  });
+});
+
 describe('a device that reports very little memory', () => {
-  it('is told ACAPELLA keeps less ready; others see no note', async () => {
+  it('is told it may run out of memory; others see no note', async () => {
     await mount();
     expect(container.querySelector('[data-testid=recorded-low-memory-note]')).toBeNull();
     act(() => root.unmount());

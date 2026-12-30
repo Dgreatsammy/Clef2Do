@@ -25,7 +25,7 @@ export class RecordedMemoryError extends RecordedChoirError {}
 export const RECORDED_MEMORY_MESSAGE =
   'ACAPELLA ran out of memory on this device, so playback was stopped and the choir was released. Press Try again, close other tabs or apps first, or choose Synth or Pipe Organ yourself.';
 
-/** `navigator.deviceMemory` (GB) at or below which ACAPELLA keeps a smaller part of a hymn ready (see LOW_MEMORY_LIMITS in voice.ts). A cautious signal only. */
+/** `navigator.deviceMemory` (GB) at or below which the page adds a note about memory. A cautious signal only; the limits on what ACAPELLA keeps are the same on every device. */
 export const LOW_MEMORY_GB = 1;
 
 /** True when the browser reports `deviceMemory` of LOW_MEMORY_GB or less (browsers without the signal: false). */
@@ -38,17 +38,32 @@ export const readDeviceMemory = (): number | undefined => (globalThis.navigator 
 
 /** Shown under the credit on such a device. */
 export const RECORDED_LOW_MEMORY_NOTE =
-  'This device reports very little memory, so ACAPELLA keeps less of the hymn ready. If it runs out of memory, playback stops with a message: close other tabs or apps, or choose Synth or Pipe Organ.';
+  'This device reports very little memory. If ACAPELLA runs out of memory, playback stops with a message: close other tabs or apps first, or choose Synth or Pipe Organ.';
 
-const MEMORY_WORDS = /allocat|out of memory|invalid (typed )?array|array buffer|memory/i;
+// What the engines say when an allocation fails: Chromium "Array buffer allocation failed" / "Failed to allocate ...", Firefox "allocation size overflow" /
+// "out of memory", WebKit "Out of memory". Deliberately NOT the bare words "memory" or "invalid ... length": those also appear in ordinary bugs
+// ("Invalid typed array length: -5", "reading 'memory'"), and Chromium throws "Invalid array buffer length" for a length that is merely too large
+// (new ArrayBuffer(2 ** 40)), which is a sizing bug and not an allocation that failed.
+const ALLOCATION_WORDS = /array buffer allocation failed|(?:failed|unable) to allocate|allocation size overflow|out of memory|could not be allocated/i;
+// Chromium's createBuffer with valid arguments (which ACAPELLA always passes) that could not be allocated: NotSupportedError "createBuffer(1, 4410, 22050) failed."
+// Invalid arguments say what is wrong instead ("The number of frames provided (0) is less than or equal to the minimum bound (0).").
+const CREATE_BUFFER_FAILED = /createBuffer\(\d+, \d+, \d+\) failed\.?$/;
 
-/** True for what a failed allocation looks like: a RangeError or DOMException of V8 or the browser that names an allocation, or a worker's message about it. */
+/**
+ * True for a genuine failed allocation: a RangeError whose message names the allocation, a DOMException QuotaExceededError (or a NotSupportedError that
+ * names the allocation), or the message of one relayed from the worker (a string; the worker sends the message without the error's name).
+ * A TypeError, or any other error, is never one.
+ */
 export function isMemoryFailure(error: unknown): boolean {
   if (error instanceof RecordedMemoryError) return true;
-  const name = typeof error === 'object' && error !== null && 'name' in error ? String((error as { name: unknown }).name) : '';
+  if (typeof error === 'string') return ALLOCATION_WORDS.test(error);
+  if (typeof error !== 'object' || error === null) return false;
+  const name = 'name' in error ? String((error as { name: unknown }).name) : '';
+  const message = 'message' in error ? String((error as { message: unknown }).message) : '';
   if (name === 'QuotaExceededError') return true;
-  const message = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
-  return MEMORY_WORDS.test(message);
+  if (name === 'RangeError') return ALLOCATION_WORDS.test(message);
+  if (name === 'NotSupportedError') return ALLOCATION_WORDS.test(message) || CREATE_BUFFER_FAILED.test(message);
+  return false;
 }
 
 let current: RecordedStatus = { phase: 'idle', progress: 0, message: '', local: false };

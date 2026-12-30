@@ -9,7 +9,7 @@ import { playNote } from './synthesiser.ts';
 import type { NoteHandle } from './synthesiser.ts';
 import type { ChoirVoice } from './choirVoice.ts';
 import type { RecordedChoirVoice } from './recordedChoir/voice.ts';
-import { getRecordedStatus, isMemoryFailure, readDeviceMemory, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedMemoryError, setRecordedStatus } from './recordedChoir/status.ts';
+import { getRecordedStatus, isMemoryFailure, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedMemoryError, setRecordedStatus } from './recordedChoir/status.ts';
 import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
 /** Choir Voice (D-105) is a separate chunk: it is fetched the first time that instrument is chosen. */
@@ -243,8 +243,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       if (recorded !== null && recordedBuilder === source.builder) return;
       recorded?.dispose();
       recordedBuilder = source.builder;
-      // A device that reports 1 GB or less keeps a smaller window (a cautious signal; nothing is refused). A failed allocation stops playback (stopForMemory).
-      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, source.builder, {}, voiceModule.memoryLimits(readDeviceMemory()), { onMemoryFailure: stopForMemory });
+      // A failed allocation stops playback (stopForMemory). Low-memory devices use the normal limits, so a hymn that fits is planned once and reused.
+      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, source.builder, {}, {}, { onMemoryFailure: stopForMemory });
     })().finally(() => {
       if (recordedLoading === attempt) recordedLoading = null;
     });
@@ -264,10 +264,12 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       replanTimer = null;
       rebuffering = false;
       rebufferTimes = [];
-      scheduler?.stop();
+      // Paused: the plan and the builder are freed, but the position is kept (the next Play loads the choir again and continues from it).
+      const wasPlaying = scheduler?.isPlaying() === true;
+      if (wasPlaying) scheduler?.stop();
       cancelAll();
       void import('./recordedChoir/loader.ts').then((loader) => loader.invalidateRecordedSource());
-      for (const listener of [...endListeners]) listener();
+      if (wasPlaying) for (const listener of [...endListeners]) listener();
     });
   }
 

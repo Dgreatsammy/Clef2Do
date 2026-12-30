@@ -25,7 +25,7 @@ import { PART_NAMES, SINGERS, voiceSeed, type PartName } from './baseline.ts';
 import type { RecordedBank } from './bank.ts';
 import { BUFFER_RATE, UnitBuilder, type Builder, type BuilderJob, type BuilderOptions, type BuiltUnit } from './builder.ts';
 import { passStart, planPass, type PassNote, type PassPlan } from './plan.ts';
-import { getRecordedStatus, isLowMemoryDevice, isMemoryFailure, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedChoirError, RecordedMemoryError, setRecordedStatus } from './status.ts';
+import { getRecordedStatus, isMemoryFailure, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedChoirError, RecordedMemoryError, setRecordedStatus } from './status.ts';
 
 export { BUFFER_RATE };
 /** Loudness: Lift Every Voice and Sing, all four parts, has an active RMS of -22 dBFS with this gain (as in the approved files). */
@@ -68,18 +68,6 @@ export interface VoiceLimits {
   readonly fullBuildBytes?: number;
   readonly rollingAhead?: number;
   readonly rollingLead?: number;
-}
-
-/**
- * A device that reports 1 GB or less keeps about two thirds as much: plans up to 24 MB are built whole (a hymn of about 30 s), longer ones roll with a
- * 24 s window (about 27 MB of units measured on Lift, against 41 MB for the whole hymn and for the 40 s window). Nothing is refused: a longer score still plays, and it plans again
- * before the first sound of a Replay. The window stays well above START_LEAD (3 s) plus QUIET_EXTRA (6 s) of a catch-up.
- */
-export const LOW_MEMORY_LIMITS: Required<VoiceLimits> = { fullBuildBytes: 24e6, rollingAhead: 24, rollingLead: 12 };
-
-/** The limits for a device that reports `deviceMemory` GB (undefined where the browser has no such signal: the normal limits). */
-export function memoryLimits(deviceMemory: number | undefined): VoiceLimits {
-  return isLowMemoryDevice(deviceMemory) ? LOW_MEMORY_LIMITS : {};
 }
 
 /** What the voice tells the engine. */
@@ -566,6 +554,8 @@ export function createRecordedChoirVoice(
     } else {
       release(plan);
       release(loopPlan);
+      // Nulled before planning: if createPlan throws (a RangeError), failMemory must see no plan, so that only the rejected prepare reports it.
+      plan = null;
       loopPlan = null;
       current = createPlan(request, at.from, key);
       plan = current;

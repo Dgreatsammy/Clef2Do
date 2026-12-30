@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// ACAPELLA memory: what a plan keeps, that it is let go when it stops being needed, a smaller window on a device that reports very little
-// memory, and a failed allocation (page, worker or bank) that stops playback, frees the plan and says so, with no other instrument in its place.
+// ACAPELLA memory: what a plan keeps, that it is let go when it stops being needed, the same limits on a device that reports very little
+// memory (a hymn that fits is planned once and reused), and a failed allocation (page, worker or bank) that stops playback, frees the plan and says so, with no other instrument in its place.
 // The builder is a fake that delivers units at a chosen multiple of real time; the context is the fake one (its allocation can be made to fail).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,8 +10,8 @@ import type { Score } from '../../music/types.ts';
 import { buildTimeline } from '../timeline.ts';
 import type { BankInfo } from '../recordedChoir/bank.ts';
 import { getRecordedSource, releaseRecordedSource, setRecordedBuilder } from '../recordedChoir/loader.ts';
-import { getRecordedStatus, isMemoryFailure, RECORDED_MEMORY_MESSAGE, RecordedMemoryError, subscribeRecordedStatus } from '../recordedChoir/status.ts';
-import { createRecordedChoirVoice, FULL_BUILD_BYTES, LOW_MEMORY_LIMITS, memoryLimits, ROLLING_AHEAD } from '../recordedChoir/voice.ts';
+import { getRecordedStatus, isMemoryFailure, RECORDED_MEMORY_MESSAGE, RecordedChoirError, RecordedMemoryError, subscribeRecordedStatus } from '../recordedChoir/status.ts';
+import { createRecordedChoirVoice, FULL_BUILD_BYTES } from '../recordedChoir/voice.ts';
 import { createEngine } from '../engine.ts';
 import type { PlaybackEngine, Timeline } from '../types.ts';
 import { FakeBufferSource, FakeContext, FakeGain } from './fakeAudio.ts';
@@ -142,34 +142,7 @@ describe('what is kept', () => {
 });
 
 describe('a device that reports very little memory', () => {
-  it('memoryLimits: 1 GB or less (and a value that is not a number or not above 0 is ignored) keeps a smaller window', () => {
-    expect(memoryLimits(undefined)).toEqual({});
-    expect(memoryLimits(0)).toEqual({});
-    expect(memoryLimits(Number.NaN)).toEqual({});
-    expect(memoryLimits(2)).toEqual({});
-    expect(memoryLimits(8)).toEqual({});
-    expect(memoryLimits(1)).toBe(LOW_MEMORY_LIMITS);
-    expect(memoryLimits(0.5)).toBe(LOW_MEMORY_LIMITS);
-    expect(LOW_MEMORY_LIMITS.fullBuildBytes).toBeLessThan(FULL_BUILD_BYTES);
-    expect(LOW_MEMORY_LIMITS.rollingAhead).toBeLessThan(ROLLING_AHEAD);
-    // The window must hold START_LEAD (3 s) and a catch-up (6 s more).
-    expect(LOW_MEMORY_LIMITS.rollingAhead).toBeGreaterThanOrEqual(15);
-    expect(LOW_MEMORY_LIMITS.rollingLead).toBeGreaterThanOrEqual(9);
-  });
-
-  it('Lift is rolling under the low limits: about two thirds of the whole hymn is held, however fast the builder is', async () => {
-    ctx = new FakeContext();
-    const voice = createRecordedChoirVoice(ctx as unknown as BaseAudioContext, dests(), new FakeBuilder(30, { run: 3 }), {}, memoryLimits(1));
-    await drive(voice.prepare(request(72)));
-    for (let i = 0; i < 400; i++) await vi.advanceTimersByTimeAsync(50);
-    const bytes = voice.stats().bufferBytes;
-    // The 24 s window holds about 27 MB (runs of notes are built whole, so a window overshoots a little); the whole hymn is 41 MB.
-    expect(bytes).toBeGreaterThan(15e6);
-    expect(bytes).toBeLessThan(30e6);
-    voice.dispose();
-  });
-
-  it('the engine reads navigator.deviceMemory once, when the voice is made; nothing is refused and the choir plays', async () => {
+  it('keeps the normal limits: Lift (41 MB) is still built whole and kept, so a Replay or a backward seek reuses it (D-109)', async () => {
     Object.defineProperty(navigator, 'deviceMemory', { value: 1, configurable: true });
     await setup(30);
     expect(await drive(engine.play())).toBe(true);
@@ -177,8 +150,15 @@ describe('a device that reports very little memory', () => {
     expect(recordedSources().length).toBeGreaterThan(8);
     expect(getRecordedStatus().phase).toBe('ready');
     expect(ctx.oscillators.length).toBe(0);
-    // Lift (41 MB) is rolling here: the builder was given the 24 s window, not the whole score.
-    expect(builder.horizons[0]).toBe(LOW_MEMORY_LIMITS.rollingAhead);
+    expect(builder.horizons[0]).toBe(Number.POSITIVE_INFINITY);
+    // A backward seek and a Replay plan nothing new and show no "Preparing the choir".
+    await step(10);
+    log = [];
+    engine.pause();
+    await drive(engine.play(0));
+    await step(1);
+    expect(builder.starts).toBe(1);
+    expect(log).not.toContain('preparing');
   });
 
   it('without the signal (or with 2 GB or more) the same hymn is built whole', async () => {
@@ -308,17 +288,121 @@ describe('lifecycle: a plan is made once and let go promptly', () => {
 });
 
 describe('a failed allocation', () => {
-  it('isMemoryFailure: what a failed allocation looks like, and nothing else', () => {
+  it('isMemoryFailure: what a failed allocation looks like in Chromium, Firefox and WebKit, and nothing else', () => {
     expect(isMemoryFailure(new RangeError('Array buffer allocation failed'))).toBe(true);
-    expect(isMemoryFailure(new RangeError('Invalid typed array length: 4294967296'))).toBe(true);
-    expect(isMemoryFailure(new Error('Out of memory'))).toBe(true);
-    expect(isMemoryFailure('Array buffer allocation failed')).toBe(true);
+    expect(isMemoryFailure(new RangeError('Failed to allocate 1073741824 bytes'))).toBe(true);
+    expect(isMemoryFailure(new RangeError('allocation size overflow'))).toBe(true);
+    expect(isMemoryFailure(new RangeError('out of memory'))).toBe(true);
+    expect(isMemoryFailure(new RangeError('Out of memory'))).toBe(true);
+    expect(isMemoryFailure(new DOMException('full', 'QuotaExceededError'))).toBe(true);
+    expect(isMemoryFailure(new DOMException('Unable to allocate memory for the buffer', 'NotSupportedError'))).toBe(true);
+    // What Chromium throws when createBuffer cannot allocate (measured), and what it throws for wrong arguments (not memory).
+    expect(isMemoryFailure(new DOMException("Failed to execute 'createBuffer' on 'BaseAudioContext': createBuffer(1, 2147483647, 22050) failed.", 'NotSupportedError'))).toBe(true);
+    expect(isMemoryFailure(new DOMException("Failed to execute 'createBuffer' on 'BaseAudioContext': The number of frames provided (0) is less than or equal to the minimum bound (0).", 'NotSupportedError'))).toBe(false);
     expect(isMemoryFailure(new RecordedMemoryError('x'))).toBe(true);
-    expect(isMemoryFailure({ name: 'QuotaExceededError' })).toBe(true);
+    // The worker relays the message as a string (with or without the name).
+    expect(isMemoryFailure('Array buffer allocation failed')).toBe(true);
+    expect(isMemoryFailure('RangeError: Array buffer allocation failed')).toBe(true);
+  });
+
+  it('isMemoryFailure: a bug that merely mentions memory or an array is not an allocation failure', () => {
+    expect(isMemoryFailure(new TypeError("Cannot read properties of undefined (reading 'memory')"))).toBe(false);
+    expect(isMemoryFailure(new RangeError('Invalid typed array length: -5'))).toBe(false);
+    expect(isMemoryFailure(new RangeError('Invalid typed array length: 4294967296'))).toBe(false);
+    expect(isMemoryFailure(new RangeError('Invalid array length'))).toBe(false);
+    expect(isMemoryFailure(new RangeError('Invalid array buffer length'))).toBe(false);
+    expect(isMemoryFailure(new TypeError('Array buffer allocation failed'))).toBe(false);
+    expect(isMemoryFailure(new Error('Out of memory'))).toBe(false);
+    expect(isMemoryFailure(new DOMException('nope', 'NotSupportedError'))).toBe(false);
+    expect(isMemoryFailure("TypeError: Cannot read properties of undefined (reading 'memory')")).toBe(false);
+    expect(isMemoryFailure('Invalid typed array length: -5')).toBe(false);
     expect(isMemoryFailure(new RangeError('Maximum call stack size exceeded'))).toBe(false);
     expect(isMemoryFailure(new Error('no progress for 20 seconds'))).toBe(false);
     expect(isMemoryFailure('this device is too slow to prepare the choir in time')).toBe(false);
     expect(isMemoryFailure(undefined)).toBe(false);
+  });
+
+  it('a worker error that looks like a bug (not an allocation) while playing is an ordinary failure: its own message, no memory text', async () => {
+    await setup(30);
+    await drive(engine.play());
+    await step(2);
+    builder.fail('Invalid typed array length: -5');
+    await step(0.2);
+    expect(getRecordedStatus().message).toContain('could not build the voices: Invalid typed array length: -5');
+    expect(getRecordedStatus().message).not.toBe(RECORDED_MEMORY_MESSAGE);
+    expect(getRecordedStatus().message).not.toMatch(/out of memory/i);
+  });
+
+  it('a bug while the first sound is awaited: Play rejects with an ordinary RecordedChoirError, and the usual cleanup runs', async () => {
+    await setup(0.5);
+    const outcome = drive(engine.play()).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    await step(1, false);
+    builder.fail("TypeError: Cannot read properties of undefined (reading 'memory')");
+    const error = await outcome;
+    expect(error).toBeInstanceOf(RecordedChoirError);
+    expect(error).not.toBeInstanceOf(RecordedMemoryError);
+    expect((error as Error).message).toContain("reading 'memory'");
+    expect(getRecordedStatus().message).not.toBe(RECORDED_MEMORY_MESSAGE);
+    expect(builder.planCount).toBe(0);
+    expect(recordedSources().length).toBe(0);
+  });
+
+  it('a failed allocation while planning (createPlan throws): one path reports it, the engine hook is not called', async () => {
+    const context = new FakeContext();
+    const fake = new FakeBuilder(30, { run: 3 });
+    let stopped = 0;
+    const voice = createRecordedChoirVoice(context as unknown as BaseAudioContext, dests(), fake, {}, {}, { onMemoryFailure: () => (stopped += 1) });
+    await drive(voice.prepare(request(72)));
+    expect(voice.hasPlan()).toBe(true);
+    // A new tempo needs a new plan; reading the parts' voices for it throws (after the key was made), like an allocation failing while planning.
+    const parts = timeline.parts.length;
+    let reads = 0;
+    const voices = new Proxy([...score.parts.map((p) => p.voice)], {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key) && ++reads > parts) throw new RangeError('Array buffer allocation failed');
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+    });
+    const outcome = await drive(voice.prepare({ ...request(90), partVoices: voices })).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(outcome).toBeInstanceOf(RecordedMemoryError);
+    expect(stopped).toBe(0);
+    expect(voice.hasPlan()).toBe(false);
+    expect(fake.planCount).toBe(0);
+    expect(voice.stats().bufferBytes).toBe(0);
+    voice.dispose();
+  });
+
+  it('a memory failure while PAUSED frees the plan and the builder but keeps the position and does not end playback', async () => {
+    await setup(30);
+    await drive(engine.play());
+    await step(8);
+    engine.pause();
+    await step(0.2);
+    expect(ended).toBe(0);
+    builder.fail('Array buffer allocation failed');
+    await step(0.5);
+    expect(getRecordedStatus()).toMatchObject({ phase: 'failed', message: RECORDED_MEMORY_MESSAGE });
+    expect(builder.planCount).toBe(0);
+    expect(builder.disposed).toBe(true);
+    // The page is still paused: Pause is not turned into Stop.
+    expect(ended).toBe(0);
+    // Play again (after Try again) continues from where it was paused, not from the start.
+    const beats: number[] = [];
+    engine.onBeat((position) => {
+      if (position !== null) beats.push(position.measureIndex);
+    });
+    builder = new FakeBuilder(30, { run: 3 });
+    setRecordedBuilder(builder, {} as BankInfo);
+    expect(await drive(engine.play())).toBe(true);
+    await step(0.5);
+    expect(beats.length).toBeGreaterThan(0);
+    expect(Math.min(...beats)).toBeGreaterThanOrEqual(1);
   });
 
   it('while the choir plays: the note that cannot be allocated stops playback, frees the plan and the units, shows the message and keeps the instrument', async () => {
