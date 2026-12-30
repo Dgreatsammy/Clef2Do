@@ -42,6 +42,16 @@ export interface RawFermata {
   placements: ('upright' | 'inverted' | 'unspecified')[];
 }
 
+/** A <slur> of a note, as written (D-111). Pairing by number is done later, per voice; a slur never changes pitch or duration. */
+export interface RawSlur {
+  type: 'start' | 'stop' | 'continue';
+  /** The slur's number attribute (1 when absent) */
+  number: number;
+}
+
+/** Articulations read from <notations><articulations> (D-111). Playback-only; never changes a written duration. */
+export type RawArticulation = 'staccato' | 'tenuto' | 'accent';
+
 export interface RawNote {
   kind: 'note';
   pitch: RawPitch;
@@ -62,6 +72,10 @@ export interface RawNote {
   chordTones?: RawChordTone[];
   /** Fermata on the note, or on any tone of its chord (D-055). Annotation only. */
   fermata?: RawFermata;
+  /** Slur marks of the note or of any tone of its chord, in file order (D-111). Absent when none. */
+  slurs?: RawSlur[];
+  /** Staccato, tenuto and accent of the note or of any tone of its chord (D-111). Absent when none. */
+  articulations?: RawArticulation[];
   /**
    * The 1-based staff the file writes this note on, set by splitVoices only when it is not the home staff of its voice
    * (the staff with most of its notes; cross-staff notation: a voice that moves between staves). Absent otherwise.
@@ -185,6 +199,24 @@ export interface RawNavigation {
   eventIndex: number;
 }
 
+/** A tempo given as a number (D-111): `<sound tempo>` or `<metronome>`, converted to quarter notes per minute. */
+export interface RawTempo {
+  /** Position in the measure in quarter notes from its start (cursor ticks / divisions, plus a sounding `<offset>`) */
+  quarters: number;
+  /** Quarter notes per minute, a positive number */
+  qpm: number;
+}
+
+/** A dynamic marking or wedge of a <direction> (D-111), at a position in quarter notes from the start of the measure. */
+export type RawDynamic = (
+  | { kind: 'level'; mark: string; quarters: number }
+  | { kind: 'percent'; value: number; quarters: number }
+  | { kind: 'wedge'; wedge: 'crescendo' | 'diminuendo' | 'stop'; number: number; quarters: number }
+) & {
+  /** The direction's own `<staff>`, when it names one. splitVoices gives the mark to the voices of that staff only; it is not kept afterwards. */
+  staff?: number;
+};
+
 export interface RawMeasure {
   /** Original number attribute verbatim; "#n" (1-based position) when missing (D-033) */
   number: string;
@@ -206,6 +238,10 @@ export interface RawMeasure {
   barlines?: RawBarline[];
   /** Navigation markings of the measure in file order (D-055). Absent when none. */
   directions?: RawNavigation[];
+  /** Numeric tempo markings of the measure in file order (D-111). Absent when none. */
+  tempos?: RawTempo[];
+  /** Dynamics and wedges of the measure in file order (D-111). Absent when none. */
+  dynamics?: RawDynamic[];
 }
 
 /**
@@ -271,4 +307,6 @@ export interface RawScore {
   omittedParts?: string[];
   /** Names of hidden parts without any note that were left out (D-087). Absent means none. */
   hiddenEmptyParts?: string[];
+  /** Counts of markings read but not used (D-111): tempo marks with no usable number, dynamics the importer does not know. Absent when none. */
+  ignoredMarks?: { tempos?: number; dynamics?: number };
 }

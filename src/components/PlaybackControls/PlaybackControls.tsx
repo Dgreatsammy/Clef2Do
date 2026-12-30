@@ -3,12 +3,14 @@ import type { Dispatch, ReactElement } from 'react'
 // engine.ts and synthesiser.ts are reached solely through loadEngine (D-013); only types are imported here.
 import { createAudioContext } from '../../audio/context.ts'
 import { buildTimeline } from '../../audio/timeline.ts'
+import { defaultTempoOf } from '../../audio/tempoMap.ts'
 import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { PartRange } from '../../audio/recordedChoir/range.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
 import { announcedPercent, getRecordedStatus, CC_BY_4_URL, isLowMemoryDevice, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RECORDED_LOW_MEMORY_NOTE, readDeviceMemory, RECORDED_MEMORY_MESSAGE, RecordedChoirError, RecordedMemoryError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
 import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, hasVowelChoice, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, isRecordedChoir, selectableInstruments, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
+import { useFollowDynamics } from '../../state/dynamicsPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
 import PartMixer from './PartMixer.tsx'
@@ -70,6 +72,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   const vowelId = `${ids}-vowel`
   const [instrument, chooseInstrument] = useInstrument()
   const [vowel, chooseVowel] = useChoirVowel()
+  const [followDynamics, chooseFollowDynamics] = useFollowDynamics()
+  const dynamicsId = `${ids}-dynamics`
 
   const engineRef = useRef<PlaybackEngine | null>(null)
   /** Created synchronously in the first Play click (iOS user gesture) and handed to the engine. */
@@ -82,8 +86,12 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   const latestRef = useRef(state)
   const instrumentRef = useRef(instrument)
   const vowelRef = useRef(vowel)
+  const followRef = useRef(followDynamics)
 
   const timeline = useMemo(() => buildTimeline(score), [score])
+  /** The score's own first tempo, which the tempo control starts at (D-111); 80 when the score states none. */
+  const scoreTempo = defaultTempoOf(timeline.tempoMap)
+  const tempoChanges = (timeline.tempoMap?.length ?? 0) > 1
   const partCount = score.parts.length
   const voices = useMemo(() => score.parts.map((part) => part.voice), [score])
   const [voiceLoadFailed, setVoiceLoadFailed] = useState(false)
@@ -170,6 +178,10 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
   }, [instrument, recordedLoaded, timeline, voices])
   const outOfRange = recordedRanges !== null && recordedRanges.timeline === timeline ? recordedRanges.parts.filter((p) => p.beyond > 0) : []
   useEffect(() => {
+    followRef.current = followDynamics
+    engineRef.current?.setFollowDynamics(followDynamics)
+  }, [followDynamics])
+  useEffect(() => {
     vowelRef.current = vowel
     if (isChoirInstrument(instrumentRef.current)) engineRef.current?.setVowel(vowel)
   }, [vowel])
@@ -188,8 +200,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
 
   // A new score resets playback state and stops any playback of the old one (Req 5.3).
   useEffect(() => {
-    dispatch({ type: 'reset', partCount, measureCount, myPart: initialMyPart })
-  }, [sourceScore, partCount, measureCount, initialMyPart, dispatch])
+    dispatch({ type: 'reset', partCount, measureCount, myPart: initialMyPart, tempo: scoreTempo })
+  }, [sourceScore, partCount, measureCount, initialMyPart, scoreTempo, dispatch])
 
   // A new timeline (new score, or the same score in another key) stops playback of the old one and
   // loads the new one. Tempo, loop and mix are kept on a key change.
@@ -274,6 +286,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
         current.loop.enabled ? { startMeasure: current.loop.startMeasure, endMeasure: current.loop.endMeasure } : null,
       )
       created.setMix(current.parts, current.myPart)
+      // The engine follows dynamics until told otherwise, which is the default, so only an opted-out visit says so.
+      if (!followRef.current) created.setFollowDynamics(false)
       if (isChoirInstrument(instrumentRef.current)) created.setVowel(vowelRef.current)
       created.setInstrument(instrumentRef.current)
       engineRef.current = created
@@ -392,6 +406,7 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
               step={1}
               value={state.tempo}
               aria-valuetext={`${state.tempo} beats per minute`}
+              {...(tempoChanges ? { 'aria-describedby': `${tempoId}-note` } : {})}
               onChange={(event) => dispatch({ type: 'setTempo', bpm: Number(event.currentTarget.value) })}
             />
             {/* Not a live region: the slider's own value text is read when it is focused. */}
@@ -399,6 +414,11 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
               {state.tempo} BPM
             </output>
           </div>
+          {tempoChanges ? (
+            <p className="transport__tempo-note" id={`${tempoId}-note`}>
+              The score changes tempo. This sets the opening tempo; the changes keep their proportion.
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -435,6 +455,15 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
             </select>
           </div>
         </div>
+
+        {timeline.dynamics === true ? (
+          <div className="playback__dynamics">
+            <label className="pb-choice">
+              <input type="checkbox" id={dynamicsId} checked={followDynamics} onChange={(event) => chooseFollowDynamics(event.currentTarget.checked)} />
+              Follow written dynamics
+            </label>
+          </div>
+        ) : null}
 
         <div className="pb-select">
           <label htmlFor={instrumentId}>Instrument</label>

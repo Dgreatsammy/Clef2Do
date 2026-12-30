@@ -24,7 +24,7 @@ import type { LoopRange, PartVoice, ScheduledNote, Timeline } from '../types.ts'
 import { PART_NAMES, SINGERS, voiceSeed, type PartName } from './baseline.ts';
 import type { RecordedBank } from './bank.ts';
 import { BUFFER_RATE, UnitBuilder, type Builder, type BuilderJob, type BuilderOptions, type BuiltUnit } from './builder.ts';
-import { passStart, planPass, type PassNote, type PassPlan } from './plan.ts';
+import { passOffset, passStart, planPass, type PassNote, type PassPlan } from './plan.ts';
 import { getRecordedStatus, isMemoryFailure, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedChoirError, RecordedMemoryError, setRecordedStatus } from './status.ts';
 
 export { BUFFER_RATE };
@@ -538,7 +538,7 @@ export function createRecordedChoirVoice(
     const key = keyOf(request, at.start, at.end);
     const usable = (p: Plan | null): p is Plan => {
       if (p === null || p.baseKey !== key || p.timeline !== request.timeline || at.from < p.pass.fromBeat - 1e-9) return false;
-      const resumeAt = ((at.from - p.pass.fromBeat) * 60) / p.pass.bpm;
+      const resumeAt = passOffset(p.pass, at.from);
       return resumeAt >= p.releasedUntil - 1e-6 && (p.jobs.every((j) => j.done) || resumeAt <= minFrontier(p) + 1);
     };
     let current: Plan;
@@ -577,7 +577,7 @@ export function createRecordedChoirVoice(
     active = true;
     const token = ++prepareToken;
     lastBuilderEvent = Date.now();
-    const origin = ((at.from - current.pass.fromBeat) * 60) / current.pass.bpm;
+    const origin = passOffset(current.pass, at.from);
     const end = current.pass.seconds;
     const remaining = Math.max(0, end - origin);
     const stallMs = request.stallMs ?? PREPARE_STALL_MS;
@@ -701,7 +701,7 @@ export function createRecordedChoirVoice(
     },
 
     offsetOf(beat: number): number {
-      return plan === null ? 0 : ((beat - plan.pass.fromBeat) * 60) / plan.pass.bpm;
+      return plan === null ? 0 : passOffset(plan.pass, beat);
     },
 
     hasPlan: () => plan !== null,

@@ -61,6 +61,15 @@ export interface LyricSyllable {
   name?: string;
 }
 
+/** A slur mark of a note as the file writes it (D-111). Spans are made by pairing starts and stops of one voice (music/slurs.ts). Never a tie. */
+export interface SlurMark {
+  type: 'start' | 'stop' | 'continue';
+  number: number;
+}
+
+/** Playback-only articulations (D-111). They never change a written duration or the sol-fa. */
+export type Articulation = 'staccato' | 'tenuto' | 'accent';
+
 export type DurationType = 'whole' | 'half' | 'quarter' | 'eighth' | '16th' | '32nd';
 
 /** One further tone of a chord (D-048). Each tone has its own tie flags. */
@@ -94,6 +103,10 @@ export interface NoteEvent {
   chordTones?: ChordTone[];
   /** Fermata (D-055). Absent when none. */
   fermata?: Fermata;
+  /** Slur marks of the note (or of any tone of its chord), in file order (D-111). Absent when none. */
+  slurs?: SlurMark[];
+  /** Staccato, tenuto and accent (D-111). Absent when none. */
+  articulations?: Articulation[];
   /**
    * Cross-staff notation (D4): the 1-based staff the file writes this note on, present only when it differs from the
    * home staff of the voice this note belongs to. The home staff is the staff with most of the voice's notes (the lower
@@ -207,6 +220,20 @@ export interface ClefChange {
   eventIndex: number;
 }
 
+/** A tempo the file gives as a number (D-111), at a position in the measure. */
+export interface TempoMark {
+  /** Quarter notes from the start of the measure */
+  quarters: number;
+  /** Quarter notes per minute */
+  qpm: number;
+}
+
+/** A dynamic marking or wedge written in the measure (D-111), at a position in quarter notes from its start. */
+export type DynamicMark =
+  | { kind: 'level'; mark: string; quarters: number }
+  | { kind: 'percent'; value: number; quarters: number }
+  | { kind: 'wedge'; wedge: 'crescendo' | 'diminuendo' | 'stop'; number: number; quarters: number };
+
 export interface Measure {
   /** Measure number as declared in MusicXML, verbatim (D-033) */
   number: string;
@@ -264,6 +291,10 @@ export interface Measure {
   barlines?: Barline[];
   /** Navigation markings in this measure (D-055). Absent when none. */
   navigation?: NavigationMark[];
+  /** Numeric tempo markings written in this part's measure (D-111). Absent when none. */
+  tempos?: TempoMark[];
+  /** Dynamics and wedges written in this part's measure (D-111). Absent when none. */
+  dynamics?: DynamicMark[];
 }
 
 export interface MeasureWarning {
@@ -333,4 +364,6 @@ export interface Score {
   omittedParts?: string[];
   /** Names of hidden parts without any note that were not imported (D-087). */
   hiddenEmptyParts?: string[];
+  /** Markings read but not used (D-111): tempos with no usable number, dynamics not understood, slur marks with no partner. Absent when none. */
+  ignoredMarks?: { tempos?: number; dynamics?: number; slurs?: number };
 }

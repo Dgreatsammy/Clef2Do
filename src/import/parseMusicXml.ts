@@ -5,7 +5,7 @@ import { ImportError } from './errors.ts';
 import type { ImportErrorCode } from './errors.ts';
 import { MAX_STAVES, MAX_VOICES_PER_STAFF, splitVoices } from './splitVoices.ts';
 import type { TimedMeasure } from './splitVoices.ts';
-import type { RawBarline, RawClef, RawEvent, RawFermata, RawKey, RawLyric, RawNavigation, RawNote, RawPart, RawPitch, RawRest, RawScore, RawTime, RawTranspose } from './types.ts';
+import type { RawArticulation, RawBarline, RawClef, RawDynamic, RawEvent, RawFermata, RawKey, RawLyric, RawNavigation, RawNote, RawPart, RawPitch, RawRest, RawScore, RawSlur, RawTempo, RawTime, RawTranspose } from './types.ts';
 
 const MAX_MESSAGE = 200;
 
@@ -22,6 +22,9 @@ interface SkippedNotes {
   fermatas: number;
   /** Notes and rests inside a tuplet (<time-modification>); the staff view draws no bracket or number for them (D-073). */
   tuplets: number;
+  /** Tempo markings with a number that cannot be used, and dynamics that are not understood (D-111). Counted in `Score.ignoredMarks`, not shown to the user; they are kept out of `skippedNotes`. */
+  ignoredTempos: number;
+  ignoredDynamics: number;
 }
 
 /** Options for {@link parseMusicXml}. */
@@ -434,7 +437,138 @@ function readNote(
   };
   const fermata = readFermata(note);
   if (fermata !== undefined) raw.fermata = fermata;
+  const slurs = readSlurs(note);
+  if (slurs.length > 0) raw.slurs = slurs;
+  const articulations = readArticulations(note);
+  if (articulations.length > 0) raw.articulations = articulations;
   return raw;
+}
+
+// ---- slurs, articulations, tempo and dynamics (D-111) ---------------------------------------------
+
+/** The <slur> elements of a note's <notations>, in file order. A slur is data only: it never touches the note's pitch, duration or tie. */
+function readSlurs(note: Element): RawSlur[] {
+  const out: RawSlur[] = [];
+  for (const notations of childrenNamed(note, 'notations')) {
+    for (const slur of childrenNamed(notations, 'slur')) {
+      const type = slur.getAttribute('type');
+      if (type !== 'start' && type !== 'stop' && type !== 'continue') continue;
+      const n = parseInteger(slur.getAttribute('number') ?? '');
+      out.push({ type, number: n !== null && n >= 0 ? n : 1 });
+    }
+  }
+  return out;
+}
+
+const ARTICULATION_NAMES: Record<string, RawArticulation> = {
+  staccato: 'staccato',
+  staccatissimo: 'staccato',
+  tenuto: 'tenuto',
+  accent: 'accent',
+  'strong-accent': 'accent',
+};
+
+/** Staccato (and staccatissimo), tenuto and accent (and strong accent) of a note, once each, in file order. */
+function readArticulations(note: Element): RawArticulation[] {
+  const out: RawArticulation[] = [];
+  for (const notations of childrenNamed(note, 'notations')) {
+    for (const group of childrenNamed(notations, 'articulations')) {
+      for (const a of Array.from(group.children)) {
+        const kind = ARTICULATION_NAMES[a.localName];
+        if (kind !== undefined && !out.includes(kind)) out.push(kind);
+      }
+    }
+  }
+  return out;
+}
+
+/** Quarter notes in one beat-unit value; null for a value that is not known. */
+const BEAT_UNIT_QUARTERS: Record<string, number> = {
+  maxima: 32, long: 16, breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625, '128th': 0.03125,
+};
+
+/** Highest tempo accepted, in quarter notes per minute. Anything higher is read as a mistake and not used. */
+const MAX_FILE_QPM = 1000;
+
+/**
+ * The tempo a <direction> or <sound> states as a number, in quarter notes per minute. `<sound tempo>` is the playback value
+ * and wins; otherwise a <metronome> with a beat unit (dotted or not) and a plain number per minute. Words such as "Allegro"
+ * or "rit." give no number and are left out without comment. Returns `'ignored'` for a number that cannot be used.
+ */
+function readTempoQpm(el: Element): number | 'ignored' | null {
+  const sound = el.localName === 'sound' ? el : child(el, 'sound');
+  const attr = sound?.getAttribute('tempo');
+  if (attr !== null && attr !== undefined && attr.trim() !== '') {
+    const n = parseNumber(attr);
+    return n !== null && n > 0 && n <= MAX_FILE_QPM ? n : 'ignored';
+  }
+  if (el.localName === 'sound') return null;
+  for (const type of childrenNamed(el, 'direction-type')) {
+    const metronome = child(type, 'metronome');
+    if (metronome === null) continue;
+    const unit = child(metronome, 'beat-unit');
+    const perMinute = child(metronome, 'per-minute');
+    // Two beat units and no per-minute is a metric modulation: it states no number of beats per minute.
+    if (unit === null || perMinute === null) return countChildren(metronome, 'beat-unit') > 1 ? 'ignored' : null;
+    const base = BEAT_UNIT_QUARTERS[textOf(unit).trim()];
+    // "c. 72" or "60-66": the first number is taken.
+    const found = /(\d+(?:\.\d+)?)/.exec(textOf(perMinute));
+    if (base === undefined || found === null) return 'ignored';
+    const dots = countChildren(metronome, 'beat-unit-dot');
+    const qpm = Number(found[1]) * base * (2 - Math.pow(0.5, dots));
+    return qpm > 0 && qpm <= MAX_FILE_QPM ? qpm : 'ignored';
+  }
+  return null;
+}
+
+/** A dynamic or wedge whose position is not known yet (ticks are turned into quarters once the measure's divisions are known). */
+type Unplaced = RawDynamic extends infer T ? (T extends unknown ? Omit<T, 'quarters'> : never) : never;
+
+/** The dynamic marks a MusicXML <dynamics> element may hold that the importer plays. Others are counted as not understood. */
+const DYNAMIC_MARKS = new Set(['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'fp', 'sf', 'sfz', 'sfp', 'sffz', 'fz', 'rf', 'rfz']);
+
+/** Where a direction takes effect, in ticks from the measure start: the cursor, moved by `<offset sound="yes">` only (otherwise the offset is placement). */
+function soundingTicks(el: Element, cursor: number): number {
+  const offset = el.localName === 'direction' ? child(el, 'offset') : null;
+  if (offset === null || offset.getAttribute('sound') !== 'yes') return cursor;
+  const n = parseNumber(textOf(offset));
+  return n === null ? cursor : Math.max(0, cursor + n);
+}
+
+/** Dynamic marks, wedges and `<sound dynamics>` of one direction, with their position still in ticks. */
+function readDynamicsOf(el: Element, ticks: number, skipped: SkippedNotes): { ticks: number; dynamic: Unplaced }[] {
+  const out: { ticks: number; dynamic: Unplaced }[] = [];
+  let marked = false;
+  for (const type of el.localName === 'sound' ? [] : childrenNamed(el, 'direction-type')) {
+    for (const d of childrenNamed(type, 'dynamics')) {
+      for (const m of Array.from(d.children)) {
+        if (DYNAMIC_MARKS.has(m.localName)) {
+          out.push({ ticks, dynamic: { kind: 'level', mark: m.localName } });
+          marked = true;
+        } else {
+          skipped.ignoredDynamics += 1;
+        }
+      }
+    }
+    for (const w of childrenNamed(type, 'wedge')) {
+      const t = w.getAttribute('type');
+      if (t !== 'crescendo' && t !== 'diminuendo' && t !== 'stop') continue;
+      const n = parseInteger(w.getAttribute('number') ?? '');
+      out.push({ ticks, dynamic: { kind: 'wedge', wedge: t, number: n !== null && n >= 0 ? n : 1 } });
+    }
+  }
+  // <sound dynamics="80"> is a percentage of the default forte. A direction that also names a mark uses the mark (files often give both).
+  const sound = el.localName === 'sound' ? el : child(el, 'sound');
+  const percent = sound?.getAttribute('dynamics');
+  if (!marked && percent !== null && percent !== undefined && percent.trim() !== '') {
+    const value = parseNumber(percent);
+    if (value !== null && value > 0 && value <= 1000) out.push({ ticks, dynamic: { kind: 'percent', value } });
+    else skipped.ignoredDynamics += 1;
+  }
+  // The direction's own <staff> says which staff the mark is for (splitVoices keeps it for the voices of that staff only).
+  const dirStaff = el.localName === 'direction' ? parseInteger(childText(el, 'staff')) : null;
+  if (dirStaff !== null) for (const item of out) Object.assign(item.dynamic, { staff: dirStaff });
+  return out;
 }
 
 // ---- attributes -----------------------------------------------------------------------------
@@ -838,6 +972,13 @@ function addChordTone(tone: RawNote, base: RawNote | null, baseStaff: number, st
     for (const p of tone.fermata.placements) if (!merged.includes(p)) merged.push(p);
     base.fermata = { placements: merged };
   }
+  // Slur marks and articulations on a tone belong to the chord's one event (a slur joins notes of a voice, not tones).
+  if (tone.slurs !== undefined) (base.slurs ??= []).push(...tone.slurs);
+  if (tone.articulations !== undefined) {
+    const merged = base.articulations ?? [];
+    for (const a of tone.articulations) if (!merged.includes(a)) merged.push(a);
+    base.articulations = merged;
+  }
   // D4: a tone written on the other staff of a keyboard part is still one tone of the same chord (the voice, the start
   // and the duration are the note before it, which the checks above enforce). Its staff is kept, never used to move it.
   (base.chordTones ??= []).push({ pitch: tone.pitch, tieStart: tone.tieStart, tieStop: tone.tieStop, ...(staff !== baseStaff ? { staff } : {}) });
@@ -917,6 +1058,9 @@ function readPart(
     const barlines: RawBarline[] = [];
     const directions: RawNavigation[] = [];
     const directionTicks: number[] = [];
+    // Numeric tempos and dynamics of the measure, positioned in ticks until the measure's divisions are known (D-111).
+    const tempoAt: { ticks: number; qpm: number }[] = [];
+    const dynamicAt: { ticks: number; dynamic: Unplaced }[] = [];
     const barlineTicks: number[] = [];
     for (let mi = 0; mi < m.children.length; mi++) {
       const c = m.children[mi] as Element;
@@ -960,9 +1104,18 @@ function readPart(
           directions.push(d);
           directionTicks.push(cursor);
         }
+        const at = soundingTicks(c, cursor);
+        const qpm = readTempoQpm(c);
+        if (qpm === 'ignored') skipped.ignoredTempos += 1;
+        else if (qpm !== null) tempoAt.push({ ticks: at, qpm });
+        dynamicAt.push(...readDynamicsOf(c, at, skipped));
       }
       // Any other child (direction, barline, print, sound, harmony, ...) is skipped (Req 6.8).
     }
+    // Quarter-note positions of the measure's tempos and dynamics (D-111), now that its divisions are final.
+    const perQuarter = acc.divisions ?? inForce ?? 1;
+    const tempos: RawTempo[] = tempoAt.map((t) => ({ quarters: t.ticks / perQuarter, qpm: t.qpm }));
+    const dynamics: RawDynamic[] = dynamicAt.map((d) => ({ ...d.dynamic, quarters: d.ticks / perQuarter }) as RawDynamic);
     measures.push({
       measure: {
         number,
@@ -975,6 +1128,8 @@ function readPart(
         events: [],
         ...(barlines.length > 0 ? { barlines } : {}),
         ...(directions.length > 0 ? { directions } : {}),
+        ...(tempos.length > 0 ? { tempos } : {}),
+        ...(dynamics.length > 0 ? { dynamics } : {}),
       },
       directionTicks,
       barlineTicks,
@@ -1138,7 +1293,7 @@ function* parseSteps(source: string | Document, options: ParseOptions): Generato
   // Parts are read and validated one at a time in part-list order (D-033 item 8).
   const parts: RawPart[] = [];
   const repeatMeasures: string[] = [];
-  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0, tuplets: 0 };
+  const skipped: SkippedNotes = { graceNotes: 0, cueNotes: 0, lyrics: 0, fermatas: 0, tuplets: 0, ignoredTempos: 0, ignoredDynamics: 0 };
   const omittedParts: string[] = [];
   const hiddenEmptyParts: string[] = [];
   const selected = options.partIds;
@@ -1164,7 +1319,7 @@ function* parseSteps(source: string | Document, options: ParseOptions): Generato
     }
     ids.add(p.id);
   }
-  const { fermatas, tuplets, ...counted } = skipped;
+  const { fermatas, tuplets, ignoredTempos, ignoredDynamics, ...counted } = skipped;
   return {
     title: readTitle(root, options.fallbackTitle ?? ''),
     parts,
@@ -1172,6 +1327,7 @@ function* parseSteps(source: string | Document, options: ParseOptions): Generato
     skippedNotes: fermatas > 0 || tuplets > 0 ? { ...counted, ...(fermatas > 0 ? { fermatas } : {}), ...(tuplets > 0 ? { tuplets } : {}) } : counted,
     omittedParts,
     ...(hiddenEmptyParts.length > 0 ? { hiddenEmptyParts } : {}),
+    ...(ignoredTempos > 0 || ignoredDynamics > 0 ? { ignoredMarks: { ...(ignoredTempos > 0 ? { tempos: ignoredTempos } : {}), ...(ignoredDynamics > 0 ? { dynamics: ignoredDynamics } : {}) } } : {}),
   };
 }
 
