@@ -1,5 +1,7 @@
 # Hymn catalogue: prototype data and sources
 
+> **Update (D-110):** the demonstration editions and the two demonstration hymns described below were removed from the shipped data; see `CATALOGUE.md`. This file is kept as the record of the prototype data.
+
 The shipped `public/catalogue/cac-catalogue.json` (`dataVersion` 2026-12-15) holds **no real CAC edition**. No verified CAC edition source or permission exists yet, and nothing was scraped. This file lists every fact in the data and where it comes from. A fact without a source is `null` or `unknown` in the data.
 
 ## 1. Hymns and scores: the 9 Music Practice Library files

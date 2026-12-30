@@ -23,6 +23,16 @@ describe('validateCatalogue (synthetic fixtures)', () => {
     expect(validateCatalogue({ ...syntheticCatalogue(), schemaVersion: 2 }, { library: LIBRARY }).ok).toBe(false);
   });
 
+  describe('links', () => {
+    it('requires https: for a licence URL and for an association source URL', () => {
+      for (const bad of ['http://example.test/by', 'javascript:alert(1)', 'not a url']) {
+        expect(has(errorsOf((c) => { c.rights.find((r) => r.licenceUrl !== null)!.licenceUrl = bad; }), 'licenceUrl must be an https: link'), bad).toBe(true);
+        expect(has(errorsOf((c) => { c.associations[0]!.source.url = bad; }), 'source.url must be an https: link'), bad).toBe(true);
+      }
+      expect(errorsOf((c) => { c.associations[0]!.source.url = 'https://example.test/x'; })).toEqual([]);
+    });
+  });
+
   describe('relationships', () => {
     it('allows many-to-many: one hymn with two tunes, one tune with two hymns, primary and alternative, verses', () => {
       const c = syntheticCatalogue();

@@ -14,7 +14,7 @@ function FindPage({ beginLoad, currentLabel, importFailure }: FindPageProps): Re
   return (
     <>
       <h1 tabIndex={-1} className="page__title">Find a Score</h1>
-      <p className="page__lead">Scores that come with Clef2Do. Press “Load into Clef2Do” to practise one.</p>
+      <p className="page__lead">Hymn and carol scores that come with Clef2Do. Press “Load into Clef2Do” to practise one.</p>
       <MusicLibrary beginLoad={beginLoad} currentLabel={currentLabel} importFailure={importFailure} />
     </>
   )

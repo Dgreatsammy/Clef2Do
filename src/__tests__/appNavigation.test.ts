@@ -114,7 +114,7 @@ beforeEach(async () => {
       return gate.then(() => new Response(readPublic(`library/${name}`) as unknown as BodyInit))
     }
     if (fetchMode === 'real') {
-      const path = url.includes('/catalogue/') ? `catalogue/${name}` : `library/${name}`;
+      const path = url.includes('/catalogue/') ? `catalogue/${url.split('/catalogue/')[1]!}` : `library/${name}`;
       try {
         return Promise.resolve(new Response(readPublic(path) as unknown as BodyInit));
       } catch {
@@ -514,19 +514,17 @@ describe('Hymns', () => {
     expect(visiblePages()).toEqual(pageBefore);
   });
 
-  it('keeps the rights gates: a hymn with unknown rights lists no action and is not called playable', async () => {
+  it('lists no demonstration hymn or edition: the user-facing catalogue holds only real hymns and carols', async () => {
     fetchMode = 'real';
     await start('#/hymns');
     const search = container.querySelector<HTMLInputElement>('input[type="search"]')!;
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'Demonstration hymn, rights unknown');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'Demonstration hymn');
       search.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const card = container.querySelector('.catalogue__card')!;
-    expect(card.querySelector('.catalogue__open')).toBeNull();
-    expect(card.textContent).toContain('No score available');
-    expect(card.textContent).toContain('Listed only. Nothing can be opened.');
-    expect(card.textContent).toContain('Demonstration data');
+    expect(container.querySelector('.catalogue__card')).toBeNull();
+    expect(container.querySelector('[data-page="hymns"]')?.textContent).not.toMatch(/Sample A|Sample B|demonstration data/i);
+    expect(container.querySelector('[data-testid="catalogue-growing"]')?.textContent).toContain('9 hymns available; more coming.');
   });
 
   it('opens nothing by itself', async () => {

@@ -105,6 +105,16 @@ function usesOk(r: Obj, at: string, errors: string[]): void {
   }
 }
 
+/** True for a string that parses as an https: URL. A link in the catalogue must not be http:, javascript: or any other scheme. */
+function isHttps(v: unknown): boolean {
+  if (typeof v !== 'string') return false;
+  try {
+    return new URL(v).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function rightsErrors(rights: Obj[], errors: string[]): void {
   rights.forEach((r, i) => {
     const at = `rights[${i}]`;
@@ -117,6 +127,7 @@ function rightsErrors(rights: Obj[], errors: string[]): void {
     if (r.sourceStatedOnly !== undefined && typeof r.sourceStatedOnly !== 'boolean') errors.push(`${at}.sourceStatedOnly must be true or false when present`);
     if (!textOrNull(r, 'notice')) errors.push(`${at}.notice must be text or null`);
     if (!textOrNull(r, 'licence') || !textOrNull(r, 'licenceUrl') || !textOrNull(r, 'evidenceRef')) errors.push(`${at}: licence, licenceUrl and evidenceRef must be text or null`);
+    if (typeof r.licenceUrl === 'string' && !isHttps(r.licenceUrl)) errors.push(`${at}.licenceUrl must be an https: link`);
     usesOk(r, at, errors);
   });
 }
@@ -268,6 +279,7 @@ export function validateCatalogue(json: unknown, options: ValidateOptions): Vali
     const s = a.source;
     if (!isObj(s) || !text(s, 'name') || !text(s, 'note') || !textOrNull(s, 'url')) errors.push(`${at}: every association needs a source with a name and a note`);
     else if (s.kind !== undefined && !['primary', 'secondary', 'library-provenance'].includes(String(s.kind))) errors.push(`${at}.source.kind must be primary, secondary or library-provenance when present`);
+    if (isObj(s) && typeof s.url === 'string' && !isHttps(s.url)) errors.push(`${at}.source.url must be an https: link`);
     if (a.role === 'primary') {
       const scope = `${String(a.hymnId)}@${String(a.editionId)}`;
       if (primaries.has(scope)) errors.push(`${at}: a second primary tune for hymn ${String(a.hymnId)} in the same edition scope`);

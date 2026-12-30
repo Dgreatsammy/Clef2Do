@@ -11,4 +11,9 @@ describe('precacheFiles', () => {
     const files = ['index.html', 'audio/recorded-choir/recorded-choir-baseline.bin', 'assets/voice-abc.js', 'assets/worker-abc.js'];
     expect(precacheFiles(files)).toEqual(['index.html', 'assets/voice-abc.js', 'assets/worker-abc.js']);
   });
+
+  it('keeps the small catalogue index and manifest in the install and drops the hymn detail files', () => {
+    const files = ['index.html', 'catalogue/index.json', 'catalogue/manifest.json', 'catalogue/hymns/amazing-grace.0123456789abcdef.json'];
+    expect(precacheFiles(files)).toEqual(['index.html', 'catalogue/index.json', 'catalogue/manifest.json']);
+  });
 });
