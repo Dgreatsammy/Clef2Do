@@ -7,7 +7,7 @@ import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { PartRange } from '../../audio/recordedChoir/range.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
-import { announcedPercent, getRecordedStatus, CC_BY_4_URL, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RecordedChoirError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
+import { announcedPercent, getRecordedStatus, CC_BY_4_URL, isLowMemoryDevice, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RECORDED_LOW_MEMORY_NOTE, readDeviceMemory, RECORDED_MEMORY_MESSAGE, RecordedChoirError, RecordedMemoryError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
 import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, hasVowelChoice, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, isRecordedChoir, selectableInstruments, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
@@ -295,6 +295,11 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
       started = await engine.play()
     } catch (error: unknown) {
       // Recorded Choir says exactly why it cannot play (it never plays another instrument instead).
+      if (error instanceof RecordedMemoryError) {
+        // The panel below already shows (and announces) this message with Try again: a second alert in state.error would be read twice.
+        if (alive()) dispatch({ type: 'stopped' })
+        return
+      }
       if (error instanceof RecordedChoirError) recordedErrorRef.current = error.message
       if (alive()) dispatch({ type: 'failed', message: error instanceof RecordedChoirError ? error.message : PLAY_FAILED_MESSAGE })
       return
@@ -480,6 +485,11 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
                 CC BY 4.0
               </a>
             </p>
+            {isLowMemoryDevice(readDeviceMemory()) ? (
+              <p className="playback__credit" data-testid="recorded-low-memory-note">
+                {RECORDED_LOW_MEMORY_NOTE}
+              </p>
+            ) : null}
             <RecordedProgress status={recordedStatus} liveRef={recordedStatusRef} />
             {outOfRange.length > 0 ? (
               <p className="playback__credit" data-testid="recorded-range-notice">
@@ -493,7 +503,8 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
             ) : null}
             {recordedStatus.phase === 'failed' ? (
               <p className="playback__error" role="alert">
-                {recordedStatus.message} Nothing will play until it loads; no other instrument is used in its place.{' '}
+                {recordedStatus.message}
+                {recordedStatus.message === RECORDED_MEMORY_MESSAGE ? ' ' : ' Nothing will play until it loads; no other instrument is used in its place. '}
                 <button type="button" className="pb-button" onClick={retryRecorded}>
                   Try again
                 </button>

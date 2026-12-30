@@ -60,7 +60,11 @@ export class FakeBuilder implements Builder {
     this.plans.delete(plan);
   }
 
+  /** Every horizon the voice set, in order. */
+  readonly horizons: number[] = [];
+
   setHorizon(plan: number, seconds: number): void {
+    this.horizons.push(seconds);
     const p = this.plans.get(plan);
     if (p !== undefined) p.horizon = seconds;
   }
@@ -68,6 +72,11 @@ export class FakeBuilder implements Builder {
   setActive(active: boolean): void {
     this.active = active;
     this.activity.push(active);
+  }
+
+  /** The builder reports an error to every plan's sink (a worker that ran out of memory, say). */
+  fail(message: string): void {
+    for (const p of [...this.plans.values()]) p.sink.error(message);
   }
 
   dispose(): void {

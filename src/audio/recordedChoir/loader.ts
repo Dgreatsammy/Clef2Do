@@ -16,7 +16,7 @@
 //    tries again on the next call; `retryRecordedSource` drops what was built and starts over (the Try again button).
 import { BANK_CACHE_NAME, BANK_PATH, decodeBank, inspectBank, type BankInfo, type RecordedBank } from './bank.ts';
 import { UnitBuilder, type Builder } from './builder.ts';
-import { RECORDED_BANK_BYTES, RECORDED_BANK_SHA256, RecordedCancelled, RecordedChoirError, setRecordedStatus } from './status.ts';
+import { isMemoryFailure, RECORDED_BANK_BYTES, RECORDED_BANK_SHA256, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedChoirError, RecordedMemoryError, setRecordedStatus } from './status.ts';
 
 export interface RecordedSource {
   readonly builder: Builder;
@@ -261,6 +261,8 @@ export function loadRecordedSource(fetcher: BankFetcher = defaultFetcher): Promi
         return await startBuilder(buffer, () => fetchBank(false), local, signal, url);
       } catch (first) {
         still();
+        // Out of memory says nothing about the file: keep it (a new download would not help).
+        if (isMemoryFailure(first)) throw first;
         // A damaged cached copy: remove it and fetch again once. A damaged download fails the same way and is reported.
         await forget(url);
         buffer = await fetchBank(true);
@@ -291,8 +293,13 @@ export function loadRecordedSource(fetcher: BankFetcher = defaultFetcher): Promi
         if (generation !== mine) throw error instanceof RecordedCancelled ? error : cancelled();
         loading = null;
         abort = null;
-        await forget(url);
+        if (!isMemoryFailure(error)) await forget(url);
         if (generation !== mine) throw cancelled();
+        // The bank could not be decoded for lack of memory (in the worker or on the page): say so, with the same advice as a failure while playing.
+        if (isMemoryFailure(error)) {
+          setRecordedStatus({ phase: 'failed', message: RECORDED_MEMORY_MESSAGE });
+          throw new RecordedMemoryError(RECORDED_MEMORY_MESSAGE);
+        }
         const message = `ACAPELLA could not be loaded: ${describe(error)}`;
         setRecordedStatus({ phase: 'failed', message });
         throw new RecordedChoirError(message);
