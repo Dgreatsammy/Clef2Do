@@ -263,7 +263,8 @@ describe('hand-written fixture files', () => {
     expect(name(chord)).toBe('G2');
     expect(chord.chordTones?.map((t) => [`${t.pitch.step}${t.pitch.octave}`, t.writtenStaff])).toEqual([['D3', undefined], ['B4', 1], ['G5', 1]]);
     expect(chord.lyrics.map((l) => l.text)).toEqual(['Gloria']);
-    expect(chord.durationTicks).toBe(4);
+    expect(chord.durationTicks).toBe(8);
+    expect(s.parts[0]?.measures[0]?.irregular).toBeUndefined();
     expect(buildTimeline(s).parts[0]?.notes).toHaveLength(4);
   });
 });
