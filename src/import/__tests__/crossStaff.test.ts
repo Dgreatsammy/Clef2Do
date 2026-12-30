@@ -2,6 +2,7 @@
 // D4: cross-staff notation in a keyboard (grand-staff) part, end to end. A voice that moves between the two staves is ONE
 // voice; a chord whose tones are written on both staves is ONE chord. Pitch, duration, tie, lyric and the staff each
 // note is written on survive, and the consumers (sol-fa, staff, playback, SATB mapping) read the result without error.
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
@@ -237,5 +238,32 @@ describe('what the rest of the app does with a cross-staff score', () => {
     expect(s.parts[0]?.split).toBeNull();
     expect(s.parts[0]?.voice).toBe('Soprano');
     expect(notes(s, 0).map((e) => e.writtenStaff)).toEqual([undefined, 2]);
+  });
+});
+
+describe('hand-written fixture files', () => {
+  const dir = (import.meta as ImportMeta & { dirname: string }).dirname;
+  const read = (name: string): string => readFileSync(`${dir}/fixtures/${name}`, 'utf8');
+
+  it('cross-staff-melody.musicxml: one voice crossing, a tie across the staves, and a left-hand voice', () => {
+    const s = build(read('cross-staff-melody.musicxml'));
+    expect(s.parts.map((p) => [p.split?.staff, p.split?.voice])).toEqual([[1, '1'], [2, '5']]);
+    expect(notes(s, 0).map((e) => `${name(e)}${e.writtenStaff === undefined ? '' : `@${e.writtenStaff}`}`)).toEqual(['E5', 'D5', 'G3@2', 'G3@2']);
+    // <tied> and <tie> on the same note are one tie, and the playback merges it into one 2-beat note.
+    expect(notes(s, 0).map((e) => [e.tieStart, e.tieStop])).toEqual([[false, false], [false, false], [true, false], [false, true]]);
+    expect(buildTimeline(s).parts[0]?.notes.map((n) => n.lengthBeats)).toEqual([1, 1, 2]);
+    expect(s.parts[0]?.measures[0]?.clef).toMatchObject({ sign: 'G' });
+    expect(s.parts[1]?.measures[0]?.clef).toMatchObject({ sign: 'F' });
+  });
+
+  it('cross-staff-chord.musicxml: one chord in one voice, tones on both staves, with its lyric', () => {
+    const s = build(read('cross-staff-chord.musicxml'));
+    expect(s.parts).toHaveLength(1);
+    const chord = notes(s, 0)[0] as NoteEvent;
+    expect(name(chord)).toBe('G2');
+    expect(chord.chordTones?.map((t) => [`${t.pitch.step}${t.pitch.octave}`, t.writtenStaff])).toEqual([['D3', undefined], ['B4', 1], ['G5', 1]]);
+    expect(chord.lyrics.map((l) => l.text)).toEqual(['Gloria']);
+    expect(chord.durationTicks).toBe(4);
+    expect(buildTimeline(s).parts[0]?.notes).toHaveLength(4);
   });
 });

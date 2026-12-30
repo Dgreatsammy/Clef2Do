@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // D5: additive (3+2/8, 3+3+2/8, 5+3+1/4) and composite (3/4 + 2/8) time signatures, end to end: the measure length,
 // the beat groups (which cells the sol-fa and staff views draw), the display, and playback timing.
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { caught } from './testHelpers.ts';
 import { parseMusicXml } from '../parseMusicXml.ts';
@@ -279,5 +280,22 @@ describe('what the rest of the app does with an additive meter', () => {
     const layout = layoutScore(s, { width: 120 });
     expect(layout.systems[0]?.measures[0]?.staves[0]?.prefix.time).toMatchObject({ beats: 8, beatType: 8 });
     expect(layout.systems[0]?.measures[0]?.staves[0]?.prefix.time?.numerator).toBeUndefined();
+  });
+});
+
+describe('hand-written fixture file additive-3-2-8.musicxml', () => {
+  it('imports strictly, with the meter as written, the groups as cells, and the right length for every measure', () => {
+    const xml = readFileSync(`${(import.meta as ImportMeta & { dirname: string }).dirname}/fixtures/additive-3-2-8.musicxml`, 'utf8');
+    const s = build(xml, true);
+    const ms = s.parts[0]?.measures ?? [];
+    expect(ms.map((m) => formatTimeSignature(m.timeSignature))).toEqual(['3+2/8', '3+3+2/8', '3/4 + 2/8']);
+    expect(ms.map((m) => m.beatCells.length)).toEqual([2, 3, 5]);
+    expect(ms.every((m) => m.irregular === undefined)).toBe(true);
+    expect(shape(s, 0)).toEqual([['note:3'], ['note:2']]);
+    expect(shape(s, 1)).toEqual([['note:1', 'note:1', 'note:1'], ['note:3'], ['note:2']]);
+    expect(shape(s, 2)).toEqual([['note:2'], ['note:2'], ['note:2'], ['note:1'], ['note:1']]);
+    const tl = buildTimeline(s);
+    expect(tl.measureStartBeats).toEqual([0, 5, 13]);
+    expect(tl.totalBeats).toBe(21);
   });
 });
