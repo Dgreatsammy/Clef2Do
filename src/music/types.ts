@@ -27,10 +27,26 @@ export interface KeySignature {
 }
 
 export interface TimeSignature {
-  /** Numerator: positive integer 1-32 */
+  /**
+   * Numerator: positive integer 1-32. For an additive or composite meter (see `additive`) it is the whole measure
+   * in units of 1/beatType (3+2/8 gives 5), so `beats / beatType` is always the length of the measure.
+   */
   beats: number;
-  /** Denominator: one of 1, 2, 4, 8, 16, 32 */
+  /** Denominator: one of 1, 2, 4, 8, 16, 32. For a composite meter with several denominators, the shortest note value of them. */
   beatType: number;
+  /** Set for an additive or composite meter only (D5). */
+  additive?: AdditiveMeter;
+}
+
+/**
+ * How an additive meter (3+2/8, 3+3+2/8) or a composite one (3/4 + 2/8) divides its measure into beats (D5).
+ * Present on a TimeSignature only for such a meter; its absence means the ordinary grouping of the time signature.
+ */
+export interface AdditiveMeter {
+  /** Length of each beat group in units of 1/beatType; they add up to `beats`. 3+2/8 gives [3, 2]; 3/4 + 2/8 gives [2, 2, 2, 1, 1]. */
+  groups: number[];
+  /** The meter as the file writes it, for display and messages: "3+2/8", "3/4 + 2/8". */
+  label: string;
 }
 
 export interface LyricSyllable {

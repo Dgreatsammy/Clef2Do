@@ -370,7 +370,7 @@ function MeasureView({ measure, system, active, first, focused, onSelect }: { me
             {ms.prefix.time === null ? null : (
               <g className="staff-time-signature" data-beats={ms.prefix.time.beats} data-beat-type={ms.prefix.time.beatType} fill="currentColor" fontFamily="Georgia, 'Times New Roman', serif" fontWeight={700} fontSize={2.9} textAnchor="middle">
                 <text x={ms.prefix.time.x} y={2.05}>
-                  {ms.prefix.time.beats}
+                  {ms.prefix.time.numerator ?? ms.prefix.time.beats}
                 </text>
                 <text x={ms.prefix.time.x} y={4.05}>
                   {ms.prefix.time.beatType}

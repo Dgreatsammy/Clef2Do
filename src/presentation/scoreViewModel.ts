@@ -14,6 +14,7 @@ import { formatNote, letterName, marksFor, spokenLetterName } from './formatNote
 import { partReferenceMedians, registerSpoken } from '../music/solfa/register.ts';
 import { NOT_YET_SUPPORTED_TEXT, reduceFraction } from './compactNotation.ts';
 import { expectedLengthText, writtenLengthText } from '../music/rhythm/irregular.ts';
+import { formatTimeSignature } from '../music/rhythm/timeSignature.ts';
 import type { Pitch } from '../music/types.ts';
 
 export interface ViewItem {
@@ -369,7 +370,7 @@ function inferredPickups(score: Score): string[] {
     const head = `Measure ${first.number.slice(0, 20)} is shorter than a full measure and the file does not mark it as a pickup.`;
     // D-045 amendment 3: every part starts with the same short measure and the final measure is a complete bar.
     if (meterChange) {
-      const fmt = (t: { beats: number; beatType: number }): string => `${t.beats}/${t.beatType}`;
+      const fmt = formatTimeSignature;
       const changed = part.measures.find((m) => fmt(m.timeSignature) !== fmt(first.timeSignature));
       out.push(
         `${head} It was read as a pickup because the final measure (${last.number.slice(0, 20)}) completes it to exactly one measure of the final time signature (${fmt(last.timeSignature)}). The time signature changes from ${fmt(first.timeSignature)} to ${fmt(last.timeSignature)} in measure ${(changed ?? last).number.slice(0, 20)}.`,
@@ -909,7 +910,7 @@ function irregularFact(m: Measure): IrregularFact | null {
     written: writtenLengthText(m),
     expected: expectedLengthText(m),
     expectedCount: String(m.timeSignature.beats),
-    time: `${m.timeSignature.beats}/${m.timeSignature.beatType}`,
+    time: formatTimeSignature(m.timeSignature),
     key: `${num}/${den}`,
   };
 }
@@ -1224,7 +1225,7 @@ export function buildScoreView(
   // shows only the first, so this says where each change is. Read from the first part that states a time signature.
   const meterPart = score.parts.find((p) => p.measures[0] !== undefined && p.measures[0].timeStated !== false);
   if (meterPart !== undefined) {
-    const fmtTime = (t: { beats: number; beatType: number }): string => `${t.beats}/${t.beatType}`;
+    const fmtTime = formatTimeSignature;
     const changes: string[] = [];
     for (let m = 1; m < meterPart.measures.length; m++) {
       const a = meterPart.measures[m - 1];
@@ -1370,7 +1371,7 @@ export function buildScoreView(
       title: score.title !== null && score.title.trim() !== '' ? score.title : 'Untitled score',
       measureCount,
       timeStated: !score.parts.every((p) => p.measures[0]?.timeStated === false),
-      timeSignature: timeMeasure ? `${timeMeasure.timeSignature.beats}/${timeMeasure.timeSignature.beatType}` : null,
+      timeSignature: timeMeasure ? formatTimeSignature(timeMeasure.timeSignature) : null,
       key: firstMeasure ? summaryKeyText(keyMeasure ?? firstMeasure, transposedFrom) : null,
       ...(irregularMeasures > 0 ? { irregularMeasureCount: irregularMeasures } : {}),
       parts: score.parts.map((part, p) => ({

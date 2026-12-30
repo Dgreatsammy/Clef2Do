@@ -1,7 +1,7 @@
 // Beat grid builder (task 6.4; Req 10). Pure, integer arithmetic only.
 import { ImportError, InvalidTimeSignatureError } from '../../import/errors.ts';
 import type { BeatCell, MeasureWarning, ScoreEvent, TimeSignature } from '../types.ts';
-import { classifyTimeSignature } from './timeSignature.ts';
+import { beatWidths, cellStarter } from './timeSignature.ts';
 
 export interface BeatGridResult {
   cells: BeatCell[];
@@ -58,20 +58,26 @@ export function buildBeatGrid(
     throw new ImportError('SCORE_BUILD_ERROR', `Divisions per quarter note (${String(divisionsPerQuarter)}) must be a positive whole number.`);
   }
   const isImplicit = options?.isImplicit === true;
-  const classification = classifyTimeSignature(timeSig);
-  const beatCount = classification === 'compound' ? beats / 3 : beats;
+  // The beat cells are `widths` units of 1/beatType long (D5): 1 each in simple time, 3 in compound time, and the groups of
+  // an additive meter. Cell i starts at cellStartUnits(i) units; in ticks that is units * dpq * 4 / beatType.
+  const beatCount = beatWidths(timeSig).length;
+  const startOf = cellStarter(timeSig);
 
   // Expected measure length E = eNum / eDen ticks (may be fractional).
   const eNum = beats * divisionsPerQuarter * 4;
   const eDen = beatType;
+  const tickScale = divisionsPerQuarter * 4;
 
   const actual = events.reduce((sum, e) => sum + e.durationTicks, 0);
   const mismatch = options?.unmetered === true ? false : isImplicit ? actual * eDen > eNum : actual * eDen !== eNum;
-  // Cells: the time signature's beat count, or for a measure read as written the count its length needs
-  // (smallest whole number of beats that holds `actual`: ceil(actual * beatCount / E), in integers).
+  // Cells: the time signature's beat count, or for a measure read as written the count its length needs: the smallest
+  // number of cells that holds `actual`, i.e. the least c with startOf(c) * dpq * 4 >= actual * beatType, in integers.
   let cellCount = beatCount;
   if ((mismatch && options?.asWritten === true) || options?.unmetered === true) {
-    if (actual > 0) cellCount = Math.max(1, Math.ceil((actual * beatCount * eDen) / eNum));
+    if (actual > 0) {
+      cellCount = 1;
+      while (startOf(cellCount) * tickScale < actual * beatType) cellCount++;
+    }
   }
 
   const cells: BeatCell[] = [];
@@ -83,17 +89,16 @@ export function buildBeatGrid(
   let start = 0;
   for (const event of events) {
     const end = start + event.durationTicks;
-    // Origin cell: largest i with i * E <= start * beatCount.
-    // i * eNum / eDen <= start * beatCount  <=>  i * eNum <= start * beatCount * eDen
-    // The measure ends after cellCount beats of E / beatCount ticks (equal to E unless read as written).
-    if (start * eDen * beatCount < cellCount * eNum) {
+    // Origin cell: largest i with startOf(i) * dpq * 4 <= start * beatType.
+    // The measure ends after cellCount cells (equal to the time signature's unless read as written).
+    if (start * eDen < startOf(cellCount) * tickScale) {
       let origin = 0;
-      while (origin + 1 < cellCount && (origin + 1) * eNum <= start * beatCount * eDen) origin++;
+      while (origin + 1 < cellCount && startOf(origin + 1) * tickScale <= start * eDen) origin++;
       const cell = cells[origin];
       if (cell !== undefined) {
         cell.events.push(event);
         // Later cells j are covered while cell j starts strictly before the event ends.
-        for (let j = origin + 1; j < cellCount && j * eNum < end * beatCount * eDen; j++) {
+        for (let j = origin + 1; j < cellCount && startOf(j) * tickScale < end * eDen; j++) {
           covers.push({ cell: j, origin });
         }
       }

@@ -4,6 +4,7 @@ import type { Measure, Part, Pitch, Score, TimeSignature } from '../music/types.
 import { UNIT, analyzeVoice, leftRoom, lyricWidth, placeVoiceMeasure, rightRoom, shareAccidentals } from './layoutPart.ts';
 import { sourceVoiceLabel } from '../music/satb/sourceVoiceLabel.ts';
 import { expectedLengthText, shortLengthLabel, writtenLengthText } from '../music/rhythm/irregular.ts';
+import { formatTimeSignature } from '../music/rhythm/timeSignature.ts';
 import type { EventInfo, PlacedBeam, PlacedEvent, PlacedNote, VoiceMeasure, VoiceSpec } from './layoutPart.ts';
 import { HEAD_HALF_WIDTH } from './glyphs.ts';
 import { barRoom, boundaryKind, edgeKind, endingSpans, lineEndKind, lineStartKind, measureBars } from './barlines.ts';
@@ -63,7 +64,8 @@ export function groupStaves(score: Score, partIndices?: number[]): StaveSpec[] {
 export interface PrefixLayout {
   clef: { x: number; clef: StaffClef; small: boolean } | null;
   key: { x: number; marks: (SignatureMark & { x: number })[] } | null;
-  time: { x: number; beats: number; beatType: number } | null;
+  /** `numerator` is set for an additive meter written over one beat type, such as "3+2" over 8 (D5); `beats` is then the whole measure. */
+  time: { x: number; beats: number; beatType: number; numerator?: string } | null;
 }
 
 export interface MeasureStaveLayout {
@@ -281,7 +283,7 @@ function irregularLength(data: MeasureData): { text: string; title: string } | u
   if (m === undefined) return undefined;
   const same = data.sourceMeasures.every((x) => x.irregular?.writtenTicks === m.irregular?.writtenTicks && x.divisionsPerQuarter === m.divisionsPerQuarter);
   return same
-    ? { text: shortLengthLabel(m), title: `This bar adds up to ${writtenLengthText(m)}, but ${m.timeSignature.beats}/${m.timeSignature.beatType} has ${expectedLengthText(m)}. It is shown and played as written.` }
+    ? { text: shortLengthLabel(m), title: `This bar adds up to ${writtenLengthText(m)}, but ${formatTimeSignature(m.timeSignature)} has ${expectedLengthText(m)}. It is shown and played as written.` }
     : { text: 'lengths differ', title: 'The parts write this bar at different lengths. Each is shown as written and nothing was added.' };
 }
 
@@ -314,11 +316,14 @@ function prefixFor(data: MeasureData, previous: MeasureData | undefined, k: numb
     layout.key = { x, marks: all.map((mk, i) => ({ ...mk, x: x + 0.5 + i * KEY_STEP })) };
     x += keyWidth(all.length) + 0.1;
   }
-  const timeChanged = prev === undefined || prev.time.beats !== sm.time.beats || prev.time.beatType !== sm.time.beatType;
+  const timeChanged = prev === undefined || prev.time.beats !== sm.time.beats || prev.time.beatType !== sm.time.beatType || formatTimeSignature(prev.time) !== formatTimeSignature(sm.time);
   if (timeChanged && !sm.noTime) {
     x += 0.5;
-    layout.time = { x: x + 1.2, beats: sm.time.beats, beatType: sm.time.beatType };
-    x += TIME_WIDTH;
+    // An additive meter over one beat type is drawn as "3+2" over 8; a composite one (3/4 + 2/8) as its whole length.
+    const numerator = sm.time.additive !== undefined && !sm.time.additive.label.includes(' ') ? sm.time.additive.groups.join('+') : undefined;
+    const width = numerator === undefined ? TIME_WIDTH : Math.max(TIME_WIDTH, 1.5 * numerator.length);
+    layout.time = { x: x + width * 0.4, beats: sm.time.beats, beatType: sm.time.beatType, ...(numerator === undefined ? {} : { numerator }) };
+    x += width;
   }
   return { layout, width: x > 0.4 ? x + 0.3 : 0 };
 }

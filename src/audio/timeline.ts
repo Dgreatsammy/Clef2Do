@@ -1,5 +1,5 @@
 // Score -> timeline of sounding notes (playback spec Req 1; D-036 items 2-4). Pure: no DOM or Web Audio.
-import { classifyTimeSignature } from '../music/rhythm/timeSignature.ts';
+import { cellStarter, unitsPerBeat } from '../music/rhythm/timeSignature.ts';
 import { midiNumber } from '../music/midi.ts';
 import { samePitch, toneContinuesTie, tonesOf } from '../music/ties.ts';
 import type { Measure, NoteEvent, Pitch, Score, ScoreEvent } from '../music/types.ts';
@@ -23,13 +23,23 @@ export function frequencyOf(pitch: Pitch, transposeSemitones: number): number {
  * The numerator and denominator are integers; the single division at the end is the only rounding.
  */
 function ticksToBeats(ticks: number, measure: Measure): number {
-  const quarterFactor = classifyTimeSignature(measure.timeSignature) === 'compound' ? 12 : 4;
+  const quarterFactor = 4 * unitsPerBeat(measure.timeSignature);
   return (ticks * measure.timeSignature.beatType) / (measure.divisionsPerQuarter * quarterFactor);
+}
+
+/**
+ * Displayed beats before beat cell `index` starts. The cells of an additive meter differ in length (3+2/8 has cells of 3 and
+ * 2 eighths), so the cell number is not a beat count there; in every other meter it is (D5).
+ */
+function cellStartBeat(measure: Measure, index: number): number {
+  const ts = measure.timeSignature;
+  return ts.additive === undefined ? index : cellStarter(ts)(index) / unitsPerBeat(ts);
 }
 
 /** Beats the measure occupies: its cell count, or the real content length for a short implicit measure. */
 function measureLengthBeats(measure: Measure): number {
-  const nominal = measure.beatCells.length;
+  // The measure's own length in displayed beats; for an additive meter that is not its number of cells.
+  const nominal = measure.timeSignature.additive === undefined ? measure.beatCells.length : measure.timeSignature.beats / unitsPerBeat(measure.timeSignature);
   if (!measure.isImplicit && measure.irregular === undefined && measure.senzaMisura !== true) return nominal;
   let ticks = 0;
   for (const cell of measure.beatCells) for (const event of cell.events) ticks += event.durationTicks;
@@ -84,8 +94,9 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
     }
     if (source === undefined) return;
     for (const cell of source.beatCells) {
-      if (cell.beatIndex < length - EPSILON) {
-        beatStarts.push({ measureIndex: m, beatIndex: cell.beatIndex, startBeat: start + cell.beatIndex });
+      const cellStart = cellStartBeat(source, cell.beatIndex);
+      if (cellStart < length - EPSILON) {
+        beatStarts.push({ measureIndex: m, beatIndex: cell.beatIndex, startBeat: start + cellStart });
       }
     }
   });

@@ -11,17 +11,21 @@ const messageOf = (measure: string): { code: string; message: string } =>
   caught(() => buildScore(parseMusicXml(singlePart(measure)))) as { code: string; message: string };
 
 describe('D5: time signature messages', () => {
-  it('names an additive meter', () => {
-    const e = messageOf(measureXml('1', timeXml('<beats>3+2</beats><beat-type>8</beat-type>') + noteXml()));
+  // D5: 3+2/8 and 3/4 + 2/8 are read now (additiveMeter.test.ts). The ones that stay unsupported keep the PR #30 wording and say why.
+  it('names an additive meter that cannot be read', () => {
+    const e = messageOf(measureXml('1', timeXml('<beats>3+x</beats><beat-type>8</beat-type>') + noteXml()));
     expect(e.code).toBe('TIME_SIG_INVALID');
-    expect(e.message).toContain('Additive time signature 3+2/8 is not supported yet');
+    expect(e.message).toContain('Additive time signature 3+x/8 is not supported yet');
+    expect(e.message).toContain('every group must be a whole number of at least 1');
+    expect(e.message).toContain('part P1 (Soprano), measure 1');
     expect(e.message).not.toContain('null');
   });
 
-  it('names a meter written as several beats / beat-type pairs', () => {
-    const e = messageOf(measureXml('1', timeXml('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>8</beat-type>') + noteXml()));
+  it('names a meter written as several beats / beat-type pairs that cannot be read', () => {
+    const e = messageOf(measureXml('1', timeXml('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>7</beat-type>') + noteXml()));
     expect(e.code).toBe('TIME_SIG_INVALID');
-    expect(e.message).toContain('Mixed time signature 3/4 + 2/8 is not supported yet');
+    expect(e.message).toContain('Mixed time signature 3/4 + 2/7 is not supported yet');
+    expect(e.message).toContain('the beat type must be 1, 2, 4, 8, 16 or 32');
   });
 
   it('says "missing" rather than null for an absent or non-numeric value', () => {

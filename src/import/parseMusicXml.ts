@@ -545,33 +545,76 @@ function shortText(el: Element | undefined): string {
   return t === '' ? '?' : t.slice(0, 12);
 }
 
+const METER_BEAT_TYPES: readonly number[] = [1, 2, 4, 8, 16, 32];
+
+/** The terms of a <beats> text: "3" gives [3], "3+2" gives [3, 2]; null when any term is not a whole number of at least 1. */
+function beatTerms(text: string): number[] | null {
+  const terms = text.split('+').map((t) => t.trim());
+  const out: number[] = [];
+  for (const t of terms) {
+    if (!/^\d{1,3}$/.test(t) || Number(t) < 1) return null;
+    out.push(Number(t));
+  }
+  return out;
+}
+
+/**
+ * The beat groups of one beats / beat-type pair in units of 1/unitOf, where `unitOf` is the finest beat type of the meter (D5).
+ * An additive "3+2" gives its terms. A plain count follows the usual grouping of a time signature of that beat type: in
+ * compound time (beat type 8 or finer, count a multiple of 3) groups of 3, else one group per beat.
+ */
+function pairGroups(terms: number[], beatType: number, unitOf: number): number[] {
+  const unit = unitOf / beatType;
+  if (terms.length > 1) return terms.map((t) => t * unit);
+  const count = terms[0] as number;
+  return beatType >= 8 && count % 3 === 0 ? Array.from({ length: count / 3 }, () => 3 * unit) : Array.from({ length: count }, () => unit);
+}
+
 function readTime(time: Element, number: string, eventIndex: number): RawTime {
-  // More than one beats / beat-type element (compound or alternating meters) cannot be
-  // represented faithfully, so both values are null and buildScore rejects with TIME_SIG_INVALID.
   const beatsEls = childrenNamed(time, 'beats');
   const typeEls = childrenNamed(time, 'beat-type');
-  const single = beatsEls.length <= 1 && typeEls.length <= 1;
-  const beats = single && beatsEls[0] !== undefined ? parseInteger(textOf(beatsEls[0])) : null;
-  const beatType = single && typeEls[0] !== undefined ? parseInteger(textOf(typeEls[0])) : null;
-  // <senza-misura/> (no fixed metre) is not supported; it is flagged so the error can say so.
+  // <senza-misura/> (no fixed metre) is not supported in the strict reading; it is flagged so the error can say so.
   const senzaMisura = child(time, 'senza-misura') !== null;
-  // The meter as written, so the error can name it (an additive 3+2/8, or several pairs such as 3/4 and 2/8).
-  let unsupportedMeter: RawTime['unsupportedMeter'];
-  if (!single) {
+  const base = { measureNumber: number, eventIndex, ...(senzaMisura ? { senzaMisura: true as const } : {}) };
+  const single = beatsEls.length <= 1 && typeEls.length <= 1;
+  const written = (reason: string): RawTime => {
+    // The meter as written, so the error can name it (an additive 3+2/8, or several pairs such as 3/4 and 2/8).
     const n = Math.max(beatsEls.length, typeEls.length);
     const pairs = Array.from({ length: n }, (_, i) => `${shortText(beatsEls[i])}/${shortText(typeEls[i])}`);
-    unsupportedMeter = { kind: 'mixed', text: pairs.join(' + ') };
-  } else if (beatsEls[0] !== undefined && beats === null && /\+/.test(textOf(beatsEls[0]))) {
-    unsupportedMeter = { kind: 'additive', text: `${shortText(beatsEls[0])}/${shortText(typeEls[0])}` };
-  }
-  return {
-    beats,
-    beatType,
-    measureNumber: number,
-    eventIndex,
-    ...(senzaMisura ? { senzaMisura: true as const } : {}),
-    ...(unsupportedMeter === undefined ? {} : { unsupportedMeter }),
+    return {
+      beats: null,
+      beatType: null,
+      ...base,
+      unsupportedMeter: { kind: single ? 'additive' : 'mixed', text: pairs.join(' + '), reason },
+    };
   };
+  if (single) {
+    const beatsText = beatsEls[0] === undefined ? '' : textOf(beatsEls[0]);
+    const beatType = typeEls[0] === undefined ? null : parseInteger(textOf(typeEls[0]));
+    if (!/\+/.test(beatsText)) return { beats: beatsEls[0] === undefined ? null : parseInteger(beatsText), beatType, ...base };
+    // An additive meter: 3+2 over 8. Its length is the sum of the groups; the groups are the beat cells.
+    const terms = beatTerms(beatsText);
+    if (terms === null) return written('every group must be a whole number of at least 1');
+    if (beatType === null || !METER_BEAT_TYPES.includes(beatType)) return written('the beat type must be 1, 2, 4, 8, 16 or 32');
+    const sum = terms.reduce((a, b) => a + b, 0);
+    if (sum > 32) return written(`it adds up to ${sum} beats and at most 32 are supported`);
+    return { beats: sum, beatType, ...base, additive: { groups: terms, label: `${terms.join('+')}/${beatType}` } };
+  }
+  // Several beats / beat-type pairs: a composite meter such as 3/4 + 2/8, whose length is the sum of its pairs.
+  if (beatsEls.length !== typeEls.length) return written('the beats and beat-type elements do not come in pairs');
+  const pairs: { terms: number[]; beatType: number; text: string }[] = [];
+  for (let i = 0; i < beatsEls.length; i++) {
+    const terms = beatTerms(textOf(beatsEls[i] as Element));
+    const bt = parseInteger(textOf(typeEls[i] as Element));
+    if (terms === null) return written('every group must be a whole number of at least 1');
+    if (bt === null || !METER_BEAT_TYPES.includes(bt)) return written('the beat type must be 1, 2, 4, 8, 16 or 32');
+    pairs.push({ terms, beatType: bt, text: `${terms.join('+')}/${bt}` });
+  }
+  const unitOf = Math.max(...pairs.map((p) => p.beatType));
+  const groups = pairs.flatMap((p) => pairGroups(p.terms, p.beatType, unitOf));
+  const total = groups.reduce((a, b) => a + b, 0);
+  if (total > 64) return written('it is longer than 64 units of its shortest note value');
+  return { beats: total, beatType: unitOf, ...base, additive: { groups, label: pairs.map((p) => p.text).join(' + ') } };
 }
 
 /** Semitones of a major-scale interval of 0..6 diatonic steps (D-050 consistency check). */
