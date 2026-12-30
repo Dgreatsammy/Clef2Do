@@ -1,6 +1,6 @@
 # CAC hymn catalogue: implemented design (P6 foundation)
 
-**Status:** implemented as a preview with demonstration data. Recorded as D-104 in `.kiro/steering/decisions.md`. The phase 0 design this replaces is in the git history (commit 3350405 and earlier).
+**Status:** implemented. The demonstration editions and hymns have been removed and the shipped file layout is now an index, per-hymn detail files and a manifest (D-110, `CATALOGUE.md`); the entity model and rules below are unchanged. Originally implemented as a preview with demonstration data. Recorded as D-104 in `.kiro/steering/decisions.md`. The phase 0 design this replaces is in the git history (commit 3350405 and earlier).
 
 **Evidence labels** follow the Phase 0 audit: Verified by source code, Competitor marketing claim, User-reported, Documented but not tested, Unknown.
 

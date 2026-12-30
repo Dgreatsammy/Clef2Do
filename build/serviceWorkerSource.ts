@@ -11,6 +11,12 @@ export interface ServiceWorkerSourceOptions {
 export const CACHE_PREFIX = 'solfa-studio-';
 /** Library scores live in their own cache. Its prefix differs from CACHE_PREFIX so app updates keep it. */
 export const LIBRARY_CACHE = 'solfa-library-v1';
+/**
+ * Hymn detail files (catalogue/hymns/<id>.<hash>.json) live in their own cache, for the same reason. Their names contain
+ * their content hash, so a stored file never goes stale; the page removes the ones the index no longer names.
+ * src/catalogue/client.ts repeats this name (a test keeps the two equal).
+ */
+export const CATALOGUE_CACHE = 'solfa-catalogue-v1';
 
 export function serviceWorkerSource({ version, files }: ServiceWorkerSourceOptions): string {
   return `'use strict';
@@ -24,6 +30,25 @@ const APP_SHELL = new URL('index.html', SCOPE).href;
 const ORIGIN = new URL(SCOPE).origin;
 const LIBRARY_CACHE = ${JSON.stringify(LIBRARY_CACHE)};
 const LIBRARY_PATH = new URL('library/', SCOPE).pathname;
+const CATALOGUE_CACHE = ${JSON.stringify(CATALOGUE_CACHE)};
+const DETAIL_PATH = new URL('catalogue/hymns/', SCOPE).pathname;
+
+function isCatalogueDetail(url) {
+  return url.pathname.startsWith(DETAIL_PATH) && url.pathname.endsWith('.json');
+}
+
+// Hymn details are not precached. The first time one is opened it is stored; after that it works offline.
+function catalogueDetail(request) {
+  return caches.open(CATALOGUE_CACHE).then(function (cache) {
+    return cache.match(request.url).then(function (cached) {
+      if (cached) return cached;
+      return fetch(request).then(function (response) {
+        if (response && response.ok) return cache.put(request.url, response.clone()).then(function () { return response; });
+        return response;
+      });
+    });
+  });
+}
 
 function isLibraryScore(url) {
   return url.pathname.startsWith(LIBRARY_PATH) && (url.pathname.endsWith('.mxl') || url.pathname.endsWith('.musicxml'));
@@ -94,6 +119,10 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== ORIGIN) return;
   if (isLibraryScore(url)) {
     event.respondWith(libraryScore(request));
+    return;
+  }
+  if (isCatalogueDetail(url)) {
+    event.respondWith(catalogueDetail(request));
     return;
   }
   let key;

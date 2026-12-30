@@ -1,18 +1,17 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import { loadHymnCatalogue } from '../../catalogue/loader.ts'
-import type { CatalogueLoad } from '../../catalogue/loader.ts'
-import { REQUEST_FORM_URL, addRequest, loadRequests, removeRequest, requestText } from '../../catalogue/requests.ts'
-import { describeRights, describeTuneBasis, searchHymns } from '../../catalogue/search.ts'
-import type { SearchResult } from '../../catalogue/search.ts'
-import type { HymnCatalogue as Catalogue, RightsRecord } from '../../catalogue/types.ts'
+import { loadCatalogueIndex, loadHymnDetail, loadLibraryEntries, CATALOGUE_UNAVAILABLE_MESSAGE } from '../../catalogue/client.ts'
+import type { CatalogueIndex, HymnDetail, IndexHymn, IndexScore, IndexTune, Manifest } from '../../catalogue/files.ts'
+import { filterOptions, metreLabel, searchIndex } from '../../catalogue/indexSearch.ts'
+import type { IndexResult } from '../../catalogue/indexSearch.ts'
+import { describeRights, searchHymns } from '../../catalogue/search.ts'
+import type { RightsRecord } from '../../catalogue/types.ts'
 import { fetchScoreFile } from '../../library/libraryClient.ts'
-import type { LibraryLoad } from './MusicLibrary.tsx'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
-import type { CommunityRequest } from '../../catalogue/types.ts'
+import type { LibraryLoad } from './MusicLibrary.tsx'
+import SubmissionPanel from './SubmissionPanel.tsx'
 
-export const CATALOGUE_PAGE_SIZE = 6
-export const DEMO_LABEL = 'Demonstration data'
+export const CATALOGUE_PAGE_SIZE = 20
 export const SATB_LABEL = 'SATB score (4 parts)'
 export const NOT_SATB_LABEL = 'Playable score — piano/other arrangement, not SATB'
 export const NO_SCORE_LABEL = 'No score available'
@@ -31,79 +30,64 @@ interface HymnCatalogueProps {
   currentLabel?: string | null
 }
 
-type Loaded = { state: 'loading' } | { state: 'ready'; catalogue: Catalogue; library: LibraryEntry[] } | { state: 'failed'; message: string }
+type Loaded =
+  | { state: 'loading' }
+  | { state: 'ready'; index: CatalogueIndex; manifest: Manifest; library: LibraryEntry[] }
+  | { state: 'failed'; message: string }
 
-function countText(n: number): string {
-  return n === 1 ? '1 hymn found' : `${n} hymns found`
+/** The library entry a score may be opened from, or null. The SHA-256 prefix is checked against the library here. */
+function openableEntry(score: IndexScore | undefined, library: readonly LibraryEntry[]): LibraryEntry | null {
+  if (score === undefined) return null
+  const entry = library.find((e) => e.id === score[0])
+  return entry !== undefined && entry.sha256.startsWith(score[1]) ? entry : null
 }
 
-/** The library entry a score may be opened from, or null. The sha is checked again here, besides the loader. */
-function openableEntry(result: SearchResult, library: readonly LibraryEntry[]): LibraryEntry | null {
-  const score = result.playableScore
-  if (score === null || score.libraryEntryId === null) return null
-  const entry = library.find((e) => e.id === score.libraryEntryId)
-  return entry !== undefined && entry.sha256 === score.sha256 ? entry : null
+const RIGHTS_TEXT: Record<IndexHymn['r'], string> = {
+  pd: 'Words: public domain',
+  lic: 'Words: shared under a licence',
+  perm: 'Words: shown with the rights holder’s permission',
+  rst: 'Words: restricted, details only',
+  unk: 'Words: rights not assessed, so no words are shown',
 }
 
-function ResultCard(props: {
-  result: SearchResult
-  catalogue: Catalogue
-  library: readonly LibraryEntry[]
-  busy: boolean
-  failure: string | null
-  onOpen: (entry: LibraryEntry) => void
-}): ReactElement {
-  const { result, catalogue, library, busy, failure, onOpen } = props
+function DetailView({ detail, topics }: { detail: HymnDetail; topics: Map<string, string> }): ReactElement {
+  const result = searchHymns(detail, '')[0]
+  if (result === undefined) return <p className="library__meta">No further details.</p>
   const { hymn } = result
-  const entry = openableEntry(result, library)
-  const scoreRights = result.playableScore === null ? undefined : catalogue.rights.find((r) => r.subjectType === 'score' && r.subjectId === result.playableScore?.id)
-  const notices = [result.textRights, scoreRights].filter((r): r is RightsRecord => r !== undefined && r.notice !== null)
-  const metreUnconfirmed = catalogue.verifications.some(
-    (v) => v.subjectType === 'hymn' && v.subjectId === hymn.id && v.field === 'metadata' && v.result !== 'pass',
-  )
-  const sources = catalogue.associations.filter((a) => a.hymnId === hymn.id)
+  const notices = detail.rights.filter((r): r is RightsRecord => r.notice !== null)
   return (
-    <li className="catalogue__card">
-      <h3 className="library__title">{hymn.title}</h3>
-      {hymn.demo === true ? <p className="catalogue__demo">{DEMO_LABEL}</p> : null}
-      {result.matchedOn.length > 0 ? <p className="library__meta">Why it matched: {result.matchedOn.join('; ')}</p> : null}
-      {result.entries.length > 0 ? (
-        <>
-          <p className="library__meta catalogue__heading">Printed in</p>
-          <ul className="catalogue__list" role="list">
-            {result.entries.map(({ edition, entry: e, matched }) => (
-              <li key={`${e.editionId}-${e.number}`}>
-                {edition.title}, No. {e.number}
-                {matched ? <strong> (match)</strong> : null}
-                {e.demo === true ? <span className="catalogue__demo-inline"> · {DEMO_LABEL}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="library__meta">Not numbered in any edition in this catalogue.</p>
-      )}
+    <div className="catalogue__detail">
       {result.firstLine !== null ? <p className="library__meta">First line: {result.firstLine}</p> : null}
-      {result.lyricSnippet !== null ? <p className="library__meta">Lyrics: {result.lyricSnippet}</p> : null}
-      <p className="library__meta">Metre: {hymn.metre ?? 'unknown'}{hymn.metre !== null && metreUnconfirmed ? ' (not confirmed)' : ''}</p>
+      {hymn.lyrics !== undefined && result.textRights.uses.showFullLyrics ? (
+        <>
+          <p className="library__meta catalogue__heading">Words</p>
+          <p className="catalogue__lyrics">{hymn.lyrics}</p>
+        </>
+      ) : null}
+      <p className="library__meta">Text rights: {describeRights(result.textRights)}.</p>
+      {hymn.topics.length > 0 ? <p className="library__meta">Topics: {hymn.topics.map((t) => topics.get(t) ?? t).join(', ')}</p> : null}
       {result.tunes.length > 0 ? (
         <ul className="catalogue__list" role="list">
           {result.tunes.map((t) => (
             <li key={`${t.tune.id}-${t.editionId ?? 'any'}`}>
-              Tune: {t.tune.name} ({t.role}
+              {t.tune.name}
+              {t.tune.composer !== null ? `, ${t.tune.composer}` : ''}: {t.role}
               {t.verses !== null && t.verses !== 'all' ? `, verses ${t.verses}` : ''}
-              {describeTuneBasis(t)}).{' '}
-              {t.otherHymns.length > 0
-                ? `Other hymns to this tune: ${t.otherHymns.map((h) => h.title).join(', ')}.`
-                : 'No other hymn in this catalogue uses this tune.'}
+              {t.verification === 'source-stated' ? (t.sourceKind === 'secondary' ? ', per a secondary source' : ', per its source') : ''}
+              {t.verification === 'unverified' ? ', unverified' : ''}
+              {t.verification === 'disputed' ? ', disputed' : ''}.
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="library__meta">Tune: unknown</p>
-      )}
-      <p className="library__meta">Text rights: {describeRights(result.textRights)}.</p>
-      {result.playableScore !== null ? <p className="library__meta">Score rights: {describeRights(scoreRights)}.</p> : null}
+      ) : null}
+      {detail.scores.map((s) => {
+        const rights = detail.rights.find((r) => r.subjectType === 'score' && r.subjectId === s.id)
+        return (
+          <p key={s.id} className="library__meta">
+            Score ({s.key}): {describeRights(rights)}.
+          </p>
+        )
+      })}
       {notices.map((r) => (
         <p key={r.id} className="library__meta">
           {r.notice}
@@ -117,197 +101,201 @@ function ResultCard(props: {
           ) : null}
         </p>
       ))}
-      <p className="catalogue__score-status" data-satb={entry === null ? 'none' : entry.satb ? 'yes' : 'no'}>
-        <strong>{scoreLabel(entry)}</strong>
-      </p>
-      {entry !== null ? (
+      {hymn.notes !== undefined ? <p className="library__meta">{hymn.notes}</p> : null}
+      {detail.associations.length > 0 ? (
+        <ul className="catalogue__list" role="list">
+          {detail.associations.map((a) => (
+            <li key={a.id}>
+              {detail.tunes.find((t) => t.id === a.tuneId)?.name ?? a.tuneId}: {a.source.note}{' '}
+              {a.source.url !== null ? (
+                <a href={a.source.url} target="_blank" rel="noopener noreferrer">
+                  {a.source.name}
+                </a>
+              ) : (
+                a.source.name
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+interface CardProps {
+  result: IndexResult
+  index: CatalogueIndex
+  library: readonly LibraryEntry[]
+  busyKey: string | null
+  failure: string | null
+  onOpen: (hymn: IndexHymn, tune: IndexTune | null, entry: LibraryEntry) => void
+}
+
+function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardProps): ReactElement {
+  const { hymn } = result
+  const edition = new Map(index.editions.map((e) => [e.id, e.short]))
+  const topics = new Map(index.topics.map((t) => [t.id, t.name]))
+  const detailId = useId()
+  const [detail, setDetail] = useState<{ state: 'closed' } | { state: 'loading' } | { state: 'open'; detail: HymnDetail } | { state: 'failed'; message: string }>({ state: 'closed' })
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  // The detail file is fetched only when the card's Details button is pressed.
+  const toggle = (): void => {
+    if (detail.state !== 'closed') {
+      setDetail({ state: 'closed' })
+      return
+    }
+    setDetail({ state: 'loading' })
+    void loadHymnDetail(index, hymn.id, library).then((r) => {
+      if (alive.current) setDetail(r.ok ? { state: 'open', detail: r.detail } : { state: 'failed', message: r.message })
+    })
+  }
+  const tunes = hymn.tu ?? []
+  const own = openableEntry(hymn.s, library)
+  const scored = [
+    ...(own === null ? [] : [{ tune: null as IndexTune | null, entry: own }]),
+    ...tunes.flatMap((t) => {
+      const entry = openableEntry(t.s, library)
+      return entry === null ? [] : [{ tune: t, entry }]
+    }),
+  ]
+  const metre = hymn.m ?? null
+  return (
+    <li className="catalogue__card">
+      <h3 className="library__title">{hymn.t}</h3>
+      {(hymn.n ?? []).length > 0 ? (
+        <p className="library__meta catalogue__numbers">
+          {(hymn.n ?? []).map(([e, n]) => `${edition.get(e) ?? e} No. ${n}`).join(' · ')}
+        </p>
+      ) : null}
+      {(hymn.a ?? []).length > 0 ? <p className="library__meta">Also called: {(hymn.a ?? []).join('; ')}</p> : null}
+      {result.matchedOn.length > 0 ? <p className="library__meta">Matched: {result.matchedOn.join('; ')}</p> : null}
+      <p className="library__meta">Metre: {metre === null ? 'unknown' : metreLabel(metre)}</p>
+      {(hymn.tp ?? []).length > 0 ? <p className="library__meta">Topics: {(hymn.tp ?? []).map((t) => topics.get(t) ?? t).join(', ')}</p> : null}
+      {tunes.length > 0 ? (
+        <>
+          <p className="library__meta catalogue__heading">{tunes.length === 1 ? 'Tune' : `${tunes.length} tunes`}</p>
+          <ul className="catalogue__list catalogue__tunes" role="list">
+            {tunes.map((t) => {
+              const entry = openableEntry(t.s, library)
+              const key = `${hymn.id}:${t.i}`
+              return (
+                <li key={t.i} data-matched={result.matchedTunes.includes(t.i) ? 'yes' : undefined}>
+                  <span>
+                    {t.n}
+                    {t.m !== undefined ? ` (${metreLabel(t.m)})` : ''}
+                    {t.p === 1 && tunes.length > 1 ? ' · main tune' : ''}
+                    {entry === null ? ' · no score' : ''}
+                  </span>
+                  {entry !== null ? (
+                    <button
+                      type="button"
+                      className="import__button library__load"
+                      aria-label={`${entry.satb ? 'Practise SATB' : 'Open score'}: ${hymn.t}, tune ${t.n}`}
+                      disabled={busyKey === key}
+                      onClick={() => onOpen(hymn, t, entry)}
+                    >
+                      {busyKey === key ? 'Opening…' : `Open ${tunes.length > 1 ? 'this tune' : 'score'}`}
+                    </button>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      ) : (
+        <p className="library__meta">Tune: unknown</p>
+      )}
+      <p className="library__meta">{RIGHTS_TEXT[hymn.r]}.</p>
+      {(() => {
+        const main = scored[0]?.entry ?? null
+        return (
+          <p className="catalogue__score-status" data-satb={main === null ? 'none' : main.satb ? 'yes' : 'no'}>
+            <strong>{scoreLabel(main)}</strong>
+          </p>
+        )
+      })()}
+      {own !== null ? (
         <p className="catalogue__open">
           <button
             type="button"
             className="import__button library__load"
-            aria-label={entry.satb ? `Practise SATB: ${hymn.title}` : `Open score: ${hymn.title}`}
-            disabled={busy}
-            onClick={() => onOpen(entry)}
+            aria-label={`${own.satb ? 'Practise SATB' : 'Open score'}: ${hymn.t}`}
+            disabled={busyKey === hymn.id}
+            onClick={() => onOpen(hymn, null, own)}
           >
-            {busy ? 'Opening…' : entry.satb ? 'Practise SATB' : 'Open score'}
+            {busyKey === hymn.id ? 'Opening…' : own.satb ? 'Practise SATB' : 'Open score'}
           </button>
         </p>
-      ) : (
-        <p className="library__meta">
-          {result.textRights.status === 'unknown' || result.textRights.status === 'restricted'
-            ? 'Listed only. Nothing can be opened.'
-            : 'No playable score yet.'}
-        </p>
-      )}
+      ) : scored.length === 0 ? (
+        <p className="library__meta">{hymn.r === 'rst' || hymn.r === 'unk' ? 'Listed only. Nothing can be opened.' : 'No playable score yet.'}</p>
+      ) : null}
       {failure !== null ? (
         <p role="alert" className="library__error">
           {failure}
         </p>
       ) : null}
-      {hymn.notes !== undefined || sources.length > 0 ? (
-        <details className="library__details">
-          <summary>About this record</summary>
-          {hymn.notes !== undefined ? <p className="library__meta">{hymn.notes}</p> : null}
-          {sources.length > 0 ? (
-            <ul className="catalogue__list" role="list">
-              {sources.map((a) => (
-                <li key={a.id}>
-                  {a.tuneId.replace(/-/g, ' ')}: {a.source.note}{' '}
-                  {a.source.url !== null ? (
-                    <a href={a.source.url} target="_blank" rel="noopener noreferrer">
-                      {a.source.name}
-                    </a>
-                  ) : (
-                    a.source.name
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </details>
-      ) : null}
-    </li>
-  )
-}
-
-function RequestForm(): ReactElement {
-  const ids = { title: useId(), number: useId(), edition: useId(), tune: useId(), where: useId(), copy: useId() }
-  const [saved, setSaved] = useState<CommunityRequest[]>(() => loadRequests())
-  const [form, setForm] = useState({ title: '', number: '', edition: '', tune: '', where: '' })
-  const [message, setMessage] = useState('')
-  const set = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: event.target.value }))
-  const text = requestText(saved)
-  return (
-    <details className="library__details catalogue__requests">
-      <summary>Can’t find a hymn? Save a request on this device</summary>
-      <h2 className="sr-only">Hymn requests</h2>
-      <p className="guide__note">
-        A request is saved in this browser only. Nothing is sent and nothing is added to the catalogue. To send it to the project, copy the text and
-        paste it into the feedback form.
-      </p>
-      <form
-        className="catalogue__form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const result = addRequest({
-            requestedTitle: form.title,
-            requestedNumber: form.number,
-            editionId: form.edition,
-            tuneOrFirstLine: form.tune,
-            requesterSource: form.where,
-          })
-          if (result.ok) {
-            setSaved(result.all)
-            setForm({ title: '', number: '', edition: '', tune: '', where: '' })
-            setMessage('Saved on this device. It has not been sent.')
-          } else {
-            setMessage(result.message)
-          }
-        }}
-      >
-        <label htmlFor={ids.title}>Hymn title</label>
-        <input id={ids.title} className="library__input" value={form.title} onChange={set('title')} autoComplete="off" />
-        <label htmlFor={ids.number}>Hymn number, if you know it</label>
-        <input id={ids.number} className="library__input" value={form.number} onChange={set('number')} autoComplete="off" />
-        <label htmlFor={ids.edition}>Hymnbook or edition, if you know it</label>
-        <input id={ids.edition} className="library__input" value={form.edition} onChange={set('edition')} autoComplete="off" />
-        <label htmlFor={ids.tune}>Tune name or first line, if you know it</label>
-        <input id={ids.tune} className="library__input" value={form.tune} onChange={set('tune')} autoComplete="off" />
-        <label htmlFor={ids.where}>Where you saw it (book, page, app)</label>
-        <input id={ids.where} className="library__input" value={form.where} onChange={set('where')} autoComplete="off" />
-        <button type="submit" className="import__button">
-          Save request on this device
+      <p>
+        <button type="button" className="import__button catalogue__more" aria-expanded={detail.state !== 'closed'} aria-controls={detailId} aria-label={`${detail.state === 'closed' ? 'Show' : 'Hide'} details: ${hymn.t}`} onClick={toggle}>
+          {detail.state === 'closed' ? 'Details' : 'Hide details'}
         </button>
-      </form>
-      <p role="status" className="library__count">
-        {message}
       </p>
-      {saved.length > 0 ? (
-        <>
-          <h3 className="catalogue__heading">Your saved requests ({saved.length})</h3>
-          <ul className="catalogue__list" role="list">
-            {saved.map((r) => (
-              <li key={r.id} className="catalogue__saved">
-                <span>
-                  {r.requestedTitle !== '' ? r.requestedTitle : 'No title'}
-                  {r.requestedNumber !== null ? `, No. ${r.requestedNumber}` : ''} (not sent)
-                </span>
-                <button
-                  type="button"
-                  className="import__button"
-                  aria-label={`Remove the saved request for ${r.requestedTitle !== '' ? r.requestedTitle : `number ${r.requestedNumber ?? ''}`}`}
-                  onClick={() => setSaved(removeRequest(r.id))}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-          <label htmlFor={ids.copy}>Request text to copy</label>
-          <textarea id={ids.copy} className="library__input catalogue__text" readOnly rows={6} value={text} />
-          <p>
-            <button
-              type="button"
-              className="import__button"
-              onClick={() => {
-                const clip = typeof navigator === 'undefined' ? undefined : navigator.clipboard
-                if (clip === undefined) {
-                  setMessage('Copying is not available here. Select the text above and copy it.')
-                  return
-                }
-                clip.writeText(text).then(
-                  () => setMessage('Copied. Paste it into the feedback form.'),
-                  () => setMessage('Copying was blocked. Select the text above and copy it.'),
-                )
-              }}
-            >
-              Copy request text
-            </button>{' '}
-            <a href={REQUEST_FORM_URL} target="_blank" rel="noopener noreferrer">
-              Open the feedback form
-            </a>{' '}
-            <span className="guide__hint">(opens a website; needs internet)</span>
-          </p>
-        </>
-      ) : null}
-    </details>
+      <div id={detailId} aria-live="polite">
+        {detail.state === 'loading' ? <p className="library__meta">Loading details…</p> : null}
+        {detail.state === 'failed' ? <p className="library__error">{detail.message}</p> : null}
+        {detail.state === 'open' ? <DetailView detail={detail.detail} topics={topics} /> : null}
+      </div>
+    </li>
   )
 }
 
 function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }: HymnCatalogueProps): ReactElement {
   const inputId = useId()
   const helpId = useId()
-  const editionId = useId()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState('')
-  const [edition, setEdition] = useState('')
+  const [topicFilter, setTopicFilter] = useState<string[]>([])
+  const [metreFilter, setMetreFilter] = useState<string[]>([])
   const [shown, setShown] = useState(CATALOGUE_PAGE_SIZE)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [failure, setFailure] = useState<{ hymnId: string; message: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    void loadHymnCatalogue().then((r: CatalogueLoad) => {
+    void Promise.all([loadCatalogueIndex(), loadLibraryEntries()]).then(([r, library]) => {
       if (cancelled) return
-      setLoaded(r.ok ? { state: 'ready', catalogue: r.catalogue, library: r.library } : { state: 'failed', message: r.message })
+      if (!r.ok) setLoaded({ state: 'failed', message: r.message })
+      else if (library === null) setLoaded({ state: 'failed', message: CATALOGUE_UNAVAILABLE_MESSAGE })
+      else {
+        setLoaded({ state: 'ready', index: r.index, manifest: r.manifest, library })
+      }
     })
     return () => {
       cancelled = true
     }
   }, [attempt])
 
-  const catalogue = loaded.state === 'ready' ? loaded.catalogue : null
-  const results = useMemo(() => (catalogue === null ? [] : searchHymns(catalogue, query, { editionId: edition })), [catalogue, query, edition])
+  const index = loaded.state === 'ready' ? loaded.index : null
+  const results = useMemo(
+    () => (index === null ? [] : searchIndex(index, query, { topics: topicFilter, metres: metreFilter })),
+    [index, query, topicFilter, metreFilter],
+  )
+  const options = useMemo(() => (index === null ? null : filterOptions(index)), [index])
 
   // Only the press that set the busy state may clear it (a superseded press ending later must not).
   const lastPress = useRef(0)
 
-  function open(result: SearchResult, entry: LibraryEntry): void {
+  function open(hymn: IndexHymn, tune: IndexTune | null, entry: LibraryEntry): void {
     lastPress.current += 1
     const mine = lastPress.current
     const isMine = (): boolean => lastPress.current === mine
-    setBusyId(result.hymn.id)
+    setBusyKey(tune === null ? hymn.id : `${hymn.id}:${tune.i}`)
     setFailure(null)
     const pressed = beginLoad()
     fetchScoreFile(entry).then(
@@ -315,27 +303,42 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
         // A refused file leaves the previous score on screen; the app reports it (D-106).
         pressed.load(file, entry.id).then(
           () => {
-            if (isMine()) setBusyId(null)
+            if (isMine()) setBusyKey(null)
           },
           () => {
-            if (isMine()) setBusyId(null)
+            if (isMine()) setBusyKey(null)
           },
         )
       },
       (error: unknown) => {
-        if (isMine()) setBusyId(null)
+        if (isMine()) setBusyKey(null)
         if (!pressed.isCurrent()) return // something newer started; do not report over it
-        setFailure({ hymnId: result.hymn.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
+        setFailure({ hymnId: hymn.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
     )
   }
 
+  const toggle = (list: string[], set: (v: string[]) => void, value: string): void => {
+    set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value])
+    setShown(CATALOGUE_PAGE_SIZE)
+  }
+  const total = index?.hymns.length ?? 0
+  const filtering = query.trim() !== '' || topicFilter.length > 0 || metreFilter.length > 0
+
   return (
     <div className="library catalogue">
-      <p className="guide__note">
-        Preview. The numbers and editions below are <strong>demonstration data</strong>, not a real hymnbook. The hymns are the ones in the Music Practice
-        Library. Searching happens on this device.
-      </p>
+      {loaded.state === 'ready' ? (
+        <p className="guide__note catalogue__growing" data-testid="catalogue-growing">
+          <strong>
+            {total} {total === 1 ? 'hymn' : 'hymns'} available; more coming.
+          </strong>{' '}
+          This is a growing catalogue, not the complete CAC hymnbook.{' '}
+          {loaded.manifest.counts.numbered === 0
+            ? 'CAC hymn numbers will appear here once the verified list is added.'
+            : `${loaded.manifest.counts.numbered} have a hymn number.`}{' '}
+          Searching happens on this device.
+        </p>
+      ) : null}
       {loaded.state === 'failed' ? (
         <div role="status" className="library__error">
           <p>{loaded.message}</p>
@@ -351,7 +354,7 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
           </button>
         </div>
       ) : null}
-      {loaded.state === 'ready' ? (
+      {loaded.state === 'ready' && options !== null ? (
         <>
           <label htmlFor={inputId} className="library__label">
             Search the hymn catalogue
@@ -362,6 +365,9 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
             className="library__input"
             value={query}
             autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="search"
             aria-describedby={helpId}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -369,35 +375,63 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
             }}
           />
           <p id={helpId} className="guide__hint">
-            Search by title, first line, number, tune, metre (such as 8.7.8.7), topic or language. A number alone lists the matches in every edition.
+            Search by hymn number, title, tune, metre (such as 8.7.8.7, CM, LM or SM) or topic.
           </p>
-          <label htmlFor={editionId} className="library__label">
-            Edition
-          </label>
-          <select
-            id={editionId}
-            className="library__input"
-            value={edition}
-            onChange={(event) => {
-              setEdition(event.target.value)
-              setShown(CATALOGUE_PAGE_SIZE)
-            }}
-          >
-            <option value="">All editions</option>
-            {loaded.catalogue.editions.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.shortName}
-                {e.demo === true ? ' (demonstration)' : ''}
-              </option>
-            ))}
-          </select>
+          {options.topics.length > 0 ? (
+            <div role="group" aria-label="Filter by topic" className="catalogue__chips">
+              {options.topics.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="catalogue__chip"
+                  aria-pressed={topicFilter.includes(t.id)}
+                  onClick={() => toggle(topicFilter, setTopicFilter, t.id)}
+                >
+                  {t.name} ({t.count})
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {options.metres.length > 0 ? (
+            <div role="group" aria-label="Filter by metre" className="catalogue__chips">
+              {options.metres.slice(0, 12).map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  className="catalogue__chip"
+                  aria-pressed={metreFilter.includes(m.key)}
+                  onClick={() => toggle(metreFilter, setMetreFilter, m.key)}
+                >
+                  {m.label} ({m.count})
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {filtering ? (
+            <p>
+              <button
+                type="button"
+                className="import__button"
+                onClick={() => {
+                  setQuery('')
+                  setTopicFilter([])
+                  setMetreFilter([])
+                  setShown(CATALOGUE_PAGE_SIZE)
+                }}
+              >
+                Clear search and filters
+              </button>
+            </p>
+          ) : null}
         </>
       ) : null}
       <p role="status" className="library__count">
-        {loaded.state === 'loading' ? 'Loading the hymn catalogue…' : loaded.state === 'ready' ? countText(results.length) : ''}
+        {loaded.state === 'loading' ? 'Loading the hymn catalogue…' : loaded.state === 'ready' ? (results.length === 1 ? '1 hymn found' : `${results.length} hymns found`) : ''}
       </p>
       {loaded.state === 'ready' && results.length === 0 ? (
-        <p className="library__empty">No hymns match “{query.trim()}”. Try a title, a number or a tune name.</p>
+        <p className="library__empty">
+          No hymns match{query.trim() !== '' ? ` “${query.trim()}”` : ' these filters'}. Try a number, a title or a tune name. If it is missing, you can request it below.
+        </p>
       ) : null}
       {importFailure !== null ? (
         <div role="alert" className="library__error" data-testid="hymn-import-failure">
@@ -405,9 +439,7 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
             “{importFailure.fileLabel}” was not loaded. {importFailure.message}
           </p>
           <p>{importFailure.guidance}</p>
-          <p>
-            {currentLabel !== null ? `The score still loaded is “${currentLabel}”. It was not changed.` : 'No score is loaded.'}
-          </p>
+          <p>{currentLabel !== null ? `The score still loaded is “${currentLabel}”. It was not changed.` : 'No score is loaded.'}</p>
         </div>
       ) : null}
       {currentLabel !== null && loaded.state === 'ready' ? (
@@ -418,19 +450,19 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
       {loaded.state === 'ready' ? (
         <>
           <h2 className="sr-only">Hymns found</h2>
-        <ul className="catalogue__results" role="list">
-          {results.slice(0, shown).map((result) => (
-            <ResultCard
-              key={result.hymn.id}
-              result={result}
-              catalogue={loaded.catalogue}
-              library={loaded.library}
-              busy={busyId === result.hymn.id}
-              failure={failure !== null && failure.hymnId === result.hymn.id ? failure.message : null}
-              onOpen={(entry) => open(result, entry)}
-            />
-          ))}
-        </ul>
+          <ul className="catalogue__results" role="list">
+            {results.slice(0, shown).map((result) => (
+              <ResultCard
+                key={result.hymn.id}
+                result={result}
+                index={loaded.index}
+                library={loaded.library}
+                busyKey={busyKey !== null && (busyKey === result.hymn.id || busyKey.startsWith(`${result.hymn.id}:`)) ? busyKey : null}
+                failure={failure !== null && failure.hymnId === result.hymn.id ? failure.message : null}
+                onOpen={open}
+              />
+            ))}
+          </ul>
         </>
       ) : null}
       {results.length > shown ? (
@@ -438,7 +470,7 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
           Show more ({results.length - shown} left)
         </button>
       ) : null}
-      <RequestForm />
+      <SubmissionPanel />
     </div>
   )
 }

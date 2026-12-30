@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serviceWorkerSource } from '../../../build/serviceWorkerSource.ts';
+import { CATALOGUE_CACHE as SW_CATALOGUE_CACHE, serviceWorkerSource } from '../../../build/serviceWorkerSource.ts';
 
 const FILES = ['index.html', 'assets/index-abc.js', 'assets/parser-def.js', 'manifest.webmanifest', 'icon.svg'];
 const SCOPE = 'https://example.test/solfa/';
@@ -41,7 +41,7 @@ class FakeResponseClass {
   }
 }
 
-function createWorker(version: string, stores: Map<string, Map<string, FakeResponse>>, options: WorkerOptions = {}) {
+function createWorker(version: string, stores: Map<string, Map<string, FakeResponse>>, options: WorkerOptions = {}, files: readonly string[] = FILES) {
   const listeners = new Map<string, Listener>();
   const fetched: string[] = [];
   const state = { online: true, skipWaiting: 0, claimed: 0 };
@@ -106,7 +106,7 @@ function createWorker(version: string, stores: Map<string, Map<string, FakeRespo
       listeners.set(type, listener);
     },
   };
-  const source = serviceWorkerSource({ version, files: FILES });
+  const source = serviceWorkerSource({ version, files });
   new Function('self', 'caches', 'fetch', 'Request', 'Response', source)(self, caches, fetchFake, requestFake, FakeResponseClass);
 
   async function dispatch(type: string, event: FakeEvent): Promise<void> {
@@ -298,6 +298,45 @@ describe('generated worker behaviour', () => {
       expect(await worker.request(SCOPE + 'elsewhere/a.mxl')).toBeNull();
       expect(await worker.request('https://elsewhere.test/solfa/library/a.mxl')).toBeNull();
       expect(stores.has(LIBRARY_CACHE)).toBe(false);
+    });
+  });
+
+  describe('hymn catalogue files', () => {
+    const CATALOGUE_CACHE = 'solfa-catalogue-v1';
+    const DETAIL = SCOPE + 'catalogue/hymns/amazing-grace.0123456789abcdef.json';
+
+    it('uses the cache name that the page client prunes', async () => {
+      const client = await import('../../catalogue/client.ts');
+      expect(client.CATALOGUE_CACHE).toBe(CATALOGUE_CACHE);
+      expect(SW_CATALOGUE_CACHE).toBe(CATALOGUE_CACHE);
+    });
+
+    it('stores a detail file when it is first fetched, in its own cache, and serves it offline', async () => {
+      const { stores, worker } = await installed();
+      expect((await worker.request(DETAIL))?.from).toBe('network:' + DETAIL);
+      expect(stores.get(CATALOGUE_CACHE)?.has(DETAIL)).toBe(true);
+      expect(stores.get(PREFIX + 'v1')?.has(DETAIL)).toBe(false);
+      worker.state.online = false;
+      expect((await worker.request(DETAIL))?.from).toBe('network:' + DETAIL);
+    });
+
+    it('keeps the detail cache when the app updates', async () => {
+      const stores = new Map<string, Map<string, FakeResponse>>();
+      stores.set(PREFIX + 'old', new Map());
+      stores.set(CATALOGUE_CACHE, new Map([[DETAIL, { from: 'kept' }]]));
+      const worker = createWorker('new', stores);
+      await worker.dispatch('install', {});
+      await worker.dispatch('activate', {});
+      expect([...stores.keys()].sort()).toEqual([CATALOGUE_CACHE, PREFIX + 'new']);
+    });
+
+    it('leaves the precached index and manifest to the app cache', async () => {
+      const files = [...FILES, 'catalogue/index.json', 'catalogue/manifest.json'];
+      const stores = new Map<string, Map<string, FakeResponse>>();
+      const worker = createWorker('v1', stores, {}, files);
+      await worker.dispatch('install', {});
+      expect(stores.get(PREFIX + 'v1')?.has(SCOPE + 'catalogue/index.json')).toBe(true);
+      expect(stores.has(CATALOGUE_CACHE)).toBe(false);
     });
   });
 });
