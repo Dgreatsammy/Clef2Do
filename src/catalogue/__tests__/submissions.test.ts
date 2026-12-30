@@ -4,6 +4,8 @@ import { REQUESTS_STORAGE_KEY } from '../requests.ts';
 import {
   CONSENT_TEXT,
   MAX_SUBMISSIONS,
+  BACKUP_KEY_PREFIX,
+  RIGHTS_LABELS,
   SUBMISSIONS_STORAGE_KEY,
   addSubmission,
   checkInput,
@@ -73,7 +75,7 @@ describe('submission store', () => {
     const a = addSubmission(input({ title: 'One' }), store);
     addSubmission(input({ title: 'Two' }), store);
     if (!a.ok) throw new Error('add failed');
-    expect(deleteSubmission(a.submission.id, store).map((s) => s.title)).toEqual(['Two']);
+    expect(deleteSubmission(a.submission.id, store).all.map((s) => s.title)).toEqual(['Two']);
     expect(loadSubmissions(store).map((s) => s.title)).toEqual(['Two']);
   });
 
@@ -111,6 +113,97 @@ describe('submission store', () => {
     expect(JSON.parse(store.getItem(REQUESTS_STORAGE_KEY)!)).toEqual(old);
     deleteSubmission('old-r1', store);
     expect(loadSubmissions(store)).toEqual([]); // not copied in again after the user deleted it
+  });
+});
+
+describe('records with missing or odd fields', () => {
+  const partial = { id: 'p1', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', rights: 'unsure', title: 'Only a title' };
+
+  it('fills missing fields with empty values on load and keeps unknown ones', () => {
+    const store = new MemoryStore();
+    store.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify({ version: 1, items: [{ ...partial, extra: 'kept', tune: 5, scoreFile: 'maybe' }] }));
+    const [s] = loadSubmissions(store);
+    expect(s).toMatchObject({ id: 'p1', title: 'Only a title', tune: '', metre: '', topic: '', lyricsSource: '', number: '', name: '', contact: '', scoreFile: 'unsure', status: 'saved', consent: true, extra: 'kept' });
+    expect(Object.values(s!).includes(undefined as never)).toBe(false);
+  });
+
+  it('never writes "undefined" into the public issue, for a record loaded or a raw one', () => {
+    const store = new MemoryStore();
+    store.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify({ version: 1, items: [partial] }));
+    const body = issueBody(loadSubmissions(store)[0]!);
+    expect(body).toContain('- Title: Only a title');
+    expect(body).not.toMatch(/undefined|null|NaN/);
+    expect(body).not.toContain('- Tune');
+    const raw = issueBody(partial as never);
+    expect(raw).not.toMatch(/undefined/);
+    expect(raw).toContain('- Rights statement: I am not sure');
+    expect(decodeURIComponent(issueUrl(partial as never))).not.toMatch(/undefined/);
+  });
+
+  it('accepts only own rights keys: "constructor" and "toString" are not rights statements', () => {
+    for (const bad of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      const store = new MemoryStore();
+      store.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify({ version: 1, items: [{ ...partial, rights: bad }] }));
+      expect(loadSubmissions(store), bad).toEqual([]);
+      expect(checkInput({ title: 'T', rights: bad as never, consent: true }), bad).toMatchObject({ ok: false });
+      expect(issueBody({ ...partial, rights: bad } as never), bad).not.toContain('Rights statement');
+    }
+    expect(Object.keys(RIGHTS_LABELS)).toHaveLength(4);
+  });
+});
+
+describe('failed writes and unreadable stores', () => {
+  const failing = (): MemoryStore => {
+    const store = new MemoryStore();
+    addSubmission(input({ title: 'Keep me' }), store);
+    store.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    return store;
+  };
+
+  it('reports a delete that could not be written, and returns what is still stored', () => {
+    const store = failing();
+    const id = loadSubmissions(store)[0]!.id;
+    const r = deleteSubmission(id, store);
+    expect(r.ok).toBe(false);
+    expect(r.all.map((s) => s.title)).toEqual(['Keep me']);
+    expect(loadSubmissions(store)).toHaveLength(1);
+    expect(deleteSubmission(id, null).ok).toBe(false);
+  });
+
+  it('reports an export mark that could not be written', () => {
+    const store = failing();
+    const r = markExported([loadSubmissions(store)[0]!.id], store);
+    expect(r.ok).toBe(false);
+    expect(r.all[0]!.status).toBe('saved');
+  });
+
+  it('keeps a stored value whose items are not a list under a backup key instead of overwriting it', () => {
+    const store = new MemoryStore();
+    const odd = JSON.stringify({ version: 7, items: { a: { title: 'future shape' } } });
+    store.setItem(SUBMISSIONS_STORAGE_KEY, odd);
+    expect(addSubmission(input(), store).ok).toBe(true);
+    const backups = [...store.data.entries()].filter(([k]) => k.startsWith(BACKUP_KEY_PREFIX));
+    expect(backups).toHaveLength(1);
+    expect(backups[0]![1]).toBe(odd);
+    expect(loadSubmissions(store)).toHaveLength(1);
+    const broken = new MemoryStore();
+    broken.setItem(SUBMISSIONS_STORAGE_KEY, '{not json');
+    addSubmission(input(), broken);
+    expect([...broken.data.entries()].find(([k]) => k.startsWith(BACKUP_KEY_PREFIX))?.[1]).toBe('{not json');
+  });
+
+  it('does not write over an unreadable value when the backup cannot be made', () => {
+    const store = new MemoryStore();
+    store.setItem(SUBMISSIONS_STORAGE_KEY, '{"items":"odd"}');
+    const set = store.setItem.bind(store);
+    store.setItem = (k, v) => {
+      if (k.startsWith(BACKUP_KEY_PREFIX)) throw new DOMException('full', 'QuotaExceededError');
+      set(k, v);
+    };
+    expect(addSubmission(input(), store)).toMatchObject({ ok: false });
+    expect(store.getItem(SUBMISSIONS_STORAGE_KEY)).toBe('{"items":"odd"}');
   });
 });
 
@@ -169,6 +262,20 @@ describe('export and prepared message', () => {
     expect(body).not.toContain('ada@e.test');
     expect(body).toContain('not a confirmation that it will be added');
     expect(issueBody(s)).toBe(body);
+  });
+
+  it('keeps the rights line and shortens the free text when the link is too long', () => {
+    const store = new MemoryStore();
+    const r = addSubmission(input({ rights: 'permission-granted', title: 'Long Request', tune: 'ü'.repeat(200), topic: 'é'.repeat(200), lyricsSource: 'ö '.repeat(1000) }), store);
+    if (!r.ok) throw new Error('add failed');
+    const url = issueUrl(r.submission);
+    expect(url.length).toBeLessThanOrEqual(6000);
+    const body = new URL(url).searchParams.get('body')!;
+    expect(body).toContain('- Rights statement: I have permission from the rights holder');
+    expect(body).toContain('- Title: Long Request');
+    expect(body).toContain('this issue is public');
+    expect(body).toContain('…');
+    expect(issueBody(r.submission, 10)).toContain('- Words: source or notes: ö ö ö ö ö…');
   });
 
   it('keeps the link short enough for a browser even when the notes are very long', () => {

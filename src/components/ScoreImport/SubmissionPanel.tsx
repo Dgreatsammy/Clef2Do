@@ -58,6 +58,7 @@ function SubmissionPanel(): ReactElement {
   const [confirming, setConfirming] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const issueNote = id('issue-note')
   const set = (key: keyof Form) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: event.target.type === 'checkbox' ? (event.target as HTMLInputElement).checked : event.target.value }))
 
@@ -82,8 +83,14 @@ function SubmissionPanel(): ReactElement {
       setError('This browser could not make the file. Try another browser.')
       return
     }
+    const marked = markExported(list.map((s) => s.id))
+    setItems(marked.all)
+    if (!marked.ok) {
+      setMessage('')
+      setError('The file was made, but this device could not record that it was exported.')
+      return
+    }
     setError('')
-    setItems(markExported(list.map((s) => s.id)))
     setMessage('File made. Send it to the project yourself; the app does not send anything.')
   }
 
@@ -164,6 +171,11 @@ function SubmissionPanel(): ReactElement {
       ) : null}
       <h3 className="catalogue__heading">On this device ({items.length})</h3>
       {items.length === 0 ? <p className="library__meta">Nothing saved yet. Your own requests are listed here and are kept separate from the catalogue.</p> : null}
+      {items.length > 0 ? (
+        <p id={issueNote} className="guide__hint" data-testid="issue-warning">
+          “Prepare GitHub issue” makes a public post that includes the title, tune, metre, topic and your notes about the words. Do not put private details or copyrighted text in those fields.
+        </p>
+      ) : null}
       <ul className="catalogue__list catalogue__submissions" role="list">
         {items.map((s) => {
           const name = s.title !== '' ? s.title : `number ${s.number}`
@@ -199,8 +211,13 @@ function SubmissionPanel(): ReactElement {
                   href={issueUrl(s)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open a prepared GitHub issue for ${name} (opens a website)`}
-                  onClick={() => setItems(markExported([s.id]))}
+                  aria-label={`Prepare GitHub issue: ${name} (opens a website)`}
+                  aria-describedby={issueNote}
+                  onClick={() => {
+                    const marked = markExported([s.id])
+                    setItems(marked.all)
+                    if (!marked.ok) setError('The prepared issue was opened, but this device could not record that.')
+                  }}
                 >
                   Prepare GitHub issue
                 </a>
@@ -211,9 +228,16 @@ function SubmissionPanel(): ReactElement {
                       className="import__button"
                       aria-label={`Confirm: delete ${name} from this device`}
                       onClick={() => {
-                        setItems(deleteSubmission(s.id))
+                        const result = deleteSubmission(s.id)
+                        setItems(result.all)
                         setConfirming(null)
-                        setMessage('Deleted from this device.')
+                        if (result.ok) {
+                          setError('')
+                          setMessage('Deleted from this device.')
+                        } else {
+                          setMessage('')
+                          setError(`Not deleted. ${result.message}`)
+                        }
                       }}
                     >
                       Delete for good

@@ -67,36 +67,73 @@ function clean(v: string | undefined, max = MAX_FIELD): string {
   return printable.replace(/[ \t]+/g, ' ').trim().slice(0, max);
 }
 
-function isSubmission(v: unknown): v is Submission {
-  if (typeof v !== 'object' || v === null) return false;
-  const s = v as Record<string, unknown>;
-  return (
-    typeof s.id === 'string' &&
-    typeof s.title === 'string' &&
-    typeof s.createdAt === 'string' &&
-    typeof s.updatedAt === 'string' &&
-    (s.status === 'saved' || s.status === 'exported') &&
-    typeof s.rights === 'string' &&
-    s.rights in RIGHTS_LABELS
-  );
+function isRights(v: unknown): v is SubmissionRights {
+  return typeof v === 'string' && Object.hasOwn(RIGHTS_LABELS, v);
 }
 
-function storedItems(store: Store): { found: boolean; items: unknown[] } {
+/**
+ * Reads one stored record. The id, the dates and a known rights statement are needed to keep it; every other field
+ * falls back to an empty value (a record saved by another version, or damaged, may lack them). Fields this version
+ * does not know are kept. Returns null for a record that cannot be used, which is then left in the store untouched.
+ */
+function normalise(v: unknown): Submission | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const s = v as Record<string, unknown>;
+  if (typeof s.id !== 'string' || s.id === '' || typeof s.createdAt !== 'string' || typeof s.updatedAt !== 'string') return null;
+  if (!isRights(s.rights)) return null;
+  const text = (key: string, max = MAX_FIELD): string => clean(typeof s[key] === 'string' ? (s[key] as string) : undefined, max);
+  return {
+    ...(s as object),
+    version: typeof s.version === 'number' ? s.version : SUBMISSIONS_RECORD_VERSION,
+    id: s.id,
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
+    status: s.status === 'exported' ? 'exported' : 'saved',
+    number: text('number', 8),
+    title: text('title'),
+    tune: text('tune'),
+    metre: text('metre', 40),
+    topic: text('topic'),
+    lyricsSource: text('lyricsSource', MAX_NOTES),
+    scoreFile: s.scoreFile === 'yes' || s.scoreFile === 'no' ? s.scoreFile : 'unsure',
+    rights: s.rights,
+    name: text('name'),
+    contact: text('contact'),
+    consent: true,
+  };
+}
+
+const isSubmission = (v: unknown): boolean => normalise(v) !== null;
+
+/** What the store holds: `readable` is false when the stored value is not a list this version can use at all. */
+function storedItems(store: Store): { found: boolean; readable: boolean; raw: string | null; items: unknown[] } {
   try {
     const raw = store.getItem(SUBMISSIONS_STORAGE_KEY);
-    if (raw === null) return { found: false, items: [] };
+    if (raw === null) return { found: false, readable: true, raw, items: [] };
     const parsed: unknown = JSON.parse(raw);
     const list = typeof parsed === 'object' && parsed !== null ? (parsed as { items?: unknown }).items : undefined;
-    return { found: true, items: Array.isArray(list) ? list : [] };
+    return Array.isArray(list) ? { found: true, readable: true, raw, items: list } : { found: true, readable: false, raw, items: [] };
   } catch {
-    return { found: true, items: [] };
+    return { found: true, readable: false, raw: null, items: [] };
   }
 }
 
-/** Writes the list. Stored records this version cannot read (for example from a newer version) are written back as they were. */
+/** Where a stored value that could not be read is kept before the list is written over it. */
+export const BACKUP_KEY_PREFIX = `${SUBMISSIONS_STORAGE_KEY}.unreadable-`;
+
+/**
+ * Writes the list. Stored records this version cannot read (for example from a newer version) are written back as they
+ * were. When the stored value is not a list at all, it is copied under a backup key first and the write is refused if
+ * that copy cannot be made, so unreadable data is never overwritten.
+ */
 function write(all: Submission[], store: Store): boolean {
-  const unreadable = storedItems(store).items.filter((i) => !isSubmission(i));
+  const stored = storedItems(store);
   try {
+    if (!stored.readable) {
+      const raw = stored.raw ?? store.getItem(SUBMISSIONS_STORAGE_KEY);
+      if (raw !== null) store.setItem(`${BACKUP_KEY_PREFIX}${Date.now().toString(36)}`, raw);
+    }
+    const unreadable = stored.items.filter((i) => !isSubmission(i));
     store.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify({ version: SUBMISSIONS_RECORD_VERSION, items: [...all, ...unreadable] }));
     return true;
   } catch {
@@ -108,7 +145,7 @@ function write(all: Submission[], store: Store): boolean {
 export function loadSubmissions(store: Store | null = defaultStore()): Submission[] {
   if (store === null) return [];
   const stored = storedItems(store);
-  if (stored.found) return stored.items.filter(isSubmission);
+  if (stored.found) return stored.items.flatMap((i) => normalise(i) ?? []);
   // First use: bring the older request list in, once. The old key stays as it is.
   const old = loadRequests(store).map(
     (r): Submission => ({
@@ -142,7 +179,7 @@ export function checkInput(input: SubmissionInput): { ok: true; value: Omit<Subm
   const number = clean(input.number, 8);
   if (title === '' && number === '') return { ok: false, message: 'Enter a hymn title or a hymn number.' };
   if (number !== '' && !NUMBER_RE.test(number)) return { ok: false, message: 'A hymn number is up to four digits, for example 123 or 123a.' };
-  if (input.rights === undefined || !(input.rights in RIGHTS_LABELS)) return { ok: false, message: 'Choose a rights statement. “I am not sure” is a valid answer.' };
+  if (!isRights(input.rights)) return { ok: false, message: 'Choose a rights statement. “I am not sure” is a valid answer.' };
   if (input.consent !== true) return { ok: false, message: 'Tick the box to confirm you have read the notice.' };
   return {
     ok: true,
@@ -195,20 +232,25 @@ export function updateSubmission(id: string, input: SubmissionInput, store: Stor
   return { ok: true, submission, all };
 }
 
+/** The list after a change. `ok: false` means it could not be written, so `all` is what is still stored. */
+export type ListResult = { ok: true; all: Submission[] } | { ok: false; all: Submission[]; message: string };
+
+const NOT_WRITTEN = 'This device could not save the change. Nothing was changed.';
+
 /** Marks submissions as exported (a file was made or a message was prepared). It never says they were received. */
-export function markExported(ids: readonly string[], store: Store | null = defaultStore()): Submission[] {
+export function markExported(ids: readonly string[], store: Store | null = defaultStore()): ListResult {
   const existing = loadSubmissions(store);
-  if (store === null) return existing;
+  if (store === null) return { ok: false, all: existing, message: NOT_WRITTEN };
   const all = existing.map((s) => (ids.includes(s.id) ? { ...s, status: 'exported' as const } : s));
-  write(all, store);
-  return all;
+  return write(all, store) ? { ok: true, all } : { ok: false, all: existing, message: NOT_WRITTEN };
 }
 
 /** Deletes one submission from this device. */
-export function deleteSubmission(id: string, store: Store | null = defaultStore()): Submission[] {
-  const all = loadSubmissions(store).filter((s) => s.id !== id);
-  if (store !== null) write(all, store);
-  return all;
+export function deleteSubmission(id: string, store: Store | null = defaultStore()): ListResult {
+  const existing = loadSubmissions(store);
+  const all = existing.filter((s) => s.id !== id);
+  if (store === null) return { ok: false, all: existing, message: NOT_WRITTEN };
+  return write(all, store) ? { ok: true, all } : { ok: false, all: existing, message: NOT_WRITTEN };
 }
 
 export const EXPORT_FORMAT = 'clef2do-hymn-submissions';
@@ -246,36 +288,52 @@ export function exportJson(items: readonly Submission[], now: Date = new Date())
 export const ISSUE_URL_BASE = 'https://github.com/Dgreatsammy/Clef2Do/issues/new';
 const MAX_URL = 6000;
 
-/** The plain-text body of a request. It leaves out the name and contact: a GitHub issue is public. */
-export function issueBody(s: Submission): string {
-  const rows = [
-    ['Hymn number', s.number],
-    ['Title', s.title],
-    ['Tune', s.tune],
-    ['Metre', s.metre],
-    ['Topic', s.topic],
-    ['Words: source or notes', s.lyricsSource],
-    ['Has a MusicXML or MXL file', s.scoreFile === 'yes' ? 'Yes (not attached)' : s.scoreFile === 'no' ? 'No' : 'Not sure'],
-    ['Rights statement', RIGHTS_LABELS[s.rights]],
-  ].filter(([, v]) => v !== '');
+/** Cuts a free-text field to `max` characters (counting whole characters), marking the cut. */
+function shorten(value: string, max: number): string {
+  const chars = Array.from(value);
+  return chars.length <= max ? value : `${chars.slice(0, Math.max(0, max - 1)).join('')}…`;
+}
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/**
+ * The plain-text body of a request. It leaves out the name and contact: a GitHub issue is public. A field that is
+ * missing is left out, never written as "undefined". `maxField` shortens the free-text fields (never the rights line).
+ */
+export function issueBody(s: Submission, maxField = Number.POSITIVE_INFINITY): string {
+  const scoreFile = s.scoreFile === 'yes' ? 'Yes (not attached)' : s.scoreFile === 'no' ? 'No' : 'Not sure';
+  const rows: [string, string][] = [
+    ['Hymn number', text(s.number)],
+    ['Title', shorten(text(s.title), maxField)],
+    ['Tune', shorten(text(s.tune), maxField)],
+    ['Metre', shorten(text(s.metre), maxField)],
+    ['Topic', shorten(text(s.topic), maxField)],
+    ['Words: source or notes', shorten(text(s.lyricsSource), maxField)],
+    ['Has a MusicXML or MXL file', scoreFile],
+    ['Rights statement', isRights(s.rights) ? RIGHTS_LABELS[s.rights] : ''],
+  ];
   return [
     'Hymn request made in Clef2Do (not a confirmation that it will be added).',
     '',
-    ...rows.map(([k, v]) => `- ${k}: ${v}`),
+    ...rows.filter(([, v]) => v !== '').map(([k, v]) => `- ${k}: ${v}`),
     '',
     'Name and contact are not included here because this issue is public. Send the exported file privately if you want them to be used.',
   ].join('\n');
 }
 
-/** A link that opens a prefilled new GitHub issue. It is only a URL: the app calls no API and holds no token. */
+/**
+ * A link that opens a prefilled new GitHub issue. It is only a URL: the app calls no API and holds no token. When the
+ * link would be too long, the free-text fields are shortened (longest first by halving their limit); the rights
+ * statement and the closing note are always kept.
+ */
 export function issueUrl(s: Submission): string {
   const make = (body: string): string =>
-    `${ISSUE_URL_BASE}?${new URLSearchParams({ title: `Hymn request: ${s.title || `No. ${s.number}`}`.slice(0, 120), body }).toString()}`;
-  let body = issueBody(s);
-  let url = make(body);
-  while (url.length > MAX_URL && body.length > 200) {
-    body = `${body.slice(0, Math.floor(body.length * 0.8))}…`;
-    url = make(body);
+    `${ISSUE_URL_BASE}?${new URLSearchParams({ title: `Hymn request: ${text(s.title) || `No. ${text(s.number)}`}`.slice(0, 120), body }).toString()}`;
+  let limit = MAX_NOTES;
+  let url = make(issueBody(s, limit));
+  while (url.length > MAX_URL && limit > 0) {
+    limit = limit > 40 ? Math.floor(limit / 2) : 0;
+    url = make(issueBody(s, limit));
   }
   return url;
 }
