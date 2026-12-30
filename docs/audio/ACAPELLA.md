@@ -58,6 +58,37 @@ Full detail, fidelity numbers and listening notes: `RECORDED-CHOIR-REPORT.md` §
   a builder slower than about 0.25 times real time ends it with the same error and Try again. More than 4 such waits in 15 s also end with the error. ACAPELLA never plays another instrument in its place.
 - Pause and Stop end a wait that is still going (its status clears) and keep the plan; the builder goes on building an unfinished plan so that Resume has material.
 - Browser check: `docs/audio/tools/acapella/noreprepare.mjs ROOT SCENARIOS [slowFactor] [desktop|phone]` records every status change with timestamps and slows the worker for real.
+  `memory.mjs ROOT hymn|stress|loop` measures page heap, worker heap and renderer RSS (`LOW_MEMORY=1` makes `navigator.deviceMemory` read 1), and `oom.mjs ROOT [N]` makes `createBuffer` throw a `RangeError` after N buffers in the real page and checks the message, Try again and that no other instrument sounds.
+  The unit hashes are asserted by `src/audio/__tests__/recordedChoirUnitHash.test.ts` (Lift at 72 BPM: 507 units, `b8d35940ec24c59f79fc6c37`; the low-alto probe at 60 BPM: 140 units, `d96b85c333e2d4fdc497976d`).
+
+## Memory (measured on the production build)
+
+Headless Chromium 1232, desktop viewport, `docs/audio/tools/acapella/memory.mjs` (page JS heap after `gc()`, worker heap by CDP, renderer RSS by `ps`).
+
+- **Where it goes.** The units are the memory: 16-bit samples at the context's rate, 8 voices (4 parts, 2 singers each). *Lift Every Voice and Sing* at 72 BPM is 507 units and 41.08 MB
+  (hash of the units `b8d35940ec24c59f79fc6c37`); the page heap rises by 38 to 40 MB, so nothing else of size is held (no second copy of the bank, no float copies). A unit becomes an `AudioBuffer`
+  (float, twice the bytes) only while its sources are scheduled, and the buffer is dropped when they end; forcing `gc()` every half second lowered the RSS peak by about 6 MB on Lift and by about 50 MB on Where You Lead (one run each), so unreclaimed
+  buffers add to the peak of a long, rolling hymn but not of a whole-plan one. The decoded bank is 13.8 MB in the worker (about 19 MB while building); the 8.26 MB download is transferred to the worker, not copied, and the
+  page keeps no copy.
+- **Strategy and caps (unchanged, documented).** A plan of at most `FULL_BUILD_BYTES` (48 MB) is built whole and kept; a longer one is rolling: 40 s ahead of the playing note, played units let go, Replay plans again before the first
+  sound. Measured page heap (MB above the heap with ACAPELLA chosen, 72 BPM; estimated plan size from the notes):
+  Lift 52 s, 8 voices, 38.8 MB: 39.6 (whole); Amazing Grace 36 s, 4 voices, 13.5 MB: 11.2 (whole); At Calvary 317 s, 4 voices, 47.9 MB, just under the cap: 45.0 (whole); Where You Lead 267 s, 2 voices, 76.3 MB: 12.6 (rolling, 60 s played). Renderer RSS peaks 49 to 102 MB above the value with ACAPELLA chosen
+  (it also holds the audio engine, scheduling and garbage; it varies between runs by about 20 MB).
+- **Not reduced, and why.**
+  - *Int16 instead of float:* the units are already 16-bit. There is nothing to convert, so no audio comparison was needed.
+  - *Not building muted parts:* only Solo mutes a part completely (gain 0); My Part leaves the others at 0.25 and must keep their units. A part built on demand after un-muting would be silent for the time it needs and, built from
+    the middle, would not be the voice the plan chose (the choice of segments depends on the notes before). Un-muting must be instant, so muted parts are still built.
+  - *Releasing played units of a whole plan:* Replay would then plan again and show "Preparing the choir" in front of its first sound. For Lift it would save at most the 10 MB between a whole plan and a rolling window, so it is not done.
+  - *Storing the units at the 16 kHz grid they are built on (a third of the bytes, 41 to about 14 MB):* the builder would have to hand over 16 kHz units and the page would have to upsample each unit before it is scheduled (1.9 ms per second of unit on a desktop core,
+    several times that on a phone, 8 units at a chord). This changes the builder and the worker, which are approved as they are, and needs its own decision and listening test.
+- **A device that reports little memory.** `navigator.deviceMemory <= 1` (GB; a cautious signal, absent in Firefox and Safari) uses `LOW_MEMORY_LIMITS`: plans up to 24 MB are whole, longer ones roll with a 24 s window (lead 12 s). Nothing is refused. Measured with the signal
+  forced to 1: Lift page heap 32.5 MB at 8 s (48.3 MB with the normal limits) and 9 MB at the end (units that played are let go; Replay then plans again before its first sound); At Calvary 13 MB (53.7 MB). The renderer RSS peak was not lower (Lift 320 MB against 283 MB),
+  so this is a precaution, not a fix for a 1 GB phone. A 2 GB device keeps the normal limits (no measurement supports a smaller cap).
+- **A failed allocation** (a `RangeError` or a worker's allocation error while a note is scheduled, a unit arrives, the plan is made or the bank is decoded) stops playback, frees the plan and every unit, drops the worker and the decoded bank, and shows: "ACAPELLA ran out of memory on this device, so playback was stopped and the choir was
+  released. Press Try again, close other tabs or apps first, or choose Synth or Pipe Organ yourself." with **Try again**. The instrument is never changed. The cached bank file is kept (a new download would not help). Tests: `recordedChoirMemory.test.ts`.
+- **Lifecycle (30 switches, `memory.mjs stress`).** 30 cycles of a score change (5 library scores, in the open page, answering "Load") and an instrument change (ACAPELLA, Pipe Organ, Synth) with Play and Stop: one AudioContext, one worker per choice of ACAPELLA (10), the worker is gone after leaving ACAPELLA,
+  no "Preparing the choir" after any first sound, heap 6.4 MB at the start and 9.5 MB at the end (the last score is on screen), RSS 176 MB at the start and 232 MB at the end, with the in-between ACAPELLA readings at 272 to 299 MB and no upward trend (the baseline run, 30 cycles of instrument changes alone, ended at 216 MB).
+  A loop over 9 measures at 144 BPM for 240 s (4,009 sources): heap 15.8 to 16.1 MB, RSS 233 to 228 MB.
 
 ## Attribution (shown in the app whenever ACAPELLA is selected)
 
@@ -67,12 +98,31 @@ Full detail, fidelity numbers and listening notes: `RECORDED-CHOIR-REPORT.md` §
 
 Links: https://doi.org/10.5281/zenodo.1193957 and https://creativecommons.org/licenses/by/4.0/ .
 
+## Licensing and permissions
+
+**No legal clearance exists for ACAPELLA. A qualified lawyer's review is pending.** What follows is the state of the facts, not a legal opinion.
+
+- **Source.** VocalSet: A Singing Voice Dataset, J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo, ISMIR 2018 (https://doi.org/10.5281/zenodo.1193957). The scales and arpeggios ("ah") of eight singers.
+- **Licence.** Creative Commons Attribution 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+- **Attribution in the app.** The panel under the instrument selector shows the credit text (`RECORDED_CHOIR_CREDIT_TEXT` in `src/audio/recordedChoir/status.ts`) with links to VocalSet and to the licence, whenever ACAPELLA is selected (checked in the production build at 1280 and 360 px: displayed, 14 px, contrast about 7:1).
+  It names the authors and ISMIR 2018, says "licensed CC BY 4.0", links the licence and lists the changes.
+- **Changes made to the recordings** (as the credit says): cut into segments, resampled (to 22.05 kHz in the bank, then to 16 kHz and the device's rate when played), pitch-shifted (by resampling), joined with cross-fades (spliced), lengthened by repeating pitch periods and mixed.
+- **What CC BY 4.0 covers and does not cover.** It is the dataset creators' licence for the recordings as a copyright work: copying, adapting and using them, including commercially, with credit, a link to the licence and a note of changes. It does **not** give anything on the singers' side:
+  the licence does not cover the singers' personal rights, rights in their voices (for example publicity, privacy or personality rights, which depend on the country), or their consent to the way the recordings are now used (sung material of a hymn they never sang, shown in an app that may be sold).
+  What the singers agreed to when they were recorded for the dataset has not been checked.
+- **Status.** No legal clearance. The use of the VocalSet singers' voices in ACAPELLA has not been reviewed by a lawyer.
+- **What the owner must do**
+  1. Have a qualified lawyer review (a) the VocalSet singers' consent and the dataset's terms for this use, and (b) the volunteer release form (`VOLUNTEER-RELEASE-FORM-TEMPLATE.md`, a template that has not been reviewed).
+  2. Run the volunteer pilot recordings (`RECORDING-PLAN.md`, `VOLUNTEER-RECORDING-CHECKLIST.md`) only with a reviewed form signed first.
+  3. Do not add or redistribute any further recordings (including volunteers' recordings and the VocalSet files themselves beyond the bank that is in the app) before that review.
+- **In this repository:** `RECORDING-PLAN.md`, `VOLUNTEER-RECORDING-CHECKLIST.md` and `VOLUNTEER-RELEASE-FORM-TEMPLATE.md` came from the closed PR #25 (`experiment/phrase-choir`) unchanged. They refer to files that stay on that branch (`RECORDED-CHOIR-REPORT.md` and the tools).
+
 ## Limitations
 
 - No true low alto: nothing is recorded below B3 for the altos, so F3 to A3 is reached by shifts of up to 6.9 semitones. Bass below about B2 is shifted
   (A♭2 by up to 3.9 semitones). The app lists the notes outside the recorded range for the chosen score.
 - Two solo singers per part, "ah" only, no words. Long notes are made by repeating pitch periods. Only 35% of steps use recorded transitions.
 - One fixed output gain, so scores other than Lift are not exactly at −22 dBFS.
-- Solo and My Part mute by part gain; the muted parts are still built (CPU).
+- Solo and My Part mute by part gain; the muted parts are still built (CPU and memory), so that un-muting is instant.
 - The first use needs the 8.26 MB download.
-- **Legal review pending:** the rights of the VocalSet singers' voices. CC BY 4.0 attribution is shown, but the review has not been done.
+- **Legal review pending:** the rights of the VocalSet singers' voices. CC BY 4.0 attribution is shown, but there is no legal clearance and the review has not been done (see Licensing and permissions).
