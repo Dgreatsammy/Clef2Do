@@ -68,8 +68,20 @@ async function libraryFacts(libraryDir, wantedIds) {
       continue;
     }
     fact.verified = true;
+    fact.hasLyrics = await scoreHasLyrics(bytes, entry.file);
   }
   return { facts, problems };
+}
+
+/** Reads the score's MusicXML (unzipping an .mxl with the app's own reader) and says whether it holds lyric text. */
+async function scoreHasLyrics(bytes, file) {
+  if (file.toLowerCase().endsWith('.mxl')) {
+    const { decompressMxl } = await import('../src/import/decompressMxl.ts');
+    const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return (await import('../src/catalogue/files.ts')).hasLyricText(await decompressMxl(copy));
+  }
+  const { decodeXmlBytes } = await import('../src/import/decompressMxl.ts');
+  return (await import('../src/catalogue/files.ts')).hasLyricText(decodeXmlBytes(new Uint8Array(bytes), file, true).text);
 }
 
 function writeFiles(out, files) {
@@ -141,6 +153,8 @@ async function main() {
   if (problems.length > 0) fail(problems);
   const built = files.buildCatalogueFiles(source, { library: facts.map((f) => ({ id: f.id, sha256: f.sha256, format: f.format })), sha256 });
   if (!built.ok) fail(built.errors);
+  const lyricErrors = files.lyricErrors(source, new Set(facts.filter((f) => f.hasLyrics === true).map((f) => f.id)));
+  if (lyricErrors.length > 0) fail(lyricErrors);
   const { counts } = built.manifest;
   const summary = `${counts.hymns} hymn(s), ${counts.numbered} with a hymn number, ${counts.withScore} with a score; index ${built.manifest.index.bytes} bytes`;
 

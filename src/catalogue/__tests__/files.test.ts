@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCatalogueFiles, detailHashes, detailPath, diffHashes, shipErrors } from '../files.ts';
+import { buildCatalogueFiles, detailHashes, detailPath, diffHashes, hasLyricText, lyricErrors, shipErrors } from '../files.ts';
 import type { BuildOptions } from '../files.ts';
 import type { HymnCatalogue } from '../types.ts';
 import { validateCatalogue } from '../validate.ts';
@@ -41,6 +41,49 @@ describe('buildCatalogueFiles', () => {
     expect(alpha.tu?.[0]).toMatchObject({ p: 1, an: ['Tune Uno'], m: '8.7.8.7', s: ['lib-a', SHA_A.slice(0, 12)] });
     expect(alpha.tu?.[1]?.s).toBeUndefined();
     expect(r.index.hymns.find((h) => h.id === 'syn-beta')?.s).toBeUndefined();
+  });
+
+  it('flags in the index a text right that rests on the score file\'s source (ss) and a metre that is not confirmed (mu)', () => {
+    const c = shippable();
+    c.rights.find((r) => r.subjectType === 'hymn-text' && r.subjectId === 'syn-alpha')!.sourceStatedOnly = true;
+    c.verifications.push({ subjectType: 'hymn', subjectId: 'syn-alpha', field: 'metadata', checker: 'synthetic', date: '2026-01-01', result: 'partial', notes: 'implied' });
+    const r = buildCatalogueFiles(c, options);
+    if (!r.ok) throw new Error('build failed');
+    expect(r.index.hymns.find((h) => h.id === 'syn-alpha')).toMatchObject({ ss: 1, mu: 1 });
+    for (const h of r.index.hymns.filter((x) => x.id !== 'syn-alpha')) {
+      expect(h.ss).toBeUndefined();
+      expect(h.mu).toBeUndefined();
+    }
+  });
+
+  it('leaves alternative titles, author and note out of a hymn whose text rights are unknown or restricted', () => {
+    const c = shippable();
+    const alpha = c.hymns.find((h) => h.id === 'syn-alpha')!;
+    alpha.notes = 'a note';
+    alpha.author = 'A. Author';
+    const before = buildCatalogueFiles(c, options);
+    if (!before.ok) throw new Error('build failed');
+    expect(before.index.hymns.find((h) => h.id === 'syn-alpha')?.a).toEqual(['Alpha Prime']);
+    for (const status of ['restricted', 'unknown'] as const) {
+      const d = structuredClone(c);
+      const right = d.rights.find((r) => r.subjectType === 'hymn-text' && r.subjectId === 'syn-alpha')!;
+      right.status = status;
+      right.uses = { listMetadata: true, showFirstLine: false, showFullLyrics: false, publishScore: false };
+      const h = d.hymns.find((x) => x.id === 'syn-alpha')!;
+      h.firstLine = null;
+      delete h.lyrics;
+      const after = buildCatalogueFiles(d, options);
+      // An unknown text right ships only with a playable score of known rights; the restricted one always ships.
+      if (!after.ok) {
+        expect(status).toBe('unknown');
+        continue;
+      }
+      const entry = after.index.hymns.find((x) => x.id === 'syn-alpha')!;
+      expect(entry.a).toBeUndefined();
+      const detail = JSON.parse(after.files[detailPath('syn-alpha', entry.h)]!) as { hymns: { altTitles: string[]; author: string | null; notes?: string; title: string }[] };
+      expect(detail.hymns[0]).toMatchObject({ title: 'Synthetic Alpha', altTitles: [], author: null });
+      expect(detail.hymns[0]!.notes).toBeUndefined();
+    }
   });
 
   it('keeps lyrics and first lines out of the index and only in the detail file', () => {
@@ -147,5 +190,27 @@ describe('rights gate on shipping', () => {
     const none = shippable();
     none.rights = none.rights.filter((x) => x.id !== 'r-beta');
     expect(buildCatalogueFiles(none, options).ok).toBe(false);
+  });
+});
+
+describe('lyrics in the score of a hymn with unassessed words', () => {
+  it('hasLyricText finds a <lyric> with text, and ignores an empty one and other text', () => {
+    expect(hasLyricText('<note><lyric number="1"><syllabic>single</syllabic><text>Hi</text></lyric></note>')).toBe(true);
+    expect(hasLyricText('<note><lyric><text xml:lang="en"> A</text></lyric></note>')).toBe(true);
+    expect(hasLyricText('<note><lyric><text></text></lyric></note>')).toBe(false);
+    expect(hasLyricText('<score><credit-words>Words</credit-words><text>x</text></score>')).toBe(false);
+    expect(hasLyricText('<score/>')).toBe(false);
+  });
+
+  it('lyricErrors names a hymn with unknown or restricted text rights whose playable score has lyrics', () => {
+    const c = shippable();
+    const score = c.scores.find((s) => s.playable && s.libraryEntryId !== null)!;
+    const right = c.rights.find((r) => r.subjectType === 'hymn-text' && r.subjectId === score.hymnId)!;
+    expect(lyricErrors(c, new Set([score.libraryEntryId!]))).toEqual([]);
+    right.status = 'unknown';
+    expect(lyricErrors(c, new Set())).toEqual([]);
+    expect(lyricErrors(c, new Set([score.libraryEntryId!]))).toHaveLength(1);
+    right.status = 'restricted';
+    expect(lyricErrors(c, new Set([score.libraryEntryId!]))[0]).toContain(`hymn ${score.hymnId}`);
   });
 });

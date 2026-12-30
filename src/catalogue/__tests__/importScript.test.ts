@@ -60,6 +60,25 @@ describe('scripts/catalogue-import.mjs', () => {
     expect(drift.stdout).toContain('is up to date');
   }, 60_000);
 
+  it('refuses a hymn with unassessed text rights whose score file holds lyrics, and writes nothing', () => {
+    const sb = sandbox();
+    try {
+      const cat = JSON.parse(fs.readFileSync(sb.source, 'utf8')) as { hymns: { id: string; firstLine: string | null }[]; rights: { subjectType: string; subjectId: string; status: string; uses: Record<string, boolean>; sourceStatedOnly?: boolean }[] };
+      cat.hymns.find((h) => h.id === 'at-calvary')!.firstLine = null;
+      const right = cat.rights.find((r) => r.subjectType === 'hymn-text' && r.subjectId === 'at-calvary')!;
+      right.status = 'unknown';
+      right.uses = { listMetadata: true, showFirstLine: false, showFullLyrics: false, publishScore: false };
+      delete right.sourceStatedOnly;
+      fs.writeFileSync(sb.source, JSON.stringify(cat, null, 2));
+      const r = run(sb, ['build']);
+      expect(r.status, r.stderr).toBe(1);
+      expect(r.stderr).toContain('hymn at-calvary: the text rights are unknown but its score file (library entry at-calvary) contains lyrics');
+      expect(fs.existsSync(sb.out)).toBe(false);
+    } finally {
+      fs.rmSync(sb.dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it('builds the index, the detail files and the manifest into a folder, with the same hashes the manifest states', () => {
     const sb = sandbox();
     try {
@@ -166,8 +185,9 @@ describe('scripts/catalogue-import.mjs', () => {
     const sb = sandbox();
     try {
       expect(run(sb, ['build']).status).toBe(0);
-      const source = JSON.parse(fs.readFileSync(sb.source, 'utf8')) as { hymns: { altTitles: string[] }[] };
-      source.hymns[0]!.altTitles.push('Edited Title');
+      const source = JSON.parse(fs.readFileSync(sb.source, 'utf8')) as { hymns: { id: string; altTitles: string[] }[] };
+      // A hymn with known text rights: unknown ones do not ship their alternative titles.
+      source.hymns.find((h) => h.id === 'at-calvary')!.altTitles.push('Edited Title');
       fs.writeFileSync(sb.source, JSON.stringify(source));
       const r = run(sb, ['build', '--check']);
       expect(r.status).toBe(1);

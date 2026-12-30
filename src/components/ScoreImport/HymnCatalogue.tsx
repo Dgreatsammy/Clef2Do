@@ -175,7 +175,10 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
       ) : null}
       {(hymn.a ?? []).length > 0 ? <p className="library__meta">Also called: {(hymn.a ?? []).join('; ')}</p> : null}
       {result.matchedOn.length > 0 ? <p className="library__meta">Matched: {result.matchedOn.join('; ')}</p> : null}
-      <p className="library__meta">Metre: {metre === null ? 'unknown' : metreLabel(metre)}</p>
+      <p className="library__meta">
+        Metre: {metre === null ? 'unknown' : metreLabel(metre)}
+        {metre !== null && hymn.mu === 1 ? ' (not confirmed)' : ''}
+      </p>
       {(hymn.tp ?? []).length > 0 ? <p className="library__meta">Topics: {(hymn.tp ?? []).map((t) => topics.get(t) ?? t).join(', ')}</p> : null}
       {tunes.length > 0 ? (
         <>
@@ -196,7 +199,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
                     <button
                       type="button"
                       className="import__button library__load"
-                      aria-label={`${entry.satb ? 'Practise SATB' : 'Open score'}: ${hymn.t}, tune ${t.n}`}
+                      aria-label={`${busyKey === key ? 'Opening…' : `Open ${tunes.length > 1 ? 'this tune' : 'score'}`}: ${hymn.t}, tune ${t.n}${entry.satb ? ', SATB' : ''}`}
                       disabled={busyKey === key}
                       onClick={() => onOpen(hymn, t, entry)}
                     >
@@ -211,7 +214,10 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
       ) : (
         <p className="library__meta">Tune: unknown</p>
       )}
-      <p className="library__meta">{RIGHTS_TEXT[hymn.r]}.</p>
+      <p className="library__meta">
+        {RIGHTS_TEXT[hymn.r]}
+        {hymn.ss === 1 && (hymn.r === 'pd' || hymn.r === 'lic') ? ' (as stated by the score file’s source; not independently verified)' : ''}.
+      </p>
       {(() => {
         const main = scored[0]?.entry ?? null
         return (
@@ -225,7 +231,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
           <button
             type="button"
             className="import__button library__load"
-            aria-label={`${own.satb ? 'Practise SATB' : 'Open score'}: ${hymn.t}`}
+            aria-label={`${busyKey === hymn.id ? 'Opening…' : own.satb ? 'Practise SATB' : 'Open score'}: ${hymn.t}`}
             disabled={busyKey === hymn.id}
             onClick={() => onOpen(hymn, null, own)}
           >

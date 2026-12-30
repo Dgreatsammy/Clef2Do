@@ -82,7 +82,7 @@ async function type(value: string): Promise<void> {
 }
 const titles = (): string[] => Array.from(container.querySelectorAll('.catalogue__card h3')).map((e) => e.textContent ?? '');
 const status = (): string => container.querySelector('.catalogue > p[role="status"]')?.textContent ?? '';
-const openButtons = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter((b) => /^(Open score|Practise SATB): /.test(b.getAttribute('aria-label') ?? ''));
+const openButtons = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter((b) => /^(Open score|Open this tune|Practise SATB): /.test(b.getAttribute('aria-label') ?? ''));
 const buttonNamed = (text: string): HTMLButtonElement | undefined => Array.from(container.querySelectorAll('button')).find((b) => b.textContent === text);
 const chip = (text: RegExp): HTMLButtonElement => Array.from(container.querySelectorAll<HTMLButtonElement>('.catalogue__chip')).find((b) => text.test(b.textContent ?? ''))!;
 const detailFetches = (): string[] => fetched.filter((u) => /catalogue\/hymns\//.test(u));
@@ -217,7 +217,7 @@ describe('HymnCatalogue', () => {
     await type('Amazing Grace');
     expect(openButtons()).toHaveLength(2);
     const names = openButtons().map((b) => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Open score: Amazing Grace, tune New Britain', 'Open score: Amazing Grace, tune Hephzibah']);
+    expect(names).toEqual(['Open this tune: Amazing Grace, tune New Britain', 'Open this tune: Amazing Grace, tune Hephzibah']);
     await click(openButtons()[0]);
     await settle();
     expect(imported.map((i) => i.id)).toEqual(['amazing-grace']);
@@ -254,6 +254,35 @@ describe('HymnCatalogue', () => {
     expect(openButtons()).toHaveLength(0);
     expect(container.querySelector('.catalogue__card')?.textContent).toContain('Listed only. Nothing can be opened.');
     expect(container.querySelector('.catalogue__score-status')?.textContent).toBe(NO_SCORE_LABEL);
+  });
+
+  it('says on the card that rights rest on the score file\'s source and that a metre is not confirmed', async () => {
+    await mount();
+    const textOf = async (q: string): Promise<string> => {
+      await type(q);
+      return (container.querySelector('.catalogue__card') as HTMLElement).textContent ?? '';
+    };
+    const stated = 'as stated by the score file’s source; not independently verified';
+    for (const q of ['At Calvary', 'Lift Every Voice', 'Where You Lead']) {
+      const t = await textOf(q);
+      expect(t, q).toContain(`Words: public domain (${stated}).`);
+    }
+    expect(await textOf('thousand tongues')).toContain(`Words: shared under a licence (${stated}).`);
+    const grace = await textOf('Amazing Grace');
+    expect(grace).toContain('Metre: 8.6.8.6 (CM) (not confirmed)');
+    expect(grace).not.toContain(stated);
+    expect(await textOf('Silent Night')).not.toContain('not confirmed');
+  });
+
+  it('gives every button whose visible text is a label an accessible name that contains that text (WCAG 2.5.3)', async () => {
+    await mount();
+    for (const q of ['Amazing Grace', 'Lift Every Voice', 'At Calvary']) {
+      await type(q);
+      for (const b of Array.from(container.querySelectorAll<HTMLButtonElement>('.catalogue__card button'))) {
+        const label = b.getAttribute('aria-label');
+        if (label !== null) expect(label.toLowerCase(), label).toContain((b.textContent ?? '').trim().toLowerCase().replace(/^hide details$/, 'hide details'));
+      }
+    }
   });
 
   it('gives every button and input an accessible name', async () => {
@@ -321,6 +350,39 @@ describe('request or submit a hymn', () => {
     expect(row.textContent).toContain('Saved on this device only');
     expect(row.textContent).toContain('Rights: I am not sure');
     expect(container.textContent).not.toMatch(/accepted|approved/i);
+  });
+
+  it('warns next to the issue button that the free text goes into a public issue, and shows a record with missing fields without "undefined"', async () => {
+    localStorage.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify({ version: 1, items: [{ id: 'p1', createdAt: 'x', updatedAt: 'x', rights: 'unsure', title: 'Sparse record' }] }));
+    await mount();
+    const row = container.querySelector('[data-testid="submission"]') as HTMLElement;
+    expect(row.textContent).toContain('Sparse record');
+    const link = row.querySelector('a.catalogue__link') as HTMLAnchorElement;
+    const warning = container.querySelector('[data-testid="issue-warning"]') as HTMLElement;
+    expect(warning.textContent).toMatch(/public/);
+    expect(warning.textContent).toMatch(/notes about the words/);
+    expect(link.getAttribute('aria-describedby')).toBe(warning.id);
+    expect(decodeURIComponent(link.href)).not.toMatch(/undefined/);
+    expect(link.getAttribute('aria-label')?.startsWith(link.textContent ?? '')).toBe(true);
+  });
+
+  it('says so, and keeps the record, when a delete cannot be written', async () => {
+    await mount();
+    await setField('Hymn title', 'Zzyzx request');
+    await setField('Rights statement', 'unsure');
+    await click(consent());
+    await submit();
+    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      await click(container.querySelector('button[aria-label="Delete Zzyzx request"]') as HTMLElement);
+      await click(container.querySelector('button[aria-label="Confirm: delete Zzyzx request from this device"]') as HTMLElement);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Not deleted');
+    expect(container.textContent).not.toContain('Deleted from this device.');
+    expect(container.querySelector('[data-testid="submission"]')?.textContent).toContain('Zzyzx request');
+    expect(stored().items).toHaveLength(1);
   });
 
   it('edits, exports and deletes (with a second step), and never says a request was received', async () => {
@@ -416,7 +478,7 @@ describe('SATB labelling (D-106)', () => {
     };
     await mount();
     expect(await statusOf('Amazing Grace')).toMatchObject({ label: SATB_LABEL });
-    expect(openButtons()[0]!.getAttribute('aria-label')).toBe('Practise SATB: Amazing Grace, tune New Britain');
+    expect(openButtons()[0]!.getAttribute('aria-label')).toBe('Open this tune: Amazing Grace, tune New Britain, SATB');
   });
 
   it('keeps the button busy until the app has finished the load', async () => {

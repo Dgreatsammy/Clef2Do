@@ -3,7 +3,7 @@
 // (data/catalogue/catalogue.json, the D-104 model) into those files. It is pure: the caller supplies the SHA-256
 // function, so the Node import script and the tests use the same code that the app's types describe.
 import { CURRENT_SCHEMA_VERSION } from './types.ts';
-import type { HymnCatalogue, LibraryRef, RightsRecord, RightsStatus } from './types.ts';
+import type { Hymn, HymnCatalogue, LibraryRef, RightsRecord, RightsStatus } from './types.ts';
 import { validateCatalogue } from './validate.ts';
 
 export const FILES_VERSION = 1;
@@ -60,6 +60,10 @@ export interface IndexHymn {
   s?: IndexScore;
   /** Rights code of the hymn text. */
   r: RightsCode;
+  /** 1 when the text's rights rest only on the score file's own source statement (RightsRecord.sourceStatedOnly). */
+  ss?: 1;
+  /** 1 when the metre `m` is not confirmed (the hymn's metadata verification is not a pass). */
+  mu?: 1;
   /** The first 16 hex digits of the detail file's SHA-256. It names the file (`hymns/<id>.<h>.json`) and tells what changed. */
   h: string;
 }
@@ -135,9 +139,23 @@ export function shipErrors(source: HymnCatalogue): string[] {
   return errors;
 }
 
+/**
+ * The hymn as it may ship. The title always ships (an entry needs a name). Alternative titles, the author and the
+ * note are descriptive text the text rights govern. Where those rights are unknown or restricted nothing has been
+ * cleared beyond the title, so they are left out of the detail file and the index.
+ */
+function gatedHymn(source: HymnCatalogue, hymn: Hymn): Hymn {
+  const status = rightsOf(source, 'hymn-text', hymn.id)?.status;
+  if (status !== 'unknown' && status !== 'restricted') return hymn;
+  const gated: Hymn = { ...hymn, altTitles: [], author: null };
+  delete gated.notes;
+  return gated;
+}
+
 function sliceFor(source: HymnCatalogue, hymnId: string): HymnDetail {
-  const hymn = source.hymns.find((h) => h.id === hymnId);
-  if (hymn === undefined) throw new Error(`no hymn ${hymnId}`);
+  const found = source.hymns.find((h) => h.id === hymnId);
+  if (found === undefined) throw new Error(`no hymn ${hymnId}`);
+  const hymn = gatedHymn(source, found);
   const entries = source.editionEntries.filter((e) => e.hymnId === hymnId);
   const associations = source.associations.filter((a) => a.hymnId === hymnId);
   const scores = source.scores.filter((s) => s.hymnId === hymnId);
@@ -183,6 +201,32 @@ function playable(source: HymnCatalogue, hymnId: string, tuneId: string | null):
   return undefined;
 }
 
+/** True when MusicXML text holds a <lyric> with text in it. A plain scan: it is only used to keep unassessed words out of a score. */
+export function hasLyricText(xml: string): boolean {
+  for (const m of xml.matchAll(/<lyric\b[\s\S]*?<\/lyric>/g)) {
+    if (/<text\b[^>]*>\s*[^<\s]/.test(m[0])) return true;
+  }
+  return false;
+}
+
+/**
+ * A hymn whose text rights are unknown or restricted shows no words, but opening its score shows whatever lyrics the
+ * score file holds. So such a hymn may not have a playable score with lyric text in it. `lyricIds` is the set of
+ * library entry ids whose file holds lyric text; the caller reads the files (`.mxl` included).
+ */
+export function lyricErrors(source: HymnCatalogue, lyricIds: ReadonlySet<string>): string[] {
+  const errors: string[] = [];
+  for (const r of source.rights) {
+    if (r.subjectType !== 'hymn-text' || (r.status !== 'unknown' && r.status !== 'restricted')) continue;
+    for (const s of source.scores) {
+      if (s.hymnId === r.subjectId && s.playable && s.libraryEntryId !== null && lyricIds.has(s.libraryEntryId)) {
+        errors.push(`hymn ${r.subjectId}: the text rights are ${r.status} but its score file (library entry ${s.libraryEntryId}) contains lyrics, which opening the score would show`);
+      }
+    }
+  }
+  return errors;
+}
+
 /** Builds the index, the detail files and the manifest. Every detail file is validated on its own, as the app will. */
 export function buildCatalogueFiles(source: unknown, options: BuildOptions): BuildResult {
   const checked = validateCatalogue(source, { library: options.library });
@@ -194,7 +238,8 @@ export function buildCatalogueFiles(source: unknown, options: BuildOptions): Bui
   const files: Record<string, string> = {};
   let detailBytes = 0;
   const hymns: IndexHymn[] = [];
-  for (const hymn of cat.hymns) {
+  for (const full of cat.hymns) {
+    const hymn = gatedHymn(cat, full);
     const detail = sliceFor(cat, hymn.id);
     const again = validateCatalogue(detail, { library: options.library });
     if (!again.ok) return { ok: false, errors: again.errors.map((e) => `detail of ${hymn.id}: ${e}`) };
@@ -247,6 +292,10 @@ export function buildCatalogueFiles(source: unknown, options: BuildOptions): Bui
       ...(tu.length > 0 ? { tu } : {}),
       ...(own !== undefined ? { s: own } : {}),
       r: code,
+      ...(rights.sourceStatedOnly === true ? { ss: 1 as const } : {}),
+      ...(hymn.metre !== null && cat.verifications.some((v) => v.subjectType === 'hymn' && v.subjectId === hymn.id && v.field === 'metadata' && v.result !== 'pass')
+        ? { mu: 1 as const }
+        : {}),
       h: sha.slice(0, 16),
     });
   }

@@ -1,3 +1,7 @@
+// DEPRECATED AND UNUSED BY THE APP. Do not call this from new code.
+// It loads public/catalogue/cac-catalogue.json, which no longer exists: the catalogue now ships as index.json, manifest.json
+// and hymns/*.json, loaded by ./client.ts (docs/architecture/CATALOGUE.md). A call to `loadCatalogue` here ends in the
+// "could not be loaded" message because that file gives a 404. The module and its tests are kept for the schema migration steps.
 // Loads public/catalogue/cac-catalogue.json, migrates old schema versions, validates it, and fails with a plain
 // message. A failure here never affects the rest of the app: the caller shows the message and nothing else changes.
 import { loadCatalogue as loadLibrary } from '../library/libraryClient.ts';
