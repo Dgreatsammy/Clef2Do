@@ -14,12 +14,16 @@ const VALID_BEAT_TYPES: readonly number[] = [1, 2, 4, 8, 16, 32];
 export function parseTimeSignature(beats: number | null, beatType: number | null): TimeSignature {
   if (beats === null || !Number.isInteger(beats) || beats < 1 || beats > 32) {
     throw new InvalidTimeSignatureError(
-      `The time signature <beats> value (${String(beats)}) is invalid. It must be a whole number from 1 to 32.`,
+      beats === null
+        ? 'The time signature <beats> value is missing or is not a whole number. It must be a whole number from 1 to 32.'
+        : `The time signature <beats> value (${String(beats)}) is not supported. It must be a whole number from 1 to 32.`,
     );
   }
   if (beatType === null || !VALID_BEAT_TYPES.includes(beatType)) {
     throw new InvalidTimeSignatureError(
-      `The time signature <beat-type> value (${String(beatType)}) is invalid. It must be 1, 2, 4, 8, 16 or 32.`,
+      beatType === null
+        ? 'The time signature <beat-type> value is missing or is not a whole number. It must be 1, 2, 4, 8, 16 or 32.'
+        : `The time signature <beat-type> value (${String(beatType)}) is not supported. It must be 1, 2, 4, 8, 16 or 32.`,
     );
   }
   return { beats, beatType };

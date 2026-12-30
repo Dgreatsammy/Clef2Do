@@ -97,9 +97,10 @@ describe('runImportPipeline failures propagate typed codes', () => {
 
   it('never throws, even for a file whose reading rejects', async () => {
     const broken = new File(['x'], 'score.musicxml');
-    Object.defineProperty(broken, 'text', {
-      value: () => Promise.reject(new TypeError('read failed')),
-    });
+    // Text files are read as bytes since D3 (arrayBuffer); text() is kept rejecting too.
+    for (const method of ['text', 'arrayBuffer']) {
+      Object.defineProperty(broken, method, { value: () => Promise.reject(new TypeError('read failed')) });
+    }
     const result = await runImportPipeline(broken);
     expect(failure(result).code).toBe('INTERNAL_ERROR');
   });

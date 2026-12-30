@@ -505,3 +505,43 @@ async function withoutDecompression<T>(fn: () => Promise<T>): Promise<T> {
     else Object.defineProperty(globalThis, 'DecompressionStream', original);
   }
 }
+
+describe('decompressMxl: CRC-32 check (D2)', () => {
+  const rootOf = (entry: Partial<FixtureEntry>): Promise<ArrayBuffer> =>
+    buildZip([
+      { name: 'META-INF/container.xml', data: enc(containerXml('score.xml')) },
+      { name: 'score.xml', data: enc(SCORE), ...entry },
+    ]);
+
+  it('rejects a stored entry whose bytes were altered', async () => {
+    const buf = new Uint8Array(await rootOf({ method: 0 }));
+    const at = buf.findIndex((_, i) => String.fromCharCode(...buf.subarray(i, i + 12)) === 'score-partwi');
+    expect(at).toBeGreaterThan(0);
+    buf[at + 6] = (buf[at + 6] as number) ^ 0x01; // flips one letter of the payload, the size is unchanged
+    const e = await errorOf(decompressMxl(buf.buffer));
+    expect(e.code).toBe('MXL_INVALID_ZIP');
+    expect(e.message).toContain('checksum mismatch');
+  });
+
+  it('rejects a stored or deflated entry with a wrong recorded CRC', async () => {
+    for (const method of [0, 8]) {
+      const e = await errorOf(decompressMxl(await rootOf({ method, crc: 0x12345678 })));
+      expect(e.code).toBe('MXL_INVALID_ZIP');
+      expect(e.message).toContain('checksum mismatch');
+    }
+  });
+
+  it('rejects a damaged container.xml too', async () => {
+    const buf = await buildZip([
+      { name: 'META-INF/container.xml', data: enc(containerXml('score.xml')), crc: 1 },
+      { name: 'score.xml', data: enc(SCORE) },
+    ]);
+    expect((await errorOf(decompressMxl(buf))).message).toContain('checksum mismatch');
+  });
+
+  it('accepts valid entries that carry a data descriptor (flag bit 3)', async () => {
+    for (const method of [0, 8]) {
+      await expect(decompressMxl(await rootOf({ method, flags: 8 }))).resolves.toBe(SCORE);
+    }
+  });
+});

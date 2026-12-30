@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFile, MAX_FILE_SIZE_BYTES } from '../readFile.ts';
+import { utf16 } from './zipFixtures.ts';
 
 function fileWithSize(name: string, size: number): File {
   const f = new File(['x'], name);
@@ -119,5 +120,43 @@ describe('readFile: PDF files (D-041)', () => {
   it('a name that only contains "pdf" is not a PDF', async () => {
     await expect(readFile(new File(['x'], 'a.pdf.txt'))).rejects.toMatchObject({ code: 'FILE_UNSUPPORTED_EXTENSION' });
     await expect(readFile(new File(['x'], 'pdf'))).rejects.toMatchObject({ code: 'FILE_UNSUPPORTED_EXTENSION' });
+  });
+});
+
+describe('readFile: text encodings of a plain .xml file (D3)', () => {
+  const latin1 = (s: string): Uint8Array =>
+    Uint8Array.from(Array.from(s, (c) => c.charCodeAt(0))); // every char used is below U+0100
+  const doc = (decl: string, body: string): string => `<?xml version="1.0" encoding="${decl}"?><score-partwise><t>${body}</t></score-partwise>`;
+  const textOf = async (bytes: Uint8Array, name = 'a.xml') => readFile(new File([bytes as Uint8Array<ArrayBuffer>], name));
+
+  it('reads ISO-8859-1 accented lyrics as written, and rewrites the declaration', async () => {
+    const r = await textOf(latin1(doc('ISO-8859-1', 'Grüße café Señor')));
+    expect(r).toEqual({ kind: 'text', data: doc('UTF-8', 'Grüße café Señor'), extension: 'xml' });
+  });
+
+  it('reads windows-1252 (euro sign) when the browser supports it', async () => {
+    const euro = new Uint8Array([...latin1('<?xml version="1.0" encoding="windows-1252"?><a>'), 0x80, ...latin1('</a>')]);
+    const e = await textOf(euro);
+    expect(e.kind === 'text' && e.data).toContain('<a>€</a>');
+  });
+
+  it('reads UTF-16 with a BOM, little and big endian', async () => {
+    for (const big of [false, true]) {
+      const r = await textOf(utf16(doc('UTF-16', 'Grüße ♯'), big, true));
+      expect(r).toEqual({ kind: 'text', data: doc('UTF-8', 'Grüße ♯'), extension: 'xml' });
+    }
+  });
+
+  it('strips a UTF-8 BOM and keeps UTF-8 text unchanged', async () => {
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(doc('UTF-8', 'Grüße'))]);
+    expect(await textOf(bytes)).toEqual({ kind: 'text', data: doc('UTF-8', 'Grüße'), extension: 'xml' });
+    const noDecl = '<score-partwise>é</score-partwise>';
+    expect(await textOf(new TextEncoder().encode(noDecl))).toEqual({ kind: 'text', data: noDecl, extension: 'xml' });
+  });
+
+  it('falls back to UTF-8 with a warning for an unknown encoding label', async () => {
+    const r = await textOf(new TextEncoder().encode(doc('x-no-such-charset', 'Grüße')), 'b.musicxml');
+    expect(r.kind === 'text' && r.data).toBe(doc('UTF-8', 'Grüße'));
+    expect(r.kind === 'text' && r.warning).toContain('x-no-such-charset');
   });
 });

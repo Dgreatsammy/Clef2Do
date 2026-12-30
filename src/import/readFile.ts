@@ -1,11 +1,12 @@
 // Stage 1: file reading and validation (task 3.1; Req 1). No content leaves the device.
+import { decodeXmlBytes } from './decompressMxl.ts';
 import { ImportError } from './errors.ts';
 
 export type SupportedExtension = 'mxl' | 'musicxml' | 'xml';
 
 export type FileContent =
   | { kind: 'binary'; data: ArrayBuffer; extension: 'mxl' }
-  | { kind: 'text'; data: string; extension: 'musicxml' | 'xml' };
+  | { kind: 'text'; data: string; extension: 'musicxml' | 'xml'; warning?: string };
 
 /** Maximum accepted file size in bytes (20 MB, Req 1.7) */
 export const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
@@ -44,5 +45,9 @@ export async function readFile(file: File): Promise<FileContent> {
   if (ext === 'mxl') {
     return { kind: 'binary', data: await file.arrayBuffer(), extension: 'mxl' };
   }
-  return { kind: 'text', data: await file.text(), extension: ext };
+  // The declared encoding is honoured as for .mxl (D3); an unreadable label falls back to UTF-8 with a warning.
+  const decoded = decodeXmlBytes(new Uint8Array(await file.arrayBuffer()), 'file', true);
+  return decoded.warning === undefined
+    ? { kind: 'text', data: decoded.text, extension: ext }
+    : { kind: 'text', data: decoded.text, extension: ext, warning: decoded.warning };
 }
