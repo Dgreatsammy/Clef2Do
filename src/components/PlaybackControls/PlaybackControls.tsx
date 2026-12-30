@@ -7,7 +7,7 @@ import type { EngineModule, PlaybackEngine } from '../../audio/types.ts'
 import type { Score } from '../../music/types.ts'
 import type { PartRange } from '../../audio/recordedChoir/range.ts'
 import type { ScoreView } from '../../presentation/scoreViewModel.ts'
-import { announcedPercent, getRecordedStatus, CC_BY_4_URL, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RecordedChoirError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
+import { announcedPercent, getRecordedStatus, CC_BY_4_URL, isLowMemoryDevice, RECORDED_BANK_BYTES, RECORDED_CHOIR_CREDIT_TEXT, RECORDED_LOW_MEMORY_NOTE, readDeviceMemory, RecordedChoirError, subscribeRecordedStatus, VOCALSET_URL } from '../../audio/recordedChoir/status.ts'
 import { CHOIR_VOWEL_IDS, CHOIR_VOWEL_LABELS, hasVowelChoice, INSTRUMENT_LABELS, isChoirInstrument, isChoirVowel, isInstrumentId, isRecordedChoir, selectableInstruments, useChoirVowel, useInstrument } from '../../state/instrumentPreference.ts'
 import { MAX_TEMPO, MIN_TEMPO } from '../../state/playbackState.ts'
 import type { PlaybackAction, PlaybackState } from '../../state/playbackState.ts'
@@ -480,6 +480,11 @@ function PlaybackControls({ score, sourceScore, view, state, dispatch, initialMy
                 CC BY 4.0
               </a>
             </p>
+            {isLowMemoryDevice(readDeviceMemory()) ? (
+              <p className="playback__credit" data-testid="recorded-low-memory-note">
+                {RECORDED_LOW_MEMORY_NOTE}
+              </p>
+            ) : null}
             <RecordedProgress status={recordedStatus} liveRef={recordedStatusRef} />
             {outOfRange.length > 0 ? (
               <p className="playback__credit" data-testid="recorded-range-notice">

@@ -9,7 +9,7 @@ import { playNote } from './synthesiser.ts';
 import type { NoteHandle } from './synthesiser.ts';
 import type { ChoirVoice } from './choirVoice.ts';
 import type { RecordedChoirVoice } from './recordedChoir/voice.ts';
-import { getRecordedStatus, RecordedCancelled, setRecordedStatus } from './recordedChoir/status.ts';
+import { getRecordedStatus, isMemoryFailure, readDeviceMemory, RECORDED_MEMORY_MESSAGE, RecordedCancelled, RecordedMemoryError, setRecordedStatus } from './recordedChoir/status.ts';
 import type { BeatPosition, ChoirVowel, InstrumentId, LoopRange, PartMixState, PartVoice, PlaybackEngine, Scheduler, ScheduledNote, Timeline } from './types.ts';
 
 /** Choir Voice (D-105) is a separate chunk: it is fetched the first time that instrument is chosen. */
@@ -243,12 +243,32 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       if (recorded !== null && recordedBuilder === source.builder) return;
       recorded?.dispose();
       recordedBuilder = source.builder;
-      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, source.builder);
+      // A device that reports 1 GB or less keeps a smaller window (a cautious signal; nothing is refused). A failed allocation stops playback (stopForMemory).
+      recorded = voiceModule.createRecordedChoirVoice(ctx, partNodes, source.builder, {}, voiceModule.memoryLimits(readDeviceMemory()), { onMemoryFailure: stopForMemory });
     })().finally(() => {
       if (recordedLoading === attempt) recordedLoading = null;
     });
     recordedLoading = attempt;
     return attempt;
+  }
+
+  /**
+   * An allocation failed while ACAPELLA played (the voice has freed its plan and shown the message): stop at once, drop the builder so that the
+   * worker and the decoded bank go too (Try again loads them again from the cache), and let the page return to stopped. Never another instrument.
+   */
+  function stopForMemory(): void {
+    queueMicrotask(() => {
+      if (disposed) return;
+      recordedEpoch += 1;
+      if (replanTimer !== null) clearTimeout(replanTimer);
+      replanTimer = null;
+      rebuffering = false;
+      rebufferTimes = [];
+      scheduler?.stop();
+      cancelAll();
+      void import('./recordedChoir/loader.ts').then((loader) => loader.invalidateRecordedSource());
+      for (const listener of [...endListeners]) listener();
+    });
   }
 
   /**
@@ -281,6 +301,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       // plan and units made by the builder that failed (they would sit in memory until then).
       voice.discard();
       void import('./recordedChoir/loader.ts').then((loader) => loader.invalidateRecordedSource());
+      if (isMemoryFailure(error) && !(error instanceof RecordedMemoryError)) {
+        setRecordedStatus({ phase: 'failed', message: RECORDED_MEMORY_MESSAGE });
+        throw new RecordedMemoryError(RECORDED_MEMORY_MESSAGE);
+      }
       throw error;
     }
     if (disposed || epoch !== recordedEpoch || requested !== RECORDED) return false;

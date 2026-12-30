@@ -18,6 +18,39 @@ export class RecordedChoirError extends Error {}
 /** A wait that was replaced by a newer one (another tempo, position or instrument). Not a failure: nothing is shown for it. */
 export class RecordedCancelled extends RecordedChoirError {}
 
+/** ACAPELLA ran out of memory (an allocation failed on the page or in the worker). Playback was stopped and the plan freed. */
+export class RecordedMemoryError extends RecordedChoirError {}
+
+/** What the player is told when memory runs out. It is the whole message: the page adds only the Try again button. */
+export const RECORDED_MEMORY_MESSAGE =
+  'ACAPELLA ran out of memory on this device, so playback was stopped and the choir was released. Press Try again, close other tabs or apps first, or choose Synth or Pipe Organ yourself.';
+
+/** `navigator.deviceMemory` (GB) at or below which ACAPELLA keeps a smaller part of a hymn ready (see LOW_MEMORY_LIMITS in voice.ts). A cautious signal only. */
+export const LOW_MEMORY_GB = 1;
+
+/** True when the browser reports `deviceMemory` of LOW_MEMORY_GB or less (browsers without the signal: false). */
+export function isLowMemoryDevice(deviceMemory: number | undefined): boolean {
+  return typeof deviceMemory === 'number' && Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory <= LOW_MEMORY_GB;
+}
+
+/** What the browser reports as `navigator.deviceMemory` (GB), or undefined where it has no such signal. */
+export const readDeviceMemory = (): number | undefined => (globalThis.navigator as { deviceMemory?: number } | undefined)?.deviceMemory;
+
+/** Shown under the credit on such a device. */
+export const RECORDED_LOW_MEMORY_NOTE =
+  'This device reports very little memory, so ACAPELLA keeps less of the hymn ready. If it runs out of memory, playback stops with a message: close other tabs or apps, or choose Synth or Pipe Organ.';
+
+const MEMORY_WORDS = /allocat|out of memory|invalid (typed )?array|array buffer|memory/i;
+
+/** True for what a failed allocation looks like: a RangeError or DOMException of V8 or the browser that names an allocation, or a worker's message about it. */
+export function isMemoryFailure(error: unknown): boolean {
+  if (error instanceof RecordedMemoryError) return true;
+  const name = typeof error === 'object' && error !== null && 'name' in error ? String((error as { name: unknown }).name) : '';
+  if (name === 'QuotaExceededError') return true;
+  const message = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
+  return MEMORY_WORDS.test(message);
+}
+
 let current: RecordedStatus = { phase: 'idle', progress: 0, message: '', local: false };
 const listeners = new Set<() => void>();
 
