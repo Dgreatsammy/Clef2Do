@@ -42,4 +42,4 @@ For the alto and bass pilot (about 60 to 75 minutes per singer). Full detail: `R
 
 ## Do not
 - No pitch correction, no AI voice models or cloning from these files, no use outside Clef2Do without the singer's written agreement.
-- No audio of any singer committed to a public repository or posted online before the release form allows it and the owner agrees.
+- No original recording of a singer committed to a public repository or posted online. Derived samples (the sound bank) would go into the app and, unless the owner decides otherwise, into the public repository, as the VocalSet bank already has; do that only after a lawyer-reviewed release form is signed and the owner agrees.

@@ -1,5 +1,7 @@
 # Volunteer recording plan for a recorded choir
 
+> Note: `RECORDED-CHOIR-REPORT.md`, cited below, is not on `main`. It lives on the archived experiment branches (for example `experiment/phrase-choir`). The plan can be read without it; the citations are its evidence.
+
 Purpose: record real S, A, T and B singers for the Clef2Do legato sample engine (recommendation B in
 `RECORDED-CHOIR-REPORT.md`), and optionally whole hymn parts for pre-rendered stems (option C).
 This plan is an Inference-based design. It has not been tried with singers. Run the **pilot** (section 1) before anything else.
