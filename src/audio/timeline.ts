@@ -2,9 +2,13 @@
 import { cellStarter, unitsPerBeat } from '../music/rhythm/timeSignature.ts';
 import { midiNumber } from '../music/midi.ts';
 import { samePitch, toneContinuesTie, tonesOf } from '../music/ties.ts';
+import { analyseSlurs, slurredIntoNext } from '../music/slurs.ts';
 import type { Measure, NoteEvent, Pitch, Score, ScoreEvent } from '../music/types.ts';
 import { soundingOffset } from '../music/types.ts';
+import { ACCENT_SIGN_FACTOR, buildCurve, clampGain } from './dynamics.ts';
+import type { DynamicsCurve, PlacedDynamic } from './dynamics.ts';
 import { playOrderOf } from './playOrder.ts';
+import type { TempoPoint } from './tempoMap.ts';
 import type { BeatStart, PartTimeline, Timeline, TimelineNote, TimelineOptions } from './types.ts';
 
 /** Beats shorter than this are treated as zero when trimming short implicit measures. */
@@ -49,6 +53,91 @@ function measureLengthBeats(measure: Measure): number {
   return Math.min(nominal, written);
 }
 
+/** Quarter notes in one displayed beat of the measure (1 in 4/4, 1.5 in 6/8, 2 in 3/2). */
+function quartersPerBeat(measure: Measure): number {
+  return (4 * unitsPerBeat(measure.timeSignature)) / measure.timeSignature.beatType;
+}
+
+/** The first part's measure `m` that exists (parts share one measure grid, so any part gives the same meter). */
+function measureOf(score: Score, m: number): Measure | undefined {
+  for (const part of score.parts) {
+    const measure = part.measures[m];
+    if (measure !== undefined) return measure;
+  }
+  return undefined;
+}
+
+/** Tempo markings of every part in written order, with their position in beats from their measure's start. The first part to state a position wins. */
+function writtenTempos(score: Score, measureCount: number): { measure: number; beat: number; qpm: number }[] {
+  const out: { measure: number; beat: number; qpm: number }[] = [];
+  for (let m = 0; m < measureCount; m++) {
+    const found: { beat: number; qpm: number }[] = [];
+    for (const part of score.parts) {
+      const measure = part.measures[m];
+      if (measure?.tempos === undefined) continue;
+      const perBeat = quartersPerBeat(measure);
+      for (const t of measure.tempos) {
+        const beat = t.quarters / perBeat;
+        if (!found.some((f) => Math.abs(f.beat - beat) < 1e-9)) found.push({ beat, qpm: t.qpm });
+      }
+    }
+    found.sort((a, b) => a.beat - b.beat);
+    for (const f of found) out.push({ measure: m, ...f });
+  }
+  return out;
+}
+
+/**
+ * The tempo map in play order (D-111): at the start of every pass over a measure the tempo in force at that place in the written score,
+ * then the markings inside the measure. The tempo before the first marking is the first marking's. Absent when the score states no tempo.
+ */
+function tempoMapOf(score: Score, measureCount: number, order: readonly number[], slotStarts: readonly number[]): TempoPoint[] | undefined {
+  const marks = writtenTempos(score, measureCount);
+  const first = marks[0];
+  if (first === undefined) return undefined;
+  // The tempo in force (quarter notes per minute) at the start of each written measure.
+  const atStart: number[] = [];
+  let qpm = first.qpm;
+  let next = 0;
+  for (let m = 0; m < measureCount; m++) {
+    atStart.push(qpm);
+    while (marks[next] !== undefined && (marks[next] as { measure: number }).measure === m) {
+      qpm = (marks[next] as { qpm: number }).qpm;
+      next += 1;
+    }
+  }
+  const points: TempoPoint[] = [];
+  const add = (beat: number, bpm: number): void => {
+    const last = points[points.length - 1];
+    if (last !== undefined && Math.abs(last.beat - beat) < 1e-9) points.pop();
+    const before = points[points.length - 1];
+    if (before !== undefined && Math.abs(before.bpm - bpm) < 1e-9) return;
+    points.push({ beat, bpm });
+  };
+  order.forEach((m, slot) => {
+    const start = slotStarts[slot] ?? 0;
+    const measure = measureOf(score, m);
+    if (measure === undefined) return;
+    const perBeat = quartersPerBeat(measure);
+    add(start, (atStart[m] as number) / perBeat);
+    for (const mark of marks) if (mark.measure === m) add(start + mark.beat, mark.qpm / perBeat);
+  });
+  return points;
+}
+
+/** Dynamics of every part as a curve over written beats. A part follows only the dynamics written for it, never another part's (D-111). */
+function dynamicsOf(score: Score, writtenStart: readonly number[]): (DynamicsCurve | null)[] {
+  return score.parts.map((part) => {
+    const marks: PlacedDynamic[] = [];
+    part.measures.forEach((measure, m) => {
+      if (measure.dynamics === undefined) return;
+      const perBeat = quartersPerBeat(measure);
+      for (const d of measure.dynamics) marks.push({ at: (writtenStart[m] ?? 0) + d.quarters / perBeat, mark: d });
+    });
+    return buildCurve(marks);
+  });
+}
+
 export function buildTimeline(score: Score, options: TimelineOptions = {}): Timeline {
   const userTranspose = options.transposeSemitones ?? 0;
   const measureCount = score.parts.reduce((max, p) => Math.max(max, p.measures.length), 0);
@@ -82,6 +171,16 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
     measureStartBeats.push(start);
   }
 
+  const tempoMap = tempoMapOf(score, measureCount, order, slotStarts);
+  // Start of each measure in the written score (no repeats): where dynamics are placed, whatever order the measures sound in.
+  const writtenStart: number[] = [];
+  let writtenTotal = 0;
+  for (let m = 0; m < measureCount; m++) {
+    writtenStart.push(writtenTotal);
+    writtenTotal += measureLengths[m] ?? 0;
+  }
+  const curves = dynamicsOf(score, writtenStart);
+
   const beatStarts: BeatStart[] = [];
   order.forEach((m, slot) => {
     const start = slotStarts[slot] ?? 0;
@@ -105,6 +204,8 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
     // Written pitch + the part's own transposition (D-050) + the user's shift, added exactly once here.
     const transpose = userTranspose + soundingOffset(part);
     const notes: TimelineNote[] = [];
+    const curve = curves[partIndex] ?? null;
+    const slurred = slurredIntoNext(analyseSlurs(part));
     // The notes that a following tieStop may extend, each with the pitch it has to match (one per tied tone).
     let open: OpenTie[] = [];
     // The event before the current one in this part, across barlines (for continuesTie).
@@ -128,7 +229,11 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
             continue;
           }
           // The view shows "tied" by the same rule (music/ties.ts), so display and playback agree.
-          open = placeNote(notes, open, previous, event, startBeat, lengthBeats, measureIndex, cell.beatIndex, transpose);
+          const marking: Marking = {
+            legato: slurred.has(event),
+            ...(dynamicsFor(event, curve, (writtenStart[measureIndex] ?? 0) + (startBeat - measureStart), lengthBeats) ?? {}),
+          };
+          open = placeNote(notes, open, previous, event, startBeat, lengthBeats, measureIndex, cell.beatIndex, transpose, marking);
           previous = event;
         }
       }
@@ -138,6 +243,8 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
   });
 
   const timeline: Timeline = { parts, measureStartBeats, totalBeats: total, beatStarts };
+  if (tempoMap !== undefined) timeline.tempoMap = tempoMap;
+  if (parts.some((p) => p.notes.some((n) => n.gain !== undefined))) timeline.dynamics = true;
   // Only a score that navigates carries the order; a plain one keeps the exact shape it always had.
   if (navigated) {
     timeline.playOrder = order;
@@ -164,6 +271,35 @@ function markRepeats(notes: TimelineNote[]): void {
   }
 }
 
+/** What one event adds to the timeline note it starts (D-111). Absent fields mean "as before". */
+interface Marking {
+  legato: boolean;
+  staccato?: true;
+  gain?: number;
+  gainEnd?: number;
+  accent?: number;
+}
+
+/**
+ * The playback-only marks of a note event: its gain at the start and, when a wedge is under way, at its end; an accent from a sign or
+ * from sf, sfz or fp; and staccato. A part with no dynamics and a note with no accent sign carries no gain, so it plays as before.
+ */
+function dynamicsFor(event: NoteEvent, curve: DynamicsCurve | null, writtenBeat: number, lengthBeats: number): Omit<Marking, 'legato'> | undefined {
+  const out: Omit<Marking, 'legato'> = {};
+  if (event.articulations?.includes('staccato') === true) out.staccato = true;
+  const sign = event.articulations?.includes('accent') === true;
+  if (curve === null && !sign) return out.staccato === true ? out : undefined;
+  const base = curve === null ? 1 : curve.levelAt(writtenBeat);
+  const end = curve === null ? base : curve.levelAt(writtenBeat + lengthBeats);
+  out.gain = clampGain(base);
+  if (Math.abs(end - base) > 1e-3) out.gainEnd = clampGain(end);
+  const marked = curve?.accentAt(writtenBeat);
+  const signed = sign ? clampGain(base * ACCENT_SIGN_FACTOR) : undefined;
+  const peak = Math.max(marked ?? 0, signed ?? 0);
+  if (peak > out.gain + 0.02) out.accent = peak;
+  return out;
+}
+
 interface OpenTie {
   note: TimelineNote;
   pitch: Pitch;
@@ -183,6 +319,7 @@ function placeNote(
   measureIndex: number,
   beatIndex: number,
   transpose: number,
+  marking: Marking,
 ): OpenTie[] {
   const next: OpenTie[] = [];
   const used = new Set<OpenTie>();
@@ -195,8 +332,22 @@ function placeNote(
       used.add(joined);
       target = joined.note;
       target.lengthBeats += lengthBeats;
+      // The tied note now ends with this piece: its dynamics end there, its slur and staccato are the last piece's.
+      delete target.staccato;
+      if (target.gain !== undefined) {
+        const end = marking.gainEnd ?? marking.gain;
+        if (end !== undefined && Math.abs(end - target.gain) > 1e-3) target.gainEnd = end;
+        else delete target.gainEnd;
+      }
+      if (marking.legato) target.legato = true;
+      else delete target.legato;
     } else {
       target = { startBeat, lengthBeats, frequency: frequencyOf(tone.pitch, transpose), measureIndex, beatIndex };
+      if (marking.legato) target.legato = true;
+      if (marking.staccato) target.staccato = true;
+      if (marking.gain !== undefined) target.gain = marking.gain;
+      if (marking.gainEnd !== undefined) target.gainEnd = marking.gainEnd;
+      if (marking.accent !== undefined) target.accent = marking.accent;
       notes.push(target);
     }
     if (tone.tieStart) next.push({ note: target, pitch: tone.pitch });

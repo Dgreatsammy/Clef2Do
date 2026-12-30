@@ -8,16 +8,19 @@
 // starts inside the next `lookahead` seconds of the audio clock; no note is triggered by a timer.
 //
 // Timing model. `anchors` map clock time to score beat piecewise-linearly: each anchor says
-// "at `time` the score was at `beat`, advancing at `bpm`". An anchor is added when playback starts,
+// "at `time` the score was at `beat`, advancing by `map`" (the tempo map, scaled by the tempo control: tempoMap.ts, D-111). An anchor is added when playback starts,
 // when the tempo changes (at the scheduling frontier, so notes already scheduled keep their times
 // and the position does not jump) and when a loop wraps. The position is always read from these
 // anchors and the clock, never counted by the timer.
 import { MAX_TEMPO, MIN_TEMPO } from './tempo.ts';
+import { createTimeMap, defaultTempoOf } from './tempoMap.ts';
+import type { TimeMap } from './tempoMap.ts';
 import type {
   BeatPosition,
   LoopRange,
   PlaybackPosition,
   Scheduler,
+  ScheduledNote,
   SchedulerOptions,
   Timeline,
   TimelineNote,
@@ -32,7 +35,7 @@ const REPEAT_GAP = 0.07;
 interface Anchor {
   time: number;
   beat: number;
-  bpm: number;
+  map: TimeMap;
 }
 
 type Status = 'stopped' | 'playing' | 'paused';
@@ -108,7 +111,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   const intervalMs = (options.interval ?? 0.025) * 1000;
   const startDelay = options.startDelay ?? 0.05;
 
-  let bpm = clamp(options.tempo ?? 80, MIN_TEMPO, MAX_TEMPO);
+  let bpm = clamp(options.tempo ?? defaultTempoOf(timeline.tempoMap), MIN_TEMPO, MAX_TEMPO);
+  /** Beats to seconds for the current tempo control: the score's tempo map scaled by it, or the control itself when the score has no map. */
+  let map = createTimeMap(timeline.tempoMap, bpm);
   let loop: LoopRange | null = null;
   let status: Status = 'stopped';
   let timer: unknown = null;
@@ -134,7 +139,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       else break;
     }
     if (anchor === undefined) return heldBeat;
-    const beat = anchor.beat + Math.max(0, time - anchor.time) * (anchor.bpm / 60);
+    const beat = anchor.map.beatAfter(anchor.beat, Math.max(0, time - anchor.time));
     return Math.min(beat, region().end);
   }
 
@@ -147,14 +152,16 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const startBeat = Math.max(note.startBeat, from);
     const endBeat = Math.min(note.startBeat + note.lengthBeats, limit);
     if (endBeat - startBeat <= EPSILON) return;
-    const secondsPerBeat = 60 / bpm;
-    let startTime = cursorTime + (startBeat - cursor) * secondsPerBeat;
-    let duration = (endBeat - startBeat) * secondsPerBeat;
+    let startTime = cursorTime + map.seconds(cursor, startBeat);
+    let duration = map.seconds(startBeat, endBeat);
     // Seconds cut from the front of the note (a note under way at a pass start, or one that is late); see ScheduledNote.skipped.
-    let skipped = (startBeat - note.startBeat) * secondsPerBeat;
+    let skipped = map.seconds(note.startBeat, startBeat);
+    let gapCut = 0;
     if (note.repeatsNext === true && endBeat >= note.startBeat + note.lengthBeats - EPSILON) {
-      duration -= Math.min(REPEAT_GAP, duration * 0.35);
+      gapCut = Math.min(REPEAT_GAP, duration * 0.35);
+      duration -= gapCut;
     }
+    const whole = duration + skipped;
     // A throttled timer (background tab, busy main thread) can leave the frontier behind the clock.
     // Notes that have already ended are dropped; one that is under way starts now with what is left,
     // so there is no burst of stale notes.
@@ -165,7 +172,20 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       skipped += now - startTime;
       startTime = now;
     }
-    sink.schedule({ partIndex, frequency: note.frequency, startTime, duration, noteIndex, skipped });
+    const out: ScheduledNote = { partIndex, frequency: note.frequency, startTime, duration, noteIndex, skipped };
+    if (note.gain !== undefined) {
+      // A note joined part-way (a seek, a late start) starts at the level the wedge has reached there.
+      const into = whole > 0 ? Math.min(1, skipped / whole) : 0;
+      out.gain = note.gainEnd === undefined ? note.gain : note.gain + (note.gainEnd - note.gain) * into;
+      if (note.gainEnd !== undefined) out.gainEnd = note.gainEnd;
+      if (note.accent !== undefined && skipped <= EPSILON) out.accent = note.accent;
+    }
+    if (note.legato === true) {
+      out.legato = true;
+      if (gapCut > 0) out.gapCut = gapCut;
+    }
+    if (note.staccato === true) out.staccato = true;
+    sink.schedule(out);
   }
 
   /** At a pass start (play, seek, loop wrap), sound the remainder of notes already under way. */
@@ -188,12 +208,12 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
           break;
         }
         cursor = start;
-        anchors.push({ time: cursorTime, beat: start, bpm });
+        anchors.push({ time: cursorTime, beat: start, map });
         emitHeldNotes(end);
         continue;
       }
-      const secondsPerBeat = 60 / bpm;
-      const windowEnd = Math.min(end, cursor + (horizon - cursorTime) / secondsPerBeat);
+      // A window never crosses a change of tempo, so a window is one steady rate.
+      const windowEnd = Math.min(end, cursor + (horizon - cursorTime) / map.secondsPerBeatAt(cursor), map.nextChange(cursor));
       // Guard against an iteration that cannot advance (a tiny remaining horizon swallowed by
       // floating-point precision at a large beat offset): close the window and stop.
       if (windowEnd <= cursor || horizon - cursorTime < EPSILON) {
@@ -207,7 +227,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
           emit(part.partIndex, note, i, cursor, end);
         }
       }
-      cursorTime += (windowEnd - cursor) * secondsPerBeat;
+      cursorTime += map.seconds(cursor, windowEnd);
       cursor = windowEnd;
     }
   }
@@ -288,7 +308,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     endTime = null;
     cursor = beat;
     cursorTime = now + startDelay;
-    anchors = [{ time: cursorTime, beat, bpm }];
+    anchors = [{ time: cursorTime, beat, map }];
     emitHeldNotes(region().end);
     fillWindow();
     reportCell(cellAt(timeline, beat));
@@ -355,10 +375,12 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
         // frontier: notes already scheduled keep their times and the position does not jump.
         fillWindow();
         bpm = value;
-        if (endTime === null) anchors.push({ time: cursorTime, beat: cursor, bpm });
+        map = createTimeMap(timeline.tempoMap, bpm);
+        if (endTime === null) anchors.push({ time: cursorTime, beat: cursor, map });
         return;
       }
       bpm = value;
+      map = createTimeMap(timeline.tempoMap, bpm);
     },
 
     setLoop(range: LoopRange | null): void {

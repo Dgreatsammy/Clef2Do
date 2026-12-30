@@ -3,6 +3,8 @@
 // A test compares this list with a real scheduler run on library scores, so the two cannot drift apart unnoticed.
 import { pyRound } from './baseline.ts';
 import { regionOf } from '../scheduler.ts';
+import { createTimeMap } from '../tempoMap.ts';
+import type { TimeMap } from '../tempoMap.ts';
 import type { LoopRange, Timeline } from '../types.ts';
 
 const EPSILON = 1e-9;
@@ -26,6 +28,8 @@ export interface PassPlan {
   /** Per part (index = part index). */
   readonly parts: readonly (readonly PassNote[])[];
   readonly bpm: number;
+  /** Beats to seconds for this pass: the score's tempo map scaled by `bpm` (the same map the scheduler uses, D-111). */
+  readonly map: TimeMap;
   readonly regionStart: number;
   readonly regionEnd: number;
   readonly fromBeat: number;
@@ -44,7 +48,7 @@ export function passStart(timeline: Timeline, loop: LoopRange | null, want: numb
 
 export function planPass(timeline: Timeline, bpm: number, loop: LoopRange | null, want: number | undefined): PassPlan {
   const { start, end, from } = passStart(timeline, loop, want);
-  const spb = 60 / bpm;
+  const map = createTimeMap(timeline.tempoMap, bpm);
   const parts = timeline.parts.map((part) => {
     const notes: PassNote[] = [];
     part.notes.forEach((note, index) => {
@@ -55,11 +59,16 @@ export function planPass(timeline: Timeline, bpm: number, loop: LoopRange | null
       const startBeat = Math.max(note.startBeat, from);
       const endBeat = Math.min(noteEnd, end);
       if (endBeat - startBeat <= EPSILON) return;
-      let duration = (endBeat - startBeat) * spb;
+      let duration = map.seconds(startBeat, endBeat);
       if (note.repeatsNext === true && endBeat >= noteEnd - EPSILON) duration -= Math.min(REPEAT_GAP, duration * 0.35);
-      notes.push({ index, start: (startBeat - from) * spb, duration, frequency: note.frequency, midi: midiOfFrequency(note.frequency), cut: (startBeat - note.startBeat) * spb });
+      notes.push({ index, start: map.seconds(from, startBeat), duration, frequency: note.frequency, midi: midiOfFrequency(note.frequency), cut: map.seconds(note.startBeat, startBeat) });
     });
     return notes;
   });
-  return { parts, bpm, regionStart: start, regionEnd: end, fromBeat: from, seconds: (end - from) * spb };
+  return { parts, bpm, map, regionStart: start, regionEnd: end, fromBeat: from, seconds: map.seconds(from, end) };
+}
+
+/** Seconds from the start of a pass to `beat`. A constant tempo keeps the expression the plan has always used. */
+export function passOffset(pass: PassPlan, beat: number): number {
+  return pass.map.constant ? ((beat - pass.fromBeat) * 60) / pass.bpm : pass.map.seconds(pass.fromBeat, beat);
 }

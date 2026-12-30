@@ -1,9 +1,8 @@
 // UI state for playback (playback spec Req 5; D-036). Pure: no React, DOM or Web Audio.
-import { MAX_TEMPO, MIN_TEMPO } from '../audio/tempo.ts';
+import { DEFAULT_TEMPO, MAX_TEMPO, MIN_TEMPO } from '../audio/tempo.ts';
 import type { BeatPosition, PartMixState } from '../audio/types.ts';
 
-export { MAX_TEMPO, MIN_TEMPO };
-export const DEFAULT_TEMPO = 80;
+export { DEFAULT_TEMPO, MAX_TEMPO, MIN_TEMPO };
 
 export interface PlaybackState {
   status: 'idle' | 'loading-engine' | 'playing' | 'paused' | 'error';
@@ -21,7 +20,7 @@ export interface PlaybackState {
 
 export type PlaybackAction =
   /** `myPart` lets a practice link choose the part as part of the reset itself, so a repeated reset (StrictMode) cannot lose it. */
-  | { type: 'reset'; partCount: number; measureCount: number; myPart?: number | null }
+  | { type: 'reset'; partCount: number; measureCount: number; myPart?: number | null; /** The score's own first tempo (rounded, within the control's limits); 80 when it states none (D-111). */ tempo?: number }
   | { type: 'engineLoading' }
   | { type: 'playing' }
   | { type: 'paused' }
@@ -62,6 +61,7 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
     case 'reset':
       return {
         ...initialPlaybackState,
+        tempo: action.tempo !== undefined && Number.isFinite(action.tempo) ? Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, Math.round(action.tempo))) : DEFAULT_TEMPO,
         parts: Array.from({ length: action.partCount }, () => ({ soloed: false })),
         measureCount: action.measureCount,
         loop: { enabled: false, startMeasure: 0, endMeasure: Math.max(0, action.measureCount - 1) },
