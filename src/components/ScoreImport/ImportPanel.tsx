@@ -10,6 +10,9 @@ import SavedScores, { SAVED_PRIVACY_TEXT } from './SavedScores.tsx'
 import type { SavedScoresApi } from '../../state/useSavedScores.ts'
 import { IMPORT_LABEL, SUPPORTED_EXTENSIONS } from './musicSources.ts'
 
+/** A step such as "Reading the parts (3 of 12)…" split into the phase, its count and the rest. */
+const COUNTED_STEP = /^(.*?)( \(\d+ of \d+\))(.*)$/
+
 const SUPPORTED_LIST = SUPPORTED_EXTENSIONS.join(', ').replace(/, ([^,]*)$/, ' or $1')
 
 interface ImportPanelProps {
@@ -44,6 +47,7 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
   const browseButton = useRef<HTMLButtonElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
   const busy = status === 'loading'
+  const counted = busy && progress !== null ? COUNTED_STEP.exec(progress) : null
 
   // Controls use aria-disabled, not disabled, so keyboard focus is not lost while loading.
   function handleInputClick(event: MouseEvent<HTMLInputElement>): void {
@@ -192,7 +196,16 @@ function ImportPanel(props: ImportPanelProps): ReactElement {
       {saved !== undefined && onOpenSaved !== undefined ? <SavedScores saved={saved} busy={busy} onOpen={onOpenSaved} /> : null}
 
       <div ref={statusRef} className="import__status" aria-live="polite">
-        <p>{liveStatusText(status, source, progress)}</p>
+        {counted === null ? (
+          <p>{liveStatusText(status, source, progress)}</p>
+        ) : (
+          // The count changes with every part: it is shown, but hidden from the live region, so a screen reader hears the phase once.
+          <p>
+            {liveStatusText(status, source, counted[1])}
+            <span aria-hidden="true">{counted[2]}</span>
+            {counted[3]}
+          </p>
+        )}
         {busy ? <progress className="import__progress" aria-label="Importing the score" /> : null}
         {dropNote !== '' ? <p>{dropNote}</p> : null}
         {status === 'loaded' && warnings !== undefined

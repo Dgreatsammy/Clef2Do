@@ -257,6 +257,24 @@ const SAVE_AS_UTF8 = 'If they do, save the score as UTF-8 from your notation pro
 
 const HEAD_BYTES = 512;
 
+/** Encodings (as TextDecoder names them) that give one character per byte. */
+const SINGLE_BYTE = /^(windows-125\d|iso-8859-\d+|ibm866|koi8-[ru]|macintosh|x-mac-cyrillic)$/;
+
+/** True when the bytes are valid UTF-8 and at least one character takes more than one byte (so they are not plain ASCII). */
+function hasMultibyteUtf8(chunks: Uint8Array[]): boolean {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let high = false;
+  try {
+    chunks.forEach((chunk, i) => {
+      if (!high) high = chunk.some((b) => b >= 0x80);
+      decoder.decode(chunk, { stream: i < chunks.length - 1 });
+    });
+  } catch {
+    return false;
+  }
+  return high;
+}
+
 /** A copy of the first bytes of the chunks, enough to see a byte-order mark and the XML declaration. */
 function headOf(chunks: Uint8Array[]): Uint8Array {
   const head = new Uint8Array(HEAD_BYTES);
@@ -283,6 +301,7 @@ export function decodeXmlChunks(chunks: Uint8Array[], what: string, lenient: boo
   let skip = 0;
   let rewriteDeclaration = false;
   let warning: string | undefined;
+  let declared = false;
   if (head.length >= 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) {
     label = 'utf-8';
     skip = 3;
@@ -293,7 +312,9 @@ export function decodeXmlChunks(chunks: Uint8Array[], what: string, lenient: boo
     label = 'utf-16be';
     skip = 2;
   } else {
-    label = declaredEncoding(head) ?? 'utf-8';
+    const named = declaredEncoding(head);
+    declared = named !== null;
+    label = named ?? 'utf-8';
     // Without a BOM a document cannot be UTF-16 if its declaration was readable as ASCII,
     // so the declaration is wrong: read the bytes as UTF-8 and correct the declaration.
     if (/^utf-?16(le|be)?$/i.test(label)) {
@@ -315,7 +336,14 @@ export function decodeXmlChunks(chunks: Uint8Array[], what: string, lenient: boo
     warning = `This file declares a text encoding that this browser cannot read ("${label.slice(0, 30)}"). It was read as UTF-8, so some accented letters may look wrong. ${SAVE_AS_UTF8}`;
     rewriteDeclaration = true;
   }
-  const readLabel = known ? label : 'utf-8';
+  let readLabel = known ? label : 'utf-8';
+  // A lenient read of a file that declares a single-byte encoding but whose bytes are valid UTF-8 with accented letters
+  // was written as UTF-8 with a wrong declaration (a plain .xml was always read as UTF-8 before D3): read it as UTF-8.
+  if (known && lenient && skip === 0 && SINGLE_BYTE.test(new TextDecoder(label).encoding) && hasMultibyteUtf8(chunks)) {
+    warning = `This file declares the text encoding "${label.slice(0, 30)}", but its text is valid UTF-8 with accented letters, so it was read as UTF-8. If letters look wrong, save the score as UTF-8 from your notation program and import it again.`;
+    readLabel = 'utf-8';
+    rewriteDeclaration = true;
+  }
 
   const decodeAll = (fatal: boolean, consume: boolean): { pieces: string[]; encoding: string } => {
     const decoder = new TextDecoder(readLabel, { fatal });
@@ -343,7 +371,8 @@ export function decodeXmlChunks(chunks: Uint8Array[], what: string, lenient: boo
     if (!lenient) throw new ImportError('XML_MALFORMED', `The ${what} contains text that is not valid in its declared encoding.`);
     // A lenient read keeps going with U+FFFD for the bytes that are not valid, and says so.
     decoded = decodeAll(false, false);
-    warning ??= `Some characters in this file are not valid in its declared text encoding ("${readLabel.slice(0, 30)}"), so they were replaced and some accented letters may look wrong. ${SAVE_AS_UTF8}`;
+    const where = declared ? `its declared text encoding ("${readLabel.slice(0, 30)}")` : readLabel.toUpperCase();
+    warning ??= `Some characters in this file are not valid in ${where}, so they were replaced and some accented letters may look wrong. ${SAVE_AS_UTF8}`;
   }
   const pieces = decoded.pieces;
   // The declaration is in the first pieces; join them until it cannot be cut in two.

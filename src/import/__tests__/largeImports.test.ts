@@ -131,6 +131,7 @@ describe('resource limits', () => {
     if (result.ok) return;
     expect(result.error.code).toBe('FILE_TOO_LARGE');
     expect(result.error.message).toContain('too dense');
+    expect(result.error.message).toContain('5 million tags');
     expect(result.error.message.length).toBeLessThanOrEqual(200);
     expect(parse).not.toHaveBeenCalled();
   });
@@ -166,6 +167,31 @@ describe('text encoding warnings', () => {
     if (!result.ok) return;
     expect(result.warnings?.[0]).toContain('not valid in its declared text encoding ("UTF-8")');
     expect(result.warnings?.[0]).toContain('replaced');
+  });
+
+  it('bytes that are not valid UTF-8 in a file that declares nothing say UTF-8, not a declared encoding', async () => {
+    const bytes = new Uint8Array([...enc(GOOD.replace('</score-partwise>', '<!--caf')), 0xe9, ...enc('-->' + '</score-partwise>')]);
+    const result = await runImportPipeline(file(bytes));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.warnings?.[0]).toContain('not valid in UTF-8');
+    expect(result.warnings?.[0]).not.toContain('declared');
+  });
+
+  it.each(['ISO-8859-1', 'windows-1252'])('a UTF-8 file that falsely declares %s is read as UTF-8, with a warning', async (label) => {
+    const result = await runImportPipeline(file(declared(label).replace('</score-partwise>', '<!--café--></score-partwise>')));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings?.[0]).toContain(`declares the text encoding "${label}", but its text is valid UTF-8`);
+  });
+
+  it('a falsely declared single-byte encoding without any accent raises no warning, and a real Latin-1 file is still read as Latin-1', async () => {
+    const plain = await runImportPipeline(file(declared('ISO-8859-1')));
+    expect(plain.ok && plain.warnings).toBeFalsy();
+    const decoded = decodeXmlChunks([Uint8Array.from([...enc(declared('ISO-8859-1').replace('</score-partwise>', '<!--')), 0xe9, ...enc('--></score-partwise>')])], 'file', true);
+    expect(decoded.warning).toBeUndefined();
+    expect(decoded.text).toContain('<!--é-->');
   });
 
   it.each([

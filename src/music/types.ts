@@ -68,7 +68,7 @@ export interface ChordTone {
   pitch: Pitch;
   tieStart: boolean;
   tieStop: boolean;
-  /** Staff the file writes this tone on, present only when it is not the staff of the part's stream (a cross-staff chord). */
+  /** Staff the file writes this tone on, present only when it is not the home staff of its voice (a cross-staff chord). */
   writtenStaff?: number;
 }
 
@@ -95,10 +95,12 @@ export interface NoteEvent {
   /** Fermata (D-055). Absent when none. */
   fermata?: Fermata;
   /**
-   * Cross-staff notation (D4): the 1-based staff the file writes this note on, present only when it is not the
-   * staff of the part this note belongs to (`split.staff`, or staff 1 for a part that is not split). A voice that
-   * moves between the two staves of a keyboard part stays one voice in one part; pitch, duration, tie and lyric
-   * are unchanged and this field records where the file draws the note. Absent (never the home staff) otherwise.
+   * Cross-staff notation (D4): the 1-based staff the file writes this note on, present only when it differs from the
+   * home staff of the voice this note belongs to. The home staff is the staff with most of the voice's notes (the lower
+   * number on a tie), so it can be staff 2: then a note written on staff 1 carries `writtenStaff: 1`. For a part split
+   * from a multi-staff part it is `split.staff`; a single-voice part has no `split`, and its home staff is not recorded
+   * anywhere else. A voice that moves between the two staves of a keyboard part stays one voice in one part; pitch,
+   * duration, tie and lyric are unchanged and this field records where the file draws the note. Absent otherwise.
    */
   writtenStaff?: number;
 }
@@ -131,7 +133,7 @@ export interface RestEvent {
   wholeMeasure?: true;
   /** Fermata (D-055). Absent when none. */
   fermata?: Fermata;
-  /** As on NoteEvent: the staff the file writes this rest on, only when it is not the staff of the part it belongs to. */
+  /** As on NoteEvent: the staff the file writes this rest on, only when it is not the home staff of its voice (see NoteEvent). */
   writtenStaff?: number;
 }
 

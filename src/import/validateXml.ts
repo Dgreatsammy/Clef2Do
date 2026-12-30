@@ -28,7 +28,7 @@ export function validateXmlDocument(xml: string): Document {
   if (xml.length > 4_000_000 && countMarkup(xml) > 2 * MAX_ELEMENTS) {
     throw new ImportError(
       'FILE_TOO_LARGE',
-      'This score is too dense to open on a device: it holds more than 2.5 million elements. Export fewer parts or a shorter section, then import it again.',
+      'This score is too dense to open on a device: it holds more than 5 million tags (about 2.5 million elements). Export fewer parts or a shorter section, then import it again.',
     );
   }
   const doc = new DOMParser().parseFromString(xml, 'text/xml');

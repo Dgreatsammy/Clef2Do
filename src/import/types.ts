@@ -63,8 +63,8 @@ export interface RawNote {
   /** Fermata on the note, or on any tone of its chord (D-055). Annotation only. */
   fermata?: RawFermata;
   /**
-   * The 1-based staff the file writes this note on, set by splitVoices only when it is not the staff of the part
-   * the note ends up in (cross-staff notation: a voice that moves between staves). Absent otherwise.
+   * The 1-based staff the file writes this note on, set by splitVoices only when it is not the home staff of its voice
+   * (the staff with most of its notes; cross-staff notation: a voice that moves between staves). Absent otherwise.
    */
   writtenStaff?: number;
 }
@@ -86,7 +86,7 @@ export interface RawRest {
   implied?: true;
   /** True when the rest is written `<rest measure="yes"/>` (a whole-measure rest, D-069). Absent (never false) otherwise. */
   measureRest?: true;
-  /** As on RawNote: the staff the file writes this rest on, only when it is not the staff of the part it ends up in. */
+  /** As on RawNote: the staff the file writes this rest on, only when it is not the home staff of its voice (see RawNote). */
   writtenStaff?: number;
   /** Fermata on the rest (D-055). Annotation only. */
   fermata?: RawFermata;

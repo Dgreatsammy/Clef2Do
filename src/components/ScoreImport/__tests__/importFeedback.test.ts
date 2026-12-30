@@ -49,6 +49,20 @@ describe('progress while importing', () => {
     expect(container.querySelector('.import__status')?.getAttribute('aria-live')).toBe('polite');
   });
 
+  it('hides the changing count from the live region, so the phase is announced once', () => {
+    render('loading', { progress: 'Reading the parts (3 of 12)…' });
+    const live = container.querySelector('.import__status p') as HTMLElement;
+    const spoken = Array.from(live.childNodes)
+      .filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true'))
+      .map((n) => n.textContent)
+      .join('');
+    expect(spoken).toBe('Loading song.musicxml… Reading the parts…');
+    expect(live.querySelector('[aria-hidden="true"]')?.textContent).toBe(' (3 of 12)');
+    // Another part: the spoken text is the same, only the hidden count moves.
+    render('loading', { progress: 'Reading the parts (4 of 12)…' });
+    expect((container.querySelector('.import__status p') as HTMLElement).textContent).toBe('Loading song.musicxml… Reading the parts (4 of 12)…');
+  });
+
   it('shows no bar and no step when nothing is loading', () => {
     render('loaded', { progress: 'stale' });
     expect(container.querySelector('progress')).toBeNull();

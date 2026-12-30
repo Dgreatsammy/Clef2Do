@@ -207,14 +207,14 @@ function App(): ReactElement {
             await yieldToUi()
           }
           const view = buildScoreView(score, solfaForScore(score), DEFAULT_CONVENTIONS)
-          setImportProgress(null)
+          if (lastRequestId.current === requestId) setImportProgress(null)
           dispatch({ type: 'success', requestId, score, view, ...(result.warnings === undefined ? {} : { warnings: result.warnings }) })
           if (source.kind === 'file') recordFileImport(source.label, null)
           // A newer import took over while this one ran: the reducer dropped this result, so callers must not act on it.
           return lastRequestId.current === requestId
         } else {
           if (source.kind === 'file') recordFileImport(source.label, result.error.code)
-          setImportProgress(null)
+          if (lastRequestId.current === requestId) setImportProgress(null)
           dispatch({
             type: 'failure',
             requestId,
@@ -224,7 +224,7 @@ function App(): ReactElement {
         }
       } catch {
         if (source.kind === 'file') recordFileImport(source.label, 'INTERNAL_ERROR')
-        setImportProgress(null)
+        if (lastRequestId.current === requestId) setImportProgress(null)
         dispatch({
           type: 'failure',
           requestId,
