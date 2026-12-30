@@ -369,12 +369,34 @@ function MeasureView({ measure, system, active, first, focused, onSelect }: { me
             )}
             {ms.prefix.time === null ? null : (
               <g className="staff-time-signature" data-beats={ms.prefix.time.beats} data-beat-type={ms.prefix.time.beatType} fill="currentColor" fontFamily="Georgia, 'Times New Roman', serif" fontWeight={700} fontSize={2.9} textAnchor="middle">
-                <text x={ms.prefix.time.x} y={2.05}>
-                  {ms.prefix.time.numerator ?? ms.prefix.time.beats}
-                </text>
-                <text x={ms.prefix.time.x} y={4.05}>
-                  {ms.prefix.time.beatType}
-                </text>
+                {ms.prefix.time.pairs === undefined ? (
+                  <>
+                    <text x={ms.prefix.time.x} y={2.05}>
+                      {ms.prefix.time.numerator ?? ms.prefix.time.beats}
+                    </text>
+                    <text x={ms.prefix.time.x} y={4.05}>
+                      {ms.prefix.time.beatType}
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    {ms.prefix.time.pairs.map((p, i) => (
+                      <g key={i}>
+                        <text x={p.x} y={2.05}>
+                          {p.numerator}
+                        </text>
+                        <text x={p.x} y={4.05}>
+                          {p.beatType}
+                        </text>
+                      </g>
+                    ))}
+                    {(ms.prefix.time.pluses ?? []).map((x, i) => (
+                      <text key={`plus${i}`} x={x} y={3.5}>
+                        +
+                      </text>
+                    ))}
+                  </>
+                )}
               </g>
             )}
             {ms.clefChanges.map((c, i) => (

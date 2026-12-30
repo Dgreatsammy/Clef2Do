@@ -219,6 +219,59 @@ describe('what stays unsupported, with the PR #30 wording and the reason', () =>
   });
 });
 
+describe('an additive meter with a pickup, an implicit measure and a change of meter', () => {
+  const view = (s: Score) => buildScoreView(s, solfaForScore(s), DEFAULT_CONVENTIONS);
+
+  it('a marked pickup of two eighths in 3+2/8 is one implicit measure; the full bars after it keep both groups', () => {
+    const s = build(singlePart(measureXml('0', meter('3+2', '8') + E() + E(), ' implicit="yes"') + measureXml('1', E() + E() + E() + E() + E())));
+    const pickup = s.parts[0]?.measures[0];
+    expect(pickup?.isImplicit).toBe(true);
+    expect(pickup?.irregular).toBeUndefined();
+    expect(pickup?.timeSignature.additive).toEqual({ groups: [3, 2], label: '3+2/8' });
+    expect(shape(s, 0).flat()).toEqual(['note:1', 'note:1']);
+    expect(shape(s, 1)).toEqual([['note:1', 'note:1', 'note:1'], ['note:1', 'note:1']]);
+    expect(buildTimeline(s).measureStartBeats).toEqual([0, 2]);
+    expect(view(s).summary.timeSignature).toBe('3+2/8');
+  });
+
+  it('an implicit measure that is one group long does not fill the second group', () => {
+    const s = build(singlePart(measureXml('0', meter('3+2', '8') + E() + E() + E(), ' implicit="yes"') + measureXml('1', E() + E() + E() + E() + E())));
+    expect(s.parts[0]?.measures[0]?.isImplicit).toBe(true);
+    expect(s.parts[0]?.measures[0]?.irregular).toBeUndefined();
+    expect(buildTimeline(s).measureStartBeats).toEqual([0, 3]);
+  });
+
+  it('an unmarked pickup that the last bar completes is read as a pickup in an additive meter', () => {
+    const s = build(singlePart(measureXml('1', meter('3+2', '8') + E() + E()) + measureXml('2', E() + E() + E() + E() + E()) + measureXml('3', E() + E() + E())));
+    expect(s.parts[0]?.measures[0]?.inferredPickup).toBe(true);
+    expect(s.parts[0]?.measures[0]?.irregular).toBeUndefined();
+    expect(s.parts[0]?.measures.every((m) => m.timeSignature.additive?.label === '3+2/8')).toBe(true);
+  });
+
+  it('a change between two additive meters moves the groups at the change, and the next bars keep the new ones', () => {
+    const s = build(
+      singlePart(measureXml('1', meter('3+2', '8') + DQ() + Q()) + measureXml('2', DQ() + Q()) + measureXml('3', meter('2+3', '8') + Q() + DQ()) + measureXml('4', Q() + DQ())),
+    );
+    expect(s.parts[0]?.measures.map((m) => m.timeSignature.additive?.label)).toEqual(['3+2/8', '3+2/8', '2+3/8', '2+3/8']);
+    expect([0, 1, 2, 3].map((m) => shape(s, m).map((c) => c.length))).toEqual([[1, 1], [1, 1], [1, 1], [1, 1]]);
+    expect(shape(s, 2)).toEqual([['note:2'], ['note:3']]);
+    expect(buildTimeline(s).measureStartBeats).toEqual([0, 5, 10, 15]);
+    const layout = layoutScore(s, { width: 200 });
+    const times = layout.systems.flatMap((sys) => sys.measures.map((m) => m.staves[0]?.prefix.time?.numerator));
+    expect(times.filter((t) => t !== undefined)).toEqual(expect.arrayContaining(['3+2', '2+3']));
+    expect(view(s).notices.some((n) => n.kind === 'meterChange')).toBe(true);
+  });
+
+  it('a change from an additive to a composite meter is drawn as written on each side', () => {
+    const s = build(
+      singlePart(measureXml('1', meter('3+2', '8') + E() + E() + E() + E() + E()) + measureXml('2', time('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>8</beat-type>') + Q() + Q() + Q() + E() + E())),
+    );
+    const shown = layoutScore(s, { width: 200 }).systems.flatMap((sys) => sys.measures.map((m) => m.staves[0]?.prefix.time));
+    expect(shown.find((t) => t?.numerator === '3+2')).toBeDefined();
+    expect(shown.find((t) => t?.pairs !== undefined)?.pairs?.map((p) => p.numerator)).toEqual(['3', '2']);
+  });
+});
+
 describe('what the rest of the app does with an additive meter', () => {
   const two = (a: string, b: string): Score => build(singlePart(measureXml('1', meter('3+2', '8') + a) + measureXml('2', b)));
   const score = two(DQ('D') + Q('E'), E('F') + E('G') + E('A') + Q('B'));
@@ -275,11 +328,12 @@ describe('what the rest of the app does with an additive meter', () => {
     expect(first?.staves[0]?.beams.length).toBe(2);
   });
 
-  it('shows the whole length of a composite meter and no numerator override', () => {
+  it('shows a composite meter as its pairs, not as its whole length', () => {
     const s = build(singlePart(measureXml('1', time('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>8</beat-type>') + Q() + Q() + Q() + E() + E())));
     const layout = layoutScore(s, { width: 120 });
-    expect(layout.systems[0]?.measures[0]?.staves[0]?.prefix.time).toMatchObject({ beats: 8, beatType: 8 });
-    expect(layout.systems[0]?.measures[0]?.staves[0]?.prefix.time?.numerator).toBeUndefined();
+    const t = layout.systems[0]?.measures[0]?.staves[0]?.prefix.time;
+    expect(t?.pairs?.map((p) => [p.numerator, p.beatType])).toEqual([['3', 4], ['2', 8]]);
+    expect(t?.numerator).toBeUndefined();
   });
 });
 
