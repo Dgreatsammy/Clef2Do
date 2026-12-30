@@ -180,7 +180,7 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
   if (!stated.every(sameAsFirst)) return null;
   let time: TimeSignature;
   try {
-    time = parseTimeSignature(firstStated.beats, firstStated.beatType);
+    time = timeOf(firstStated);
   } catch {
     return null;
   }
@@ -195,7 +195,7 @@ function unmarkedPickupFacts(part: RawPart): UnmarkedFirstMeasure | null {
     if (m.times.some((t) => t.beats !== firstOfMeasure.beats || t.beatType !== firstOfMeasure.beatType)) return null;
     let stated: TimeSignature;
     try {
-      stated = parseTimeSignature(firstOfMeasure.beats, firstOfMeasure.beatType);
+      stated = timeOf(firstOfMeasure);
     } catch {
       return null;
     }
@@ -314,6 +314,11 @@ function checkKey(key: RawKey, part: RawPart, measure: RawMeasure): void {
   }
 }
 
+/** The time signature a <time> states, with its beat groups when it is additive or composite (D5). */
+function timeOf(time: RawTime): TimeSignature {
+  return parseTimeSignature(time.beats, time.beatType, time.additive);
+}
+
 function checkTime(time: RawTime, part: RawPart, measure: RawMeasure): void {
   if (time.eventIndex > 0) {
     throw fail(
@@ -337,10 +342,11 @@ function resolveTime(time: RawTime, part: RawPart, measure: RawMeasure, strict: 
   if (time.unsupportedMeter !== undefined) {
     const { kind, text } = time.unsupportedMeter;
     const label = kind === 'additive' ? 'Additive' : 'Mixed';
-    throw new InvalidTimeSignatureError(`${label} time signature ${text} is not supported yet (${where(part, measure)}).`.slice(0, MAX_MESSAGE));
+    const why = time.unsupportedMeter.reason === undefined ? '' : `: ${time.unsupportedMeter.reason}`;
+    throw new InvalidTimeSignatureError(`${label} time signature ${text} is not supported yet${why} (${where(part, measure)}).`.slice(0, MAX_MESSAGE));
   }
   try {
-    return parseTimeSignature(time.beats, time.beatType);
+    return timeOf(time);
   } catch (e) {
     if (!(e instanceof InvalidTimeSignatureError)) throw e;
     const suffix = ` (${where(part, measure)})`;
@@ -433,6 +439,7 @@ function toDomainEvent(
       ...(event.implied === true ? { implied: true as const } : {}),
       ...(wholeMeasure ? { wholeMeasure: true as const } : {}),
       ...(event.fermata !== undefined ? { fermata: { placements: [...event.fermata.placements] } } : {}),
+      ...(event.writtenStaff !== undefined ? { writtenStaff: event.writtenStaff } : {}),
     };
   }
   return {
@@ -444,12 +451,14 @@ function toDomainEvent(
     tieStop: event.tieStop,
     lyrics: sortedLyrics(event.lyrics),
     ...(event.fermata !== undefined ? { fermata: { placements: [...event.fermata.placements] } } : {}),
+    ...(event.writtenStaff !== undefined ? { writtenStaff: event.writtenStaff } : {}),
     ...(event.chordTones !== undefined && event.chordTones.length > 0
       ? {
           chordTones: event.chordTones.map((t) => ({
             pitch: { step: t.pitch.step, alter: t.pitch.alter, octave: t.pitch.octave },
             tieStart: t.tieStart,
             tieStop: t.tieStop,
+            ...(t.writtenStaff !== undefined ? { writtenStaff: t.writtenStaff } : {}),
           })),
         }
       : {}),
@@ -683,7 +692,7 @@ function gridTimesOf(parts: RawPart[]): (TimeSignature | null)[] {
       for (const t of m.times) {
         if (t.senzaMisura === true) continue;
         try {
-          current = parseTimeSignature(t.beats, t.beatType);
+          current = timeOf(t);
           any = true;
         } catch {
           // An invalid time is reported where the part is built.

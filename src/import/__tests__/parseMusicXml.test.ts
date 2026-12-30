@@ -157,9 +157,12 @@ describe('parseMusicXml: key and time', () => {
     const t = (inner: string): RawMeasure => firstMeasure(singlePart(measureXml('1', `<attributes><divisions>1</divisions><time>${inner}</time></attributes>` + noteXml())));
     expect(t('<beats>3</beats>').times[0]).toMatchObject({ beats: 3, beatType: null });
     expect(t('<beat-type>8</beat-type>').times[0]).toMatchObject({ beats: null, beatType: 8 });
-    expect(t('<beats>3+2</beats><beat-type>8</beat-type>').times[0]).toMatchObject({ beats: null, beatType: 8 });
+    // D5: an additive or composite meter that can be read gives its whole length and its beat groups; one that cannot stays null.
+    expect(t('<beats>3+2</beats><beat-type>8</beat-type>').times[0]).toMatchObject({ beats: 5, beatType: 8, additive: { groups: [3, 2], label: '3+2/8' } });
+    expect(t('<beats>3+x</beats><beat-type>8</beat-type>').times[0]).toMatchObject({ beats: null, beatType: null, unsupportedMeter: { kind: 'additive' } });
     expect(t('<senza-misura/>').times[0]).toMatchObject({ beats: null, beatType: null });
-    expect(t('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>4</beat-type>').times[0]).toMatchObject({ beats: null, beatType: null });
+    expect(t('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>4</beat-type>').times[0]).toMatchObject({ beats: 5, beatType: 4, additive: { groups: [1, 1, 1, 1, 1] } });
+    expect(t('<beats>3</beats><beat-type>4</beat-type><beats>2</beats><beat-type>x</beat-type>').times[0]).toMatchObject({ beats: null, beatType: null, unsupportedMeter: { kind: 'mixed' } });
   });
 
   it('time after the first event -> UNSUPPORTED_NOTATION', () => {

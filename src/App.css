@@ -328,6 +328,25 @@ h3 {
   min-height: 1.5rem;
 }
 
+.import__progress {
+  display: block;
+  width: min(100%, 22rem);
+  height: 0.5rem;
+  margin-block: 0.25rem;
+  accent-color: var(--accent, currentColor);
+}
+
+/* A note that the import recovered from something (an unreadable text encoding): visible, but not an error. */
+.import__warning {
+  border-left: 4px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  margin-block: 0.25rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text-muted) 12%, var(--surface));
+  overflow-wrap: anywhere;
+}
+
 .import__error {
   background: color-mix(in srgb, var(--s) 14%, var(--surface));
   border-left: 4px solid var(--s);

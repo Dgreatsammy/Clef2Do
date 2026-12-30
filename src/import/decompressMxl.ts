@@ -1,6 +1,6 @@
 // Stage 2: MXL decompression (task 3.2; Req 3). Hand-written ZIP directory reader plus the
 // native DecompressionStream('deflate-raw'). Archives are untrusted input (C10).
-import { crc32 } from './crc32.ts';
+import { CRC32_INIT, crc32Finish, crc32Update } from './crc32.ts';
 import { ImportError } from './errors.ts';
 import { findDescendant, hasParserError } from './xmlDom.ts';
 
@@ -154,8 +154,17 @@ function noDecompression(): ImportError {
   );
 }
 
-/** Extracts one entry. `budget.used` accumulates output bytes across the whole archive. */
-async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: number }): Promise<Uint8Array> {
+/** The bytes of one unpacked entry, as the pieces the decompressor produced (never joined into one buffer). */
+interface Unpacked {
+  chunks: Uint8Array[];
+}
+
+/**
+ * Extracts one entry. `budget.used` accumulates output bytes across the whole archive. The output stays in the chunks the
+ * decompressor produced, and its CRC-32 is checked as they arrive, so a large document is held once, not copied into a
+ * second buffer for the check and again for the text.
+ */
+async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: number }): Promise<Unpacked> {
   const length = bytes.byteLength;
   const view = new DataView(bytes.buffer, bytes.byteOffset, length);
   // Cheap early rejection on the declared size. The produced byte count stays authoritative.
@@ -176,9 +185,8 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
     if (entry.compressedSize !== entry.uncompressedSize) throw corrupt();
     budget.used += entry.compressedSize;
     if (budget.used > MAX_OUTPUT_BYTES) throw tooBig();
-    const stored = compressed.slice();
-    if (crc32(stored) !== entry.crc) throw checksumMismatch();
-    return stored;
+    if (crc32Finish(crc32Update(CRC32_INIT, compressed)) !== entry.crc) throw checksumMismatch();
+    return { chunks: [compressed] };
   }
 
   let stream: DecompressionStream;
@@ -200,6 +208,7 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
   })().catch(() => undefined);
 
   const chunks: Uint8Array[] = [];
+  let crc = CRC32_INIT;
   let produced = 0;
   let overflow = false;
   let failed = false;
@@ -213,6 +222,7 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
         overflow = true;
         break;
       }
+      crc = crc32Update(crc, value);
       chunks.push(value);
     }
   } catch {
@@ -225,14 +235,8 @@ async function extract(bytes: Uint8Array, entry: ZipEntry, budget: { used: numbe
   await feed;
   if (overflow) throw tooBig();
   if (failed || produced !== entry.uncompressedSize) throw corrupt();
-  const out = new Uint8Array(produced);
-  let offset = 0;
-  for (const c of chunks) {
-    out.set(c, offset);
-    offset += c.byteLength;
-  }
-  if (crc32(out) !== entry.crc) throw checksumMismatch();
-  return out;
+  if (crc32Finish(crc) !== entry.crc) throw checksumMismatch();
+  return { chunks };
 }
 
 /** Labels used to resolve the declared encoding of a document without a byte-order mark. */
@@ -248,27 +252,69 @@ export interface DecodedDocument {
   warning?: string;
 }
 
+/** Advice added to every encoding warning: the fix is in the notation program, not in Clef2Do. */
+const SAVE_AS_UTF8 = 'If they do, save the score as UTF-8 from your notation program and import it again.';
+
+const HEAD_BYTES = 512;
+
+/** Encodings (as TextDecoder names them) that give one character per byte. */
+const SINGLE_BYTE = /^(windows-125\d|iso-8859-\d+|ibm866|koi8-[ru]|macintosh|x-mac-cyrillic)$/;
+
+/** True when the bytes are valid UTF-8 and at least one character takes more than one byte (so they are not plain ASCII). */
+function hasMultibyteUtf8(chunks: Uint8Array[]): boolean {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let high = false;
+  try {
+    chunks.forEach((chunk, i) => {
+      if (!high) high = chunk.some((b) => b >= 0x80);
+      decoder.decode(chunk, { stream: i < chunks.length - 1 });
+    });
+  } catch {
+    return false;
+  }
+  return high;
+}
+
+/** A copy of the first bytes of the chunks, enough to see a byte-order mark and the XML declaration. */
+function headOf(chunks: Uint8Array[]): Uint8Array {
+  const head = new Uint8Array(HEAD_BYTES);
+  let n = 0;
+  for (const c of chunks) {
+    if (n >= HEAD_BYTES) break;
+    const take = Math.min(c.byteLength, HEAD_BYTES - n);
+    head.set(c.subarray(0, take), n);
+    n += take;
+  }
+  return head.subarray(0, n);
+}
+
 /**
- * Decodes document bytes to a string, honouring BOMs and the XML declaration (Req 3.8). Strict (the .mxl route): an
- * unknown label or bytes invalid in the declared encoding throw XML_MALFORMED. Lenient (a plain .xml file, D3): an
- * unknown label falls back to UTF-8 with a warning, and invalid bytes become U+FFFD, as a UTF-8 read always did.
+ * Decodes a document held as chunks to a string, honouring BOMs and the XML declaration (Req 3.8). The chunks are decoded as
+ * they are (no joined copy of the bytes); `release` drops each one once it has been read, for a large document the
+ * caller no longer needs. Strict (the .mxl route): an unknown label or bytes invalid in the declared encoding throw
+ * XML_MALFORMED. Lenient (a plain .xml file, D3): an unknown label falls back to UTF-8 with a warning, and invalid
+ * bytes become U+FFFD, also with a warning, because accented letters may then look wrong. A correctly decoded file has none.
  */
-export function decodeXmlBytes(bytes: Uint8Array, what: string, lenient: boolean): DecodedDocument {
+export function decodeXmlChunks(chunks: Uint8Array[], what: string, lenient: boolean, release = false): DecodedDocument {
+  const head = headOf(chunks);
   let label: string;
-  let start = 0;
+  let skip = 0;
   let rewriteDeclaration = false;
   let warning: string | undefined;
-  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+  let declared = false;
+  if (head.length >= 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) {
     label = 'utf-8';
-    start = 3;
-  } else if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    skip = 3;
+  } else if (head.length >= 2 && head[0] === 0xff && head[1] === 0xfe) {
     label = 'utf-16le';
-    start = 2;
-  } else if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    skip = 2;
+  } else if (head.length >= 2 && head[0] === 0xfe && head[1] === 0xff) {
     label = 'utf-16be';
-    start = 2;
+    skip = 2;
   } else {
-    label = declaredEncoding(bytes) ?? 'utf-8';
+    const named = declaredEncoding(head);
+    declared = named !== null;
+    label = named ?? 'utf-8';
     // Without a BOM a document cannot be UTF-16 if its declaration was readable as ASCII,
     // so the declaration is wrong: read the bytes as UTF-8 and correct the declaration.
     if (/^utf-?16(le|be)?$/i.test(label)) {
@@ -276,34 +322,75 @@ export function decodeXmlBytes(bytes: Uint8Array, what: string, lenient: boolean
       rewriteDeclaration = true;
     }
   }
-  let decoder: TextDecoder;
+  let known = true;
   try {
-    decoder = new TextDecoder(label, { fatal: !lenient });
+    new TextDecoder(label);
   } catch {
+    known = false;
     if (!lenient) {
       throw new ImportError(
         'XML_MALFORMED',
         `The ${what} declares an unknown text encoding ("${label.slice(0, 30)}"), so it cannot be read.`,
       );
     }
-    warning = `The ${what} declares a text encoding this browser cannot read ("${label.slice(0, 30)}"). It was read as UTF-8, so accented letters may look wrong.`;
-    decoder = new TextDecoder('utf-8');
+    warning = `This file declares a text encoding that this browser cannot read ("${label.slice(0, 30)}"). It was read as UTF-8, so some accented letters may look wrong. ${SAVE_AS_UTF8}`;
     rewriteDeclaration = true;
   }
-  let text: string;
+  let readLabel = known ? label : 'utf-8';
+  // A lenient read of a file that declares a single-byte encoding but whose bytes are valid UTF-8 with accented letters
+  // was written as UTF-8 with a wrong declaration (a plain .xml was always read as UTF-8 before D3): read it as UTF-8.
+  if (known && lenient && skip === 0 && SINGLE_BYTE.test(new TextDecoder(label).encoding) && hasMultibyteUtf8(chunks)) {
+    warning = `This file declares the text encoding "${label.slice(0, 30)}", but its text is valid UTF-8 with accented letters, so it was read as UTF-8. If letters look wrong, save the score as UTF-8 from your notation program and import it again.`;
+    readLabel = 'utf-8';
+    rewriteDeclaration = true;
+  }
+
+  const decodeAll = (fatal: boolean, consume: boolean): { pieces: string[]; encoding: string } => {
+    const decoder = new TextDecoder(readLabel, { fatal });
+    const pieces: string[] = [];
+    let toSkip = skip;
+    chunks.forEach((chunk, i) => {
+      let c = chunk;
+      if (toSkip > 0) {
+        const cut = Math.min(toSkip, c.byteLength);
+        c = c.subarray(cut);
+        toSkip -= cut;
+      }
+      pieces.push(decoder.decode(c, { stream: i < chunks.length - 1 }));
+      if (consume) chunks[i] = new Uint8Array(0);
+    });
+    if (chunks.length === 0) pieces.push(decoder.decode());
+    return { pieces, encoding: decoder.encoding };
+  };
+
+  let decoded: { pieces: string[]; encoding: string };
   try {
-    text = decoder.decode(bytes.subarray(start));
+    // A strict read, or the first try of a lenient one: invalid bytes throw. Only a strict read may drop the chunks as it goes.
+    decoded = decodeAll(true, release && !lenient);
   } catch {
-    throw new ImportError('XML_MALFORMED', `The ${what} contains text that is not valid in its declared encoding.`);
+    if (!lenient) throw new ImportError('XML_MALFORMED', `The ${what} contains text that is not valid in its declared encoding.`);
+    // A lenient read keeps going with U+FFFD for the bytes that are not valid, and says so.
+    decoded = decodeAll(false, false);
+    const where = declared ? `its declared text encoding ("${readLabel.slice(0, 30)}")` : readLabel.toUpperCase();
+    warning ??= `Some characters in this file are not valid in ${where}, so they were replaced and some accented letters may look wrong. ${SAVE_AS_UTF8}`;
   }
-  if (decoder.encoding !== 'utf-8' || rewriteDeclaration) {
-    text = text.replace(/^(\s*<\?xml[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/, '$1$2UTF-8$2');
+  const pieces = decoded.pieces;
+  // The declaration is in the first pieces; join them until it cannot be cut in two.
+  while (pieces.length > 1 && (pieces[0] as string).length < HEAD_BYTES) pieces.splice(0, 2, (pieces[0] as string) + (pieces[1] as string));
+  if (pieces.length > 0 && (decoded.encoding !== 'utf-8' || rewriteDeclaration)) {
+    pieces[0] = (pieces[0] as string).replace(/^(\s*<\?xml[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/, '$1$2UTF-8$2');
   }
+  const text = pieces.length === 1 ? (pieces[0] as string) : pieces.join('');
   return warning === undefined ? { text } : { text, warning };
 }
 
-function decodeDocument(bytes: Uint8Array, what: string): string {
-  return decodeXmlBytes(bytes, what, false).text;
+/** The same for a document held in one buffer (a plain .xml or .musicxml file, D3). */
+export function decodeXmlBytes(bytes: Uint8Array, what: string, lenient: boolean): DecodedDocument {
+  return decodeXmlChunks([bytes], what, lenient);
+}
+
+function decodeDocument(unpacked: Unpacked, what: string): string {
+  return decodeXmlChunks(unpacked.chunks, what, false, true).text;
 }
 
 /**

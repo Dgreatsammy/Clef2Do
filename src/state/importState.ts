@@ -37,11 +37,16 @@ export interface ImportState {
   /** The source of the score now in `score`; unlike `source`, a pending or failed import does not change it. */
   loadedSource: ImportSource | null;
   requestId: number;
+  /**
+   * Plain-language notes about how the score now in `score` was read, shown only when the import had to recover from
+   * something (a text encoding that could not be honoured). Absent when there is nothing to say; replaced by each new success.
+   */
+  warnings?: string[];
 }
 
 export type ImportAction =
   | { type: 'start'; requestId: number; source: ImportSource }
-  | { type: 'success'; requestId: number; score: Score; view: ScoreView }
+  | { type: 'success'; requestId: number; score: Score; view: ScoreView; warnings?: string[] }
   | { type: 'failure'; requestId: number; error: { code: ImportErrorCode; message: string } };
 
 export const initialImportState: ImportState = {
@@ -60,7 +65,7 @@ const GUIDANCE_DAMAGED =
 const GUIDANCE_BAR =
   'A bar in this file is shorter or longer than its time signature, so its timing cannot be read with certainty. If it is a pickup (the music starts part-way through a bar), mark it as a pickup in your notation program. Otherwise complete the bar with rests. Then export the file again.';
 const GUIDANCE_UNSUPPORTED =
-  'This version reads chords, grace notes, transposing parts, up to two staves in a part and up to four voices on one staff. It does not read unpitched (percussion) notes, more than two staves in a part, a voice that moves between staves, a change of transposition, non-traditional keys, unusual chord notation, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
+  'This version reads chords, grace notes, transposing parts, up to two staves in a part, up to four voices on one staff, and voices and chords that cross between the two staves of a part. It does not read unpitched (percussion) notes, more than two staves in a part, a change of transposition, non-traditional keys, unusual chord notation, or hidden notes on a shared staff (on a one-voice staff they are read as ordinary notes). Simplify the score or export a simpler version.';
 const GUIDANCE_PDF =
   'Convert the PDF to MusicXML on your own computer with Audiveris, a free music-recognition program, then import the MusicXML file here.';
 const GUIDANCE_LOAD = 'Check your connection and reload the page.';
@@ -111,14 +116,19 @@ export function importReducer(state: ImportState, action: ImportAction): ImportS
       return { ...state, status: 'loading', error: null, source: action.source, requestId: action.requestId };
     case 'success':
       if (action.requestId !== state.requestId || state.status !== 'loading') return state;
-      return {
-        ...state,
-        status: 'loaded',
-        score: action.score,
-        view: action.view,
-        error: null,
-        loadedSource: state.source,
-      };
+      {
+        const { warnings: _previous, ...rest } = state;
+        void _previous;
+        return {
+          ...rest,
+          status: 'loaded',
+          score: action.score,
+          view: action.view,
+          error: null,
+          loadedSource: state.source,
+          ...(action.warnings !== undefined && action.warnings.length > 0 ? { warnings: action.warnings } : {}),
+        };
+      }
     case 'failure':
       if (action.requestId !== state.requestId || state.status !== 'loading') return state;
       return {
@@ -137,11 +147,12 @@ export function importReducer(state: ImportState, action: ImportAction): ImportS
  * Text for the polite live region. Empty in the error state: the role="alert" box announces
  * the failure, and repeating it here would make screen readers say it twice.
  */
-export function liveStatusText(status: ImportState['status'], source: ImportSource | null): string {
+export function liveStatusText(status: ImportState['status'], source: ImportSource | null, progress: string | null = null): string {
   const label = source?.label ?? 'score';
   switch (status) {
     case 'loading':
-      return `Loading ${label}…`;
+      // `progress` names the step of a long import (for example "Reading the parts (3 of 12)…"); a quick import has none.
+      return progress === null ? `Loading ${label}…` : `Loading ${label}… ${progress}`;
     case 'loaded':
       return `Loaded ${label}.`;
     case 'error':

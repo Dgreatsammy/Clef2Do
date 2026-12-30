@@ -25,6 +25,13 @@ export interface RawChordTone {
   pitch: RawPitch;
   tieStart: boolean;
   tieStop: boolean;
+  /**
+   * The 1-based staff the file writes this tone on, present only when it differs from the staff of the note that
+   * starts the chord (a cross-staff chord). splitVoices replaces it with `writtenStaff`, relative to the voice's staff.
+   */
+  staff?: number;
+  /** The staff the file writes this tone on, set by splitVoices only when it is not the staff of the part the chord ends up in. */
+  writtenStaff?: number;
 }
 
 /**
@@ -55,6 +62,11 @@ export interface RawNote {
   chordTones?: RawChordTone[];
   /** Fermata on the note, or on any tone of its chord (D-055). Annotation only. */
   fermata?: RawFermata;
+  /**
+   * The 1-based staff the file writes this note on, set by splitVoices only when it is not the home staff of its voice
+   * (the staff with most of its notes; cross-staff notation: a voice that moves between staves). Absent otherwise.
+   */
+  writtenStaff?: number;
 }
 
 export interface RawRest {
@@ -74,6 +86,8 @@ export interface RawRest {
   implied?: true;
   /** True when the rest is written `<rest measure="yes"/>` (a whole-measure rest, D-069). Absent (never false) otherwise. */
   measureRest?: true;
+  /** As on RawNote: the staff the file writes this rest on, only when it is not the home staff of its voice (see RawNote). */
+  writtenStaff?: number;
   /** Fermata on the rest (D-055). Annotation only. */
   fermata?: RawFermata;
 }
@@ -130,8 +144,17 @@ export interface RawTime {
   eventIndex: number;
   /** True when the <time> is <senza-misura/> (no fixed metre), which is not supported. Absent otherwise. */
   senzaMisura?: true;
-  /** The meter as written, set when <beats> is additive (3+2) or the <time> holds several beats/beat-type pairs, for the error message. */
-  unsupportedMeter?: { kind: 'additive' | 'mixed'; text: string };
+  /**
+   * Set when <beats> is additive (3+2) or the <time> holds several beats/beat-type pairs and the meter can be read (D5):
+   * `beats` and `beatType` are then the whole measure (3+2/8 gives 5 and 8), and `groups` the beat groups in units of
+   * 1/beatType. The label is the meter as written.
+   */
+  additive?: { groups: number[]; label: string };
+  /**
+   * The meter as written, set when <beats> is additive (3+2) or the <time> holds several beats/beat-type pairs and it
+   * cannot be read, for the error message. `reason` says why.
+   */
+  unsupportedMeter?: { kind: 'additive' | 'mixed'; text: string; reason?: string };
 }
 
 /** A <barline> of a measure, recorded verbatim (D-055). Never changes durations or events. */
