@@ -2,6 +2,7 @@
 // A level is a gain multiplier on the part's output, relative to the loudness every score had before dynamics were read: 1.0 is
 // that loudness (forte), so a score without markings is unchanged. Nothing here touches a pitch, a duration or a unit of ACAPELLA.
 import type { DynamicMark } from '../music/types.ts';
+import type { InstrumentId } from './types.ts';
 
 /** Gain of each marking relative to the nominal level (forte = 1). Louder than ff is held at the cap so four parts cannot clip. */
 export const DYNAMIC_GAIN: Readonly<Record<string, number>> = {
@@ -21,8 +22,11 @@ export const DYNAMIC_GAIN: Readonly<Record<string, number>> = {
 export const GAIN_CAP = 1.15;
 /** Lowest gain a percentage or a diminuendo reaches. */
 export const GAIN_FLOOR = 0.2;
-/** The level before the first marking of a part that has markings (mezzo forte, as most players read it). */
-export const START_LEVEL = 0.8;
+/**
+ * The level before the first marking of a part that has markings: the neutral level, the one a part with no markings plays at, so a
+ * marked part and an unmarked part are balanced until a real marking appears (D-111). It is never a guess such as mezzo forte.
+ */
+export const START_LEVEL = 1;
 /** A crescendo or diminuendo with no mark at its end changes the level by this factor. */
 export const WEDGE_STEP = 1.25;
 /** How far after the end of a wedge (in beats) a marking still counts as the level the wedge was heading for. */
@@ -49,7 +53,7 @@ export interface DynamicsCurve {
   levelAt(beat: number): number;
   /** The peak gain of an accent that falls on `beat` (sf, sfz, fp, ...), or undefined. */
   accentAt(beat: number): number | undefined;
-  /** Wedges that never stopped, and stops with no wedge: ignored. */
+  /** Wedges that never stopped (closed without effect), and stops with no wedge: ignored. */
   unbalanced: number;
 }
 
@@ -62,11 +66,14 @@ export interface PlacedDynamic {
 /**
  * Builds the curve of one part from its markings in written order. Returns null when the part has none (it then plays at its
  * nominal level, as before). Wedges interpolate linearly from the level where they start to the level of the marking that
- * follows their end (within one beat, and going the way the wedge goes), else one step louder or softer.
+ * follows their end (within one beat, and going the way the wedge goes), else one step louder or softer. A wedge that never stops is
+ * closed, with no effect, at the next level mark, the next wedge start or the end of the part.
  */
 export function buildCurve(marks: readonly PlacedDynamic[]): DynamicsCurve | null {
   if (marks.length === 0) return null;
-  const sorted = marks.map((m, i) => ({ m, i })).sort((a, b) => a.m.at - b.m.at || a.i - b.i).map((x) => x.m);
+  // At one position a wedge stop goes first, so the mark written beside it is read as the level the wedge was heading for.
+  const rank = (m: DynamicMark): number => (m.kind === 'wedge' && m.wedge === 'stop' ? 0 : 1);
+  const sorted = marks.map((m, i) => ({ m, i })).sort((a, b) => a.m.at - b.m.at || rank(a.m.mark) - rank(b.m.mark) || a.i - b.i).map((x) => x.m);
   const keys: Key[] = [];
   const accents: { at: number; peak: number }[] = [];
   const open = new Map<number, { level: number; dir: 1 | -1 }>();
@@ -81,9 +88,11 @@ export function buildCurve(marks: readonly PlacedDynamic[]): DynamicsCurve | nul
     return null;
   };
   const setLevel = (at: number, level: number): void => {
-    // Inside a wedge a marking is a waypoint: the level moves to it, then keeps going the way the wedge was going.
-    keys.push({ at, level, ramp: open.size > 0 });
-    for (const [n, w] of open) open.set(n, { ...w, level });
+    // A level mark steps to its level. A wedge still open here never got a stop: it ends at this mark, with no effect of its own, so
+    // this mark and every later one sound as written instead of gliding.
+    unbalanced += open.size;
+    open.clear();
+    keys.push({ at, level, ramp: false });
     current = level;
   };
   sorted.forEach((placed, i) => {
@@ -110,7 +119,9 @@ export function buildCurve(marks: readonly PlacedDynamic[]): DynamicsCurve | nul
         current = target;
         return;
       }
-      if (open.has(mark.number)) return;
+      // A wedge that starts while another is open closes it (it never got a stop; no effect of its own).
+      unbalanced += open.size;
+      open.clear();
       keys.push({ at, level: current, ramp: false });
       open.set(mark.number, { level: current, dir: mark.wedge === 'crescendo' ? 1 : -1 });
       return;
@@ -122,7 +133,7 @@ export function buildCurve(marks: readonly PlacedDynamic[]): DynamicsCurve | nul
     // sf, sfz and the like are accents on one note, not a new level; fp and sfp leave piano behind.
     if (level !== null && !(ACCENT_MARKS.has(name) && name !== 'sfp')) setLevel(at, level);
   });
-  // A wedge still open at the end of the part is dropped: its start key is a step to the level already in force.
+  // A wedge still open at the end of the part is closed there with no effect: its start key is a step to the level already in force.
   unbalanced += open.size;
   const levelAt = (beat: number): number => {
     let low = 0;
@@ -183,4 +194,22 @@ export function writeNoteDynamics(param: GainParam, note: NoteDynamics, startTim
     param.setValueAtTime(start, startTime);
   }
   if (note.gainEnd !== undefined && end > startTime) param.linearRampToValueAtTime(stop, end);
+}
+
+/** Staccato sounds this fraction of the written length, never going under STACCATO_FLOOR seconds (a note already shorter is left alone). */
+export const STACCATO_FRACTION = 0.5;
+export const STACCATO_FLOOR = 0.08;
+
+/** The voices that follow slurs and staccato (D-111 item 7). Choir Voice and ACAPELLA never do. */
+export const shapesLength = (instrument: InstrumentId): boolean => instrument === 'default' || instrument === 'pipe-organ';
+
+/**
+ * The sounding length of a scheduled note for `instrument`: a slurred note gets back the gap the scheduler cut (legato), a staccato
+ * note sounds part of its length. Playback only; the written length never changes. Other voices get `duration` unchanged.
+ */
+export function soundingDuration(note: { duration: number; legato?: true; gapCut?: number; staccato?: true }, instrument: InstrumentId): number {
+  if (!shapesLength(instrument)) return note.duration;
+  let duration = note.duration + (note.legato === true ? (note.gapCut ?? 0) : 0);
+  if (note.staccato === true && duration > STACCATO_FLOOR) duration = Math.max(STACCATO_FLOOR, duration * STACCATO_FRACTION);
+  return duration;
 }

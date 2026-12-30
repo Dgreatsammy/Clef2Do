@@ -2,7 +2,7 @@
 // Load this module only through `await import('./audio/engine.ts')` when Play is first pressed.
 // It uses the AudioContext it is given (created and resumed in the click handler, see context.ts),
 // a master gain and one gain node per part, and runs the lookahead scheduler against the audio clock.
-import { writeNoteDynamics } from './dynamics.ts';
+import { shapesLength, soundingDuration, writeNoteDynamics } from './dynamics.ts';
 import { partGains } from './mix.ts';
 import { createScheduler } from './scheduler.ts';
 import { playOrganNote } from './organ.ts';
@@ -32,9 +32,6 @@ const MAX_REBUFFERS = 4;
 const REBUFFER_WINDOW_MS = 15000;
 
 const MASTER_GAIN = 0.8;
-/** Staccato sounds this fraction of the written length (never less than the whole note when it is under STACCATO_FLOOR seconds). Playback only (D-111). */
-const STACCATO_FRACTION = 0.5;
-const STACCATO_FLOOR = 0.08;
 /** Time constant of the gain ramp when the mix changes. */
 const MIX_RAMP = 0.02;
 
@@ -53,6 +50,8 @@ export function createEngine(context: AudioContext): PlaybackEngine {
   /** One gain per part after its mix gain, present only for a score with written dynamics (D-111); the mixer, solo and My Part act before it. */
   let dynNodes: GainNode[] = [];
   let followDynamics = true;
+  /** Per part, the recent notes with written dynamics (the one that last ended and those not yet ended), so the setting can take effect at once. */
+  let dynNotes: ScheduledNote[][] = [];
   /** True until the first mix is applied to the current part nodes; that one is set without a ramp. */
   let nodesFresh = true;
   let scheduler: Scheduler | null = null;
@@ -102,13 +101,49 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     for (const handle of handles) handle.stop(now);
     handles = [];
     for (const node of dynNodes) node.gain.cancelScheduledValues(now);
+    dynNotes = [];
   }
 
   /** The note's written dynamics on its part's dynamics gain. Every instrument, ACAPELLA included, is shaped here and never in its own sound. */
   function applyDynamics(note: ScheduledNote): void {
     const node = dynNodes[note.partIndex];
-    if (node === undefined || note.gain === undefined || !followDynamics) return;
-    writeNoteDynamics(node.gain, { gain: note.gain, ...(note.gainEnd !== undefined ? { gainEnd: note.gainEnd } : {}), ...(note.accent !== undefined ? { accent: note.accent } : {}) }, note.startTime, note.duration);
+    if (node === undefined || note.gain === undefined) return;
+    // Remembered even when the setting is off, so turning it on can shape the notes that are already scheduled.
+    const list = (dynNotes[note.partIndex] ??= []);
+    const now = ctx?.currentTime ?? 0;
+    list.push(note);
+    while (list.length > 1 && (list[1] as ScheduledNote).startTime + (list[1] as ScheduledNote).duration <= now) list.shift();
+    if (followDynamics) writeNote(node, note);
+  }
+
+  function writeNote(node: GainNode, note: ScheduledNote): void {
+    writeNoteDynamics(node.gain, { gain: note.gain as number, ...(note.gainEnd !== undefined ? { gainEnd: note.gainEnd } : {}), ...(note.accent !== undefined ? { accent: note.accent } : {}) }, note.startTime, note.duration);
+  }
+
+  /** Turning the setting on while playing: the level now (a note under way, or the last one's end), then every scheduled note. */
+  function resumeDynamics(now: number): void {
+    dynNodes.forEach((node, index) => {
+      node.gain.cancelScheduledValues(now);
+      let level: number | null = null;
+      for (const note of dynNotes[index] ?? []) {
+        const end = note.startTime + note.duration;
+        const from = note.gain as number;
+        const to = note.gainEnd ?? from;
+        if (end <= now) {
+          level = to;
+        } else if (note.startTime <= now) {
+          level = from + (to - from) * ((now - note.startTime) / (end - note.startTime));
+          node.gain.setTargetAtTime(level, now, MIX_RAMP);
+          if (note.gainEnd !== undefined) node.gain.linearRampToValueAtTime(to, end);
+          level = null;
+        } else {
+          if (level !== null) node.gain.setTargetAtTime(level, now, MIX_RAMP);
+          level = null;
+          writeNote(node, note);
+        }
+      }
+      if (level !== null) node.gain.setTargetAtTime(level, now, MIX_RAMP);
+    });
   }
 
   function schedule(note: ScheduledNote): void {
@@ -117,12 +152,10 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     const now = ctx.currentTime;
     handles = handles.filter((h) => h.endTime > now);
     applyDynamics(note);
-    if (instrument !== RECORDED && (note.legato === true || note.staccato === true)) {
-      // Slurs and staccato shape only the sounding length (never the written one, never ACAPELLA's units): a slurred note keeps the
-      // gap the scheduler cut for a repeated note, a staccato note sounds part of its length.
-      let duration = note.duration + (note.legato === true ? (note.gapCut ?? 0) : 0);
-      if (note.staccato === true && duration > STACCATO_FLOOR) duration = Math.max(STACCATO_FLOOR, duration * STACCATO_FRACTION);
-      note = { ...note, duration };
+    if (shapesLength(instrument) && (note.legato === true || note.staccato === true)) {
+      // Slurs and staccato shape only the sounding length of Synth and Pipe Organ (D-111 item 7), never the written one, never
+      // Choir Voice, never ACAPELLA's units.
+      note = { ...note, duration: soundingDuration(note, instrument) };
     }
     if (instrument === RECORDED) {
       // Only the recorded voice may sound here. A note it cannot play is left silent, never played by another instrument.
@@ -168,6 +201,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     for (const node of dynNodes) node.disconnect();
     partNodes = [];
     dynNodes = [];
+    dynNotes = [];
     for (let i = 0; i < partCount; i++) partNodes.push(ctx.createGain());
     if (timeline?.dynamics === true) {
       // Created after the part gains, so a score without dynamics has exactly the nodes it always had.
@@ -480,8 +514,13 @@ export function createEngine(context: AudioContext): PlaybackEngine {
     setFollowDynamics(on: boolean): void {
       if (on === followDynamics) return;
       followDynamics = on;
-      // Off: the part levels return to nominal at once. On: the next notes set their levels as they are scheduled.
+      // Off: the part levels return to nominal at once. On: the level now and every note already scheduled (the look-ahead) are set at
+      // once; later notes set theirs as they are scheduled.
       const now = ctx?.currentTime ?? 0;
+      if (on) {
+        resumeDynamics(now);
+        return;
+      }
       for (const node of dynNodes) {
         node.gain.cancelScheduledValues(now);
         node.gain.setTargetAtTime(1, now, MIX_RAMP);
@@ -589,6 +628,7 @@ export function createEngine(context: AudioContext): PlaybackEngine {
       master = null;
       partNodes = [];
       dynNodes = [];
+      dynNotes = [];
       if (closing !== null) void closing.close().catch(() => undefined);
     },
   };

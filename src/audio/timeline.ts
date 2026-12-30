@@ -244,7 +244,10 @@ export function buildTimeline(score: Score, options: TimelineOptions = {}): Time
 
   const timeline: Timeline = { parts, measureStartBeats, totalBeats: total, beatStarts };
   if (tempoMap !== undefined) timeline.tempoMap = tempoMap;
-  if (parts.some((p) => p.notes.some((n) => n.gain !== undefined))) timeline.dynamics = true;
+  // The setting and the gain nodes exist only when some note really sounds different from a score without markings: a level other than
+  // nominal, a change across the note, or an accent at its attack (a part marked only forte, or an accent sign that cannot rise, is not one).
+  const changes = (n: TimelineNote): boolean => n.accent !== undefined || n.gainEnd !== undefined || (n.gain !== undefined && Math.abs(n.gain - 1) > 1e-3);
+  if (parts.some((p) => p.notes.some(changes))) timeline.dynamics = true;
   // Only a score that navigates carries the order; a plain one keeps the exact shape it always had.
   if (navigated) {
     timeline.playOrder = order;
@@ -333,7 +336,8 @@ function placeNote(
       target = joined.note;
       target.lengthBeats += lengthBeats;
       // The tied note now ends with this piece: its dynamics end there, its slur and staccato are the last piece's.
-      delete target.staccato;
+      if (marking.staccato) target.staccato = true;
+      else delete target.staccato;
       if (target.gain !== undefined) {
         const end = marking.gainEnd ?? marking.gain;
         if (end !== undefined && Math.abs(end - target.gain) > 1e-3) target.gainEnd = end;

@@ -35,9 +35,10 @@ const MIN_RATE = MIN_TEMPO / 2;
 const MAX_RATE = MAX_TEMPO * 2;
 
 /**
- * `userBpm` is the tempo control. With no map, or one point, it is the tempo itself. With several points the control
- * scales the whole map: the score's first tempo (rounded, `defaultTempoOf`) runs at `userBpm` and every other tempo keeps its
- * ratio to it.
+ * `userBpm` is the tempo control. With no map, or one point, it is the tempo itself. With several points the control scales the
+ * whole map so that the first tempo plays at exactly the control's value (what the control shows is what the first section runs at,
+ * at its limits too) and every other tempo keeps its ratio to the first. A first tempo of 53.5 therefore opens at the control's 54,
+ * as a score with one tempo does. Later tempos are held to MIN_RATE..MAX_RATE only to guard against a silly speed.
  */
 export function createTimeMap(points: readonly TempoPoint[] | undefined, userBpm: number): TimeMap {
   if (points === undefined || points.length <= 1) {
@@ -50,9 +51,10 @@ export function createTimeMap(points: readonly TempoPoint[] | undefined, userBpm
       nextChange: () => Number.POSITIVE_INFINITY,
     };
   }
-  const scale = userBpm / defaultTempoOf(points);
+  const first = (points[0] as TempoPoint).bpm;
+  const scale = first > 0 ? userBpm / first : 1;
   const starts = points.map((p) => p.beat);
-  const spbs = points.map((p) => 60 / Math.min(MAX_RATE, Math.max(MIN_RATE, p.bpm * scale)));
+  const spbs = points.map((p, i) => 60 / (i === 0 ? userBpm : Math.min(MAX_RATE, Math.max(MIN_RATE, p.bpm * scale))));
   // Index of the segment holding `beat`: the last point at or before it (the first segment also holds everything before it).
   const segmentAt = (beat: number): number => {
     let low = 0;

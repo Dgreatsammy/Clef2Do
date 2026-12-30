@@ -22,7 +22,7 @@ interface SkippedNotes {
   fermatas: number;
   /** Notes and rests inside a tuplet (<time-modification>); the staff view draws no bracket or number for them (D-073). */
   tuplets: number;
-  /** Tempo markings with a number that cannot be used, and dynamics that are not understood (D-111). Reported in a notice. */
+  /** Tempo markings with a number that cannot be used, and dynamics that are not understood (D-111). Counted in `Score.ignoredMarks`, not shown to the user; they are kept out of `skippedNotes`. */
   ignoredTempos: number;
   ignoredDynamics: number;
 }
