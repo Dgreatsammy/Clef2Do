@@ -99,8 +99,9 @@ function HelpPage({ onboardingOpen, onDismissOnboarding, onReopenOnboarding }: H
             a few measures, and change the key with the transpose control. You can also choose the instrument sound,
             including the Choir Voice prototype. A score that states its tempo opens at that tempo, and when it changes tempo
             the Tempo control scales all of the changes together. Written dynamics (p, f, crescendo) shape the loudness
-            unless you turn off “Follow written dynamics”. Slurs and staccato change only how the notes sound, never their
-            written lengths, and the sol-fa does not show them.
+            unless you turn off “Follow written dynamics”. A part plays at normal loudness until its first written dynamic, so a part
+            with markings and one without stay in balance, and a dynamic never changes another part. Slurs and staccato change only
+            how the notes sound in the Synth and Pipe Organ voices, never their written lengths, and the sol-fa does not show them.
           </p>
         </li>
         <li className="help__item">
