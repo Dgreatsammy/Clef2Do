@@ -1,0 +1,385 @@
+{
+ "note": "Reading of the cropped bars as currently held by the app. Bar numbers count from the first bar of the crop (1). Pitches are sounding pitches with the key signature and earlier accidentals in the bar already applied; 'F4' is F natural, 'F#4' F sharp, 'Fb4' F flat. Octave: C4 is middle C.",
+ "parts": [
+  {
+   "part": "Soprano",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "heav",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "Bb4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "en",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Soprano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "Ab4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "ring,",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "Ab4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "Ring",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "Bb4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "with",
+         "i": 3
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C5"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "the",
+         "i": 4
+        }
+       ],
+       "voice": 1,
+       "label": "Soprano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "Alto",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "Ab4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "heav",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "en",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Alto | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "F4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "ring,",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "F4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "Ring",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "E4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "with",
+         "i": 3
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "F4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "the",
+         "i": 4
+        }
+       ],
+       "voice": 1,
+       "label": "Alto | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "Tenor",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "Ab3"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "heav",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "Db4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "en",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Tenor | staff 1 | voice 1",
+       "clef": "treble (8vb: sounds an octave below written)"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "C4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "ring,",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "Ring",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "Db4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "with",
+         "i": 3
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "C4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "the",
+         "i": 4
+        }
+       ],
+       "voice": 1,
+       "label": "Tenor | staff 1 | voice 1",
+       "clef": "treble (8vb: sounds an octave below written)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "Bass",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "Eb3"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "heav",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "E3"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "en",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Bass | staff 1 | voice 1",
+       "clef": "bass"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "4 flats",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "F3"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "ring,",
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "F3"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "Ring",
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "G3"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "with",
+         "i": 3
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "Ab3"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": "the",
+         "i": 4
+        }
+       ],
+       "voice": 1,
+       "label": "Bass | staff 1 | voice 1",
+       "clef": "bass"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

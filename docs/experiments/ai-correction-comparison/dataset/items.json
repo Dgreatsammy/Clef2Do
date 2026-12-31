@@ -1,0 +1,551 @@
+[
+ {
+  "id": "CD-001",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB open score",
+   "naturals",
+   "flats",
+   "6/8"
+  ],
+  "crop": "images/crops/CD-001.png",
+  "crop_px": [
+   615,
+   696
+  ],
+  "page": "images/pages/levs-p1.png",
+  "page_px": [
+   1241,
+   973
+  ]
+ },
+ {
+  "id": "CD-002",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "key-signature accidental",
+   "grand staff"
+  ],
+  "crop": "images/crops/CD-002.png",
+  "crop_px": [
+   946,
+   327
+  ],
+  "page": "images/pages/wenceslas-p1.png",
+  "page_px": [
+   1241,
+   603
+  ]
+ },
+ {
+  "id": "CD-003",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "rests"
+  ],
+  "crop": "images/crops/CD-003.png",
+  "crop_px": [
+   529,
+   361
+  ],
+  "page": "images/pages/evening-p1.png",
+  "page_px": [
+   1241,
+   487
+  ]
+ },
+ {
+  "id": "CD-004",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "accidentals",
+   "voice 2 rest"
+  ],
+  "crop": "images/crops/CD-004.png",
+  "crop_px": [
+   834,
+   305
+  ],
+  "page": "images/pages/hark-p1.png",
+  "page_px": [
+   1241,
+   1008
+  ]
+ },
+ {
+  "id": "CD-005",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB open score",
+   "part identity",
+   "flats"
+  ],
+  "crop": "images/crops/CD-005.png",
+  "crop_px": [
+   547,
+   708
+  ],
+  "page": "images/pages/levs-p1.png",
+  "page_px": [
+   1241,
+   973
+  ]
+ },
+ {
+  "id": "CD-006",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "dotted notes",
+   "6/8",
+   "grand staff"
+  ],
+  "crop": "images/crops/CD-006.png",
+  "crop_px": [
+   716,
+   327
+  ],
+  "page": "images/pages/silent-p1.png",
+  "page_px": [
+   875,
+   772
+  ]
+ },
+ {
+  "id": "CD-007",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "ties",
+   "dotted notes",
+   "6/8"
+  ],
+  "crop": "images/crops/CD-007.png",
+  "crop_px": [
+   736,
+   189
+  ],
+  "page": "images/pages/whereyou-p1.png",
+  "page_px": [
+   875,
+   903
+  ]
+ },
+ {
+  "id": "CD-008",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "grand staff",
+   "key-signature accidental"
+  ],
+  "crop": "images/crops/CD-008.png",
+  "crop_px": [
+   851,
+   303
+  ],
+  "page": "images/pages/wenceslas-p1.png",
+  "page_px": [
+   1241,
+   603
+  ]
+ },
+ {
+  "id": "CD-009",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB open score",
+   "ties",
+   "accidentals",
+   "6/8"
+  ],
+  "crop": "images/crops/CD-009.png",
+  "crop_px": [
+   669,
+   692
+  ],
+  "page": "images/pages/levs-p1.png",
+  "page_px": [
+   1241,
+   973
+  ]
+ },
+ {
+  "id": "CD-010",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "key change",
+   "meter change",
+   "SATB closed score"
+  ],
+  "crop": "images/crops/CD-010.png",
+  "crop_px": [
+   725,
+   361
+  ],
+  "page": "images/pages/synth-p1.png",
+  "page_px": [
+   1241,
+   510
+  ]
+ },
+ {
+  "id": "CD-011",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "SATB closed score",
+   "rests",
+   "flats"
+  ],
+  "crop": "images/crops/CD-011.png",
+  "crop_px": [
+   651,
+   361
+  ],
+  "page": "images/pages/evening-p1.png",
+  "page_px": [
+   1241,
+   487
+  ]
+ },
+ {
+  "id": "CD-012",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "dotted notes",
+   "grand staff",
+   "flats",
+   "pickup bar"
+  ],
+  "crop": "images/crops/CD-012.png",
+  "crop_px": [
+   703,
+   327
+  ],
+  "page": "images/pages/amazing-p1.png",
+  "page_px": [
+   1241,
+   434
+  ]
+ },
+ {
+  "id": "CD-013",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "SATB open score",
+   "flats",
+   "6/8"
+  ],
+  "crop": "images/crops/CD-013.png",
+  "crop_px": [
+   614,
+   696
+  ],
+  "page": "images/pages/levs-p1.png",
+  "page_px": [
+   1241,
+   973
+  ]
+ },
+ {
+  "id": "CD-014",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "SATB closed score",
+   "ties"
+  ],
+  "crop": "images/crops/CD-014.png",
+  "crop_px": [
+   525,
+   320
+  ],
+  "page": "images/pages/hark-p1.png",
+  "page_px": [
+   1241,
+   1008
+  ]
+ },
+ {
+  "id": "CD-015",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "grand staff",
+   "flats",
+   "dotted notes"
+  ],
+  "crop": "images/crops/CD-015.png",
+  "crop_px": [
+   674,
+   303
+  ],
+  "page": "images/pages/amazing-p1.png",
+  "page_px": [
+   1241,
+   434
+  ]
+ },
+ {
+  "id": "CD-016",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "lyrics",
+   "flats",
+   "verse number"
+  ],
+  "crop": "images/crops/CD-016.png",
+  "crop_px": [
+   1321,
+   260
+  ],
+  "page": "images/pages/calvary-p1.png",
+  "page_px": [
+   875,
+   907
+  ]
+ },
+ {
+  "id": "CD-017",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "6/8",
+   "grand staff"
+  ],
+  "crop": "images/crops/CD-017.png",
+  "crop_px": [
+   586,
+   303
+  ],
+  "page": "images/pages/silent-p1.png",
+  "page_px": [
+   875,
+   772
+  ]
+ },
+ {
+  "id": "CD-018",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "dotted notes",
+   "octave"
+  ],
+  "crop": "images/crops/CD-018.png",
+  "crop_px": [
+   780,
+   361
+  ],
+  "page": "images/pages/evening-p1.png",
+  "page_px": [
+   1241,
+   487
+  ]
+ },
+ {
+  "id": "CD-019",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "chords",
+   "6/8",
+   "lyrics"
+  ],
+  "crop": "images/crops/CD-019.png",
+  "crop_px": [
+   480,
+   271
+  ],
+  "page": "images/pages/whereyou-p1.png",
+  "page_px": [
+   875,
+   903
+  ]
+ },
+ {
+  "id": "CD-020",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "pitch step"
+  ],
+  "crop": "images/crops/CD-020.png",
+  "crop_px": [
+   623,
+   327
+  ],
+  "page": "images/pages/hark-p1.png",
+  "page_px": [
+   1241,
+   1008
+  ]
+ },
+ {
+  "id": "CD-021",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "ties",
+   "meter change",
+   "SATB closed score"
+  ],
+  "crop": "images/crops/CD-021.png",
+  "crop_px": [
+   577,
+   368
+  ],
+  "page": "images/pages/synth-p1.png",
+  "page_px": [
+   1241,
+   510
+  ]
+ },
+ {
+  "id": "CD-022",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "lyrics"
+  ],
+  "crop": "images/crops/CD-022.png",
+  "crop_px": [
+   646,
+   363
+  ],
+  "page": "images/pages/evening-p1.png",
+  "page_px": [
+   1241,
+   487
+  ]
+ },
+ {
+  "id": "CD-023",
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "accidentals",
+   "SATB closed score",
+   "6/8"
+  ],
+  "crop": "images/crops/CD-023.png",
+  "crop_px": [
+   496,
+   365
+  ],
+  "page": "images/pages/synth-p1.png",
+  "page_px": [
+   1241,
+   510
+  ]
+ },
+ {
+  "id": "CD-024",
+  "origin": "real_scan",
+  "tags": [
+   "real scan",
+   "naturals",
+   "chords",
+   "grand staff",
+   "SATB on two staves",
+   "sharps in key signature"
+  ],
+  "crop": "images/real/tryggare-natural-crop.jpg",
+  "crop_px": [
+   760,
+   340
+  ],
+  "page": "images/real/tryggare-page.jpg",
+  "page_px": [
+   1447,
+   1079
+  ]
+ },
+ {
+  "id": "CD-025",
+  "origin": "real_scan",
+  "tags": [
+   "real scan",
+   "control",
+   "naturals",
+   "chords",
+   "grand staff",
+   "paired with the mutated reading of the same crop"
+  ],
+  "crop": "images/real/tryggare-natural-crop.jpg",
+  "crop_px": [
+   760,
+   340
+  ],
+  "page": "images/real/tryggare-page.jpg",
+  "page_px": [
+   1447,
+   1079
+  ]
+ },
+ {
+  "id": "CD-026",
+  "origin": "real_scan",
+  "tags": [
+   "real scan",
+   "visually ambiguous accidental",
+   "bass staff",
+   "chords"
+  ],
+  "crop": "images/real/tryggare-bass-crop.jpg",
+  "crop_px": [
+   760,
+   290
+  ],
+  "page": "images/real/tryggare-page.jpg",
+  "page_px": [
+   1447,
+   1079
+  ]
+ },
+ {
+  "id": "CD-027",
+  "origin": "real_scan",
+  "tags": [
+   "real scan",
+   "control",
+   "lyrics/symbols that could be mistaken for notation",
+   "tonic sol-fa line printed above staff",
+   "poor print quality",
+   "grand staff"
+  ],
+  "crop": "images/real/holy-key-crop.jpg",
+  "crop_px": [
+   820,
+   430
+  ],
+  "page": "images/real/holy-page.jpg",
+  "page_px": [
+   925,
+   1388
+  ]
+ },
+ {
+  "id": "CD-028",
+  "origin": "real_scan",
+  "tags": [
+   "real scan",
+   "key signature",
+   "lyrics/symbols that could be mistaken for notation",
+   "tonic sol-fa line printed above staff",
+   "poor print quality",
+   "grand staff"
+  ],
+  "crop": "images/real/holy-key-crop.jpg",
+  "crop_px": [
+   820,
+   430
+  ],
+  "page": "images/real/holy-page.jpg",
+  "page_px": [
+   925,
+   1388
+  ]
+ }
+]

@@ -1,0 +1,83 @@
+{
+ "note": "Reading of the cropped bars as currently held by the app. Bar numbers count from the first bar of the crop (1). Pitches are sounding pitches with the key signature and earlier accidentals in the bar already applied; 'F4' is F natural, 'F#4' F sharp, 'Fb4' F flat. Octave: C4 is middle C.",
+ "parts": [
+  {
+   "part": "Piano",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "1 sharp",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "1. Fat",
+         "i": 1
+        },
+        {
+         "kind": "chord",
+         "pitches": [
+          "F#4",
+          "A4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "her,",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Piano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "1 sharp",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "chord",
+         "pitches": [
+          "A4",
+          "C5"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "hear",
+         "i": 1
+        },
+        {
+         "kind": "chord",
+         "pitches": [
+          "G4",
+          "B4"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": "the",
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Piano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

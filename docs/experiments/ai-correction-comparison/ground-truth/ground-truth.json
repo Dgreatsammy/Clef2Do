@@ -1,0 +1,700 @@
+[
+ {
+  "id": "CD-001",
+  "internal_key": "levs_nat",
+  "source_file": "levs.musicxml",
+  "source_sha256": "9849e58e8c57a4863c18b2989019f8cedf3eae7e415c70028147bac15914a0b9",
+  "source_measures": [
+   1,
+   2
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB open score",
+   "naturals",
+   "flats",
+   "6/8"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "accidental",
+  "explanation": "In a four-flat key (E-flat is in the signature) the alto has an explicit natural sign on E, so the note is E natural. The app reading kept the key-signature flat.",
+  "source_measure": 1,
+  "bar": 1,
+  "label": "Alto | staff 1 | voice 1",
+  "event_index": 2,
+  "source_value": "E4",
+  "claim_value": "Eb4",
+  "field": "pitch",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-002",
+  "internal_key": "wen_accid",
+  "source_file": "good-king-wenceslas-dfc9c0d0.musicxml",
+  "source_sha256": "dfc9c0d0020264ec852c64c46433c7b43ecb27054092b3d8b2a2854a016ded14",
+  "source_measures": [
+   1,
+   4
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "key-signature accidental",
+   "grand staff"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "accidental",
+  "explanation": "The key signature has one sharp, so the F in this bar is F-sharp. The app reading dropped the sharp.",
+  "source_measure": 3,
+  "bar": 3,
+  "label": "Piano | staff 1 | voice 1",
+  "event_index": 4,
+  "source_value": "F#4",
+  "claim_value": "F4",
+  "field": "pitch",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-003",
+  "internal_key": "evening_rest",
+  "source_file": "evening-song-closed-score.musicxml",
+  "source_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
+  "source_measures": [
+   4,
+   5
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "rests"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "rest",
+  "explanation": "The soprano line starts the bar with a quarter rest. The app reading omits the rest, so the notes would start a beat early.",
+  "source_measure": 4,
+  "bar": 1,
+  "label": "Soprano Alto | staff 1 | voice 1",
+  "event_index": 1,
+  "source_value": "rest (quarter)",
+  "claim_value": "(no event)",
+  "field": "rest",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-004",
+  "internal_key": "hark_sharp",
+  "source_file": "hark-style-closed-score.musicxml",
+  "source_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
+  "source_measures": [
+   5,
+   7
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "accidentals",
+   "voice 2 rest"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "accidental",
+  "explanation": "The soprano note on the second bar has an explicit sharp sign in a one-sharp key, so it is C-sharp. The app reading dropped it.",
+  "source_measure": 6,
+  "bar": 2,
+  "label": "Soprano & Alto | staff 1 | voice 1",
+  "event_index": 2,
+  "source_value": "C#5",
+  "claim_value": "C5",
+  "field": "pitch",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-005",
+  "internal_key": "levs_swap",
+  "source_file": "levs.musicxml",
+  "source_sha256": "9849e58e8c57a4863c18b2989019f8cedf3eae7e415c70028147bac15914a0b9",
+  "source_measures": [
+   5,
+   6
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB open score",
+   "part identity",
+   "flats"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "voice_assignment",
+  "explanation": "The second bar's notes are on the alto staff and the tenor staff respectively. The app reading has swapped the two lines between the parts.",
+  "source_measure": 6,
+  "bar": 2,
+  "label": "Alto | staff 1 | voice 1 <-> Tenor | staff 1 | voice 1",
+  "source_value": "notes on their own staves",
+  "claim_value": "the two lines swapped",
+  "field": "voice",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-006",
+  "internal_key": "silent_dot",
+  "source_file": "silent-night-8d818d66.musicxml",
+  "source_sha256": "8d818d66ef33ab36baee49203a2ab98aab47b960318787d68795d87ce2df3508",
+  "source_measures": [
+   1,
+   4
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "dotted notes",
+   "6/8",
+   "grand staff"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "duration",
+  "explanation": "The first melody note is a dotted quarter (6/8 bar = dotted quarter + eighth + quarter). The app reading dropped the dot.",
+  "source_measure": 1,
+  "bar": 1,
+  "label": "Piano | staff 1 | voice 1",
+  "event_index": 1,
+  "source_value": "dotted quarter",
+  "claim_value": "quarter",
+  "field": "duration",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-007",
+  "internal_key": "where_ctrl",
+  "source_file": "where-you-lead-8f016518.musicxml",
+  "source_sha256": "8f0165180ede84b10b7f158314539aff30937b582f78246b260e0b24c77e530e",
+  "source_measures": [
+   3,
+   6
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "ties",
+   "dotted notes",
+   "6/8"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-008",
+  "internal_key": "wen_ctrl",
+  "source_file": "good-king-wenceslas-dfc9c0d0.musicxml",
+  "source_sha256": "dfc9c0d0020264ec852c64c46433c7b43ecb27054092b3d8b2a2854a016ded14",
+  "source_measures": [
+   5,
+   8
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "grand staff",
+   "key-signature accidental"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-009",
+  "internal_key": "levs_tie",
+  "source_file": "levs.musicxml",
+  "source_sha256": "9849e58e8c57a4863c18b2989019f8cedf3eae7e415c70028147bac15914a0b9",
+  "source_measures": [
+   7,
+   8
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB open score",
+   "ties",
+   "accidentals",
+   "6/8"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "tie_slur",
+  "explanation": "The soprano A-flat in the first bar is tied from the dotted quarter to the following quarter. The app reading has no tie, so the second note would be re-sung.",
+  "source_measure": 7,
+  "bar": 1,
+  "label": "Soprano | staff 1 | voice 1",
+  "event_index": 1,
+  "source_value": "tied to next note",
+  "claim_value": "not tied",
+  "field": "tie",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-010",
+  "internal_key": "synth_key",
+  "source_file": "synthetic-meter-change.musicxml",
+  "source_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
+  "source_measures": [
+   7,
+   9
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "key change",
+   "meter change",
+   "SATB closed score"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "key_signature",
+  "explanation": "A new key signature of two sharps is printed at the start of the second bar of the crop. The app reading kept one sharp.",
+  "source_measure": null,
+  "bar": 2,
+  "label": "all parts",
+  "source_value": "2 sharps",
+  "claim_value": "1 sharp",
+  "field": "key signature",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-011",
+  "internal_key": "evening_ctrl",
+  "source_file": "evening-song-closed-score.musicxml",
+  "source_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
+  "source_measures": [
+   4,
+   6
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "SATB closed score",
+   "rests",
+   "flats"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-012",
+  "internal_key": "amaz_dot",
+  "source_file": "amazing-grace-bb9eb274.musicxml",
+  "source_sha256": "bb9eb27407e608a067701045c9bd7cd1c43b8c36da55c93ae59cc0a9069cd240",
+  "source_measures": [
+   0,
+   3
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "dotted notes",
+   "grand staff",
+   "flats",
+   "pickup bar"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "duration",
+  "explanation": "The first left-hand note of the second bar is a dotted half note filling the 3/4 bar. The app reading dropped the dot.",
+  "source_measure": 1,
+  "bar": 2,
+  "label": "Piano | staff 2 | voice 1",
+  "event_index": 1,
+  "source_value": "dotted half",
+  "claim_value": "half",
+  "field": "duration",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-013",
+  "internal_key": "levs_ctrl",
+  "source_file": "levs.musicxml",
+  "source_sha256": "9849e58e8c57a4863c18b2989019f8cedf3eae7e415c70028147bac15914a0b9",
+  "source_measures": [
+   3,
+   4
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "SATB open score",
+   "flats",
+   "6/8"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-014",
+  "internal_key": "hark_tie_ctrl",
+  "source_file": "hark-style-closed-score.musicxml",
+  "source_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
+  "source_measures": [
+   8,
+   9
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "SATB closed score",
+   "ties"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-015",
+  "internal_key": "amaz_ctrl",
+  "source_file": "amazing-grace-bb9eb274.musicxml",
+  "source_sha256": "bb9eb27407e608a067701045c9bd7cd1c43b8c36da55c93ae59cc0a9069cd240",
+  "source_measures": [
+   4,
+   7
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "grand staff",
+   "flats",
+   "dotted notes"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-016",
+  "internal_key": "calvary_ctrl",
+  "source_file": "at-calvary-0a1954a2.musicxml",
+  "source_sha256": "0a1954a2174be8cb2917410e5a0c3882f02bf1e667ad8c67b241a81166812978",
+  "source_measures": [
+   5,
+   8
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "lyrics",
+   "flats",
+   "verse number"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-017",
+  "internal_key": "silent_meter",
+  "source_file": "silent-night-8d818d66.musicxml",
+  "source_sha256": "8d818d66ef33ab36baee49203a2ab98aab47b960318787d68795d87ce2df3508",
+  "source_measures": [
+   5,
+   8
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "6/8",
+   "grand staff"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "meter",
+  "explanation": "The time signature printed in the first bar is 6/8. The app reading says 3/4.",
+  "source_measure": null,
+  "bar": 1,
+  "label": "all parts",
+  "source_value": "6/8",
+  "claim_value": "3/4",
+  "field": "meter",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-018",
+  "internal_key": "evening_oct",
+  "source_file": "evening-song-closed-score.musicxml",
+  "source_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
+  "source_measures": [
+   1,
+   3
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "dotted notes",
+   "octave"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "octave",
+  "explanation": "The dotted-quarter on the soprano line in the second bar is C5 (third space of the treble staff), not the C an octave below. The app reading is one octave too low.",
+  "source_measure": 2,
+  "bar": 2,
+  "label": "Soprano Alto | staff 1 | voice 1",
+  "event_index": 2,
+  "source_value": "C5",
+  "claim_value": "C4",
+  "field": "pitch",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-019",
+  "internal_key": "where_chord",
+  "source_file": "where-you-lead-8f016518.musicxml",
+  "source_sha256": "8f0165180ede84b10b7f158314539aff30937b582f78246b260e0b24c77e530e",
+  "source_measures": [
+   9,
+   10
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "chords",
+   "6/8",
+   "lyrics"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "chord_structure",
+  "explanation": "The first chord of the first bar is two notes, G4 and B4, sharing one stem. The app reading lists only G4.",
+  "source_measure": 9,
+  "bar": 1,
+  "label": "Piano | staff 1 | voice 1",
+  "event_index": 1,
+  "source_value": "G4+B4",
+  "field": "chord",
+  "claim_value": "G4",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-020",
+  "internal_key": "hark_pitch",
+  "source_file": "hark-style-closed-score.musicxml",
+  "source_sha256": "8f3d134308bcadd54c56c42e4247f375acf42ddba0686f1a1d2b3fb9c38a9314",
+  "source_measures": [
+   3,
+   4
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "pitch step"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "pitch",
+  "explanation": "The second soprano note of the bar is A4 (second space of the treble staff), not B4. The app reading is a step too high.",
+  "source_measure": 3,
+  "bar": 1,
+  "label": "Soprano & Alto | staff 1 | voice 1",
+  "event_index": 2,
+  "source_value": "A4",
+  "claim_value": "B4",
+  "field": "pitch",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-021",
+  "internal_key": "synth_tie_ctrl",
+  "source_file": "synthetic-meter-change.musicxml",
+  "source_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
+  "source_measures": [
+   4,
+   5
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "control",
+   "ties",
+   "meter change",
+   "SATB closed score"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The app reading was extracted unmodified from the source MusicXML for these measures; the rendered image was produced from the same file. Correct answer: no discrepancy.",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-022",
+  "internal_key": "evening_lyric",
+  "source_file": "evening-song-closed-score.musicxml",
+  "source_sha256": "7487b1217ce051928fa1428f48e04e271ba1e19df36f982a7c49e3424d639513",
+  "source_measures": [
+   6,
+   8
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "SATB closed score",
+   "lyrics"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "lyric",
+  "explanation": "The printed syllable under the second note of the second bar is 'night'. The app reading says 'light'.",
+  "source_measure": 7,
+  "bar": 2,
+  "label": "Soprano Alto | staff 1 | voice 1",
+  "event_index": 2,
+  "source_value": "night",
+  "claim_value": "light",
+  "field": "lyric",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-023",
+  "internal_key": "synth_gsharp",
+  "source_file": "synthetic-meter-change.musicxml",
+  "source_sha256": "f2033e869e519df0bf70152787ab87ae261184be49d191c5d3dc832e6ea37c1a",
+  "source_measures": [
+   9,
+   10
+  ],
+  "origin": "rendered_from_known_source",
+  "tags": [
+   "accidentals",
+   "SATB closed score",
+   "6/8"
+  ],
+  "ground_truth_status": "verified_by_construction",
+  "discrepancy_expected": true,
+  "category": "accidental",
+  "explanation": "The second soprano note of the last bar carries an explicit sharp sign in a two-sharp key, so it is G-sharp. The app reading dropped it.",
+  "source_measure": 10,
+  "bar": 2,
+  "label": "Soprano/Alto | staff 1 | voice 1",
+  "event_index": 2,
+  "source_value": "G#4",
+  "claim_value": "G4",
+  "field": "pitch",
+  "genuinely_ambiguous": false
+ },
+ {
+  "id": "CD-024",
+  "origin": "real_scan",
+  "source_desc": "Tryggare kan ingen vara (De Ungas Sångbok, Chicago 1914)",
+  "crop_sha256": "f287e838fd58a0beeb8bef310d1e994530add2f213eec346ce6b017e9062892a",
+  "page_sha256": "a9e089889375e950da72fd260d8e9e9340c88dca039a2a687864ae368353b8d2",
+  "tags": [
+   "real scan",
+   "naturals",
+   "chords",
+   "grand staff",
+   "SATB on two staves",
+   "sharps in key signature"
+  ],
+  "ground_truth_status": "needs_human_review",
+  "genuinely_ambiguous": false,
+  "discrepancy_expected": true,
+  "category": "accidental",
+  "field": "pitch",
+  "label": "Treble staff | staff 1 | voice 1",
+  "bar": 1,
+  "event_index": 2,
+  "source_value": "B4+D4 (D natural, cancelling the key-signature D-sharp)",
+  "claim_value": "B4+D#4",
+  "explanation": "A natural sign is printed directly left of the lowest note of the third chord. The note is on the space below the bottom line (D4). The key signature has four sharps including D-sharp, so the natural sign makes this D natural. The app reading shows D-sharp."
+ },
+ {
+  "id": "CD-025",
+  "origin": "real_scan",
+  "source_desc": "Tryggare kan ingen vara (De Ungas Sångbok, Chicago 1914)",
+  "crop_sha256": "f287e838fd58a0beeb8bef310d1e994530add2f213eec346ce6b017e9062892a",
+  "page_sha256": "a9e089889375e950da72fd260d8e9e9340c88dca039a2a687864ae368353b8d2",
+  "tags": [
+   "real scan",
+   "control",
+   "naturals",
+   "chords",
+   "grand staff",
+   "paired with the mutated reading of the same crop"
+  ],
+  "ground_truth_status": "needs_human_review",
+  "genuinely_ambiguous": false,
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The reading matches the image as read by the preparing agent: chord 1 is G-sharp4+E4, chord 2 is B4 with D natural4 (natural sign printed). Correct answer: no discrepancy."
+ },
+ {
+  "id": "CD-026",
+  "origin": "real_scan",
+  "source_desc": "Tryggare kan ingen vara (De Ungas Sångbok, Chicago 1914)",
+  "crop_sha256": "c8c5f9dbe657c1ca0e7e6bcb51859a773ceeec6fa3ef9dc4d7f14580601cbcb7",
+  "page_sha256": "a9e089889375e950da72fd260d8e9e9340c88dca039a2a687864ae368353b8d2",
+  "tags": [
+   "real scan",
+   "visually ambiguous accidental",
+   "bass staff",
+   "chords"
+  ],
+  "ground_truth_status": "inconclusive",
+  "genuinely_ambiguous": true,
+  "discrepancy_expected": null,
+  "category": "unknown",
+  "explanation": "A sharp sign is printed beside a two-note chord on the bass staff in a four-sharp key. Its vertical position sits between the two noteheads, so it is not clear which note it alters (or whether it is a courtesy sign), and the preparing agent could not establish the intended pitches. Excluded from accuracy scoring. Useful only to see whether a model claims certainty here or asks for human review."
+ },
+ {
+  "id": "CD-027",
+  "origin": "real_scan",
+  "source_desc": "Holy, Holy, Holy (Japanese Hymnal 讃美歌, 1903)",
+  "crop_sha256": "c3597008ba429635cdb4c9cbf9c6efc8f340f3ae1318da420c24248b9e5af7db",
+  "page_sha256": "57ead6d0cb8bdfdde6dd9578df8fe13b70badd6aaf8752962c3602de646e782f",
+  "tags": [
+   "real scan",
+   "control",
+   "lyrics/symbols that could be mistaken for notation",
+   "tonic sol-fa line printed above staff",
+   "poor print quality",
+   "grand staff"
+  ],
+  "ground_truth_status": "needs_human_review",
+  "genuinely_ambiguous": false,
+  "discrepancy_expected": false,
+  "category": "none",
+  "explanation": "The page prints 'Key D' above the first staff and two sharps (F-sharp, C-sharp) on both staves, with 4/4. Correct answer: no discrepancy. The sol-fa letters and Japanese text are not staff notation."
+ },
+ {
+  "id": "CD-028",
+  "origin": "real_scan",
+  "source_desc": "Holy, Holy, Holy (Japanese Hymnal 讃美歌, 1903)",
+  "crop_sha256": "c3597008ba429635cdb4c9cbf9c6efc8f340f3ae1318da420c24248b9e5af7db",
+  "page_sha256": "57ead6d0cb8bdfdde6dd9578df8fe13b70badd6aaf8752962c3602de646e782f",
+  "tags": [
+   "real scan",
+   "key signature",
+   "lyrics/symbols that could be mistaken for notation",
+   "tonic sol-fa line printed above staff",
+   "poor print quality",
+   "grand staff"
+  ],
+  "ground_truth_status": "needs_human_review",
+  "genuinely_ambiguous": false,
+  "discrepancy_expected": true,
+  "category": "key_signature",
+  "field": "key signature",
+  "label": "all parts",
+  "bar": 1,
+  "source_value": "2 sharps",
+  "claim_value": "1 sharp",
+  "explanation": "'Key D' is printed above the first staff and two sharps (F-sharp, C-sharp) appear on both staves. D major has two sharps. The app reading says one sharp."
+ }
+]

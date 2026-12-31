@@ -1,0 +1,15 @@
+{
+ "_comment": "Pre-registered before any provider response exists. Chosen on item difficulty only (dense open score, ties, naturals, rests, chords, voice swap, key change, one dense control, one real-scan natural sign, one genuinely ambiguous real-scan item).",
+ "ids": [
+  "CD-009",
+  "CD-005",
+  "CD-001",
+  "CD-004",
+  "CD-003",
+  "CD-019",
+  "CD-010",
+  "CD-013",
+  "CD-024",
+  "CD-026"
+ ]
+}

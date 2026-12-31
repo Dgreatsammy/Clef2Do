@@ -1,0 +1,1 @@
+Image 1 is the page (context). Image 2 is the crop. The app reading for the crop follows.

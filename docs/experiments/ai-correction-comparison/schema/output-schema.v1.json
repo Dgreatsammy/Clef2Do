@@ -1,0 +1,180 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "verdict": {
+   "type": "string",
+   "enum": [
+    "discrepancy",
+    "no_discrepancy",
+    "cannot_determine"
+   ],
+   "description": "discrepancy: the app reading differs from the image in one identifiable way. no_discrepancy: the reading matches the image. cannot_determine: the image does not let you decide."
+  },
+  "category": {
+   "type": "string",
+   "enum": [
+    "accidental",
+    "pitch",
+    "octave",
+    "duration",
+    "rest",
+    "tie_slur",
+    "key_signature",
+    "meter",
+    "lyric",
+    "voice_assignment",
+    "chord_structure",
+    "other",
+    "none"
+   ],
+   "description": "Kind of discrepancy. Use none when verdict is no_discrepancy or cannot_determine."
+  },
+  "part_voice": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "The exact label of the voice from the app reading, or null."
+  },
+  "bar": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Bar number counted from the first bar of the crop (1), or null."
+  },
+  "event_index": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "The 'i' index of the event in that voice and bar, or null."
+  },
+  "location": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Short free-text location, for example 'second note, beat 2', or null."
+  },
+  "original_interpretation": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "What the app reading says about the item in question, or null."
+  },
+  "proposed_interpretation": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "What the image shows instead, limited to the single item in question, or null."
+  },
+  "correction": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "field": {
+       "type": "string",
+       "enum": [
+        "pitch_step",
+        "accidental",
+        "octave",
+        "duration",
+        "rest",
+        "tie",
+        "lyric",
+        "key_signature",
+        "meter",
+        "chord_note",
+        "voice_assignment",
+        "other"
+       ]
+      },
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "field",
+      "from",
+      "to"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "One typed change to one field of one event or bar. null unless verdict is discrepancy."
+  },
+  "visual_evidence": {
+   "type": "string",
+   "description": "What is visible in the image that supports the verdict. Refer to concrete marks (clef, key signature, accidental signs, stems, beams, dots, ties, rests, lyrics) and where they are."
+  },
+  "confidence": {
+   "type": "number",
+   "description": "Your confidence in the verdict from 0.0 to 1.0."
+  },
+  "ambiguity_explanation": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Why the image is unclear or open to more than one reading, or null if it is clear."
+  },
+  "human_review_required": {
+   "type": "boolean",
+   "description": "True if a person who reads music should check this item."
+  }
+ },
+ "required": [
+  "verdict",
+  "category",
+  "part_voice",
+  "bar",
+  "event_index",
+  "location",
+  "original_interpretation",
+  "proposed_interpretation",
+  "correction",
+  "visual_evidence",
+  "confidence",
+  "ambiguity_explanation",
+  "human_review_required"
+ ]
+}

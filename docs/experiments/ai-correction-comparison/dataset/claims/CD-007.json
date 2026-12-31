@@ -1,0 +1,160 @@
+{
+ "note": "Reading of the cropped bars as currently held by the app. Bar numbers count from the first bar of the crop (1). Pitches are sounding pitches with the key signature and earlier accidentals in the bar already applied; 'F4' is F natural, 'F#4' F sharp, 'Fb4' F flat. Octave: C4 is middle C.",
+ "parts": [
+  {
+   "part": "Piano",
+   "bars": [
+    {
+     "bar": 1,
+     "key_signature": "1 sharp",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": null,
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "A4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": null,
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "B4"
+         ],
+         "duration": "quarter",
+         "tie": null,
+         "lyric": null,
+         "i": 3
+        }
+       ],
+       "voice": 1,
+       "label": "Piano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 2,
+     "key_signature": "1 sharp",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "D5"
+         ],
+         "duration": "dotted quarter",
+         "tie": null,
+         "lyric": null,
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "B4"
+         ],
+         "duration": "dotted quarter",
+         "tie": "start",
+         "lyric": null,
+         "i": 2
+        }
+       ],
+       "voice": 1,
+       "label": "Piano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 3,
+     "key_signature": "1 sharp",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "B4"
+         ],
+         "duration": "quarter",
+         "tie": "stop",
+         "lyric": null,
+         "i": 1
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "A4"
+         ],
+         "duration": "eighth",
+         "tie": null,
+         "lyric": null,
+         "i": 2
+        },
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "dotted quarter",
+         "tie": "start",
+         "lyric": null,
+         "i": 3
+        }
+       ],
+       "voice": 1,
+       "label": "Piano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    },
+    {
+     "bar": 4,
+     "key_signature": "1 sharp",
+     "time_signature": "6/8",
+     "voices": [
+      {
+       "staff": 1,
+       "events": [
+        {
+         "kind": "note",
+         "pitches": [
+          "G4"
+         ],
+         "duration": "dotted half",
+         "tie": "stop",
+         "lyric": null,
+         "i": 1
+        }
+       ],
+       "voice": 1,
+       "label": "Piano | staff 1 | voice 1",
+       "clef": "treble"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

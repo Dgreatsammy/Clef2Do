@@ -1,0 +1,62 @@
+{
+  "_comment": "USD per 1M tokens, transcribed from the providers' official pages. See COST-REPORT.md for the sources and fetch date. Re-check before any paid run: prices and model names change.",
+  "fetched_utc": "2026-12-19T14:26:35Z",
+  "fetched_with": "curl (no web_fetch tool was available to the preparing agent); HTML converted to text locally",
+  "sources": {
+    "openai_pricing": "https://developers.openai.com/api/docs/pricing",
+    "openai_models": "https://developers.openai.com/api/docs/models",
+    "openai_vision": "https://developers.openai.com/api/docs/guides/images-vision",
+    "anthropic_pricing": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "anthropic_models": "https://platform.claude.com/docs/en/about-claude/models/overview",
+    "anthropic_vision": "https://platform.claude.com/docs/en/build-with-claude/vision",
+    "anthropic_thinking": "https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking",
+    "anthropic_structured_outputs": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  },
+  "tiers": {
+    "A": {
+      "label": "price-matched mid tier (planned run)",
+      "openai": {
+        "model": "gpt-6.2-sol",
+        "input_per_mtok": 2.0,
+        "cached_input_per_mtok": 0.1,
+        "output_per_mtok": 10.0,
+        "long_context_note": "Short-context rates apply up to 272,000 input tokens; each request here is far below that.",
+        "image": { "kind": "patch32", "detail": "high", "patch": 32, "max_patches": 2500, "multiplier": 1.2, "max_dim": 2048,
+          "assumption": "The vision sizing table does not list gpt-6.2-sol. gpt-5.6-*/gpt-6-astra rows (high: 2,500 patches, x1.2) are assumed. The cap of 3,000 tokens per image is used as the worst case either way." }
+      },
+      "anthropic": {
+        "model": "claude-sonnet-5-5",
+        "input_per_mtok": 2.0,
+        "cache_read_per_mtok": 0.1,
+        "cache_write_5m_per_mtok": 2.5,
+        "output_per_mtok": 10.0,
+        "image": { "kind": "patch28", "patch": 28, "max_visual_tokens": 4784, "max_long_edge": 2576,
+          "note": "High-resolution tier (Claude 4.7 and later): ceil(w/28)*ceil(h/28) visual tokens, capped at 4,784." }
+      }
+    },
+    "B": {
+      "label": "optional frontier tier (not part of the planned run)",
+      "openai": {
+        "model": "gpt-6.3-astra",
+        "input_per_mtok": 8.0,
+        "cached_input_per_mtok": 0.4,
+        "output_per_mtok": 40.0,
+        "image": { "kind": "patch32", "detail": "high", "patch": 32, "max_patches": 2500, "multiplier": 1.2, "max_dim": 65535 }
+      },
+      "anthropic": {
+        "model": "claude-fable-5-2",
+        "input_per_mtok": 8.0,
+        "cache_read_per_mtok": 0.2,
+        "cache_write_5m_per_mtok": 10.0,
+        "output_per_mtok": 40.0,
+        "image": { "kind": "patch28", "patch": 28, "max_visual_tokens": 4784, "max_long_edge": 2576 }
+      }
+    }
+  },
+  "request_settings": {
+    "max_output_tokens": 6000,
+    "reasoning_effort": "medium",
+    "note": "max_output_tokens caps visible output plus reasoning/thinking tokens on both providers, so it also caps output cost."
+  },
+  "text_token_estimate": { "chars_per_token": 2.5, "note": "Deliberately pessimistic (JSON and music symbols tokenise poorly). Anthropic's newer tokenizer yields about 30% more tokens than older ones, covered by the margin." }
+}
