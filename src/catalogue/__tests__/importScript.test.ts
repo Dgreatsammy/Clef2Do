@@ -1,6 +1,7 @@
 // Runs scripts/catalogue-import.mjs for real, on copies of the data in a temporary folder: the validation, the
 // file checks with the app's importer, and the build. The shipped files are only read.
 import { describe, expect, it } from 'vitest';
+import { nodeScript } from './nodeSupport.ts';
 
 interface NodeFs {
   mkdtempSync: (prefix: string) => string;
@@ -44,18 +45,18 @@ function sandbox(): Sandbox {
 }
 
 function run(sb: Sandbox, args: string[]): { status: number | null; stdout: string; stderr: string } {
-  return cp.spawnSync(process.execPath, [script, ...args, '--source', sb.source, '--out', sb.out, '--library', sb.library], { encoding: 'utf8', cwd: root });
+  return cp.spawnSync(process.execPath, [...nodeScript.flags, script, ...args, '--source', sb.source, '--out', sb.out, '--library', sb.library], { encoding: 'utf8', cwd: root });
 }
 
 const HEADER = 'title,text_rights,text_licence,text_licence_url,text_source,metre,tune,library_id,score_rights,score_licence,score_licence_url,score_source';
 const OLD_RIGHTS = 'public-domain-verified';
 
-describe('scripts/catalogue-import.mjs', () => {
+describe.skipIf(!nodeScript.supported)('scripts/catalogue-import.mjs', () => {
   it('checks the shipped data and finds the shipped built files up to date', () => {
-    const check = cp.spawnSync(process.execPath, [script, 'check'], { encoding: 'utf8', cwd: root });
+    const check = cp.spawnSync(process.execPath, [...nodeScript.flags, script, 'check'], { encoding: 'utf8', cwd: root });
     expect(check.stderr.replace(/\(node:.*\n?|\(Use .*\n?/g, '')).toBe('');
     expect(check.stdout).toContain('OK: 9 hymn(s), 0 with a hymn number, 9 with a score');
-    const drift = cp.spawnSync(process.execPath, [script, 'build', '--check'], { encoding: 'utf8', cwd: root });
+    const drift = cp.spawnSync(process.execPath, [...nodeScript.flags, script, 'build', '--check'], { encoding: 'utf8', cwd: root });
     expect(drift.status, drift.stderr).toBe(0);
     expect(drift.stdout).toContain('is up to date');
   }, 60_000);

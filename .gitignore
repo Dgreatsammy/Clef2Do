@@ -27,3 +27,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# CAC staging area: local to the owner's machine, never committed (rights-pending hymns, staged scores, permission and
+# evidence files). Only the README and .gitkeep are tracked. Verified, authorised hymns reach git through `publish`.
+data/catalogue/staging/*
+!data/catalogue/staging/README.md
+!data/catalogue/staging/.gitkeep

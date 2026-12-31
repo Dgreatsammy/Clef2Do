@@ -392,10 +392,10 @@ describe('merging into the store: idempotence, diffs and protection of verified 
     expect(diffRecords(a, { ...a, importedFrom: 'other.csv' })).toEqual([]);
   });
   it('reads a store only at the supported version', () => {
-    expect(readStore({ stagingVersion: 1, records: [] }).ok).toBe(true);
-    expect(readStore({ stagingVersion: 2, records: [] })).toMatchObject({ ok: false });
-    expect(readStore({ stagingVersion: 1 })).toMatchObject({ ok: false });
-    expect(readStore(null)).toMatchObject({ ok: false });
+    expect(readStore({ stagingVersion: 1, records: [] }, '2030-01-01').ok).toBe(true);
+    expect(readStore({ stagingVersion: 2, records: [] }, '2030-01-01')).toMatchObject({ ok: false });
+    expect(readStore({ stagingVersion: 1 }, '2030-01-01')).toMatchObject({ ok: false });
+    expect(readStore(null, '2030-01-01')).toMatchObject({ ok: false });
   });
 });
 
@@ -406,7 +406,8 @@ describe('report', () => {
     const store: StagingStore = { stagingVersion: 1, records: [rec({}, '1'), rec({}, '2')] };
     const text = buildReport({ catalogue: cat, store, topics: ['Praise'] });
     expect(text).toContain('| Staged: imported but unverified | 2 |');
-    expect(text).toContain('| Published (verified and authorised, in the app) | 1 |');
+    expect(text).toContain('| Published; 1 with word rights not yet assessed (no words shown) | 1 |');
+    expect(text).not.toContain('verified and authorised, in the app');
     expect(text).toContain('rights for the words | 2 |');
     expect(text).toContain('What the owner must provide next');
     expect(text).not.toContain('TEST DATA 1x');

@@ -12,22 +12,48 @@
 //   node scripts/catalogue-import.mjs publish [--dry-run]       moves verified, authorised staged hymns into catalogue.json and rebuilds
 //   node scripts/catalogue-import.mjs report [--write FILE]     summary by status and what the owner must provide
 //   node scripts/catalogue-import.mjs staging-template [--json]
-//   options: --staging FILE (default data/catalogue/staging/staging.json), --scores DIR (default data/catalogue/staging/scores),
-//            --topics FILE (default data/catalogue/topics.json)
+//   options: --staging FILE (default data/catalogue/staging/staging.json, local only and git-ignored; a missing file is an empty store),
+//            --scores DIR (default data/catalogue/staging/scores), --topics FILE (default data/catalogue/topics.json)
+//   Unknown options, and options without a value, are a usage error (exit 2). Files are written through temporary files and renames;
+//   `publish` and `add` write the hymn files, index, manifest and, last, the source, and put everything back if any write fails.
 //
 // See docs/architecture/CATALOGUE.md. Exit codes: 0 passed, 1 data refused (nothing written), 2 usage error,
 // 3 stage --skip-invalid imported some hymns and skipped others.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+const MAX_SCORE_BYTES = 10 * 1024 * 1024;
+const MAX_BATCH_BYTES = 5 * 1024 * 1024;
+
+// Flags each command accepts. Anything else is a usage error (exit 2), so a typo such as --dryrun never runs for real.
+const PATH_FLAGS = ['source', 'out', 'library', 'staging', 'scores', 'topics'];
+const COMMANDS = {
+  check: { values: PATH_FLAGS, bools: [], positional: 0 },
+  build: { values: PATH_FLAGS, bools: ['check'], positional: 0 },
+  add: { values: PATH_FLAGS, bools: ['dry-run'], positional: 1 },
+  publish: { values: PATH_FLAGS, bools: ['dry-run'], positional: 0 },
+  stage: { values: PATH_FLAGS, bools: ['dry-run', 'skip-invalid', 'add-topics'], positional: 1 },
+  report: { values: [...PATH_FLAGS, 'write'], bools: [], positional: 0 },
+  template: { values: [], bools: [], positional: 0 },
+  'staging-template': { values: [], bools: ['json'], positional: 0 },
+};
+
+function usage(message) {
+  console.error(message);
+  console.error('Usage: catalogue-import.mjs check|build|add|template|stage|publish|report|staging-template (see docs/architecture/CATALOGUE.md and CAC-DATA-GUIDE.md)');
+  process.exit(2);
+}
 
 function parseArgs(argv) {
+  const command = argv[0];
+  const spec = COMMANDS[command ?? ''];
+  if (spec === undefined || !Object.hasOwn(COMMANDS, command)) usage(command === undefined ? 'No command given.' : `Unknown command "${command}".`);
   const args = {
-    _: [],
+    _: [command],
     flags: new Set(),
     source: join(root, 'data/catalogue/catalogue.json'),
     out: join(root, 'public/catalogue'),
@@ -37,12 +63,21 @@ function parseArgs(argv) {
     topics: join(root, 'data/catalogue/topics.json'),
     write: null,
   };
-  for (let i = 0; i < argv.length; i++) {
+  for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
-    if (['--source', '--out', '--library', '--staging', '--scores', '--topics', '--write'].includes(a)) args[a.slice(2)] = resolve(argv[++i] ?? '');
-    else if (a.startsWith('--')) args.flags.add(a.slice(2));
-    else args._.push(a);
+    if (a.startsWith('-') && a !== '-') {
+      const name = a.replace(/^--?/, '');
+      if (!a.startsWith('--') || name.includes('=')) usage(`Unknown option "${a}" for "${command}". Write options as --name or --name VALUE.`);
+      if (spec.values.includes(name)) {
+        const value = argv[i + 1];
+        if (value === undefined || value.startsWith('--') || value === '') usage(`Option --${name} needs a value.`);
+        args[name] = resolve(value);
+        i += 1;
+      } else if (spec.bools.includes(name)) args.flags.add(name);
+      else usage(`Unknown option "${a}" for "${command}". Allowed: ${[...spec.values, ...spec.bools].map((x) => `--${x}`).join(', ') || 'none'}.`);
+    } else args._.push(a);
   }
+  if (args._.length - 1 > spec.positional) usage(`"${command}" takes ${spec.positional === 0 ? 'no file argument' : 'one file argument'}, got: ${args._.slice(1 + spec.positional).join(' ')}`);
   return args;
 }
 
@@ -67,7 +102,8 @@ async function libraryFacts(libraryDir, wantedIds) {
   const facts = [];
   let importer = null;
   for (const entry of catalogue.entries) {
-    const fact = { id: entry.id, sha256: entry.sha256, format: entry.format, key: entry.key, parts: entry.parts, file: entry.file, verified: false };
+    const declared = { fileRights: entry.fileRights ?? '', licence: entry.source?.licence ?? null, licenceUrl: entry.source?.licenceUrl ?? null, sourceName: entry.source?.name ?? '' };
+    const fact = { id: entry.id, sha256: entry.sha256, format: entry.format, key: entry.key, parts: entry.parts, file: entry.file, verified: false, declared };
     facts.push(fact);
     if (!wantedIds.has(entry.id)) continue;
     const path = join(libraryDir, entry.file);
@@ -103,10 +139,63 @@ async function scoreHasLyrics(bytes, file) {
   return (await import('../src/catalogue/files.ts')).hasLyricText(decodeXmlBytes(new Uint8Array(bytes), file, true).text);
 }
 
-function writeFiles(out, files) {
-  mkdirSync(join(out, 'hymns'), { recursive: true });
-  for (const name of readdirSync(join(out, 'hymns'))) if (!(`hymns/${name}` in files)) rmSync(join(out, 'hymns', name));
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(out, name), text);
+/** Writes a file by writing a temporary file in the same folder and renaming it, so a reader never sees half a file. */
+function atomicWrite(path, data) {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.tmp-${process.pid}`;
+  try {
+    writeFileSync(tmp, data);
+    renameSync(tmp, path);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
+}
+
+/** Test hook: CATALOGUE_IMPORT_FAIL_WRITE_AT=N makes the Nth (0-based) write of a commit fail, to prove the rollback. */
+let commitWrites = 0;
+function commitWrite(path, data) {
+  const at = process.env.CATALOGUE_IMPORT_FAIL_WRITE_AT;
+  if (at !== undefined && commitWrites++ === Number(at)) throw new Error(`injected write failure before ${path}`);
+  atomicWrite(path, data);
+}
+
+/**
+ * Writes the built files and, last, the source file. Order: hymn files, index, manifest, then stale hymn files are removed
+ * (only after the new set is complete), then the source. If anything fails, or the result disagrees with the build
+ * (`verify`), every file is put back as it was and the error is thrown, so the shipped files and the source never disagree.
+ */
+function commitFiles(out, files, sourcePath, sourceText, verify) {
+  const hymnsDir = join(out, 'hymns');
+  const names = Object.keys(files);
+  const order = [...names.filter((n) => n.startsWith('hymns/')).sort(), 'index.json', 'manifest.json', ...names.filter((n) => !n.startsWith('hymns/') && n !== 'index.json' && n !== 'manifest.json')].filter((n) => n in files);
+  const stale = existsSync(hymnsDir) ? readdirSync(hymnsDir).filter((n) => !(`hymns/${n}` in files)) : [];
+  const backup = new Map();
+  const snap = (path) => backup.set(path, existsSync(path) ? readFileSync(path) : null);
+  for (const n of order) snap(join(out, n));
+  for (const n of stale) snap(join(hymnsDir, n));
+  if (sourceText !== undefined) snap(sourcePath);
+  try {
+    for (const n of order) commitWrite(join(out, n), files[n]);
+    for (const n of stale) rmSync(join(hymnsDir, n));
+    if (sourceText !== undefined) commitWrite(sourcePath, sourceText);
+    const problems = verify();
+    if (problems.length > 0) throw new Error(`the written files disagree with the build: ${problems.join('; ')}`);
+  } catch (error) {
+    const failed = [];
+    for (const [path, bytes] of backup) {
+      try {
+        if (bytes === null) rmSync(path, { force: true });
+        else atomicWrite(path, bytes);
+      } catch (e) {
+        failed.push(`${path}: ${e instanceof Error ? e.message : e}`);
+      }
+    }
+    const why = error instanceof Error ? error.message : String(error);
+    console.error(`Write failed: ${why}`);
+    console.error(failed.length === 0 ? 'Every file was put back as it was. The shipped files and the source are unchanged.' : `WARNING: could not restore: ${failed.join('; ')}. Run "build --check" and restore from git.`);
+    process.exit(1);
+  }
 }
 
 function sameFiles(out, files) {
@@ -129,16 +218,30 @@ function printIssues(issues) {
   }
 }
 
-function readStagingStore(staging, path) {
+/** Reads the local staging file. A missing file is an empty store. Throws an Error with the problems when it is unreadable or any record is malformed. */
+function loadStagingStore(staging, path) {
   if (!existsSync(path)) return { stagingVersion: staging.STAGING_VERSION, records: [] };
-  const read = staging.readStore(JSON.parse(readFileSync(path, 'utf8')));
-  if (!read.ok) fail([read.message]);
+  let json;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`the staging file ${path} is not valid JSON (${error instanceof Error ? error.message : 'parse error'}). If it holds a merge conflict, restore your last backup.`);
+  }
+  const read = staging.readStore(json, today());
+  if (!read.ok) throw Object.assign(new Error(read.message), { problems: read.errors });
   return read.store;
 }
 
+function readStagingStore(staging, path) {
+  try {
+    return loadStagingStore(staging, path);
+  } catch (error) {
+    return fail(error.problems ?? [error instanceof Error ? error.message : String(error)]);
+  }
+}
+
 function writeStagingStore(path, store) {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(store, null, 2)}\n`);
+  atomicWrite(path, `${JSON.stringify(store, null, 2)}\n`);
 }
 
 /** The controlled topic list: the topics of the catalogue file plus data/catalogue/topics.json. */
@@ -153,18 +256,56 @@ function loadTopics(path, source) {
   return { list, map };
 }
 
-/** Facts about each score file a batch names: inside the scores directory, exists, SHA-256, imports with the app importer. */
-async function scoreFactsFor(rows, scoresDir) {
+/** Finds a file under `dir` by a relative name, matching each folder or file name by its NFC form (macOS stores names decomposed). */
+function findScore(dir, name) {
+  let cur = dir;
+  for (const seg of name.split('/')) {
+    if (seg === '' || seg === '.') return null;
+    let next = join(cur, seg);
+    if (!existsSync(next)) {
+      let hit;
+      try {
+        hit = readdirSync(cur).find((n) => n.normalize('NFC').replace(/\s+/g, ' ').trim() === seg);
+      } catch {
+        return null;
+      }
+      if (hit === undefined) return null;
+      next = join(cur, hit);
+    }
+    cur = next;
+  }
+  return cur;
+}
+
+/** Facts about each score file a batch names: inside the scores directory (after symlinks), a normal file of sane size, SHA-256, imports with the app importer. */
+async function scoreFactsFor(rows, scoresDir, staging) {
   const facts = new Map();
   let importer = null;
-  const names = new Set(rows.flatMap((r) => (r.data.score_file ?? '').split(';').map((x) => x.trim()).filter((x) => x !== '')));
+  // The same cleaning parseBatch applies to each name, so the lookup keys match.
+  const names = new Set(rows.flatMap((r) => staging.scoreNames(r.data.score_file)));
+  const rootReal = existsSync(scoresDir) ? realpathSync(scoresDir) : null;
   for (const name of names) {
-    const path = resolve(scoresDir, name);
-    if (/^[a-z]:|^[\\/]|\.\.|\\|\0/i.test(name) || !path.startsWith(`${resolve(scoresDir)}/`) || !existsSync(path)) {
+    const found = rootReal === null || !staging.isSafeScorePath(name) ? null : findScore(scoresDir, name);
+    if (found === null || !existsSync(found)) {
       facts.set(name, { exists: false });
       continue;
     }
-    const bytes = readFileSync(path);
+    const real = realpathSync(found);
+    const rel = relative(rootReal, real);
+    if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+      facts.set(name, { exists: false, reason: 'it resolves to a place outside the scores folder (a link or shortcut). Copy the file into the folder instead' });
+      continue;
+    }
+    const info = statSync(real);
+    if (!info.isFile()) {
+      facts.set(name, { exists: false, reason: 'it is not a normal file' });
+      continue;
+    }
+    if (info.size > MAX_SCORE_BYTES) {
+      facts.set(name, { exists: false, reason: `it is ${Math.round(info.size / 1024 / 1024)} MB; the limit is ${MAX_SCORE_BYTES / 1024 / 1024} MB` });
+      continue;
+    }
+    const bytes = readFileSync(real);
     importer ??= await useImporter();
     const result = await importer.runImportPipeline(new File([bytes], name));
     facts.set(name, { exists: true, sha256: sha256(bytes), importOk: result.ok, ...(result.ok ? {} : { importError: result.error.code }) });
@@ -176,9 +317,30 @@ function publishedMap(source, staging) {
   const m = new Map();
   for (const e of source.editionEntries) {
     const h = source.hymns.find((x) => x.id === e.hymnId);
-    if (h !== undefined) m.set(`${e.editionId}#${e.number.toLowerCase()}`, staging.titleKey(h.title));
+    if (h !== undefined) m.set(`${e.editionId}#${staging.canonNumber(e.number)}`, staging.titleKey(h.title));
   }
   return m;
+}
+
+/** The published hymns with their tune names, for duplicate checks. A hymn with no edition number has edition ''. */
+function publishedHymnsOf(source, staging) {
+  const out = [];
+  for (const h of source.hymns) {
+    const tunes = source.associations.filter((a) => a.hymnId === h.id).flatMap((a) => {
+      const t = source.tunes.find((x) => x.id === a.tuneId);
+      return t === undefined ? [] : [t.name];
+    });
+    const entries = source.editionEntries.filter((e) => e.hymnId === h.id);
+    if (entries.length === 0) out.push({ edition: '', number: '', title: h.title, tunes });
+    for (const e of entries) out.push({ edition: e.editionId, number: staging.canonNumber(e.number), title: h.title, tunes });
+  }
+  return out;
+}
+
+function readTextCapped(path, max, what) {
+  const size = statSync(path).size;
+  if (size > max) fail([`${what} ${path} is ${Math.round(size / 1024 / 1024)} MB; the limit is ${max / 1024 / 1024} MB. Split it into several files.`]);
+  return readFileSync(path, 'utf8');
 }
 
 async function runStage(args, staging) {
@@ -188,7 +350,7 @@ async function runStage(args, staging) {
   const store = readStagingStore(staging, args.staging);
   const topics = loadTopics(args.topics, source);
   const file = input.split(/[\\/]/).pop();
-  const batch = staging.readBatch(readFileSync(input, 'utf8'), file);
+  const batch = staging.readBatch(readTextCapped(input, MAX_BATCH_BYTES, 'the batch file'), file);
   const wholeFile = batch.issues.filter((i) => i.severity === 'error' && (i.row === null || (i.row === 1 && !file.toLowerCase().endsWith('.json'))));
   if (wholeFile.length > 0 || batch.rows.length === 0) {
     printIssues(batch.issues);
@@ -196,21 +358,31 @@ async function runStage(args, staging) {
     console.error('Refused: the file could not be read. Nothing was written.');
     process.exit(1);
   }
-  const scoreFacts = await scoreFactsFor(batch.rows, args.scores);
-  const parsed = staging.parseBatch(batch.rows, {
+  const rowIssues = batch.issues.filter((i) => !wholeFile.includes(i));
+  // A row that could not be read properly (a shifted column, an unknown field) is never staged, and neither is another row of the same hymn:
+  // the hymn would otherwise be staged without that row's tune.
+  const unreadable = new Set(rowIssues.filter((i) => i.severity === 'error' && i.row !== null).map((i) => i.row));
+  const poisoned = new Set(batch.rows.filter((r) => unreadable.has(r.row)).flatMap((r) => {
+    const k = staging.keyOfRow(r.data);
+    return k === null ? [] : [k];
+  }));
+  const usable = batch.rows.filter((r) => !unreadable.has(r.row) && !poisoned.has(staging.keyOfRow(r.data)));
+  const scoreFacts = await scoreFactsFor(usable, args.scores, staging);
+  const parsed = staging.parseBatch(usable, {
     file,
     today: today(),
     topics: topics.map,
     allowNewTopics: args.flags.has('add-topics'),
     scoreFacts,
     published: publishedMap(source, staging),
+    publishedHymns: publishedHymnsOf(source, staging),
+    existing: store.records,
     editions: new Set(source.editions.map((e) => e.id)),
   });
-  const rowIssues = batch.issues.filter((i) => !wholeFile.includes(i));
   const merged = staging.mergeIntoStore(store, parsed.records, file);
   const issues = [...rowIssues, ...parsed.issues, ...merged.issues];
   const errors = issues.filter((i) => i.severity === 'error');
-  const skipped = new Set([...parsed.rejected, ...merged.rejected]);
+  const skipped = new Set([...parsed.rejected, ...merged.rejected, ...poisoned]);
   for (const e of rowIssues) if (e.severity === 'error' && e.row !== null) skipped.add(`row ${e.row}`);
   const { summary } = merged;
   printIssues(issues);
@@ -224,15 +396,22 @@ async function runStage(args, staging) {
     console.error(`Refused: ${errors.length} error(s) in ${skipped.size} hymn(s)/row(s). Nothing was written. (${counts}) Use --skip-invalid to import the valid hymns and skip these.`);
     process.exit(1);
   }
-  // New topics are written only when the owner asked for them and the records using them were accepted.
-  if (args.flags.has('add-topics') && !dry) {
-    const known = new Set(topics.list.map((t) => t.id));
-    const extra = existsSync(args.topics) ? JSON.parse(readFileSync(args.topics, 'utf8')) : { topics: [] };
-    for (const r of merged.store.records) for (const t of r.topics) if (!known.has(t)) { extra.topics.push({ id: t, name: t }); known.add(t); }
-    writeFileSync(args.topics, `${JSON.stringify(extra, null, 2)}\n`);
-  }
   if (dry) console.log(`Dry run, nothing written. ${counts}`);
   else {
+    // New topics are written only when the owner asked for them and a record that uses them was accepted. The display name is kept as typed.
+    if (args.flags.has('add-topics')) {
+      const known = new Set(topics.list.map((t) => t.id));
+      const used = new Set(merged.store.records.flatMap((r) => r.topics));
+      const extra = existsSync(args.topics) ? JSON.parse(readFileSync(args.topics, 'utf8')) : { topics: [] };
+      let changed = false;
+      for (const t of parsed.newTopics) {
+        if (known.has(t.id) || !used.has(t.id)) continue;
+        extra.topics.push({ id: t.id, name: t.name });
+        known.add(t.id);
+        changed = true;
+      }
+      if (changed) atomicWrite(args.topics, `${JSON.stringify(extra, null, 2)}\n`);
+    }
     writeStagingStore(args.staging, merged.store);
     console.log(`Staged. ${counts}. Staged hymns are not published; run "report" to see what each still needs.`);
   }
@@ -245,18 +424,27 @@ async function runReport(args, staging) {
   const text = `${staging.buildReport({ catalogue: source, store, topics: loadTopics(args.topics, source).list.map((t) => t.name) })}\n`;
   if (args.write === null) process.stdout.write(text);
   else {
-    writeFileSync(args.write, text);
+    atomicWrite(args.write, text);
     console.log(`Wrote ${args.write}`);
   }
 }
 
-/** One line about the staging area, shown by check and build. Counts only: no title is ever printed. */
+/**
+ * One line about the local staging area, shown by check and build. Counts only: no title is ever printed. Best effort:
+ * build and check never read staged records for their result (D-112), so a missing, damaged or conflicted staging file
+ * only produces a warning here and never fails the build.
+ */
 function stagedLine(staging, args) {
-  const store = readStagingStore(staging, args.staging);
-  const real = store.records.filter((r) => !staging.isPlaceholder(r));
-  if (real.length === 0) return 'Staged (not published): 0';
-  const by = (s) => real.filter((r) => staging.contentStatus(r) === s).length;
-  return `Staged (not published): ${real.length} (verified ${by('verified')}, awaiting rights ${by('awaiting-rights')}, missing score ${by('missing-material')}, unverified ${by('unverified')})`;
+  try {
+    const store = loadStagingStore(staging, args.staging);
+    const real = store.records.filter((r) => !staging.isPlaceholder(r));
+    if (real.length === 0) return 'Staged (not published): 0';
+    const by = (s) => real.filter((r) => staging.contentStatus(r) === s).length;
+    return `Staged (not published): ${real.length} (verified ${by('verified')}, awaiting rights ${by('awaiting-rights')}, missing score ${by('missing-material')}, unverified ${by('unverified')})`;
+  } catch (error) {
+    console.error(`warning: the local staging file was not read, so the staged count is skipped (${error instanceof Error ? error.message.slice(0, 300) : String(error)}). The build is not affected.`);
+    return 'Staged (not published): not read';
+  }
 }
 
 async function main() {
@@ -275,21 +463,20 @@ async function main() {
   }
   if (command === 'stage') return runStage(args, staging);
   if (command === 'report') return runReport(args, staging);
-  if (!['check', 'build', 'add', 'publish'].includes(command ?? '')) {
-    console.error('Usage: catalogue-import.mjs check|build|add|template|stage|publish|report|staging-template (see docs/architecture/CATALOGUE.md and CAC-DATA-GUIDE.md)');
-    process.exit(2);
-  }
 
   let source = JSON.parse(readFileSync(args.source, 'utf8'));
   let publishNote = '';
   if (command === 'publish') {
     const store = readStagingStore(staging, args.staging);
-    const shas = new Set(store.records.flatMap((r) => r.tunes.flatMap((t) => (t.scoreSha256 === null ? [] : [t.scoreSha256]))));
+    // Library files are checked only for the hymns that are about to be published.
+    const shas = new Set(staging.publishCandidates(source, store).flatMap((r) => r.tunes.flatMap((t) => (t.scoreSha256 === null ? [] : [t.scoreSha256]))));
     const lib = JSON.parse(readFileSync(join(args.library, 'catalogue.json'), 'utf8'));
     const wantedIds = new Set(lib.entries.filter((e) => shas.has(e.sha256)).map((e) => e.id));
     const { facts, problems } = await libraryFacts(args.library, wantedIds);
     if (problems.length > 0) fail(problems);
-    const result = staging.publishStaged(source, store, facts, today());
+    const topicNames = new Map(loadTopics(args.topics, source).list.map((t) => [t.id, t.name]));
+    const result = staging.publishStaged(source, store, facts, today(), { topicNames });
+    if (result.errors.length > 0) fail(result.errors);
     for (const b of result.blocked) console.error(`  not published ${b.key}: ${b.reason}`);
     publishNote = `Publishing ${result.published.length} verified hymn(s)${result.published.length > 0 ? `: ${result.published.join(', ')}` : ''}; ${result.blocked.length} blocked. Everything not verified stays in staging.`;
     console.log(publishNote);
@@ -299,7 +486,7 @@ async function main() {
   if (command === 'add') {
     const input = args._[1];
     if (input === undefined || !existsSync(input)) fail([`input file ${input ?? '(none given)'} not found`]);
-    const text = readFileSync(input, 'utf8');
+    const text = readTextCapped(input, MAX_BATCH_BYTES, 'the input file');
     if (input.toLowerCase().endsWith('.json')) {
       const incoming = JSON.parse(text);
       const clash = [];
@@ -331,7 +518,8 @@ async function main() {
   const wanted = new Set(source.scores.filter((s) => s.libraryEntryId !== null).map((s) => s.libraryEntryId));
   const { facts, problems } = await libraryFacts(args.library, wanted);
   if (problems.length > 0) fail(problems);
-  const built = files.buildCatalogueFiles(source, { library: facts.map((f) => ({ id: f.id, sha256: f.sha256, format: f.format })), sha256 });
+  const libraryRefs = facts.map((f) => ({ id: f.id, sha256: f.sha256, format: f.format }));
+  const built = files.buildCatalogueFiles(source, { library: libraryRefs, sha256 });
   if (!built.ok) fail(built.errors);
   const lyricErrors = files.lyricErrors(source, new Set(facts.filter((f) => f.hasLyrics === true).map((f) => f.id)));
   if (lyricErrors.length > 0) fail(lyricErrors);
@@ -354,8 +542,15 @@ async function main() {
     console.log(`Dry run, nothing written. Would build ${summary}`);
     return;
   }
-  if (command === 'add' || command === 'publish') writeFileSync(args.source, `${JSON.stringify(source, null, 2)}\n`);
-  writeFiles(args.out, built.files);
+  const writesSource = command === 'add' || command === 'publish';
+  const sourceText = writesSource ? `${JSON.stringify(source, null, 2)}\n` : undefined;
+  // After the write, rebuild from the file on disk and compare it with the written files, as "build --check" would.
+  const verify = () => {
+    const onDisk = writesSource ? JSON.parse(readFileSync(args.source, 'utf8')) : source;
+    const again = files.buildCatalogueFiles(onDisk, { library: libraryRefs, sha256 });
+    return again.ok ? sameFiles(args.out, again.files) : again.errors;
+  };
+  commitFiles(args.out, built.files, args.source, sourceText, verify);
   console.log(`Wrote ${Object.keys(built.files).length} files to ${args.out}: ${summary}`);
   console.log(stagedLine(staging, args));
 }
