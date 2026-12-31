@@ -41,7 +41,8 @@ export const CSV_COLUMNS = [
   'score_source',
 ] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
-export type CsvRow = Partial<Record<CsvColumn, string>> & { line: number };
+/** `hymnId` is not a CSV column: the staging publisher sets it so two hymns with one title get different ids. */
+export type CsvRow = Partial<Record<CsvColumn, string>> & { line: number; hymnId?: string };
 
 /** RFC 4180 style: commas, double-quoted fields, doubled quotes, CR LF or LF. Returns the records as arrays. */
 export function parseCsv(text: string): string[][] {
@@ -191,7 +192,7 @@ export function mergeRows(existing: HymnCatalogue, rows: readonly CsvRow[], opti
     const first = group[0] as CsvRow;
     const title = first.title as string;
     const at = `line ${first.line}`;
-    const id = slugify(title);
+    const id = first.hymnId ?? slugify(title);
     if (id === '' || /^[0-9]+$/.test(id)) {
       errors.push(`${at}: the title "${title}" cannot make an id`);
       continue;

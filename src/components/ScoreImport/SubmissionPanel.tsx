@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, ReactElement } from 'react'
 import {
   CONSENT_TEXT,
@@ -48,8 +48,17 @@ function download(name: string, text: string): boolean {
   }
 }
 
+/** A request started from a card: the hymn and tune whose score is missing. `n` changes on every press so the same card can ask twice. */
+export interface RequestPrefill {
+  n: number
+  number: string
+  title: string
+  tune: string
+  metre: string
+}
+
 /** The "Request or submit a hymn" form and the list of what this device holds. Local only: nothing is sent by the app. */
-function SubmissionPanel(): ReactElement {
+function SubmissionPanel({ prefill = null }: { prefill?: RequestPrefill | null }): ReactElement {
   const uid = useId()
   const id = (k: string): string => `${uid}-${k}`
   const [items, setItems] = useState<Submission[]>(() => loadSubmissions())
@@ -59,6 +68,23 @@ function SubmissionPanel(): ReactElement {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const issueNote = id('issue-note')
+  const panel = useRef<HTMLDetailsElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
+  // A "Request this score" press fills the form (state set during render, as React advises), then opens the panel and moves focus.
+  const [handled, setHandled] = useState(0)
+  if (prefill !== null && prefill.n !== handled) {
+    setHandled(prefill.n)
+    setEditing(null)
+    setError('')
+    setMessage('')
+    setForm({ ...EMPTY, number: prefill.number, title: prefill.title, tune: prefill.tune, metre: prefill.metre })
+  }
+  useEffect(() => {
+    if (prefill === null) return
+    if (panel.current !== null) panel.current.open = true
+    titleInput.current?.focus()
+    panel.current?.scrollIntoView?.({ block: 'start' })
+  }, [prefill])
   const set = (key: keyof Form) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: event.target.type === 'checkbox' ? (event.target as HTMLInputElement).checked : event.target.value }))
 
@@ -95,7 +121,7 @@ function SubmissionPanel(): ReactElement {
   }
 
   return (
-    <details className="library__details catalogue__requests" id="request-a-hymn">
+    <details className="library__details catalogue__requests" id="request-a-hymn" ref={panel}>
       <summary>Request or submit a hymn</summary>
       <h2 className="sr-only">Request or submit a hymn</h2>
       <p className="guide__note">
@@ -107,7 +133,7 @@ function SubmissionPanel(): ReactElement {
         <label htmlFor={id('number')}>Hymn number (optional)</label>
         <input id={id('number')} className="library__input" value={form.number} onChange={set('number')} autoComplete="off" inputMode="text" maxLength={8} />
         <label htmlFor={id('title')}>Hymn title</label>
-        <input id={id('title')} className="library__input" value={form.title} onChange={set('title')} autoComplete="off" />
+        <input id={id('title')} ref={titleInput} className="library__input" value={form.title} onChange={set('title')} autoComplete="off" />
         <label htmlFor={id('tune')}>Tune name (optional)</label>
         <input id={id('tune')} className="library__input" value={form.tune} onChange={set('tune')} autoComplete="off" />
         <label htmlFor={id('metre')}>Metre (optional, for example 8.7.8.7 or CM)</label>

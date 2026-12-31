@@ -309,6 +309,35 @@ describe('HymnCatalogue', () => {
   });
 });
 
+describe('tunes without a score', () => {
+  it('lists them as "score not yet available" with a request button, and the button fills the request form without sending anything', async () => {
+    await mount();
+    await type('Amazing Grace');
+    const card = container.querySelector('.catalogue__card') as HTMLElement;
+    const rows = Array.from(card.querySelectorAll('.catalogue__tunes > li'));
+    expect(rows.map((r) => r.querySelector('span')?.textContent)).toEqual([
+      expect.not.stringContaining('not yet available'),
+      expect.stringContaining('Hephzibah · score not yet available'),
+      expect.stringContaining('Arlington · score not yet available'),
+    ]);
+    const ask = Array.from(card.querySelectorAll<HTMLButtonElement>('button')).filter((b) => b.textContent === 'Request this score');
+    expect(ask.map((b) => b.getAttribute('aria-label'))).toEqual(['Request this score: Amazing Grace, tune Hephzibah', 'Request this score: Amazing Grace, tune Arlington']);
+    const details = container.querySelector('details#request-a-hymn') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    await click(ask[1]);
+    expect(details.open).toBe(true);
+    const value = (label: string): string => {
+      const l = Array.from(container.querySelectorAll('form label')).find((x) => x.textContent?.startsWith(label)) as HTMLLabelElement;
+      return (container.querySelector(`#${CSS.escape(l.htmlFor)}`) as HTMLInputElement).value;
+    };
+    expect(value('Hymn title')).toBe('Amazing Grace');
+    expect(value('Tune name')).toBe('Arlington');
+    expect(value('Metre')).toBe('8.6.8.6');
+    expect(localStorage.getItem(SUBMISSIONS_STORAGE_KEY)).toBeNull();
+    expect(detailFetches()).toEqual([]);
+  });
+});
+
 describe('request or submit a hymn', () => {
   async function fill(): Promise<void> {
     await setField('Hymn number', '12a');
