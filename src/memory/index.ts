@@ -1,0 +1,10 @@
+// Correction Memory public surface. Not imported by the app yet: importing, rendering and playback are unaffected.
+export * from './types.ts'
+export * from './canonical.ts'
+export * from './backend.ts'
+export * from './exactCache.ts'
+export * from './analysis.ts'
+export * from './review.ts'
+export * from './patches.ts'
+export * from './library.ts'
+export * from './retrieval.ts'
