@@ -71,19 +71,33 @@ function SubmissionPanel({ prefill = null }: { prefill?: RequestPrefill | null }
   const panel = useRef<HTMLDetailsElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
   // A "Request this score" press fills the form (state set during render, as React advises), then opens the panel and moves focus.
+  // If the form holds input the person typed or an edit in progress, it is kept and the person chooses (never replaced silently).
   const [handled, setHandled] = useState(0)
-  if (prefill !== null && prefill.n !== handled) {
-    setHandled(prefill.n)
+  const [baseline, setBaseline] = useState<Form>(EMPTY)
+  const [pending, setPending] = useState<RequestPrefill | null>(null)
+  const formFrom = (p: RequestPrefill): Form => ({ ...EMPTY, number: p.number, title: p.title, tune: p.tune, metre: p.metre })
+  const fillFrom = (p: RequestPrefill): void => {
+    const next = formFrom(p)
     setEditing(null)
     setError('')
     setMessage('')
-    setForm({ ...EMPTY, number: prefill.number, title: prefill.title, tune: prefill.tune, metre: prefill.metre })
+    setForm(next)
+    setBaseline(next)
+    setPending(null)
+  }
+  if (prefill !== null && prefill.n !== handled) {
+    setHandled(prefill.n)
+    const unsaved = editing !== null || (Object.keys(EMPTY) as (keyof Form)[]).some((k) => form[k] !== baseline[k])
+    if (unsaved) setPending(prefill)
+    else fillFrom(prefill)
   }
   useEffect(() => {
     if (prefill === null) return
     if (panel.current !== null) panel.current.open = true
-    titleInput.current?.focus()
+    if (pending === null) titleInput.current?.focus()
     panel.current?.scrollIntoView?.({ block: 'start' })
+    // Runs when a new request arrives only; `pending` is read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill])
   const set = (key: keyof Form) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: event.target.type === 'checkbox' ? (event.target as HTMLInputElement).checked : event.target.value }))
@@ -100,6 +114,7 @@ function SubmissionPanel({ prefill = null }: { prefill?: RequestPrefill | null }
     setError('')
     setItems(result.all)
     setForm(EMPTY)
+    setBaseline(EMPTY)
     setMessage(editing === null ? 'Saved on this device. It has not been sent.' : 'Changes saved on this device. It has not been sent.')
     setEditing(null)
   }
@@ -129,6 +144,19 @@ function SubmissionPanel({ prefill = null }: { prefill?: RequestPrefill | null }
         attached. When you are ready, export a file or open a prepared message and send it yourself. A request is never an acceptance: the catalogue only
         grows from sources whose rights are checked.
       </p>
+      {pending !== null ? (
+        <div role="group" aria-label="A new request is waiting" className="catalogue__pending">
+          <p role="status">
+            You have an unsaved request in the form. Replace it with “{pending.title}”{pending.tune === '' ? '' : `, tune ${pending.tune}`}, or keep what you have typed?
+          </p>
+          <button type="button" className="import__button" onClick={() => fillFrom(pending)}>
+            Replace my draft
+          </button>{' '}
+          <button type="button" className="import__button" onClick={() => setPending(null)}>
+            Keep my draft
+          </button>
+        </div>
+      ) : null}
       <form className="catalogue__form" onSubmit={submit} aria-label={editing === null ? 'New hymn request' : 'Edit hymn request'}>
         <label htmlFor={id('number')}>Hymn number (optional)</label>
         <input id={id('number')} className="library__input" value={form.number} onChange={set('number')} autoComplete="off" inputMode="text" maxLength={8} />

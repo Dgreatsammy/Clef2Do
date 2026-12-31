@@ -1547,6 +1547,13 @@ h3.catalogue__heading {
   margin: 0.25rem 0;
 }
 
+.catalogue__pending {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 0.5rem;
+}
+
 .catalogue__form {
   display: flex;
   flex-direction: column;

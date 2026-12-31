@@ -167,6 +167,10 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen, onReques
     }),
   ]
   const metre = hymn.m ?? null
+  // A hymn that is only listed (restricted or unassessed rights, nothing to open) says so below. It must not also say "score not yet
+  // available" and offer a request: a request is shown only where a score could legitimately be added.
+  const listedOnly = scored.length === 0 && (hymn.r === 'rst' || hymn.r === 'unk')
+  const requestable = !listedOnly
   return (
     <li className="catalogue__card">
       <h3 className="library__title">{hymn.t}</h3>
@@ -195,7 +199,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen, onReques
                     {t.n}
                     {t.m !== undefined ? ` (${metreLabel(t.m)})` : ''}
                     {t.p === 1 && tunes.length > 1 ? ' · main tune' : ''}
-                    {entry === null ? ' · score not yet available' : ''}
+                    {entry === null && requestable ? ' · score not yet available' : ''}
                   </span>
                   {entry !== null ? (
                     <button
@@ -207,7 +211,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen, onReques
                     >
                       {busyKey === key ? 'Opening…' : `Open ${tunes.length > 1 ? 'this tune' : 'score'}`}
                     </button>
-                  ) : (
+                  ) : !requestable ? null : (
                     <button
                       type="button"
                       className="import__button library__load"
@@ -250,7 +254,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen, onReques
           </button>
         </p>
       ) : scored.length === 0 ? (
-        <p className="library__meta">{hymn.r === 'rst' || hymn.r === 'unk' ? 'Listed only. Nothing can be opened.' : 'No playable score yet.'}</p>
+        <p className="library__meta">{listedOnly ? 'Listed only. Nothing can be opened.' : 'No playable score yet.'}</p>
       ) : null}
       {failure !== null ? (
         <p role="alert" className="library__error">
