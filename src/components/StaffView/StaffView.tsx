@@ -543,8 +543,10 @@ function StaffView({ score, clefScore = null, position = null, partIndices, widt
     [score, clefScore, containerWidth, indicesKey],
   )
   const measureIndex = position === null ? null : position.measureIndex
+  const beatIndex = position === null ? null : position.beatIndex
   // Follow playback by system (D-108): the staff system that holds the playing measure (all four parts) is brought into view
-  // as a whole, once, when it is not already in view; never while the singer scrolls by hand.
+  // as a whole, once, when it is not already in view, and the staff view scrolls sideways when the sounding notes near its right edge
+  // (beat by beat, so the dependency includes the beat); never while the singer scrolls by hand.
   useEffect(() => {
     if (!follow || measureIndex === null) return
     const measure = ref.current?.querySelector(`.staff-measure[data-measure-index="${measureIndex}"]`)
@@ -554,7 +556,7 @@ function StaffView({ score, clefScore = null, position = null, partIndices, widt
     run()
     // When a pause after scrolling by hand ends, follow the current system once (it scrolls only if that system is out of view).
     return onFollowResume(run)
-  }, [measureIndex, follow, ref])
+  }, [measureIndex, beatIndex, follow, ref])
   const tuplets = score.skippedNotes?.tuplets ?? 0
   const crowded = layout.staves.some((s) => s.voices.length > 2)
   return (

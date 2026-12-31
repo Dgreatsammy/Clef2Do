@@ -34,6 +34,8 @@ export interface Zone {
 
 let userUntil = 0;
 let settledAt = 0;
+/** Settle lock of each sideways container: a container that moved is left alone (apart from catching up) for FOLLOW_SETTLE_MS. */
+const sideSettledAt = new WeakMap<Element, number>();
 let watching = false;
 
 const resumeListeners = new Set<() => void>();
@@ -103,6 +105,27 @@ function onPageScrollbar(event: MouseEvent): boolean {
   return event.target === root && root.clientWidth > 0 && event.clientX >= root.clientWidth;
 }
 
+/** Keys that scroll an element sideways when it has focus (the sol-fa system and wide measures are tab stops). */
+const SIDE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+
+/** True when a key press at `target` scrolls that element itself sideways: it is a focused container that is wider inside than out. */
+export function keyScrollsElement(key: string, target: EventTarget | null): boolean {
+  if (!SIDE_KEYS.has(key) || target === null || typeof (target as Element).scrollWidth !== 'number') return false;
+  const element = target as Element;
+  return element !== document.body && element !== document.documentElement && element.scrollWidth > element.clientWidth;
+}
+
+/** True when the press landed on the scrollbar of a scroll container (not the page): the press is outside its content box. */
+function onElementScrollbar(event: MouseEvent): boolean {
+  const target = event.target;
+  if (!(target instanceof Element) || target === document.documentElement || target === document.body) return false;
+  const box = target.getBoundingClientRect();
+  const x = event.clientX - box.left;
+  const y = event.clientY - box.top;
+  return (target.clientWidth > 0 && target.scrollWidth > target.clientWidth && y >= target.clientTop + target.clientHeight && y <= box.height) ||
+    (target.clientHeight > 0 && target.scrollHeight > target.clientHeight && x >= target.clientLeft + target.clientWidth && x <= box.width);
+}
+
 /**
  * Listens (once, passively) for scrolling by the singer. Our own scrolls do not raise these input events. Scrolls that start without
  * any of these inputs are not guessed at (layout changes and focus moves scroll too), so they never pause following.
@@ -116,13 +139,13 @@ function watchUserScroll(): void {
   window.addEventListener('touchmove', mark, passive);
   window.addEventListener('keydown', (event) => {
     dragging = 'none';
-    if (keyScrollsPage(event.key, event.target)) mark();
+    if (keyScrollsPage(event.key, event.target) || keyScrollsElement(event.key, event.target)) mark();
   });
   window.addEventListener(
     'pointerdown',
     (event) => {
       const wasAutoscroll = dragging === 'autoscroll';
-      dragging = wasAutoscroll ? 'none' : onPageScrollbar(event) ? 'scrollbar' : event.button === 1 ? 'autoscroll' : 'none';
+      dragging = wasAutoscroll ? 'none' : onPageScrollbar(event) || onElementScrollbar(event) ? 'scrollbar' : event.button === 1 ? 'autoscroll' : 'none';
       dragSeenAt = Date.now();
       if (dragging !== 'none') mark();
     },
@@ -141,7 +164,7 @@ function watchUserScroll(): void {
       else mark();
       dragSeenAt = now;
     },
-    passive,
+    { passive: true, capture: true }, // capture: a scroll container's own scroll events do not bubble
   );
 }
 
@@ -184,22 +207,160 @@ export function wantedBox(box: { top: number; bottom: number }, next: { top: num
   return both.bottom - both.top <= zone.bottom - zone.top - FOLLOW_TOP_MARGIN ? both : box;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Follow sideways. A system wider than its box scrolls inside its own container (the sol-fa `.system`, a wide measure's
+// `.measure__scroll`, the staff view's `.staff-view`), not the page, so the window scroll above never reveals the
+// sounding notes. The sounding notes (every highlighted note of every part in the playing system) are the unit that follows.
+
+/** Share of the container's width kept clear to the right of the sounding notes, so the notes about to sound are visible. */
+export const FOLLOW_LOOKAHEAD = 0.2;
+/** Where the sounding notes are put when the container scrolls: this share of its width from the left edge (so one move buys the longest run before the next). */
+export const FOLLOW_ANCHOR = 0.1;
+/** Sounding notes closer than this to the left edge (or past it) count as having scrolled out on the left (a loop that went back), in px. */
+export const FOLLOW_SIDE_MARGIN = 8;
+
+export interface Span {
+  readonly left: number;
+  readonly right: number;
+}
+
+/** A horizontal scroll container as seen on screen: its visible span, current offset and the largest offset it can reach. */
+export interface SideContainer extends Span {
+  readonly scrollLeft: number;
+  readonly maxScroll: number;
+}
+
 /**
- * Brings the system `element` (and, when they fit together, the `next` one) into the safe zone if it is not in it. Does nothing while
- * the singer is scrolling by hand, or while an earlier follow scroll settles.
+ * How far (px, positive = towards the end) one container must scroll so the sounding notes `active` are visible with room
+ * to spare on their right, or null when they already are, or when the container cannot move that way. Going back (a repeat, a
+ * loop) gives a negative delta. Never scrolls when everything fits (maxScroll is 0).
  */
-export function followSystem(element: Element, next: Element | null = null, now: number = Date.now()): void {
+export function followDeltaX(active: Span, view: SideContainer, urgent = false): number | null {
+  const width = view.right - view.left;
+  if (width <= 0 || view.maxScroll <= 0) return null;
+  // `urgent` (an earlier follow scroll is still settling): move only for notes that are actually cut off, with no lookahead.
+  const tooFarRight = urgent ? active.right > view.right + 1 : active.right + width * FOLLOW_LOOKAHEAD > view.right;
+  const tooFarLeft = urgent ? active.left < view.left : active.left < view.left + FOLLOW_SIDE_MARGIN;
+  if (!tooFarRight && !tooFarLeft) return null;
+  // Notes too wide to leave the lookahead (a held note across most of the box) start at the left edge instead: their start stays in view.
+  const anchor = active.right - active.left > width * (1 - FOLLOW_LOOKAHEAD - FOLLOW_ANCHOR) ? FOLLOW_SIDE_MARGIN : width * FOLLOW_ANCHOR;
+  const wanted = view.scrollLeft + (active.left - (view.left + anchor));
+  const delta = Math.min(Math.max(wanted, 0), view.maxScroll) - view.scrollLeft;
+  return Math.abs(delta) < FOLLOW_MIN_MOVE ? null : delta;
+}
+
+/**
+ * The sideways deltas for nested containers, innermost first (a wide measure inside a scrolling system). Scrolling an inner
+ * container moves the notes on screen, so the outer one is judged with the notes where they will then be.
+ */
+export function planSideways(active: Span, containers: readonly SideContainer[], urgent: readonly boolean[] = []): (number | null)[] {
+  let left = active.left;
+  let right = active.right;
+  return containers.map((container, i) => {
+    const delta = followDeltaX({ left, right }, container, urgent[i] === true);
+    if (delta !== null) {
+      left -= delta;
+      right -= delta;
+    }
+    return delta;
+  });
+}
+
+const ACTIVE_NOTES = '.beat--active, .staff-note--active';
+
+/** The span of every highlighted note under `root` (sol-fa cells and staff notes alike), or null when none is highlighted. */
+function activeSpan(root: Element): Span | null {
+  if (typeof root.querySelectorAll !== 'function') return null;
+  let left = Infinity;
+  let right = -Infinity;
+  for (const note of root.querySelectorAll(ACTIVE_NOTES)) {
+    const box = note.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    left = Math.min(left, box.left);
+    right = Math.max(right, box.right);
+  }
+  return left === Infinity ? null : { left, right };
+}
+
+/** The elements that scroll sideways around `from`, innermost first: overflow-x auto or scroll, and really wider inside than out. */
+function sideContainers(from: Element): HTMLElement[] {
+  const found: HTMLElement[] = [];
+  for (let node = from.parentElement; node !== null && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+    const overflowX = getComputedStyle(node).overflowX;
+    if ((overflowX === 'auto' || overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1) found.push(node);
+  }
+  return found;
+}
+
+/** Cuts each container's visible span to its outer container's, so a wide measure inside a scrolling system shows only what the system shows. */
+function clipToOuter(spans: SideContainer[]): SideContainer[] {
+  const clipped = [...spans];
+  for (let i = clipped.length - 2; i >= 0; i--) {
+    const inner = clipped[i];
+    const outer = clipped[i + 1];
+    if (inner !== undefined && outer !== undefined) clipped[i] = { ...inner, left: Math.max(inner.left, outer.left), right: Math.min(inner.right, outer.right) };
+  }
+  return clipped;
+}
+
+/** A container as it is now, its visible span cut to the window (a container wider than the screen shows only part of itself). */
+function describeContainer(node: HTMLElement): SideContainer {
+  const box = node.getBoundingClientRect();
+  return {
+    left: Math.max(box.left + node.clientLeft, 0),
+    right: Math.min(box.left + node.clientLeft + node.clientWidth, window.innerWidth || Infinity),
+    scrollLeft: node.scrollLeft,
+    maxScroll: node.scrollWidth - node.clientWidth,
+  };
+}
+
+/** True when the sounding notes are already (partly) out of the container's view: the move is a catch-up and should not wait for a smooth scroll. */
+export function isCatchUp(active: Span, view: Span): boolean {
+  return active.left < view.left || active.right > view.right + 1;
+}
+
+export interface FollowOptions {
+  /** Follow sideways only (the sol-fa view under the staff view, which does the vertical follow). */
+  readonly sidewaysOnly?: boolean;
+}
+
+/**
+ * Brings the playing system `element` (and, when they fit together, the `next` one) into the safe zone, and the sounding notes
+ * in it into view inside their sideways scroll containers, when they are not. The two axes are one movement when they are due at
+ * the same time (one frame, one settle lock each), and otherwise independent: a sideways move never delays a vertical one. A
+ * container (or the page) that has just moved is left alone for FOLLOW_SETTLE_MS, except that notes cut off at its edge are
+ * caught up at once. Does nothing while the singer is scrolling by hand, on either axis.
+ */
+export function followSystem(element: Element, next: Element | null = null, now: number = Date.now(), options: FollowOptions = {}): void {
   watchUserScroll();
   if (typeof element.getBoundingClientRect !== 'function' || typeof window.scrollBy !== 'function') return;
+  const sidewaysOnly = options.sidewaysOnly === true;
   const zone = viewportZone();
   const own = element.getBoundingClientRect();
   const box = wantedBox(own, next === null ? null : next.getBoundingClientRect(), zone);
   const inView = box.top >= zone.top && box.bottom <= zone.bottom;
-  if (followScrollPaused(own.top >= zone.top && own.bottom <= zone.bottom)) return;
-  if (inView || userScrolledRecently(now) || now < settledAt) return;
-  const delta = followDelta(box, zone);
-  if (delta === null) return;
+  if (!sidewaysOnly && followScrollPaused(own.top >= zone.top && own.bottom <= zone.bottom)) return;
+  if (userScrolledRecently(now)) return;
+  const delta = sidewaysOnly || inView || now < settledAt ? null : followDelta(box, zone);
+  const active = activeSpan(element);
+  const containers = active === null ? [] : sideContainers(element.querySelector(ACTIVE_NOTES) ?? element);
+  const views = clipToOuter(containers.map(describeContainer));
+  const plan = active === null ? [] : planSideways(active, views, containers.map((node) => now < (sideSettledAt.get(node) ?? 0)));
+  if (delta === null && plan.every((d) => d === null)) return;
   const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  settledAt = now + (reduced ? 0 : FOLLOW_SETTLE_MS);
-  window.scrollBy({ top: delta, left: 0, behavior: reduced ? 'auto' : 'smooth' });
+  const lockUntil = now + (reduced ? 0 : FOLLOW_SETTLE_MS);
+  if (delta !== null) {
+    settledAt = lockUntil;
+    window.scrollBy({ top: delta, left: 0, behavior: reduced ? 'auto' : 'smooth' });
+  }
+  let shift = 0;
+  containers.forEach((node, i) => {
+    const d = plan[i];
+    const view = views[i];
+    if (d === null || d === undefined || view === undefined || active === null) return;
+    const catchUp = isCatchUp({ left: active.left - shift, right: active.right - shift }, view);
+    shift += d;
+    sideSettledAt.set(node, lockUntil);
+    node.scrollTo({ left: node.scrollLeft + d, behavior: reduced || catchUp ? 'auto' : 'smooth' });
+  });
 }

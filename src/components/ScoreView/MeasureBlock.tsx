@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import type { CSSProperties, ReactElement } from 'react'
 import type { ViewMeasure, ViewRow } from '../../presentation/scoreViewModel.ts'
 import { compactColumnWidths } from '../../presentation/compactNotation.ts'
-import { followSystem } from './followScroll.ts'
+import { followSystem, onFollowResume } from './followScroll.ts'
 import BeatCell, { FermataGlyph } from './BeatCell.tsx'
 import { markAlText, barSides, endingTitle, markDestinationText, markTitle, orderedMarks } from '../../presentation/markings.ts'
 
@@ -17,13 +17,15 @@ interface MeasureBlockProps {
   onSelect?: (measureIndex: number) => void
   /** False when the staff view follows playback instead (view mode "both"); the sol-fa view then stays put. */
   follow?: boolean
+  /** True in view mode "both": the staff view does the vertical follow, and the sol-fa view only scrolls sideways to keep the sounding cells in sight. */
+  followSideways?: boolean
   /** True in the sol-fa view, where measures sit in systems of four (D-095): publishes the width variables. */
   sized?: boolean
 }
 
 // memo: ScoreView passes the active beat only to the measure that contains it (null to the rest),
 // so a beat change re-renders at most two measures.
-const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, focused = false, onSelect, follow = true, sized = false }: MeasureBlockProps): ReactElement {
+const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, focused = false, onSelect, follow = true, followSideways = false, sized = false }: MeasureBlockProps): ReactElement {
   const blockRef = useRef<HTMLLIElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = useState(false)
@@ -45,15 +47,19 @@ const MeasureBlock = memo(function MeasureBlock({ measure, activeBeat, index, fo
   }, [measure])
 
   // Follow playback by system (D-108): when the system holding the sounding measure (all four parts of that line) is not wholly
-  // in view, scroll once so it is. It does not move focus, never scrolls while the singer is scrolling by hand, and does not
+  // in view, scroll once so it is, and scroll the sideways containers (the system, a wide measure) so the sounding cells and the
+  // ones after them are in view. It does not move focus, never scrolls while the singer is scrolling by hand, and does not
   // smooth-scroll when the user prefers reduced motion.
   useEffect(() => {
-    if (activeBeat === null || !follow) return
+    if (activeBeat === null || !(follow || followSideways)) return
     const block = blockRef.current
     if (block === null) return
     const system = block.closest('.system')
-    followSystem(system ?? block, system?.nextElementSibling ?? null)
-  }, [activeBeat, follow])
+    const run = (): void => followSystem(system ?? block, system?.nextElementSibling ?? null, Date.now(), { sidewaysOnly: !follow })
+    run()
+    // When a pause after scrolling by hand ends, follow the sounding cells again once.
+    return onFollowResume(run)
+  }, [activeBeat, follow, followSideways])
 
   // One column width per beat, shared by every part, so beats stay aligned between rows.
   const columns = useMemo(() => {

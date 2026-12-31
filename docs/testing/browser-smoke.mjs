@@ -56,6 +56,66 @@ const ENGINES = {
   webkit: { type: () => pw.webkit, launch: () => ({}), context: { viewport: { width: 1280, height: 800 } } },
 }
 
+/** A four-part, 4/4 score of `bars` measures with long lyric words (wide sol-fa cells), so a system is wider than a phone or a laptop screen. */
+function wideScore(bars = 24) {
+  const steps = ['C', 'D', 'E', 'G']
+  const part = (id, name, octave, sign, line) => {
+    let x = ''
+    for (let m = 1; m <= bars; m++) {
+      x += `<measure number="${m}">${m === 1 ? `<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>${sign}</sign><line>${line}</line></clef></attributes>` : ''}`
+      for (let b = 0; b < 4; b++) x += `<note><pitch><step>${steps[(m + b) % 4]}</step><octave>${octave}</octave></pitch><duration>1</duration><type>quarter</type><lyric number="1"><syllabic>single</syllabic><text>Alleluia Alleluia</text></lyric></note>`
+      x += '</measure>'
+    }
+    return `<part id="${id}">${x}</part>`
+  }
+  const parts = [['P1', 'Soprano', 5, 'G', 2], ['P2', 'Alto', 4, 'G', 2], ['P3', 'Tenor', 3, 'G', 2], ['P4', 'Bass', 3, 'F', 4]]
+  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>Wide follow test</work-title></work><part-list>${parts.map(([id, n]) => `<score-part id="${id}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>${parts.map((a) => part(...a)).join('')}</score-partwise>`
+}
+
+/** Runs in the page: samples the highlighted notes every 150 ms against every sideways scroll container around them and the fixed bars. */
+function installFollowSampler() {
+  const S = (window.__F = { n: 0, ok: 0, okX: 0, okY: 0, sideways: 0, minSL: Infinity, maxSL: 0, maxOver: 0, maxY: 0, bursts: [], last: new Map(), ids: new Map(), systemTop: 0 })
+  addEventListener('scroll', (e) => { // one burst = scroll events of one element closer together than 250 ms
+    const now = performance.now(), t = e.target === document ? 'page' : e.target
+    if (!S.ids.has(t)) S.ids.set(t, S.ids.size)
+    if (now - (S.last.get(t) ?? -1e9) > 250) S.bursts.push([now, S.ids.get(t)])
+    S.last.set(t, now)
+  }, true)
+  const scrollers = (el) => { const o = []; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) o.push(p); return o }
+  const zone = () => { // the part of the window not under a fixed or sticky bar
+    let top = 0, bottom = innerHeight
+    for (const e of document.querySelectorAll('header, nav, .transport, .float-toolbar')) {
+      if (!['fixed', 'sticky'].includes(getComputedStyle(e).position)) continue
+      const r = e.getBoundingClientRect()
+      if (r.height <= 0) continue
+      if (r.top < 5) top = Math.max(top, r.bottom); else if (r.bottom > innerHeight - 5) bottom = Math.min(bottom, r.top)
+    }
+    return { top, bottom }
+  }
+  S.timer = setInterval(() => {
+    const act = [...document.querySelectorAll('.beat--active, .staff-note--active')]
+    if (!act.length) return
+    const z = zone()
+    let okX = true, okY = true, wide = false
+    // With both views on screen only the staff view follows vertically; the sol-fa cells below it are checked sideways only.
+    const vertical = act.some((e) => e.classList.contains('staff-note--active')) ? act.filter((e) => e.classList.contains('staff-note--active')) : act
+    for (const e of act) {
+      const r = e.getBoundingClientRect()
+      if (vertical.includes(e) && (r.top < z.top || r.bottom > z.bottom)) okY = false
+      // A note wider than 75% of the box cannot fit with its lookahead: its start must be in view, its end may run on.
+      const fits = (lo, hi) => r.left >= lo - 1 && (r.right <= hi + 1 || r.width > (hi - lo) * 0.75)
+      if (!fits(0, innerWidth)) okX = false
+      for (const c of scrollers(e)) {
+        wide = true
+        const cr = c.getBoundingClientRect()
+        if (!fits(Math.max(cr.left, 0), Math.min(cr.right, innerWidth))) okX = false
+        S.maxOver = Math.max(S.maxOver, c.scrollWidth - c.clientWidth); S.minSL = Math.min(S.minSL, c.scrollLeft); S.maxSL = Math.max(S.maxSL, c.scrollLeft)
+      }
+    }
+    S.n++; S.okX += okX; S.okY += okY; S.ok += okX && okY; S.sideways += wide; S.maxY = Math.max(S.maxY, scrollY)
+  }, 150)
+}
+
 class NotTestable extends Error {}
 const skip = (why) => { throw new NotTestable(why) }
 
@@ -255,6 +315,61 @@ async function runEngine(name, base, results) {
     const ratio = S.vis / S.n
     if (ratio < 0.9) throw new Error(`active notes fully in view in ${(ratio * 100).toFixed(0)}% of ${S.n} samples`)
     return `${(ratio * 100).toFixed(0)}% of ${S.n} samples in view, scrolled to ${S.maxY}px`
+  })
+
+  // Sideways and vertical follow together (the owner's report: the highlight moved right but the score did not follow). Plays a wide
+  // generated score in each view; where a container scrolls sideways (sol-fa system, staff view) its scrollLeft must have moved and the
+  // sounding notes stayed inside its visible box and clear of the fixed bars in 95% of the 150 ms samples.
+  await check('horizontal-and-vertical-follow', async () => {
+    const out = []
+    for (const mode of ['solfa', 'staff', 'both']) {
+      try {
+        await ready(page, '#/practise')
+        await page.evaluate((m) => localStorage.setItem('solfa-studio.view-mode', m), mode)
+        await page.reload()
+        await page.locator('input[type=file]').first().setInputFiles({ name: 'wide-follow.musicxml', mimeType: 'application/vnd.recordare.musicxml+xml', buffer: Buffer.from(wideScore()) })
+        await PLAY(page).waitFor({ timeout: 20000 })
+        await page.getByLabel('Instrument').selectOption('default')
+        await page.getByLabel('Tempo (beats per minute)').fill('140')
+        await page.evaluate(installFollowSampler)
+        await tapOrClick(PLAY(page), touch)
+        await page.waitForSelector('[aria-current="true"], .staff-note--active', { timeout: 15000 })
+        await page.waitForTimeout(14000)
+        const R = await page.evaluate(() => { const S = window.__F; return { n: S.n, ok: S.ok, okX: S.okX, okY: S.okY, sideways: S.sideways, minSL: S.minSL, maxSL: S.maxSL, maxOver: S.maxOver, maxY: S.maxY, bursts: S.bursts, page: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight > innerHeight + 200 } })
+        const pct = (v) => Math.round((100 * v) / R.n)
+        const moves = R.bursts.filter(([t], i) => i === 0 || t - R.bursts[i - 1][0] > 200) // scrolls of the page and a container that start together are one movement
+        const perTarget = Math.max(0, ...[...new Set(R.bursts.map((b) => b[1]))].map((id) => R.bursts.filter((b) => b[1] === id).length)) // the busiest single scroll container (or the page)
+        const detail = `${R.sideways ? `sideways: scrollLeft ${Math.round(R.minSL)}..${Math.round(R.maxSL)}, ` : 'no sideways container, '}in view ${pct(R.ok)}% (x ${pct(R.okX)}%, y ${pct(R.okY)}%) of ${R.n} samples, page to ${Math.round(R.maxY)}px, ${moves.length} scroll movements, at most ${perTarget} in one container`
+        if (R.n < 40) throw new Error(`only ${R.n} highlight samples`)
+        if (R.page > 1) throw new Error(`the page scrolls sideways by ${R.page}px`)
+        if (R.maxOver >= 100 && R.maxSL - Math.max(R.minSL, 0) < 20) throw new Error(`the sideways container did not scroll: ${detail}`)
+        if (mode === 'solfa' && R.maxOver < 100) throw new Error(`the generated score is not wide enough to scroll sideways here: ${detail}`)
+        // Sideways: 95% (the follow added for the sideways axis). Vertical: 90%, as in highlight-and-follow-scroll (PR #28 measured 95-99%; a 93-sample run can land on 94.6%).
+        if (R.okX / R.n < 0.95 || R.okY / R.n < 0.9) throw new Error(`active notes in view in only x ${pct(R.okX)}% / y ${pct(R.okY)}% of samples: ${detail}`)
+        if (perTarget > 14 / 0.7 + 2) throw new Error(`too many scroll movements (jitter): ${detail}`)
+        // A scroll by the singer pauses following on both axes (nothing moves for a few seconds), and following resumes after the pause.
+        let pause = 'n/a'
+        if (R.tall) {
+          const pos = () => page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.system, .measure__scroll, .staff-view')].map((e) => e.scrollLeft)].join())
+          await page.mouse.move(200, 400)
+          await page.mouse.wheel(0, 150)
+          await page.waitForTimeout(600)
+          const held = await pos()
+          await page.waitForTimeout(2600)
+          if ((await pos()) !== held) throw new Error('the follow scrolled during the pause after a scroll by hand')
+          await page.waitForTimeout(1500)
+          await page.evaluate(() => { const S = window.__F; S.n = S.ok = S.okX = S.okY = 0 })
+          await page.waitForTimeout(3500)
+          const after = await page.evaluate(() => ({ n: window.__F.n, ok: window.__F.ok }))
+          pause = `held ${held.split(',')[0]}px, ${after.ok}/${after.n} samples in view after the pause`
+          if (after.n > 5 && after.ok / after.n < 0.8) throw new Error(`following did not resume after the pause: ${pause}`)
+        }
+        await tapOrClick(page.locator('.transport').getByRole('button', { name: 'Stop' }), touch)
+        await page.evaluate(() => clearInterval(window.__F.timer))
+        out.push(`${mode}: ${detail}; pause: ${pause}`)
+      } catch (e) { throw new Error(`${mode}: ${String(e.message).split('\n')[0]}`) }
+    }
+    return out.join(' | ')
   })
 
   await check('acapella', async () => {
