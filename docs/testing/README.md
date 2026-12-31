@@ -8,7 +8,7 @@ node docs/testing/browser-smoke.mjs --acapella                # serves ./dist it
 node docs/testing/browser-smoke.mjs --base https://example.workers.dev/ --engines chromium,firefox,webkit
 ```
 
-Options: `--engines chromium,android,firefox,webkit` (default all), `--serve DIR`, `--base URL`, `--acapella` (also loads the 8 MB ACAPELLA bank), `--detail` (print passing details), `--out FILE.json`. Exit code is 1 if any check fails or the page logs an error.
+Options: `--engines chromium,android,firefox,webkit` (default all), `--serve DIR`, `--base URL`, `--acapella` (also loads the 8 MB ACAPELLA bank), `--detail` (print passing details), `--only CHECK-ID` (run one check; the others show as not testable; for repeating a flaky-looking check), `--out FILE.json`. Exit code is 1 if any check fails or the page logs an error.
 
 Engines: `chromium` (1280×800), `android` (Chromium with a 412×915 Pixel-style viewport, devicePixelRatio 2.6, touch, Android Chrome user agent), `firefox`, `webkit`. An engine that cannot launch (browser not installed, or missing system libraries) is reported as NOT RUN, never as passed. Install them with `npx playwright install firefox webkit` (and `install-deps` on Linux). `CHROMIUM_PATH` selects a specific Chromium binary.
 

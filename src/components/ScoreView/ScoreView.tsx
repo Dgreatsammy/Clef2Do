@@ -252,7 +252,7 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
                   activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
                   {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
                   follow={follow}
-                        followSideways={followSideways}
+                  followSideways={followSideways}
                 />
               ))}
             </ol>

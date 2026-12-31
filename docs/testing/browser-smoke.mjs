@@ -1,6 +1,6 @@
 // Cross-browser smoke checks for Clef2Do. Node ESM, no dependencies of its own; Playwright must already be installed.
 // Not part of vitest. See README.md in this folder.
-//   node docs/testing/browser-smoke.mjs [--base URL | --serve DIR] [--engines chromium,android,firefox,webkit] [--out FILE] [--acapella]
+//   node docs/testing/browser-smoke.mjs [--base URL | --serve DIR] [--engines chromium,android,firefox,webkit] [--out FILE] [--acapella] [--only CHECK-ID]
 // Default: serve ./dist with a built-in static server and run every engine that can launch.
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
@@ -57,7 +57,7 @@ const ENGINES = {
 }
 
 /** A four-part, 4/4 score of `bars` measures with long lyric words (wide sol-fa cells), so a system is wider than a phone or a laptop screen. */
-function wideScore(bars = 24) {
+function wideScore(bars = 48) {
   const steps = ['C', 'D', 'E', 'G']
   const part = (id, name, octave, sign, line) => {
     let x = ''
@@ -174,6 +174,7 @@ async function runEngine(name, base, results) {
     else await PLAY(page).waitFor({ timeout: 30000 })
   }
   async function check(id, fn) {
+    if (typeof arg('only', null) === 'string' && arg('only') !== id) { checks[id] = { status: 'not testable', detail: 'not selected (--only)' }; return }
     try { checks[id] = { status: 'pass', detail: (await fn()) ?? '' } } catch (e) {
       checks[id] = e instanceof NotTestable ? { status: 'not testable', detail: e.message } : { status: 'fail', detail: String(e.message).split('\n')[0].slice(0, 220) }
     }
@@ -348,22 +349,21 @@ async function runEngine(name, base, results) {
         if (R.okX / R.n < 0.95 || R.okY / R.n < 0.9) throw new Error(`active notes in view in only x ${pct(R.okX)}% / y ${pct(R.okY)}% of samples: ${detail}`)
         if (perTarget > 14 / 0.7 + 2) throw new Error(`too many scroll movements (jitter): ${detail}`)
         // A scroll by the singer pauses following on both axes (nothing moves for a few seconds), and following resumes after the pause.
-        let pause = 'n/a'
-        if (R.tall) {
-          const pos = () => page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.system, .measure__scroll, .staff-view')].map((e) => e.scrollLeft)].join())
-          await page.mouse.move(200, 400)
-          await page.mouse.wheel(0, 150)
-          await page.waitForTimeout(600)
-          const held = await pos()
-          await page.waitForTimeout(2600)
-          if ((await pos()) !== held) throw new Error('the follow scrolled during the pause after a scroll by hand')
-          await page.waitForTimeout(1500)
-          await page.evaluate(() => { const S = window.__F; S.n = S.ok = S.okX = S.okY = 0 })
-          await page.waitForTimeout(3500)
-          const after = await page.evaluate(() => ({ n: window.__F.n, ok: window.__F.ok }))
-          pause = `held ${held.split(',')[0]}px, ${after.ok}/${after.n} samples in view after the pause`
-          if (after.n > 5 && after.ok / after.n < 0.8) throw new Error(`following did not resume after the pause: ${pause}`)
-        }
+        // The pause is part of the check in every mode, so a page too short to scroll is a failure (the pause was not exercised), never a pass.
+        if (!R.tall) throw new Error(`the generated score is not tall enough to scroll the page, so the pause after a scroll by hand was not exercised: ${detail}`)
+        const pos = () => page.evaluate(() => [scrollY, ...[...document.querySelectorAll('.system, .measure__scroll, .staff-view')].map((e) => e.scrollLeft)].join())
+        await page.mouse.move(200, 400)
+        await page.mouse.wheel(0, 150)
+        await page.waitForTimeout(600)
+        const held = await pos()
+        await page.waitForTimeout(2600)
+        if ((await pos()) !== held) throw new Error('the follow scrolled during the pause after a scroll by hand')
+        await page.waitForTimeout(1500)
+        await page.evaluate(() => { const S = window.__F; S.n = S.ok = S.okX = S.okY = 0 })
+        await page.waitForTimeout(3500)
+        const after = await page.evaluate(() => ({ n: window.__F.n, ok: window.__F.ok }))
+        const pause = `held ${held.split(',')[0]}px, ${after.ok}/${after.n} samples in view after the pause`
+        if (after.n > 5 && after.ok / after.n < 0.8) throw new Error(`following did not resume after the pause: ${pause}`)
         await tapOrClick(page.locator('.transport').getByRole('button', { name: 'Stop' }), touch)
         await page.evaluate(() => clearInterval(window.__F.timer))
         out.push(`${mode}: ${detail}; pause: ${pause}`)

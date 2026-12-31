@@ -547,11 +547,19 @@ function StaffView({ score, clefScore = null, position = null, partIndices, widt
   // Follow playback by system (D-108): the staff system that holds the playing measure (all four parts) is brought into view
   // as a whole, once, when it is not already in view, and the staff view scrolls sideways when the sounding notes near its right edge
   // (beat by beat, so the dependency includes the beat); never while the singer scrolls by hand.
+  // The measure element and its system are looked up once per measure, not once per beat: the cache is used while that element is
+  // still in the document and still carries the index (a layout change re-creates the svg, so the lookup then runs again).
+  const followTarget = useRef<{ index: number; measure: Element; system: Element | null } | null>(null)
   useEffect(() => {
     if (!follow || measureIndex === null) return
-    const measure = ref.current?.querySelector(`.staff-measure[data-measure-index="${measureIndex}"]`)
-    if (measure === null || measure === undefined) return
-    const system = measure.closest('svg')
+    let target = followTarget.current
+    if (target === null || target.index !== measureIndex || !target.measure.isConnected || target.measure.getAttribute('data-measure-index') !== String(measureIndex)) {
+      const found = ref.current?.querySelector(`.staff-measure[data-measure-index="${measureIndex}"]`)
+      target = found === null || found === undefined ? null : { index: measureIndex, measure: found, system: found.closest('svg') }
+      followTarget.current = target
+    }
+    if (target === null) return
+    const { measure, system } = target
     const run = (): void => followSystem(system ?? measure, system?.nextElementSibling ?? null)
     run()
     // When a pause after scrolling by hand ends, follow the current system once (it scrolls only if that system is out of view).

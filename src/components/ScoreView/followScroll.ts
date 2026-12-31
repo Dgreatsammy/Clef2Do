@@ -35,7 +35,7 @@ export interface Zone {
 let userUntil = 0;
 let settledAt = 0;
 /** Settle lock of each sideways container: a container that moved is left alone (apart from catching up) for FOLLOW_SETTLE_MS. */
-const sideSettledAt = new WeakMap<Element, number>();
+let sideSettledAt = new WeakMap<Element, number>();
 let watching = false;
 
 const resumeListeners = new Set<() => void>();
@@ -82,6 +82,8 @@ export function resetFollowScroll(): void {
   settledAt = 0;
   paused = false;
   dragging = 'none';
+  dragSeenAt = 0;
+  sideSettledAt = new WeakMap(); // the listeners on window stay (`watching` is not cleared: that would add them a second time)
   clearTimeout(resumeTimer);
   resumeTimer = undefined;
 }
@@ -105,25 +107,52 @@ function onPageScrollbar(event: MouseEvent): boolean {
   return event.target === root && root.clientWidth > 0 && event.clientX >= root.clientWidth;
 }
 
-/** Keys that scroll an element sideways when it has focus (the sol-fa system and wide measures are tab stops). */
-const SIDE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+/** Keys that scroll an element towards its start (left), and towards its end (right), when it has focus. */
+const SIDE_KEYS_BACK = new Set(['ArrowLeft', 'Home', 'PageUp']);
+const SIDE_KEYS_FORWARD = new Set(['ArrowRight', 'End', 'PageDown']);
 
-/** True when a key press at `target` scrolls that element itself sideways: it is a focused container that is wider inside than out. */
-export function keyScrollsElement(key: string, target: EventTarget | null): boolean {
-  if (!SIDE_KEYS.has(key) || target === null || typeof (target as Element).scrollWidth !== 'number') return false;
-  const element = target as Element;
-  return element !== document.body && element !== document.documentElement && element.scrollWidth > element.clientWidth;
+/** Form controls and editable elements use these keys to move their caret or value, not to scroll. */
+function ownsSideKeys(element: Element): boolean {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)) return true;
+  const editable = element.closest('[contenteditable]');
+  return (element as HTMLElement).isContentEditable === true || (editable !== null && editable.getAttribute('contenteditable') !== 'false');
 }
 
-/** True when the press landed on the scrollbar of a scroll container (not the page): the press is outside its content box. */
+/**
+ * True when a key press at `target` scrolls that element itself sideways: a focused element with overflow-x auto or scroll that is
+ * wider inside than out, is not a form control or editable, and can still move in the direction of the key (not already at that end).
+ * Which keys a browser sends to a focused container (rather than to the page) is not verified for every browser; a key that the
+ * browser gives to the page instead of the container still pauses following, which is the safe side.
+ */
+export function keyScrollsElement(key: string, target: EventTarget | null): boolean {
+  const back = SIDE_KEYS_BACK.has(key);
+  if (!back && !SIDE_KEYS_FORWARD.has(key)) return false;
+  if (target === null || typeof (target as Element).scrollWidth !== 'number' || typeof (target as Element).closest !== 'function') return false;
+  const element = target as Element;
+  if (element === document.body || element === document.documentElement || ownsSideKeys(element)) return false;
+  const overflowX = getComputedStyle(element).overflowX;
+  if (overflowX !== 'auto' && overflowX !== 'scroll') return false;
+  const max = element.scrollWidth - element.clientWidth;
+  if (max <= 1) return false;
+  return back ? element.scrollLeft > 0 : element.scrollLeft < max - 1;
+}
+
+/**
+ * True when the press landed on the scrollbar of a scroll container (not the page): in the gutter between the padding box
+ * (clientWidth/clientHeight) and the border-box edge (offsetWidth/offsetHeight), not on the border and not in the content.
+ */
 function onElementScrollbar(event: MouseEvent): boolean {
   const target = event.target;
   if (!(target instanceof Element) || target === document.documentElement || target === document.body) return false;
   const box = target.getBoundingClientRect();
   const x = event.clientX - box.left;
   const y = event.clientY - box.top;
-  return (target.clientWidth > 0 && target.scrollWidth > target.clientWidth && y >= target.clientTop + target.clientHeight && y <= box.height) ||
-    (target.clientHeight > 0 && target.scrollHeight > target.clientHeight && x >= target.clientLeft + target.clientWidth && x <= box.width);
+  const style = getComputedStyle(target);
+  const gutterBottom = target.scrollWidth > target.clientWidth ? (target as HTMLElement).offsetHeight - target.clientHeight - target.clientTop - (parseFloat(style.borderBottomWidth) || 0) : 0;
+  const gutterRight = target.scrollHeight > target.clientHeight ? (target as HTMLElement).offsetWidth - target.clientWidth - target.clientLeft - (parseFloat(style.borderRightWidth) || 0) : 0;
+  const bottomStart = target.clientTop + target.clientHeight;
+  const rightStart = target.clientLeft + target.clientWidth;
+  return (gutterBottom > 0 && y >= bottomStart && y < bottomStart + gutterBottom) || (gutterRight > 0 && x >= rightStart && x < rightStart + gutterRight);
 }
 
 /**

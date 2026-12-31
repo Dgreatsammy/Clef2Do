@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followDeltaX, followSystem, FOLLOW_SETTLE_MS, FOLLOW_USER_PAUSE_MS, isCatchUp, keyScrollsElement, noteUserScroll, planSideways, resetFollowScroll } from '../followScroll.ts';
+import { followDeltaX, followSystem, FOLLOW_SETTLE_MS, FOLLOW_USER_PAUSE_MS, isCatchUp, noteUserScroll, planSideways, resetFollowScroll } from '../followScroll.ts';
 import type { SideContainer } from '../followScroll.ts';
 
 // A 300 px wide box showing 0..300 of a 1000 px wide system (max scroll 700).
@@ -55,19 +55,6 @@ describe('planSideways (a wide measure inside a scrolling system)', () => {
   it('urgent flags apply per container', () => {
     const box = view();
     expect(planSideways({ left: 170, right: 250 }, [box, box], [true, false])[0]).toBeNull();
-  });
-});
-
-describe('keyScrollsElement', () => {
-  it('counts arrow keys on a focused container that scrolls sideways, not on other elements', () => {
-    const scroller = document.createElement('div');
-    Object.defineProperty(scroller, 'scrollWidth', { value: 900 });
-    Object.defineProperty(scroller, 'clientWidth', { value: 300 });
-    const plain = document.createElement('button');
-    expect(keyScrollsElement('ArrowRight', scroller)).toBe(true);
-    expect(keyScrollsElement('ArrowRight', plain)).toBe(false);
-    expect(keyScrollsElement('a', scroller)).toBe(false);
-    expect(keyScrollsElement('ArrowRight', document.body)).toBe(false);
   });
 });
 
