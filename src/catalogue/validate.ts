@@ -133,7 +133,7 @@ function rightsErrors(rights: Obj[], errors: string[]): void {
 }
 
 function numberKey(n: string): string {
-  return n.toLowerCase();
+  return n.toLowerCase().replace(/^0+(?=[0-9])/, '');
 }
 
 /** Checks a parsed catalogue. Pass the library entries so playable scores can be matched to a real file. */

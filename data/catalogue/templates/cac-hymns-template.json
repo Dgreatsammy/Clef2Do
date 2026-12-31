@@ -1,0 +1,20 @@
+{
+  "format": "clef2do-cac-staging-rows",
+  "readme": "One object per hymn and tune. Same field names as the CSV columns; see docs/architecture/CAC-DATA-GUIDE.md. The EXAMPLE-ONLY row is a placeholder and is refused by the importer: delete it.",
+  "rows": [
+    {
+      "edition": "example-only",
+      "number": "0",
+      "title": "EXAMPLE-ONLY, DO NOT PUBLISH",
+      "metre": "8.6.8.6",
+      "topics": "EXAMPLE-TOPIC",
+      "tune": "EXAMPLE-TUNE-A; EXAMPLE-TUNE-B",
+      "words_rights": "unknown",
+      "music_rights": "unknown",
+      "source_name": "EXAMPLE source: replace with the hymnbook, edition and page",
+      "source_reference": "EXAMPLE reference",
+      "status": "unverified",
+      "notes": "Placeholder row showing the format. Delete it. One hymn can list several tunes in one row (separated by ;) or in several rows with the same number."
+    }
+  ]
+}

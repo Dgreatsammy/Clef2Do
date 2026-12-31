@@ -10,6 +10,7 @@ import { fetchScoreFile } from '../../library/libraryClient.ts'
 import type { LibraryEntry } from '../../library/libraryTypes.ts'
 import type { LibraryLoad } from './MusicLibrary.tsx'
 import SubmissionPanel from './SubmissionPanel.tsx'
+import type { RequestPrefill } from './SubmissionPanel.tsx'
 
 export const CATALOGUE_PAGE_SIZE = 20
 export const SATB_LABEL = 'SATB score (4 parts)'
@@ -129,9 +130,10 @@ interface CardProps {
   busyKey: string | null
   failure: string | null
   onOpen: (hymn: IndexHymn, tune: IndexTune | null, entry: LibraryEntry) => void
+  onRequest: (hymn: IndexHymn, tune: IndexTune) => void
 }
 
-function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardProps): ReactElement {
+function ResultCard({ result, index, library, busyKey, failure, onOpen, onRequest }: CardProps): ReactElement {
   const { hymn } = result
   const edition = new Map(index.editions.map((e) => [e.id, e.short]))
   const topics = new Map(index.topics.map((t) => [t.id, t.name]))
@@ -165,6 +167,10 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
     }),
   ]
   const metre = hymn.m ?? null
+  // A hymn that is only listed (restricted or unassessed rights, nothing to open) says so below. It must not also say "score not yet
+  // available" and offer a request: a request is shown only where a score could legitimately be added.
+  const listedOnly = scored.length === 0 && (hymn.r === 'rst' || hymn.r === 'unk')
+  const requestable = !listedOnly
   return (
     <li className="catalogue__card">
       <h3 className="library__title">{hymn.t}</h3>
@@ -193,7 +199,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
                     {t.n}
                     {t.m !== undefined ? ` (${metreLabel(t.m)})` : ''}
                     {t.p === 1 && tunes.length > 1 ? ' · main tune' : ''}
-                    {entry === null ? ' · no score' : ''}
+                    {entry === null && requestable ? ' · score not yet available' : ''}
                   </span>
                   {entry !== null ? (
                     <button
@@ -205,7 +211,16 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
                     >
                       {busyKey === key ? 'Opening…' : `Open ${tunes.length > 1 ? 'this tune' : 'score'}`}
                     </button>
-                  ) : null}
+                  ) : !requestable ? null : (
+                    <button
+                      type="button"
+                      className="import__button library__load"
+                      aria-label={`Request this score: ${hymn.t}, tune ${t.n}`}
+                      onClick={() => onRequest(hymn, t)}
+                    >
+                      Request this score
+                    </button>
+                  )}
                 </li>
               )
             })}
@@ -239,7 +254,7 @@ function ResultCard({ result, index, library, busyKey, failure, onOpen }: CardPr
           </button>
         </p>
       ) : scored.length === 0 ? (
-        <p className="library__meta">{hymn.r === 'rst' || hymn.r === 'unk' ? 'Listed only. Nothing can be opened.' : 'No playable score yet.'}</p>
+        <p className="library__meta">{listedOnly ? 'Listed only. Nothing can be opened.' : 'No playable score yet.'}</p>
       ) : null}
       {failure !== null ? (
         <p role="alert" className="library__error">
@@ -271,6 +286,7 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
   const [shown, setShown] = useState(CATALOGUE_PAGE_SIZE)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [failure, setFailure] = useState<{ hymnId: string; message: string } | null>(null)
+  const [prefill, setPrefill] = useState<RequestPrefill | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -322,6 +338,17 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
         setFailure({ hymnId: hymn.id, message: error instanceof Error ? error.message : 'Could not load this score.' })
       },
     )
+  }
+
+  // "Request this score": fills the request form with the hymn and tune. Nothing is sent.
+  function request(hymn: IndexHymn, tune: IndexTune): void {
+    setPrefill((p) => ({
+      n: (p?.n ?? 0) + 1,
+      number: (hymn.n ?? [])[0]?.[1] ?? '',
+      title: hymn.t,
+      tune: tune.n,
+      metre: tune.m ?? hymn.m ?? '',
+    }))
   }
 
   const toggle = (list: string[], set: (v: string[]) => void, value: string): void => {
@@ -466,6 +493,7 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
                 busyKey={busyKey !== null && (busyKey === result.hymn.id || busyKey.startsWith(`${result.hymn.id}:`)) ? busyKey : null}
                 failure={failure !== null && failure.hymnId === result.hymn.id ? failure.message : null}
                 onOpen={open}
+                onRequest={request}
               />
             ))}
           </ul>
@@ -476,7 +504,7 @@ function HymnCatalogue({ beginLoad, importFailure = null, currentLabel = null }:
           Show more ({results.length - shown} left)
         </button>
       ) : null}
-      <SubmissionPanel />
+      <SubmissionPanel prefill={prefill} />
     </div>
   )
 }

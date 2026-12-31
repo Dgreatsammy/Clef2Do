@@ -1,6 +1,6 @@
 # Hymn catalogue: data layout, search, updates, submissions and import
 
-**Status:** implemented (decision D-110). It builds on the entity model of D-104 (`cac-catalogue.md`), which is unchanged: Hymn, Tune, HymnTuneAssociation, Edition, EditionEntry, Score, RightsRecord, VerificationRecord, Topic. This file describes what is new: the file layout that scales to 1,000+ hymns, the search, the offline and update design, the submission workflow and the import tooling.
+**Status:** implemented (decisions D-110 and D-112). It builds on the entity model of D-104 (`cac-catalogue.md`), which is unchanged: Hymn, Tune, HymnTuneAssociation, Edition, EditionEntry, Score, RightsRecord, VerificationRecord, Topic. This file describes what is new: the file layout that scales to 1,000+ hymns, the search, the offline and update design, the submission workflow and the import tooling.
 
 ## 1. What the catalogue holds today
 
@@ -149,7 +149,9 @@ Case and accents are ignored. A query that reads as a number or a metre is not a
 
 Mobile: a labelled search field (`type="search"`, no auto-capitalisation), filter chips for topic and metre (toggle buttons with `aria-pressed`, 44 px high, wrapping), a live result count (`role="status"`), cards in one column below 600 px with wrapping text (no horizontal scroll at 360 px), 44 px buttons, and "Show more" after 20 results. One hymn with several tunes lists each tune with its own **Open this tune** button, so the user picks the tune whose score opens.
 
-## 6. Adding hymns (owner workflow)
+## 6. Adding hymns from the Music Practice Library (owner workflow)
+
+This is the original path: a hymn whose score is already a library entry and whose rights are known. For batches from a hymn list, whose rights, scores and verification arrive later, use the staging workflow in section 9.
 
 Everything is a script run with Node 22 (no new dependency; it uses the app's own importer, with `happy-dom` from the dev dependencies for the XML parser).
 
@@ -184,6 +186,69 @@ Local first. No backend, no account, no tracking, no token. Implemented in `src/
 ## 8. Outstanding
 
 - **"O Come All Ye Faithful" is not in the catalogue and has not been created.** The owner's cross-staff MusicXML file is not in the repository (the investigation recorded it as not present in the test environment). The cross-staff investigation, importer defect **D4** (a cross-staff chord or voice rejects the whole file; `docs/investigation/choir-ready-music/`), is outstanding and is the importer workstream's. The carol can be added with the CSV workflow once a file that imports exists and its rights are known.
-- No CAC hymn data (numbers, titles, tunes, lyrics, scores) has been added, because no verified source exists in the repository.
+- No CAC hymn data (numbers, titles, tunes, lyrics, scores) has been added, because no verified source exists in the repository (searched again for D-112; see `CAC-LIBRARY-AUDIT.md`). The owner's list is awaited: `CAC-DATA-GUIDE.md`, `CAC-DATA-REPORT.md`.
 - Hymn lyrics display is implemented but no hymn ships lyrics.
 - Attaching a score file to a submission is not implemented.
+
+## 9. Staging, content states and batch import (D-112)
+
+The audit that led here is `CAC-LIBRARY-AUDIT.md`. The owner-facing guide is `CAC-DATA-GUIDE.md` and the current state is `CAC-DATA-REPORT.md` (generated; a test fails when it is stale).
+
+**The shipped catalogue holds only verified and authorised content.** Everything else lives in `data/catalogue/staging/staging.json` (`stagingVersion` 1). That folder is **local to the owner's machine and ignored by git** (`.gitignore`; only its README and `.gitkeep` are tracked, and a test fails if anything else is tracked), because the repository is public and staged material has unconfirmed rights and holds names. `build` and `check` never use staged records for their result; they only try to count them for one informational line, and a missing, damaged or conflicted staging file produces a warning, never a failed build. A missing `staging.json` is an empty store. The D-104 schema (version 1) and `catalogue.json` did not change, so there is no migration; the staging file has its own version check.
+
+```
+data/catalogue/staging/staging.json    staged hymns (local only, git-ignored, never shipped)
+data/catalogue/staging/scores/         score files named by staged rows (local only, git-ignored)
+data/catalogue/staging/README.md       the only tracked files here: README.md and .gitkeep
+data/catalogue/topics.json             extra controlled topics, added to those in catalogue.json
+data/catalogue/templates/              cac-hymns-template.csv and .json (one EXAMPLE-ONLY row; refused by stage)
+```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `stage FILE.csv\|json [--dry-run] [--skip-invalid] [--add-topics]` | Validates a batch and merges it into staging. Prints one line per problem (file, row, field, reason, fix), a diff for each changed hymn, and a summary. |
+| `publish [--dry-run]` | Moves staged hymns whose state is `verified` into `catalogue.json` (through the same merge as `add`) and rebuilds `public/catalogue`. Prints the ones it blocked and why. |
+| `report [--write FILE]` | Counts by state, what staged hymns still lack, what the owner must provide. |
+| `staging-template [--json]` | Prints the template. |
+| `check`, `build [--check]` | As before, plus one line `Staged (not published): N (...)`. Counts only; no staged title is printed or shipped. |
+
+Options `--staging FILE`, `--scores DIR` and `--topics FILE` override the default paths (the tests use them). Unknown options, a missing value and stray arguments exit 2 before anything runs. Exit codes: 0 success, 1 refused (nothing written), 2 usage error, 3 `--skip-invalid` imported some and skipped some.
+
+### CSV and JSON format
+
+One row is one hymn and one tune. Rows with the same edition and number are one hymn; a later row adds a tune and may leave the hymn columns blank (a value that differs from the first row is an error). A row may also list several tune names separated by `;`, with per-tune columns (`tune_metre`, `tune_composer`, `score_file`) given as one value per tune. **A tune never creates a hymn number.** The columns are listed in `CAC-DATA-GUIDE.md`. JSON is `{ "rows": [ {column: value} ] }` with the same names. In an error, "row" is the spreadsheet row (the header is row 1) or the position in the JSON list. Text is stored as Unicode NFC.
+
+A batch replaces each hymn it names, so send all of a hymn's tune rows together.
+
+### Content states (derived)
+
+| State | Rule |
+|---|---|
+| `unverified` | `status` is not `verified` (the default). |
+| `awaiting-rights` | verified, but the rights of the words, the tune or (with a score) the arrangement are not `public-domain-verified`, `licensed` or `permission-granted`. |
+| `missing-material` | verified and cleared, but no tune has a score file. Lyrics are optional and never decide this. |
+| `verified` | verified, cleared, at least one score file. The only state `publish` accepts. |
+
+`verified` needs `verified_by` and a `verified_on` date that is not in the future. A user may set only `unverified` or `verified`.
+
+### Rules the import enforces
+
+- Required: edition, number (1 to 4 digits and an optional letter; canonical form has no leading zeros, so `07` is `7`; unique in the edition), title (120 characters at most), at least one tune, a metre the app can read (normalised as in search), at least one topic from the controlled list, a source name and a source link or reference. No HTML-like markup, no control characters, `https:` links only.
+- Duplicates: the same edition and number is one hymn; the same title and tune at two numbers of one edition is an error, also against hymns staged in earlier batches and against published hymns; look-alike titles are also checked against both; titles that look alike (the same words without accents or a leading article, or one or two letters apart, ignoring titles that differ in a number) are warnings, capped at 50. A number already published under a different title is an error; under the same title it only warns.
+- Scores: `score_file` must be a relative path inside `staging/scores/` ending `.mxl`, `.musicxml` or `.xml` (no `..`, no absolute or Windows path). Names are compared in NFC with spaces collapsed, so a name stored decomposed (macOS) still matches; the file's real path (after links) must stay inside the folder; at most 10 MB per score and 5 MB per batch file. The file must exist and import with the real importer; its SHA-256 is stored. A blank cell is a tune with no score.
+- Rights: `licensed` needs a licence and an https link; `permission-granted` needs an evidence reference (a short id; it is published), who granted it and when (both stay private). The evidence itself is never stored. Free text may not contain the template's `EXAMPLE` marker, and alternative titles and notes keep the shipped validator's limits (80 and 500 characters).
+- Rows that could not be read (extra cells, unknown JSON field) are never staged, with or without `--skip-invalid`, and neither are the other rows of the same hymn.
+- Lyrics: refused unless `lyrics_authorised` is `yes` and the word rights are cleared (nothing is stored when refused). Verses are numbered 1, 2, 3 in order, with at most one refrain.
+- Idempotence: the same rows again report "unchanged" and leave `staging.json` byte-identical, whatever the file name or row order. A changed hymn shows a field diff (also with `--dry-run`). A verified hymn is never replaced by unverified data and changes only with a newer `verified_on`.
+
+### Publishing
+
+`publish` first re-validates every record of the staging file with the rules `stage` applies, plus the shape of each field (`validateRecord`): `declared` is exactly `verified` or `unverified`, a verified record has a non-empty verifier and a real `YYYY-MM-DD` date not after today, checksums are 64 lower-case hex digits, links are https, no template text, lyrics only when authorised. **One malformed record refuses the whole publish** with a message naming it, and nothing is written. The same validation runs whenever the staging file is read. Then it takes only `verified` records that are not placeholders. It needs the edition to exist in `catalogue.json` (added by hand from a verified source, with its `edition-listing` rights record) and attaches a score only when a Music Practice Library entry has the recorded SHA-256 (add the file through the library workflow first). A hymn with no such score is blocked. Tunes without a score publish as listed. What ships and what does not: the shipped rights `source` is the book's source name and reference only; the verification record names the role "Hymnbook verifier (name held privately by the owner)" and the date; the evidence reference id is published. The verifier's name, the grantor, the permission date, all owner and compilation-owner fields and the notes stay in the local staging file (the D-104 schema has no field for owners). Rights are written per part: a `hymn-text` record for the words, a `tune` record for each tune (an existing tune with different rights blocks the hymn), and a `score` record for each score, each carrying a licence only when its own status is `licensed` and an evidence reference only when it is `permission-granted`. **Limitation:** staging holds one licence block per hymn, so parts with different licences cannot be expressed; such a hymn stays staged. The score's rights are taken from the library entry's own declared licence and must equal the staged arrangement rights (and, for `licensed`, the staged licence and link), otherwise the hymn is blocked. Authorised lyrics go into the hymn text, with the first line and the `showFullLyrics` permission. A new topic is created with the display name stored in `topics.json`. A hymn id is the title slug when no other staged record shares that slug, otherwise it includes the edition and number, so ids do not depend on the order of publishing.
+
+Writing is atomic: hymn files, then index, then manifest, then (after the new set is complete) removal of stale hymn files, and last `catalogue.json`, each through a temporary file and a rename. The result is rebuilt from the files on disk and compared like `build --check`. If any write fails or the comparison disagrees, every file is restored and the command exits 1. Library files are checked only for the hymns being published. Then the normal build and every validator run, and a catalogue that fails them is not written. Published hymns are changed in `catalogue.json`, not by a batch.
+
+### What the Hymns page shows
+
+Search by number, title, tune, metre and topic is unchanged. A hymn with a number shows "<edition> No. <n>". A tune with no score shows "score not yet available" and a **Request this score** button, which opens the request form filled with the hymn, tune, number and metre (nothing is sent). If the form holds something the person typed, the button keeps it and asks whether to replace it. A hymn that is only listed (restricted or unassessed rights, nothing to open) shows "Listed only" and offers no request. No staged hymn, title or count appears on the page.

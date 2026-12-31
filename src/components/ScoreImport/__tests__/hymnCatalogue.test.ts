@@ -309,6 +309,78 @@ describe('HymnCatalogue', () => {
   });
 });
 
+describe('tunes without a score', () => {
+  it('lists them as "score not yet available" with a request button, and the button fills the request form without sending anything', async () => {
+    await mount();
+    await type('Amazing Grace');
+    const card = container.querySelector('.catalogue__card') as HTMLElement;
+    const rows = Array.from(card.querySelectorAll('.catalogue__tunes > li'));
+    expect(rows.map((r) => r.querySelector('span')?.textContent)).toEqual([
+      expect.not.stringContaining('not yet available'),
+      expect.stringContaining('Hephzibah · score not yet available'),
+      expect.stringContaining('Arlington · score not yet available'),
+    ]);
+    const ask = Array.from(card.querySelectorAll<HTMLButtonElement>('button')).filter((b) => b.textContent === 'Request this score');
+    expect(ask.map((b) => b.getAttribute('aria-label'))).toEqual(['Request this score: Amazing Grace, tune Hephzibah', 'Request this score: Amazing Grace, tune Arlington']);
+    const details = container.querySelector('details#request-a-hymn') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    await click(ask[1]);
+    expect(details.open).toBe(true);
+    const value = (label: string): string => {
+      const l = Array.from(container.querySelectorAll('form label')).find((x) => x.textContent?.startsWith(label)) as HTMLLabelElement;
+      return (container.querySelector(`#${CSS.escape(l.htmlFor)}`) as HTMLInputElement).value;
+    };
+    expect(value('Hymn title')).toBe('Amazing Grace');
+    expect(value('Tune name')).toBe('Arlington');
+    expect(value('Metre')).toBe('8.6.8.6');
+    expect(localStorage.getItem(SUBMISSIONS_STORAGE_KEY)).toBeNull();
+    expect(detailFetches()).toEqual([]);
+  });
+
+  it('keeps what the person has typed when a request button is pressed, and lets them choose', async () => {
+    await mount();
+    await type('Amazing Grace');
+    const ask = (): HTMLButtonElement[] => Array.from(container.querySelectorAll<HTMLButtonElement>('.catalogue__card button')).filter((b) => b.textContent === 'Request this score');
+    const value = (label: string): string => {
+      const l = Array.from(container.querySelectorAll('form label')).find((x) => x.textContent?.startsWith(label)) as HTMLLabelElement;
+      return (container.querySelector(`#${CSS.escape(l.htmlFor)}`) as HTMLInputElement).value;
+    };
+    // A request that was only pre-filled, and not edited, is replaced by the next one without a question.
+    await click(ask()[0]);
+    expect(value('Tune name')).toBe('Hephzibah');
+    await click(ask()[1]);
+    expect(value('Tune name')).toBe('Arlington');
+    expect(container.querySelector('.catalogue__pending')).toBeNull();
+    // Typed input is kept, and the person is asked.
+    await setField('Hymn title', 'My own draft');
+    await click(ask()[0]);
+    expect(value('Hymn title')).toBe('My own draft');
+    expect(value('Tune name')).toBe('Arlington');
+    expect(container.querySelector('.catalogue__pending')?.textContent).toContain('Replace it with “Amazing Grace”, tune Hephzibah');
+    await click(buttonNamed('Keep my draft'));
+    expect(container.querySelector('.catalogue__pending')).toBeNull();
+    expect(value('Hymn title')).toBe('My own draft');
+    await click(ask()[0]);
+    await click(buttonNamed('Replace my draft'));
+    expect(value('Hymn title')).toBe('Amazing Grace');
+    expect(value('Tune name')).toBe('Hephzibah');
+    expect(container.querySelector('.catalogue__pending')).toBeNull();
+  });
+
+  it('offers no request for a hymn that is only listed (restricted rights): no "not yet available", no button', async () => {
+    indexOverride = (json) => {
+      json.hymns.push({ id: 'ok-restricted', t: 'Restricted Hymn', r: 'rst', h: '2'.repeat(16), tu: [{ i: 'rt', n: 'Restricted Tune' }] });
+    };
+    await mount();
+    await type('Restricted Hymn');
+    const card = container.querySelector('.catalogue__card') as HTMLElement;
+    expect(card.textContent).toContain('Restricted Tune');
+    expect(card.textContent).toContain('Listed only. Nothing can be opened.');
+    expect(card.textContent).not.toContain('not yet available');
+    expect(buttonNamed('Request this score')).toBeUndefined();
+  });
+});
+
 describe('request or submit a hymn', () => {
   async function fill(): Promise<void> {
     await setField('Hymn number', '12a');

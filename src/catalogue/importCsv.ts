@@ -41,10 +41,19 @@ export const CSV_COLUMNS = [
   'score_source',
 ] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
-export type CsvRow = Partial<Record<CsvColumn, string>> & { line: number };
+/** `hymnId` is not a CSV column: the staging publisher sets it so two hymns with one title get different ids. */
+export type CsvRow = Partial<Record<CsvColumn, string>> & { line: number; hymnId?: string };
 
 /** RFC 4180 style: commas, double-quoted fields, doubled quotes, CR LF or LF. Returns the records as arrays. */
 export function parseCsv(text: string): string[][] {
+  return parseCsvAll(text).filter((r) => r.some((f) => f.trim() !== ''));
+}
+
+/**
+ * As parseCsv, but keeps blank records so that the index of a record is its spreadsheet row minus one. A reader that
+ * reports row numbers must use this one and skip the blanks itself.
+ */
+export function parseCsvAll(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -74,7 +83,16 @@ export function parseCsv(text: string): string[][] {
     row.push(field);
     rows.push(row);
   }
-  return rows.filter((r) => r.some((f) => f.trim() !== ''));
+  return rows;
+}
+
+/**
+ * The canonical form of a hymn number: leading zeros removed ("07" is "7", "007a" is "7a", "0" stays "0"), lower case.
+ * Two numbers that differ only by leading zeros are the same hymn.
+ */
+export function canonNumber(n: string): string {
+  const t = n.trim().toLowerCase();
+  return /^0+(?=[0-9])/.test(t) ? t.replace(/^0+(?=[0-9])/, '') : t;
 }
 
 export type RowsResult = { ok: true; rows: CsvRow[] } | { ok: false; errors: string[] };
@@ -122,6 +140,8 @@ export interface LibraryFact {
   parts: string;
   file: string;
   verified: boolean;
+  /** What the library entry declares about the file, so that staged rights can be checked against it. Absent for entries read without them. */
+  declared?: { fileRights: string; licence: string | null; licenceUrl: string | null; sourceName: string };
 }
 
 export interface MergeOptions {
@@ -183,7 +203,7 @@ export function mergeRows(existing: HymnCatalogue, rows: readonly CsvRow[], opti
       continue;
     }
     if ((row.edition === undefined) !== (row.number === undefined)) errors.push(`line ${row.line}: edition and number go together`);
-    const key = row.number !== undefined ? `${row.edition ?? ''}#${row.number.toLowerCase()}` : `title#${slugify(title)}`;
+    const key = row.number !== undefined ? `${row.edition ?? ''}#${canonNumber(row.number)}` : `title#${slugify(title)}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   const added: string[] = [];
@@ -191,7 +211,7 @@ export function mergeRows(existing: HymnCatalogue, rows: readonly CsvRow[], opti
     const first = group[0] as CsvRow;
     const title = first.title as string;
     const at = `line ${first.line}`;
-    const id = slugify(title);
+    const id = first.hymnId ?? slugify(title);
     if (id === '' || /^[0-9]+$/.test(id)) {
       errors.push(`${at}: the title "${title}" cannot make an id`);
       continue;
@@ -201,7 +221,7 @@ export function mergeRows(existing: HymnCatalogue, rows: readonly CsvRow[], opti
       continue;
     }
     if (first.number !== undefined) {
-      const clash = cat.editionEntries.find((e) => e.editionId === first.edition && e.number.toLowerCase() === (first.number as string).toLowerCase());
+      const clash = cat.editionEntries.find((e) => e.editionId === first.edition && canonNumber(e.number) === canonNumber(first.number as string));
       if (clash !== undefined) errors.push(`${at}: number ${first.number} is already used in edition ${first.edition} (by ${clash.hymnId})`);
       if (!cat.editions.some((e) => e.id === first.edition)) errors.push(`${at}: edition "${first.edition ?? ''}" does not exist; add it to the catalogue file first`);
     }

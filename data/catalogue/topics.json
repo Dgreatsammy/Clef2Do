@@ -1,0 +1,4 @@
+{
+  "note": "Extra topics for the CAC library, added to the topics already in catalogue.json. Add a topic here (or run stage --add-topics) before a batch can use it. Topics come from the hymnbook, not from guesswork.",
+  "topics": []
+}
