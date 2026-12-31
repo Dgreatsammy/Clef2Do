@@ -22,11 +22,13 @@ interface ScoreViewProps {
   onMeasureSelect?: (measureIndex: number) => void
   /** False when the staff view follows playback instead of the sol-fa view. */
   follow?: boolean
+  /** True in the combined view: the sol-fa view follows sideways only, the staff view does the rest. */
+  followSideways?: boolean
   /** True in the sol-fa-only view: measures sit in systems of four (D-095). The combined view keeps the flat list. */
   systems?: boolean
 }
 
-function ScoreView({ view, position = null, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true, systems: grouped = false }: ScoreViewProps): ReactElement {
+function ScoreView({ view, position = null, staff = null, showMeasures = true, focus = null, onMeasureSelect, follow = true, followSideways = false, systems: grouped = false }: ScoreViewProps): ReactElement {
   const titleId = useId()
   const sectionRef = useRef<HTMLElement | null>(null)
   // A pick made in one view brings the same measure of the other view into sight (nearest, no focus move).
@@ -233,6 +235,7 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
                         activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
                         {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
                         follow={follow}
+                        followSideways={followSideways}
                         sized
                       />
                     )
@@ -249,6 +252,7 @@ function ScoreView({ view, position = null, staff = null, showMeasures = true, f
                   activeBeat={position !== null && position.measureIndex === index ? position.beatIndex : null}
                   {...(onMeasureSelect === undefined ? {} : { index, onSelect: onMeasureSelect, focused: focus?.index === index })}
                   follow={follow}
+                  followSideways={followSideways}
                 />
               ))}
             </ol>
